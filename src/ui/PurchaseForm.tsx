@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OTHER, channelList, findChannelByName } from '../calc/channels'
 import { eachTimeName, eachTimePart, findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
-import { grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
+import { addGrants, grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { patchOn } from '../calc/patches'
 import { doubleStatus, recentPatches } from '../calc/summary'
 import { VERSIONS } from '../games/versions'
 import { db } from '../db/db'
 import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase, PurchaseLine } from '../db/types'
-import { CATEGORY_LABELS, CATEGORY_ORDER, type CatalogItem, type GameConfig, type ItemCategory } from '../games/types'
+import { CATEGORY_LABELS, CATEGORY_ORDER, type CatalogItem, type GameConfig, type Grants, type ItemCategory } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { newId } from '../lib/id'
@@ -44,7 +44,8 @@ interface LineDraft {
   /** This time's name, for items sold under a new name each time (CatalogItem.nameEachTime). */
   label: string
   /** When editing: the original item and its list price at the time, kept unless the item changes. */
-  orig?: { itemId: string; unitPrice: number }
+  /** The stored line when editing: its item, price, and the currency it gave (may be several). */
+  orig?: { itemId: string; unitPrice: number; grants: Grants; qty: number; amount: string; currencyId: string }
 }
 
 type FxState =
@@ -101,6 +102,8 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     existing
       ? existing.lines.map((l) => {
           const [currencyId, amount] = Object.entries(l.grants)[0] ?? [game.primaryCurrency, 0]
+          // Stored prices include sales tax; the form's custom price is before tax (taxedPrice adds it).
+          const preTax = game.addsSalesTax ? Math.round(l.unitPrice / (1 + settings.salesTaxRate)) : l.unitPrice
           return {
             key: newId(),
             itemId: items.some((i) => i.id === l.itemId) ? l.itemId : CUSTOM,
@@ -109,7 +112,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
             custom: {
               name: l.name,
               category: l.category,
-              price: toInputString(l.unitPrice, HOME_CURRENCY),
+              price: toInputString(preTax, HOME_CURRENCY),
               amount: String(amount / l.qty),
               currencyId,
               save: false,
@@ -118,7 +121,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
               const it = items.find((i) => i.id === l.itemId)
               return it?.nameEachTime ? eachTimePart(it, l.name) : ''
             })(),
-            orig: { itemId: l.itemId, unitPrice: l.unitPrice },
+            orig: { itemId: l.itemId, unitPrice: l.unitPrice, grants: l.grants, qty: l.qty, amount: String(amount / l.qty), currencyId },
           }
         })
       : [emptyLine()],
@@ -200,14 +203,22 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
       const price = parseAmount(d.custom.price, HOME_CURRENCY)
       const amount = Number(d.custom.amount || 0)
       if (!d.custom.name.trim() || price == null || !Number.isFinite(amount)) return null
+      // Editing a line whose item isn't listed (one-off, or removed from the list): keep its id so
+      // it still groups with the same item, and keep everything it gave if the amount wasn't changed.
+      const o = d.orig && !items.some((i) => i.id === d.orig!.itemId) ? d.orig : undefined
+      const sameGives = o && d.custom.amount === o.amount && d.custom.currencyId === o.currencyId
       return {
-        itemId: d.orig && d.orig.itemId.startsWith('adhoc-') ? d.orig.itemId : `adhoc-${d.key}`,
+        itemId: o ? o.itemId : `adhoc-${d.key}`,
         name: d.custom.name.trim(),
         category: d.custom.category,
         qty: d.qty,
         unitPrice: taxedPrice(price, game, settings.salesTaxRate),
         firstTimeDouble: false,
-        grants: amount ? { [d.custom.currencyId]: amount * d.qty } : {},
+        grants: sameGives
+          ? addGrants({}, Object.fromEntries(Object.entries(o.grants).map(([k, n]) => [k, n / o.qty])), d.qty)
+          : amount
+            ? { [d.custom.currencyId]: amount * d.qty }
+            : {},
       }
     }
     const item = items.find((i) => i.id === d.itemId)
@@ -341,16 +352,17 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
       const finalLines: PurchaseLine[] = []
       for (const [i, line] of draft.lines.entries()) {
         const d = lines[i]
-        if (d.itemId === CUSTOM && d.custom.save && line.itemId.startsWith('adhoc-')) {
-          const id = `custom-${newId()}`
-          const perUnit = Number(d.custom.amount) || 0
+        const unlisted = !line.itemId.startsWith('adhoc-') && !items.some((it) => it.id === line.itemId)
+        if (d.itemId === CUSTOM && d.custom.save && (line.itemId.startsWith('adhoc-') || unlisted)) {
+          // An item no longer in the list keeps its id, so its old purchases group with it again.
+          const id = unlisted ? line.itemId : `custom-${newId()}`
           await db.customItems.put({
             id,
             gameId: game.id,
             name: line.name,
             category: line.category,
             price: parseAmount(d.custom.price, HOME_CURRENCY) ?? 0,
-            grants: perUnit ? { [d.custom.currencyId]: perUnit } : {},
+            grants: Object.fromEntries(Object.entries(line.grants).map(([k, n]) => [k, n / line.qty])),
           })
           finalLines.push({ ...line, itemId: id })
         } else {
