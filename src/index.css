@@ -232,7 +232,7 @@ button.help {
 .overall-perday { margin: 0 0 0.2rem; }
 .overall-perday .inline-select { width: auto; display: inline-block; padding: 0.1rem 0.3rem; }
 .overall-perday input[type='date'] { width: auto; display: inline-block; padding: 0.1rem 0.3rem; }
-.start-choice { margin: -0.25rem 0 1rem; }
+.start-choice { margin: 0.6rem 0 1rem; }
 .toggle { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; vertical-align: middle; }
 .toggle button { border: none; border-radius: 0; background: none; color: var(--muted); padding: 0.15rem 0.6rem; font-size: inherit; }
 .toggle button + button { border-left: 1px solid var(--border); }
