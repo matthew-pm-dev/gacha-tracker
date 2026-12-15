@@ -1,0 +1,133 @@
+import { useState } from 'react'
+import { type BankConfig, bankTotal, groupPulls, rowPulls } from '../calc/bank'
+import { setGameSetting, useGameSettings } from '../db/settings'
+import type { GameConfig } from '../games/types'
+import { formatDate, todayISO } from '../lib/dates'
+
+const num = (n: number) => n.toLocaleString('en-CA')
+
+/** Pull bank: what the player holds and how many pulls it makes. Click an amount to change it. */
+export function BankView({ game, bank }: { game: GameConfig; bank: BankConfig }) {
+  const settings = useGameSettings(game.id)
+  const { amounts, updatedAt } = settings.bank
+  const results = bank.groups.map((g) => groupPulls(g, amounts))
+  const total = bankTotal(bank, amounts)
+  const hasExtra = results.some((r) => r.extraUnits > 0)
+
+  async function save(id: string, value: number) {
+    await setGameSetting(game.id, 'bank', { amounts: { ...amounts, [id]: value }, updatedAt: todayISO() })
+  }
+
+  return (
+    <div className="bank">
+      <p className="muted small">
+        Type in what you have in game (click a number to change it).{' '}
+        {updatedAt ? `Last updated ${formatDate(updatedAt)}.` : 'Not filled in yet.'}
+      </p>
+
+      <table className="data bank-table">
+        <tbody>
+          {bank.currencies.map((c) => {
+            const amount = amounts[c.id] ?? 0
+            const worth = bank.groups
+              .map((g) => ({ g, n: rowPulls(g, c.id, amount) }))
+              .filter((x) => x.n != null && !x.g.sources.find((s) => s.id === c.id)?.extra)
+            const low = c.keepAtLeast != null && amount < c.keepAtLeast
+            return (
+              <tr key={c.id}>
+                <td>{c.name}</td>
+                <td className="n">
+                  <EditableAmount value={amount} label={c.name} onSave={(v) => save(c.id, v)} />
+                </td>
+                <td className="muted small">
+                  {worth.map(({ g, n }) => `= ${num(n!)} ${bank.groups.length > 1 ? g.name.split(' (')[0].toLowerCase() : 'pulls'}`).join(', ')}
+                  {c.keepAtLeast != null && (
+                    <span className={low ? 'warn' : ''}>
+                      {c.keepNote ?? `Keep at least ${c.keepAtLeast}`}
+                      {low ? ` (${c.keepAtLeast - amount} short)` : ' ✓'}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+
+      <div className="pull-groups">
+        {results.map((r) => (
+          <section key={r.group.id} className="pull-group">
+            <h3>{r.group.name}</h3>
+            {r.extraUnits > 0 ? (
+              <>
+                <div className="equation">
+                  <span className="have" title="From what you hold">{num(r.rawPulls)}</span>
+                  <span className="op">+</span>
+                  <span className="could" title="If all the convertible currency went here">{num(r.extraPulls)}</span>
+                  <span className="op">=</span>
+                  <span className="max" title="Most possible">{num(r.maxPulls)}</span>
+                  <span className="muted">pulls</span>
+                </div>
+                <div className="equation small muted">
+                  {num(r.rawUnits)} + {num(r.extraUnits)} = {num(r.rawUnits + r.extraUnits)} {r.group.unit}
+                </div>
+              </>
+            ) : (
+              <div className="equation">
+                <span className="have">{num(r.rawPulls)}</span>
+                <span className="muted">pulls</span>
+                <span className="muted small">
+                  ({num(r.rawUnits)} {r.group.unit})
+                </span>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+
+      {hasExtra && bank.extraNote && (
+        <p className="hint bank-note">
+          <span className="have">held</span> + <span className="could">from converting</span> ={' '}
+          <span className="max">most possible</span>. {bank.extraNote}
+        </p>
+      )}
+      {total != null && bank.total && (
+        <p className="bank-total">
+          {bank.total.name}: <b>{num(total)}</b>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function EditableAmount({ value, label, onSave }: { value: number; label: string; onSave: (v: number) => void }) {
+  const [editing, setEditing] = useState<string | null>(null)
+  if (editing == null) {
+    return (
+      <button className="amount" onClick={() => setEditing(String(value))} title="Click to change">
+        {num(value)}
+      </button>
+    )
+  }
+  const commit = () => {
+    const v = Math.max(0, Math.round(Number(editing.replace(/[,\s]/g, '')) || 0))
+    setEditing(null)
+    if (v !== value) onSave(v)
+  }
+  return (
+    <input
+      className="amount-input"
+      inputMode="numeric"
+      aria-label={label}
+      value={editing}
+      autoFocus
+      onFocus={(e) => e.target.select()}
+      onChange={(e) => setEditing(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') commit()
+        if (e.key === 'Escape') setEditing(null)
+      }}
+    />
+  )
+}

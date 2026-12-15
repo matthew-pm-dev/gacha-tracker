@@ -44,6 +44,39 @@ export const endfield: GameConfig = {
     { id: 'arsenal', name: 'Arsenal Ticket', value: 0, splitValue: 3, pullCost: 198 },
   ],
   pullCost: 500,
+  bank: {
+    currencies: [
+      { id: 'oroberyl', name: 'Oroberyl' },
+      { id: 'chartered', name: 'Chartered HH Permit' },
+      { id: 'origeometry', name: 'Origeometry' },
+      { id: 'arsenal', name: 'Arsenal Ticket' },
+    ],
+    groups: [
+      {
+        id: 'headhunting',
+        name: 'Headhunting pulls',
+        unit: 'Oroberyl',
+        cost: 500,
+        sources: [
+          { id: 'chartered', value: 500 },
+          { id: 'oroberyl', value: 1 },
+          { id: 'origeometry', value: 75, extra: true },
+        ],
+      },
+      {
+        id: 'arsenal',
+        name: 'Arsenal pulls',
+        unit: 'Arsenal Tickets',
+        cost: 198,
+        sources: [
+          { id: 'arsenal', value: 1 },
+          { id: 'origeometry', value: 25, extra: true },
+        ],
+      },
+    ],
+    extraNote:
+      'Origeometry buys either 75 Oroberyl or 25 Arsenal Tickets, so each line shows the most it could reach if all of it went there. You can’t max out both at once. (Arsenal pulls are sold 10 at a time, 1,980 tickets.)',
+  },
   pullName: 'HH Permit',
   channels: CHANNELS,
   addsSalesTax: true,

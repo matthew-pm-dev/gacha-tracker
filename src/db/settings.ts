@@ -24,6 +24,8 @@ export interface GameSettings {
   doubleResetDate: string | null
   /** Sales tax added to official home-store prices (games with addsSalesTax only). */
   salesTaxRate: number
+  /** Pull bank: currency amounts held (typed in by the user) and when they were last updated. */
+  bank: { amounts: Record<string, number>; updatedAt: string | null }
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -35,6 +37,7 @@ export const GAME_DEFAULTS: GameSettings = {
   startDate: null,
   doubleResetDate: null,
   salesTaxRate: 0,
+  bank: { amounts: {}, updatedAt: null },
 }
 
 export interface GlobalSettings {

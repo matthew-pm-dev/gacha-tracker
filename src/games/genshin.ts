@@ -13,6 +13,29 @@ export const genshin: GameConfig = {
     { id: 'fate', name: 'Intertwined Fate', value: 160 },
   ],
   pullCost: 160,
+  bank: {
+    currencies: [
+      { id: 'fate', name: 'Intertwined Fate' },
+      { id: 'primogem', name: 'Primogem' },
+      { id: 'genesis', name: 'Genesis Crystal' },
+      { id: 'starglitter', name: 'Masterless Starglitter' },
+    ],
+    groups: [
+      {
+        id: 'limited',
+        name: 'Wishes',
+        unit: 'Primogems',
+        cost: 160,
+        sources: [
+          { id: 'fate', value: 160 },
+          { id: 'primogem', value: 1 },
+          { id: 'genesis', value: 1 },
+          // 5 Starglitter per Fate in the shop (no limit).
+          { id: 'starglitter', value: 32, separate: true },
+        ],
+      },
+    ],
+  },
   pullName: 'Intertwined Fate',
   channels: HOYO_CHANNELS,
   catalog: [

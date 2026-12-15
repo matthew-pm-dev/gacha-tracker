@@ -1,3 +1,4 @@
+import type { BankConfig } from '../calc/bank'
 import type { CurrencyCode } from '../lib/money'
 
 export type GameId = 'zzz' | 'genshin' | 'hsr' | 'hi3' | 'endfield' | 'arknights'
@@ -96,6 +97,8 @@ export interface GameConfig {
    * `otherPrices` in this currency converted at the purchase date's exchange rate.
    */
   listCurrency?: CurrencyCode
+  /** Pull bank: currencies held and how they turn into pulls (limited pulls only). */
+  bank?: BankConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

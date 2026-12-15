@@ -51,6 +51,38 @@ export const hi3: GameConfig = {
     { id: 'bchip', name: 'B-Chip', value: 0 },
   ],
   pullCost: 280,
+  bank: {
+    currencies: [
+      { id: 'crystal', name: 'Crystal' },
+      { id: 'expansion', name: 'Expansion Supply Card' },
+      { id: 'focused', name: 'Focused Supply Card' },
+      { id: 'dorm', name: 'Dorm Supply Card', keepAtLeast: 20, keepNote: 'Keep 20 for spend events' },
+    ],
+    groups: [
+      {
+        id: 'expansion',
+        name: 'Expansion pulls (characters)',
+        unit: 'Crystals',
+        cost: 280,
+        sources: [
+          { id: 'expansion', value: 280 },
+          { id: 'crystal', value: 1, extra: true },
+        ],
+      },
+      {
+        id: 'focused',
+        name: 'Focused pulls (equipment, Astral Ops)',
+        unit: 'Crystals',
+        cost: 280,
+        sources: [
+          { id: 'focused', value: 280 },
+          { id: 'crystal', value: 1, extra: true },
+        ],
+      },
+    ],
+    extraNote: 'Crystals can go to either kind of pull, so each line shows the most it could reach. You can’t max out both at once.',
+    total: { name: 'Crystal equivalent', values: { crystal: 1, expansion: 280, focused: 280 } },
+  },
   pullName: 'Supply pull',
   channels: HOYO_CHANNELS,
   catalog: [
