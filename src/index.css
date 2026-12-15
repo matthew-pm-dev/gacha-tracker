@@ -294,4 +294,3 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .max { color: var(--accent); }
 .equation .op { color: var(--muted); }
 .bank-note { max-width: 640px; margin-top: 1rem; }
-.bank-total { margin-top: 0.75rem; }

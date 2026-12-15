@@ -74,6 +74,7 @@ export const endfield: GameConfig = {
         ],
       },
     ],
+    extraLabel: 'from Origeometry',
     extraNote:
       'Origeometry buys either 75 Oroberyl or 25 Arsenal Tickets, so each line shows the most it could reach if all of it went there. You can’t max out both at once. (Arsenal pulls are sold 10 at a time, 1,980 tickets.)',
   },
