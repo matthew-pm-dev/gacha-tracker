@@ -189,8 +189,8 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
   }
 
   const doubles = useMemo(
-    () => doubleStatus(purchases.filter((p) => p.id !== existing?.id), items, settings.doubleResetDate),
-    [purchases, items, settings.doubleResetDate, existing?.id],
+    () => doubleStatus(purchases.filter((p) => p.id !== existing?.id), items, settings.doubleResetDate, settings.doubleOverrides),
+    [purchases, items, settings.doubleResetDate, settings.doubleOverrides, existing?.id],
   )
   const doubleAvailable = (itemId: string) => doubles.some((d) => d.item.id === itemId && !d.usedOn)
 

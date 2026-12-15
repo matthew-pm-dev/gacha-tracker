@@ -185,6 +185,20 @@ describe('doubleStatus', () => {
     expect(st.find((s) => s.item.id === 'topup-980')!.usedOn).toBe('2026-02-01')
     expect(st).toHaveLength(6)
   })
+
+  it('tiers marked by hand keep that status until a later double purchase', () => {
+    const ps = [purchase({ date: '2026-02-01', lines: [line('topup-980', 1, true)] })]
+    const at = new Date(2026, 2, 1, 12).toISOString() // marked on 2026-03-01 (local)
+    const marks = { 'topup-980': { available: true, at }, 'topup-60': { available: false, at } }
+    const st = (list = ps) => Object.fromEntries(doubleStatus(list, zzz.catalog, null, marks).map((s) => [s.item.id, s]))
+    expect(st()['topup-980']).toMatchObject({ usedOn: null, manual: true })
+    expect(st()['topup-60']).toMatchObject({ usedOn: '2026-03-01', manual: true })
+    // A double purchase dated after the mark wins again.
+    const later = [...ps, purchase({ date: '2026-03-05', lines: [line('topup-980', 1, true)] })]
+    expect(st(later)['topup-980']).toMatchObject({ usedOn: '2026-03-05', manual: false })
+    // A reset after the mark clears it.
+    expect(doubleStatus(ps, zzz.catalog, '2026-04-01', marks).find((s) => s.item.id === 'topup-60')!.usedOn).toBeNull()
+  })
 })
 
 describe('misc', () => {

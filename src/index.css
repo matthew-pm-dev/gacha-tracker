@@ -136,6 +136,10 @@ table.data tr.dim td { opacity: 0.5; }
 .chip { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); }
 .chip.open { border-color: var(--good); color: var(--good); }
 .chip.used { color: var(--muted); text-decoration: line-through; }
+.chip.manual { border-style: dashed; }
+button.chip { background: none; font: inherit; font-size: 0.75rem; cursor: pointer; }
+button.chip.used { color: var(--muted); }
+button.chip:hover { background: var(--surface-2); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
 @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
 .empty { padding: 3rem 0; text-align: center; }
