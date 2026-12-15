@@ -69,14 +69,22 @@ function PriceInput({ game, item, currency }: { game: GameConfig; item: Resolved
 function AddItemForm({ game, items, onDone }: { game: GameConfig; items: ResolvedItem[]; onDone: () => void }) {
   const [name, setName] = useState('')
   const [category, setCategory] = useState<ItemCategory>('bundle')
-  const [amount, setAmount] = useState('')
-  const [currencyId, setCurrencyId] = useState(game.primaryCurrency)
+  // What the item gives: one line per currency (bundles can give a mix).
+  const [gives, setGives] = useState([{ key: newId(), amount: '', currencyId: game.primaryCurrency }])
+  const setGive = (key: string, patch: Partial<(typeof gives)[number]>) =>
+    setGives(gives.map((g) => (g.key === key ? { ...g, ...patch } : g)))
+  const unused = game.currencies.find((c) => !gives.some((g) => g.currencyId === c.id))?.id ?? game.primaryCurrency
+  const grants: Record<string, number> = {}
+  for (const g of gives) {
+    const n = Number(g.amount.replace(/[,\s]/g, '')) || 0
+    if (n) grants[g.currencyId] = (grants[g.currencyId] ?? 0) + n
+  }
   const [prices, setPrices] = useState<Record<CurrencyCode, string>>({ CAD: '', JPY: '', USD: '' })
   const [error, setError] = useState('')
   const similar = findSimilarItems(items, {
     name,
     price: parseAmount(prices.CAD, HOME_CURRENCY),
-    grants: { [currencyId]: Number(amount) || 0 },
+    grants,
   })
 
   async function save(e: React.FormEvent) {
@@ -91,7 +99,6 @@ function AddItemForm({ game, items, onDone }: { game: GameConfig; items: Resolve
       otherPrices[c] = v
     }
     if (!confirmDuplicate(similar)) return
-    const n = Number(amount) || 0
     await db.customItems.put({
       id: `custom-${newId()}`,
       gameId: game.id,
@@ -99,7 +106,7 @@ function AddItemForm({ game, items, onDone }: { game: GameConfig; items: Resolve
       category,
       price: cad,
       otherPrices,
-      grants: n ? { [currencyId]: n } : {},
+      grants,
       durationDays: category === 'subscription' ? 30 : undefined,
     })
     onDone()
@@ -122,19 +129,49 @@ function AddItemForm({ game, items, onDone }: { game: GameConfig; items: Resolve
             ))}
           </select>
         </label>
-        <label>
-          Gives
-          <span className="input-pair">
-            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1600" />
-            <select value={currencyId} onChange={(e) => setCurrencyId(e.target.value)} aria-label="Currency it gives">
-              {game.currencies.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </span>
-        </label>
+        <div className="gives">
+          <span className="field-label">Gives</span>
+          {gives.map((g, i) => (
+            <span className="input-pair" key={g.key}>
+              <input
+                inputMode="numeric"
+                value={g.amount}
+                onChange={(e) => setGive(g.key, { amount: e.target.value })}
+                placeholder="1600"
+                aria-label="Amount it gives"
+              />
+              <select value={g.currencyId} onChange={(e) => setGive(g.key, { currencyId: e.target.value })} aria-label="Currency it gives">
+                {game.currencies.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {i === gives.length - 1 ? (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="It also gives something else"
+                  onClick={() => setGives([...gives, { key: newId(), amount: '', currencyId: unused }])}
+                >
+                  +
+                </button>
+              ) : (
+                <span className="icon-btn-space" />
+              )}
+              {gives.length > 1 && (
+                <button
+                  type="button"
+                  className="icon-btn"
+                  title="Remove this line"
+                  onClick={() => setGives(gives.filter((x) => x.key !== g.key))}
+                >
+                  ×
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="row">
         {CURRENCIES.map((c) => (
@@ -177,7 +214,15 @@ export function PricesView({ game, items }: Props) {
     await setGlobalSetting('customChannels', list.map((c) => (c.id === id ? { ...c, hidden: true } : c)))
   }
 
-  async function toggleHidden(id: string, hidden: boolean) {
+  async function toggleHidden(item: ResolvedItem, hidden: boolean) {
+    const id = item.id
+    if (item.retired) {
+      // Retired items start hidden: showing one again adds it to shownItems.
+      const shown = settings.shownItems.filter((x) => x !== id)
+      await setGameSetting(game.id, 'shownItems', hidden ? shown : [...shown, id])
+      if (!hidden) await setGameSetting(game.id, 'hiddenItems', settings.hiddenItems.filter((x) => x !== id))
+      return
+    }
     const list = settings.hiddenItems.filter((x) => x !== id)
     await setGameSetting(game.id, 'hiddenItems', hidden ? [...list, id] : list)
   }
@@ -317,6 +362,7 @@ export function PricesView({ game, items }: Props) {
                   <td className="indent">
                     {i.name}
                     {i.custom && <span className="tag">custom</span>}
+                    {i.retired && <span className="tag" title="Sold once; hidden from the purchase form unless you tick it">one-off</span>}
                   </td>
                   <td className="n">
                     {grantsValue(game, i.grants) > 0 || Object.keys(i.grants).length === 0
@@ -337,8 +383,7 @@ export function PricesView({ game, items }: Props) {
                     <input
                       type="checkbox"
                       checked={!i.hidden}
-                      disabled={i.retired}
-                      onChange={(e) => toggleHidden(i.id, !e.target.checked)}
+                      onChange={(e) => toggleHidden(i, !e.target.checked)}
                       aria-label={`Show ${i.name} in the dropdown`}
                     />
                   </td>

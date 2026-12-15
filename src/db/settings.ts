@@ -16,6 +16,8 @@ export interface GameSettings {
   channelCurrency: Record<string, CurrencyCode>
   /** Item ids hidden from the add-purchase dropdown. */
   hiddenItems: string[]
+  /** Retired built-in items the user turned back on (e.g. a one-off bundle that returned). */
+  shownItems: string[]
   /** Last paid amount for a single-item purchase, keyed `${channelId}:${currency}:${itemId}`. */
   lastPaid: Record<string, number>
   lastChannel: string | null
@@ -35,6 +37,7 @@ export const GAME_DEFAULTS: GameSettings = {
   priceOverrides: {},
   channelCurrency: {},
   hiddenItems: [],
+  shownItems: [],
   lastPaid: {},
   lastChannel: null,
   startDate: null,
