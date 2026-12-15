@@ -54,6 +54,8 @@ export interface GlobalSettings {
   lastBackupKind: 'file' | 'folder' | null
   /** Third-party sites saved from "Other", shared by all games. */
   customChannels: CustomChannel[]
+  /** When the user first played any gacha (for the Overview's all-games per day); null = earliest game start. */
+  overallStartDate: string | null
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -61,6 +63,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   lastBackupAt: null,
   lastBackupKind: null,
   customChannels: [],
+  overallStartDate: null,
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

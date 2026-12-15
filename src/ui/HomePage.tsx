@@ -1,7 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { overallPerDay } from '../calc/overall'
 import { subscriptionStatus, summarize } from '../calc/summary'
 import { db } from '../db/db'
+import { setGlobalSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
 import { formatDate, todayISO } from '../lib/dates'
 import { formatMoney, formatPercent } from '../lib/money'
@@ -10,6 +13,7 @@ const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 
 export function HomePage() {
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
+  const customStart = useGlobalSetting('overallStartDate')
   // Each game's "started playing" date (Prices & settings), so days active match its Summary.
   const starts = useLiveQuery(
     async () =>
@@ -37,14 +41,22 @@ export function HomePage() {
     spent: 0,
     discount: 0,
   })
+  const overall = overallPerDay(
+    stats.map((s) => ({ spent: s.t.spent, start: s.count ? s.t.startDate : null })),
+    customStart,
+    today,
+  )
 
   return (
     <section>
       <h1>Overview</h1>
       {purchases.length > 0 && (
-        <p className="lead">
-          {formatMoney(total.spent)} spent across all games, {formatMoney(total.discount)} saved.
-        </p>
+        <div className="overall">
+          <p className="lead">
+            {formatMoney(total.spent)} spent across all games, {formatMoney(total.discount)} saved.
+          </p>
+          <OverallPerDayLine overall={overall} />
+        </div>
       )}
       <div className="game-cards">
         {stats.map(({ game, count, t, last, pass, primary }) => (
@@ -94,5 +106,52 @@ export function HomePage() {
         ))}
       </div>
     </section>
+  )
+}
+
+/** All-games spend per day, with the user's own "first played a gacha" date. */
+function OverallPerDayLine({ overall }: { overall: ReturnType<typeof overallPerDay> }) {
+  const [editing, setEditing] = useState(false)
+  if (!overall.start) return null
+  const save = async (v: string | null) => {
+    await setGlobalSetting('overallStartDate', v)
+    setEditing(false)
+  }
+  return (
+    <p className="overall-perday">
+      <b>{formatMoney(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
+      {editing ? (
+        <input
+          type="date"
+          aria-label="First played a gacha"
+          defaultValue={overall.start}
+          max={todayISO()}
+          autoFocus
+          onBlur={(e) => (e.target.value ? save(e.target.value) : setEditing(false))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur()
+            if (e.key === 'Escape') setEditing(false)
+          }}
+        />
+      ) : (
+        <>
+          {formatDate(overall.start)}{' '}
+          <span className="muted small">
+            ({overall.custom ? 'when you first played a gacha' : 'your first purchase or start date in any game'})
+          </span>{' '}
+          <button type="button" className="link" onClick={() => setEditing(true)}>
+            {overall.custom ? 'Change' : 'Set when you first played'}
+          </button>
+          {overall.custom && overall.defaultStart && (
+            <>
+              {' · '}
+              <button type="button" className="link" onClick={() => save(null)}>
+                Use {formatDate(overall.defaultStart)} instead
+              </button>
+            </>
+          )}
+        </>
+      )}
+    </p>
   )
 }
