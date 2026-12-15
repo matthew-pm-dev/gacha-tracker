@@ -28,6 +28,11 @@ export interface GameCurrency {
   splitValue?: number
   /** How many of this currency one pull on its own banner costs (shows a cost per pull for it). */
   pullCost?: number
+  /**
+   * Can only be bought, never earned in game (HI3 B-Chips): the amount held is worked out
+   * exactly from purchases minus what was spent.
+   */
+  purchaseOnly?: boolean
 }
 
 /** Currency amounts granted, keyed by currency id. */
@@ -61,6 +66,8 @@ export interface CatalogItem {
    * 15 days claimed). `grants` assumes none are missed; the purchase form asks how many were.
    */
   missableBonus?: { currency: string; amount: number; perUnit: number; label: string }
+  /** Can be bought this many times per week (weeks start Monday) or calendar month. */
+  limit?: { count: number; per: 'week' | 'month' }
   /** Hidden from the add-purchase dropdown (still counted in history). */
   retired?: boolean
   /**

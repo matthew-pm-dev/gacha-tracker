@@ -48,7 +48,10 @@ export const hi3: GameConfig = {
   currencies: [
     { id: 'crystal', name: 'Crystal', value: 1 },
     // B-Chips buy passes and bundles, not pulls, so they don't count toward pulls.
-    { id: 'bchip', name: 'B-Chip', value: 0 },
+    // They can't be earned in game, so the app works out how many you have.
+    { id: 'bchip', name: 'B-Chip', value: 0, purchaseOnly: true },
+    // Equipment pulls; from B-Chip bundles. One card = one pull.
+    { id: 'focused', name: 'Focused Supply Card', value: 280 },
   ],
   pullCost: 280,
   bank: {
@@ -124,5 +127,24 @@ export const hi3: GameConfig = {
     // and the pass has changed over the years (Part 2 updated it).
     { id: 'bp-knight', name: 'Battle Pass (Knight)', category: 'battlepass', price: 600, paidWith: 'bchip', grants: {} },
     { id: 'bp-paladin', name: 'Battle Pass (Paladin)', category: 'battlepass', price: 1280, paidWith: 'bchip', grants: {} },
+    // Permanent recurring B-Chip bundles (confirmed by the user, Dec 2026).
+    {
+      id: 'bundle-weekly-equipment',
+      name: 'Weekly equipment bundle (2 supply cards)',
+      category: 'bundle',
+      price: 300,
+      paidWith: 'bchip',
+      grants: { focused: 2 },
+      limit: { count: 1, per: 'week' },
+    },
+    {
+      id: 'bundle-monthly-equipment',
+      name: 'Monthly equipment bundle (10 supply cards + 680 Crystals)',
+      category: 'bundle',
+      price: 1980,
+      paidWith: 'bchip',
+      grants: { focused: 10, crystal: 680 },
+      limit: { count: 1, per: 'month' },
+    },
   ],
 }

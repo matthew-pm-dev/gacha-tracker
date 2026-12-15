@@ -1,6 +1,7 @@
 import type { CustomItem, Purchase } from '../db/types'
 import type { GameSettings } from '../db/settings'
 import type { CatalogItem, GameConfig, Grants } from '../games/types'
+import { monthKey, weekStart } from '../lib/dates'
 import { HOME_CURRENCY, type CurrencyCode } from '../lib/money'
 
 export interface ResolvedItem extends CatalogItem {
@@ -42,6 +43,20 @@ export function resolveItems(
       hidden: (i.retired === true && !settings.shownItems?.includes(i.id)) || settings.hiddenItems.includes(i.id),
     }
   })
+}
+
+/**
+ * Purchases that already used up an item's limit (CatalogItem.limit) in the period `date`
+ * falls in. Empty when there's room for one more (or the item has no limit).
+ */
+export function limitReached(item: CatalogItem, date: string, purchases: Purchase[], excludeId?: string): Purchase[] {
+  if (!item.limit) return []
+  const period = (d: string) => (item.limit!.per === 'week' ? weekStart(d) : monthKey(d))
+  const same = purchases.filter(
+    (p) => p.id !== excludeId && period(p.date) === period(date) && p.lines.some((l) => l.itemId === item.id),
+  )
+  const bought = same.reduce((s, p) => s + p.lines.filter((l) => l.itemId === item.id).reduce((a, l) => a + l.qty, 0), 0)
+  return bought >= item.limit.count ? same : []
 }
 
 /** Lowercase letters and digits only, so "10-Pull Bundle" and "10 pull bundle" compare equal. */

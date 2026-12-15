@@ -138,7 +138,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           onShareClose={() => setSharing(false)}
         />
       )}
-      {tab === 'pulls' && game.bank && <BankView game={game} bank={game.bank} />}
+      {tab === 'pulls' && game.bank && <BankView game={game} bank={game.bank} purchases={purchases} />}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 
