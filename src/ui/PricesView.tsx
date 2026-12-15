@@ -310,7 +310,11 @@ export function PricesView({ game, items }: Props) {
                     {i.custom && <span className="tag">custom</span>}
                   </td>
                   <td className="n">
-                    {grantsValue(game, i.grants).toLocaleString('en-CA')}
+                    {grantsValue(game, i.grants) > 0 || Object.keys(i.grants).length === 0
+                      ? grantsValue(game, i.grants).toLocaleString('en-CA')
+                      : Object.entries(i.grants)
+                          .map(([id, n]) => `${n.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === id)?.name ?? id}`)
+                          .join(', ')}
                     {i.firstTimeGrants && (
                       <span className="muted small"> / {grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')} first</span>
                     )}

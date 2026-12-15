@@ -1,4 +1,5 @@
 import { genshin } from './genshin'
+import { hi3 } from './hi3'
 import { hsr } from './hsr'
 import type { GameConfig, GameId } from './types'
 import { zzz } from './zzz'
@@ -22,7 +23,7 @@ export const GAMES: GameConfig[] = [
   zzz,
   genshin,
   hsr,
-  placeholder('hi3', 'Honkai Impact 3rd', 'HI3'),
+  hi3,
   placeholder('endfield', 'Arknights: Endfield', 'Endfield'),
   placeholder('arknights', 'Arknights', 'Arknights'),
 ]

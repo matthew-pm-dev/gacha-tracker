@@ -33,7 +33,10 @@ export interface ItemBucket extends Bucket {
 export interface Summary {
   totals: Bucket & {
     giftCount: number
-    /** Spend over list for non-gift purchases. */
+    /** Spend on purchases that give pull currency (cost per pull leaves out e.g. HI3 B-Chips). */
+    pullSpent: number
+    /** Amounts of currencies that don't convert to pulls (value 0), e.g. HI3 B-Chips. */
+    otherCurrencies: Record<string, number>
     discountRate: number
     pulls: number
     costPerPull: number
@@ -56,6 +59,9 @@ export function summarize(
 ): Summary {
   const totals = emptyBucket()
   let giftCount = 0
+  let pullSpent = 0
+  const otherCurrencies: Record<string, number> = {}
+  const sideIds = new Set(game.currencies.filter((c) => c.value === 0).map((c) => c.id))
   const byItem = new Map<string, ItemBucket>()
   const byCategory = new Map<ItemCategory, Bucket>()
   const byChannel = new Map<string, Bucket>()
@@ -73,6 +79,10 @@ export function summarize(
     const amounts = purchaseAmounts(game, p)
     add(totals, amounts)
     if (p.gift) giftCount++
+    if (amounts.currency > 0) pullSpent += amounts.spent
+    for (const g of [...p.lines.map((l) => l.grants), p.bonusGrants]) {
+      for (const [id, n] of Object.entries(g)) if (sideIds.has(id)) otherCurrencies[id] = (otherCurrencies[id] ?? 0) + n
+    }
     add(bucket(byChannel, channelKey(p)), amounts)
     add(bucket(byPatch, p.patch || '—'), amounts)
     add(bucket(byMonth, monthKey(p.date)), amounts)
@@ -100,9 +110,11 @@ export function summarize(
     totals: {
       ...totals,
       giftCount,
+      pullSpent,
+      otherCurrencies,
       discountRate: totals.list > 0 ? totals.discount / totals.list : 0,
       pulls,
-      costPerPull: pulls > 0 ? totals.spent / pulls : 0,
+      costPerPull: pulls > 0 ? pullSpent / pulls : 0,
       startDate,
       daysActive,
       spentPerDay: daysActive ? totals.spent / daysActive : 0,

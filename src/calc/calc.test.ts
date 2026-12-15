@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Purchase, PurchaseLine } from '../db/types'
+import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { CatalogItem } from '../games/types'
 import { lineAmounts, lineGrants, purchaseAmounts } from './purchase'
@@ -195,5 +196,31 @@ describe('misc', () => {
   })
   it('lists recent patches newest first', () => {
     expect(recentPatches(ps)).toEqual(['2.6', '2.5'])
+  })
+})
+
+describe('HI3 B-Chips', () => {
+  const hi3Line = (id: string, firstTimeDouble = false): PurchaseLine => {
+    const i = hi3.catalog.find((x) => x.id === id)!
+    return { itemId: i.id, name: i.name, category: i.category, qty: 1, unitPrice: i.price, firstTimeDouble, grants: lineGrants(i, 1, firstTimeDouble) }
+  }
+
+  it('gives the normal and first-time crystal amounts', () => {
+    expect(hi3Line('crystal-6600').grants).toEqual({ crystal: 8088 })
+    expect(hi3Line('crystal-6600', true).grants).toEqual({ crystal: 13200 })
+    expect(hi3Line('crystal-660').grants).toEqual({ crystal: 710 })
+    expect(hi3.catalog.find((x) => x.id === 'bchip-990')!.firstTimeGrants).toBeUndefined()
+  })
+
+  it('counts B-Chips separately and leaves them out of cost per pull', () => {
+    const ps = [
+      purchase({ gameId: 'hi3', date: '2026-01-01', lines: [hi3Line('crystal-3300')] }), // $67.99, 3,860 crystals
+      purchase({ gameId: 'hi3', date: '2026-01-02', lines: [hi3Line('bchip-1980')] }), // $38.99
+    ]
+    const s = summarize(hi3, ps, { startDate: null, today: '2026-01-02' })
+    expect(s.totals.spent).toBe(6799 + 3899)
+    expect(s.totals.currency).toBe(3860)
+    expect(s.totals.otherCurrencies).toEqual({ bchip: 1980 })
+    expect(s.totals.costPerPull).toBeCloseTo(6799 / (3860 / 280))
   })
 })
