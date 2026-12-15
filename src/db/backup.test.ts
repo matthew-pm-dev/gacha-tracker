@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { createSnapshot, exportData, importData, parseBackup, restoreSnapshot } from './backup'
+import { addData, createSnapshot, exportData, importData, parseBackup, restoreSnapshot } from './backup'
 import type { Purchase } from './types'
 
 const sample: Purchase = {
@@ -70,6 +70,19 @@ describe('backups', () => {
     expect(snap?.reason).toBe('Before import')
     await restoreSnapshot(snap!.id)
     expect(await db.purchases.get('p1')).toEqual(sample)
+  })
+
+  it('adds purchases without replacing, and skips ones already there', async () => {
+    await db.purchases.put(sample)
+    const file = (purchases: Purchase[]) =>
+      JSON.stringify({ app: 'gacha-tracker', format: 2, kind: 'add', exportedAt: '', purchases, customItems: [], settings: [] })
+    // Same purchase under another id (e.g. typed in by hand) is skipped; a new one is added.
+    const other = { ...sample, id: 'x2', date: '2026-04-24' }
+    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toEqual({ added: 1, skipped: 1 })
+    expect(await db.purchases.count()).toBe(2)
+    // Adding the same file again changes nothing.
+    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toEqual({ added: 0, skipped: 2 })
+    expect((await db.snapshots.orderBy('createdAt').last())?.reason).toBe('Before adding purchases')
   })
 
   it('rejects files that are not backups', () => {

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { db } from './db'
+import type { Purchase } from './types'
 import { migrateBackup } from './migrations'
 import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 
@@ -62,6 +63,8 @@ const customItemSchema = z.object({
 const backupSchema = z.object({
   app: z.literal('gacha-tracker'),
   format: z.number().int().max(BACKUP_FORMAT),
+  /** "add": purchases to add to what's there (e.g. converted from old sheets), instead of a full backup. */
+  kind: z.enum(['backup', 'add']).optional(),
   exportedAt: z.string(),
   purchases: z.array(purchaseSchema),
   customItems: z.array(customItemSchema),
@@ -117,6 +120,34 @@ export async function importData(json: string): Promise<BackupFile> {
     await db.settings.bulkPut([...file.settings, ...keep])
   })
   return file
+}
+
+/** Same game, date, items and amount paid: treated as the same purchase when adding. */
+function purchaseKey(p: Purchase): string {
+  const items = p.lines.map((l) => `${l.itemId}x${l.qty}`).sort().join(',')
+  return `${p.gameId}|${p.date}|${items}|${p.paidAmount}${p.paidCurrency}`
+}
+
+/**
+ * Adds a file's purchases and items to the current data, keeping everything already there.
+ * Purchases already in the app (same id, or same game, date, items and amount) are skipped,
+ * so adding the same file twice changes nothing. Takes a restore point first.
+ */
+export async function addData(json: string): Promise<{ added: number; skipped: number }> {
+  const file = parseBackup(json)
+  await createSnapshot('Before adding purchases')
+  let added = 0
+  await db.transaction('rw', db.purchases, db.customItems, async () => {
+    const existing = await db.purchases.toArray()
+    const ids = new Set(existing.map((p) => p.id))
+    const keys = new Set(existing.map(purchaseKey))
+    const fresh = file.purchases.filter((p) => !ids.has(p.id) && !keys.has(purchaseKey(p)))
+    await db.purchases.bulkAdd(fresh)
+    added = fresh.length
+    const itemIds = new Set((await db.customItems.toArray()).map((i) => i.id))
+    await db.customItems.bulkAdd(file.customItems.filter((i) => !itemIds.has(i.id)))
+  })
+  return { added, skipped: file.purchases.length - added }
 }
 
 // ---- Restore points (snapshots inside the app) ----
