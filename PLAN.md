@@ -120,7 +120,7 @@ Spreadsheet bugs found (the app should make these impossible):
 | 4b | **Share snapshot** ✅ (spend) | Share… on a game's Summary: pick sections, copy a read-only link that carries the numbers after the # (nothing uploaded, no expiry, opens without touching the viewer's data) or save a picture. *Later:* an all-games version from the Overview; pull tracker version (phase 4); shorter links if they get near Discord's 2,000-character limit (full ZZZ is ~1,800) |
 | 4c | **Delete data** ✅ | Backups & settings: delete everything (type DELETE; restore points included, backup files kept). Each game's Prices & settings: delete that game's purchases, added items and settings (restore point first, so it can be undone) |
 | 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
-| 6 | **Import old data** | Purchases ✅ for ZZZ, Genshin, Endfield: converted from the sheets (one-off script, not in the repo, since it reads personal data) into an "add to my data" file, imported on the Backups page. Purchases from before the sheets' dated discount log get estimated dates (monthly passes one a month and battle passes every 6 weeks back from the first logged one, everything else spread back to launch; Genshin from Luna I) and list price on the in-game channel. Pull history (incl. HI3) comes with phase 4 |
+| 6 | **Import old data** | Purchases ✅ for ZZZ, Genshin, Endfield, plus estimated history files for HSR (1.0 on, with real 4.x notes and Lootbar/LDShop orders) and Genshin (2.4 to Luna I); HI3 next (see "HI3 history and B-Chips"): converted from the sheets (one-off script, not in the repo, since it reads personal data) into an "add to my data" file, imported on the Backups page. Purchases from before the sheets' dated discount log get estimated dates (monthly passes one a month and battle passes every 6 weeks back from the first logged one, everything else spread back to launch; Genshin from Luna I) and list price on the in-game channel. Pull history (incl. HI3) comes with phase 4 |
 | 7 | **Game themes** | Per-game colors, fonts and layout touches (no official logos/art if public) |
 | 8 | **Optional** | Cloud sync (Google Drive app folder or Supabase), budget alerts, public release |
 
@@ -128,11 +128,32 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### For the user to check (in game)
 
-- **HI3 Monthly Card**: real amounts. Currently assumed 1,800 Crystals over 30 days (60/day) and nothing up front (`src/games/hi3.ts`).
+- ~~HI3 Monthly Card~~: confirmed $6.79, 330 Crystals up front + 60/day for 30 days + 500 for every 15 days claimed = 3,130 if no day is missed. Not in `src/games/hi3.ts` yet (still says 1,800); see "HI3 history and B-Chips" below.
+- **Genshin Gnostic Chorus (premium BP) price**: CAD $26.99 and JPY ¥2,440 are estimates (the BP is off the store in update week). HSR's premium is ¥2,480, not the usual ¥2,440.
 - **HI3 JPY prices** for the Crystal and B-Chip shops. Currently assumed to follow the standard HoYo JPY tiers (¥120 / ¥610 / ¥1,220 / ¥1,840 / ¥2,440 / ¥3,680 / ¥6,100 / ¥12,000), not confirmed.
-- **HSR CAD prices**: assumed to match Genshin's; confirm on the next purchase.
+- ~~HSR CAD prices~~: confirmed by the user: Express Pass $6.99, Nameless Glory $12.99 (¥1,220), Nameless Medal $24.99 (¥2,480).
 - **Arknights Monthly Card CAD charge**: currently $4.99 USD converted at the day's rate. Check what the game actually charges in CAD.
 - ~~Endfield Protocol Flow Bundle contents~~: confirmed, 10 Temp HH Permits + 1,980 Arsenal Tickets.
+
+### HI3 history and B-Chips (agreed 2026-12-15, not built yet)
+
+**App changes needed first** (design to agree before building):
+- **Monthly Card**: 330 up front + 1,800 daily + 1,000 bonus = 3,130. Each card needs a way to record missed 15-day bonuses (−500 each); the user never misses, other players might.
+- **Log what B-Chips are spent on**: real money only buys Crystal packs, B-Chip packs and the Monthly Card. The battle pass and all bundles are bought with B-Chips in game, and that's where most Crystals and items come from. The HI3 page should record both steps.
+- **Older HI3 versions** in `versions.ts` (only 7.8+ today). Global dates found in patch news: 5.6 2022-04-07, 5.7 2022-05-19, 5.8 2022-06-30, 5.9 2022-08-11, 6.0 2022-09-15, 6.5 2023-04-06, 7.0 2023-10-26, 7.3 2024-02-29, 7.5 2024-06-06, 7.6 2024-07-25. The rest (5.5, 6.1–6.4, 6.6–6.9, 7.1, 7.2, 7.4, 7.7) still to find; about 6 weeks apart.
+
+**Facts from the user**
+- Battle pass tiers (fan guide, unconfirmed): Knight 600 B-Chips, Paladin 1,280. The user buys the top tier ("premium") for its materials; estimate the switch from the lower tier at mid 6.x.
+- **Lifetime top-up total** (the "top up X in total" rewards page, never resets): **199,040** Crystals + B-Chips on 2026-12-15 (960 short of No. 12 at 200,000; No. 13 at 250,000). Only the flat amount counts: first-time doubles don't count extra (user is sure), and pack bonus Crystals are assumed not to count either (a $100 B-Chip pack and a $100 Crystal pack count the same). Unknown whether the Monthly Card counts (its store card shows 330).
+- HI3 isn't sold on Lootbar/LDShop: everything was in-game at list price until the user started using the yen top-up center (date unknown; ZZZ's first yen purchase was 2026-03-18).
+
+**Estimate for the import file**
+- Started in 5.5 (Palatinus Equinox banner), F2P for a few versions. Monthly Card without a gap and a battle pass every version from **5.6** to now. Monthly has **10 days left on 2026-12-15** (runs out Dec 25).
+- **5.x**: catching up on story, few or no Crystal packs; the first double buyout probably not until **6.x**.
+- **6.x – 7.2 (end of Part 1)**: doubles bought out every year + 2–5 extra $134.99 Crystal packs a year (competitive Abyss / Nirvana).
+- **First year of Part 2 (7.3 on)**: doubles only. **Last year**: no doubles at all. **This year**: 1,320 ($26.99) and 3,300 ($67.99) doubles only, bought around last patch to max a top-up event.
+- Whatever's left to reach 199,040 = B-Chip packs. Check later against the user's estimate of bundles bought; if the B-Chip total looks too high, move more to Crystal packs.
+- Still unknown: when HI3's first-time doubles reset each year (search found nothing; the Top-Up Center's double was suspended for a while around 7.6 in 2024).
 
 ### Later (agreed, not a priority)
 
