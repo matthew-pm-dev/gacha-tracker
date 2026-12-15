@@ -20,7 +20,7 @@ export function overrideKey(itemId: string, currency: CurrencyCode): string {
 export function resolveItems(
   game: GameConfig,
   customItems: CustomItem[],
-  settings: Pick<GameSettings, 'priceOverrides' | 'hiddenItems'>,
+  settings: Pick<GameSettings, 'priceOverrides' | 'hiddenItems'> & Partial<Pick<GameSettings, 'shownItems'>>,
 ): ResolvedItem[] {
   const all: (CatalogItem & { custom: boolean })[] = [
     ...game.catalog.map((i) => ({ ...i, custom: false })),
@@ -39,7 +39,7 @@ export function resolveItems(
       defaultOtherPrices: i.otherPrices ?? {},
       price: o[i.id] ?? i.price,
       otherPrices,
-      hidden: i.retired === true || settings.hiddenItems.includes(i.id),
+      hidden: (i.retired === true && !settings.shownItems?.includes(i.id)) || settings.hiddenItems.includes(i.id),
     }
   })
 }

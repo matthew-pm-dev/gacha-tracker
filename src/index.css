@@ -324,3 +324,9 @@ dialog.share-dialog { width: min(980px, calc(100vw - 2rem)); }
 .danger-zone { border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--border)) !important; }
 section.danger-zone { border-radius: var(--radius); padding: 0.8rem 1.1rem; margin-top: 2.5rem; max-width: 760px; }
 section.danger-zone h3 { margin-top: 0; }
+
+/* Add item: one "gives" line per currency */
+.gives { display: flex; flex-direction: column; gap: 0.3rem; }
+.gives .field-label { font-size: 0.85rem; color: var(--muted); }
+.icon-btn { width: 2rem; padding: 0; text-align: center; }
+.icon-btn-space { width: 2rem; flex-shrink: 0; }
