@@ -44,8 +44,13 @@ export interface BankConfig {
   groups: PullGroup[]
   /** Shown under the pulls when any group has extra sources: why the maximum isn't all guaranteed. */
   extraNote?: string
-  /** Optional overall total in one currency (HI3: Crystal equivalent of everything). */
-  total?: { name: string; values: Record<string, number> }
+  /** What the extra comes from, for the colour legend (e.g. "from Origeometry"). */
+  extraLabel?: string
+  /**
+   * Optional overall total in one currency (HI3: Crystals including cards), shown next to
+   * the `row` currency as "= {total} {label}".
+   */
+  total?: { row: string; label: string; values: Record<string, number> }
 }
 
 export type BankAmounts = Record<string, number>

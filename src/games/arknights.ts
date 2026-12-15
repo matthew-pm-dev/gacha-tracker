@@ -41,6 +41,7 @@ export const arknights: GameConfig = {
         ],
       },
     ],
+    extraLabel: 'from Originite Prime',
     extraNote: 'The extra is only if you convert your Originite Prime (180 Orundum each), which is also used for skins and sanity.',
   },
   pullName: 'Headhunting Permit',

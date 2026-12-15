@@ -40,6 +40,7 @@ export function BankView({ game, bank }: { game: GameConfig; bank: BankConfig })
                   <EditableAmount value={amount} label={c.name} onSave={(v) => save(c.id, v)} />
                 </td>
                 <td className="muted small">
+                  {total != null && bank.total?.row === c.id && `= ${num(total)} ${bank.total.label}`}
                   {worth.map(({ g, n }) => `= ${num(n!)} ${bank.groups.length > 1 ? g.name.split(' (')[0].toLowerCase() : 'pulls'}`).join(', ')}
                   {c.keepAtLeast != null && (
                     <span className={low ? 'warn' : ''}>
@@ -87,13 +88,8 @@ export function BankView({ game, bank }: { game: GameConfig; bank: BankConfig })
 
       {hasExtra && bank.extraNote && (
         <p className="hint bank-note">
-          <span className="have">held</span> + <span className="could">from converting</span> ={' '}
+          <span className="have">held</span> + <span className="could">{bank.extraLabel ?? 'from converting'}</span> ={' '}
           <span className="max">most possible</span>. {bank.extraNote}
-        </p>
-      )}
-      {total != null && bank.total && (
-        <p className="bank-total">
-          {bank.total.name}: <b>{num(total)}</b>
         </p>
       )}
     </div>
