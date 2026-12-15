@@ -58,6 +58,15 @@ export const genshin: GameConfig = {
       promoBase: 680,
       grants: { primogem: 680, fate: 4 },
     },
+    {
+      // CAD price estimated (about twice Gnostic Hymn); check in the shop.
+      id: 'battlepass-premium',
+      name: 'Gnostic Chorus',
+      category: 'battlepass',
+      price: 2699,
+      otherPrices: HOYO_PRICE.battlepassPremium,
+      grants: { primogem: 680, fate: 4 },
+    },
     ...hoyoTopUps('genesis', [129, 679, 2049, 3899, 6799, 13499]),
   ],
 }
