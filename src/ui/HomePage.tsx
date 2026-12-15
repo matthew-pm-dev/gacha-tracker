@@ -25,6 +25,7 @@ const RATE_PERIODS: [number, string][] = [
 export function HomePage() {
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
+  const useStarted = useGlobalSetting('overallUseStarted')
   const rateDays = useGlobalSetting('overallRateDays')
   // The game settings the cards use: start date (and whether per day uses it) and the pull bank.
   const gameSettings = useLiveQuery(async () => {
@@ -44,9 +45,7 @@ export function HomePage() {
     const startDate = (gs.startDate as string | null | undefined) ?? null
     const useStart = (gs.useStartDate as boolean | undefined) ?? true
     const t = summarize(game, ps, { startDate: useStart ? startDate : null, today }).totals
-    // For the all-games figures: the earliest of the start date (if any) and first purchase.
     const first = ps.reduce<string | null>((d, p) => (!d || p.date < d ? p.date : d), null)
-    const earliest = [startDate, first].filter((d): d is string => !!d).sort()[0] ?? null
     const last = ps.filter((p) => !p.paidWith).reduce<string | null>((d, p) => (!d || p.date > d ? p.date : d), null)
     const hasPass = game.catalog.some((c) => c.durationDays)
     const pass = hasPass && ps.length ? subscriptionStatus(ps, game.catalog, today) : null
@@ -65,19 +64,24 @@ export function HomePage() {
     }
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
     // Money purchases only: B-Chip spends aren't purchases of their own.
-    return { game, count: t.count, t, last, pass, bp, livePatch, pulls, dated, earliest }
+    return { game, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
   })
   const total = stats.reduce((a, s) => ({ spent: a.spent + s.t.spent, discount: a.discount + s.t.discount }), {
     spent: 0,
     discount: 0,
   })
   const overall = overallPerDay(
-    stats.map((s) => ({ spent: s.t.spent, start: s.earliest })),
+    stats.map((s) => ({ spent: s.t.spent, started: s.startDate, first: s.first })),
     customStart,
+    useStarted,
     today,
   )
   const rate = currentRate(
-    stats.map((s) => ({ start: s.earliest, purchases: s.dated })),
+    // Each game counts from its own start, the same way as the all-games line.
+    stats.map((s) => ({
+      start: overall.usingStarted ? ([s.startDate, s.first].filter((d): d is string => !!d).sort()[0] ?? null) : s.first,
+      purchases: s.dated,
+    })),
     rateDays,
     today,
   )
@@ -90,25 +94,26 @@ export function HomePage() {
           <p className="lead">
             {formatMoney(total.spent)} spent across all games, {formatMoney(total.discount)} saved.
           </p>
-          <OverallPerDayLine overall={overall} />
-          <p className="overall-perday">
-            <b>{formatMoney(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
-            <select
-              className="inline-select"
-              aria-label="Period for the current rate"
-              value={rateDays}
-              onChange={(e) => setGlobalSetting('overallRateDays', Number(e.target.value))}
-            >
-              {RATE_PERIODS.map(([days, label]) => (
-                <option key={days} value={days}>
-                  {label}
-                </option>
-              ))}
-            </select>{' '}
-            <span className="muted small">
-              ({formatMoney(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
-            </span>
-          </p>
+          <OverallPerDayLine overall={overall}>
+            <p className="overall-perday">
+              <b>{formatMoney(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
+              <select
+                className="inline-select"
+                aria-label="Period for the current rate"
+                value={rateDays}
+                onChange={(e) => setGlobalSetting('overallRateDays', Number(e.target.value))}
+              >
+                {RATE_PERIODS.map(([days, label]) => (
+                  <option key={days} value={days}>
+                    {label}
+                  </option>
+                ))}
+              </select>{' '}
+              <span className="muted small">
+                ({formatMoney(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
+              </span>
+            </p>
+          </OverallPerDayLine>
         </div>
       )}
       <div className="game-cards">
@@ -156,9 +161,6 @@ export function HomePage() {
                       {livePatch && bp.patch === livePatch ? (
                         <dd>
                           <span className="value ok">✓ bought for v{bp.patch}</span>
-                          <small title="The patch the app thinks is current, from its version list (it can lag behind the game)">
-                            current patch: v{livePatch}
-                          </small>
                         </dd>
                       ) : livePatch ? (
                         <dd className="warn">
@@ -203,49 +205,81 @@ export function HomePage() {
   )
 }
 
-/** All-games spend per day, with the user's own "first played a gacha" date. */
-function OverallPerDayLine({ overall }: { overall: ReturnType<typeof overallPerDay> }) {
+/** All-games spend per day, counted from when the user started playing gacha or their first purchase. */
+function OverallPerDayLine({ overall, children }: { overall: ReturnType<typeof overallPerDay>; children: React.ReactNode }) {
   const [editing, setEditing] = useState(false)
   if (!overall.start) return null
-  const save = async (v: string | null) => {
-    await setGlobalSetting('overallStartDate', v)
-    setEditing(false)
-  }
+  const dateInput = (
+    <input
+      type="date"
+      aria-label="Started playing gacha"
+      defaultValue={overall.started ?? ''}
+      max={todayISO()}
+      autoFocus
+      onBlur={(e) => {
+        if (e.target.value) {
+          void setGlobalSetting('overallStartDate', e.target.value)
+          void setGlobalSetting('overallUseStarted', true)
+        }
+        setEditing(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') setEditing(false)
+      }}
+    />
+  )
   return (
-    <p className="overall-perday">
-      <b>{formatMoney(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
-      {editing ? (
-        <input
-          type="date"
-          aria-label="First played a gacha"
-          defaultValue={overall.start}
-          max={todayISO()}
-          autoFocus
-          onBlur={(e) => (e.target.value ? save(e.target.value) : setEditing(false))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur()
-            if (e.key === 'Escape') setEditing(false)
-          }}
-        />
+    <>
+      <p className="overall-perday">
+        <b>{formatMoney(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
+        {formatDate(overall.start)}
+      </p>
+      {children}
+      {!overall.started ? (
+        <p className="start-choice muted small">
+          Per day counts from your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}.{' '}
+          {editing ? (
+            <>Started playing gacha on {dateInput}</>
+          ) : (
+            <button type="button" className="link" onClick={() => setEditing(true)}>
+              Set when you started playing
+            </button>
+          )}
+        </p>
       ) : (
-        <>
-          {formatDate(overall.start)}{' '}
-          <span className="muted small">
-            ({overall.custom ? 'when you first played a gacha' : 'the earliest start date or first purchase in any game'})
+        <p className="start-choice muted small">
+          Per day counts from{' '}
+          <span className="toggle" role="group" aria-label="Per day counts from">
+            <button
+              type="button"
+              className={overall.usingStarted ? 'on' : ''}
+              title={overall.custom ? 'Your own date' : 'The earliest started-playing date of any game'}
+              onClick={() => void setGlobalSetting('overallUseStarted', true)}
+            >
+              when you started playing ({formatDate(overall.started)})
+            </button>
+            <button type="button" className={overall.usingStarted ? '' : 'on'} onClick={() => void setGlobalSetting('overallUseStarted', false)}>
+              your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}
+            </button>
           </span>{' '}
-          <button type="button" className="link" onClick={() => setEditing(true)}>
-            {overall.custom ? 'Change' : 'Set when you first played'}
-          </button>
-          {overall.custom && overall.defaultStart && (
+          {editing ? (
+            dateInput
+          ) : (
+            <button type="button" className="link" onClick={() => setEditing(true)}>
+              Change start date
+            </button>
+          )}
+          {overall.custom && (
             <>
               {' · '}
-              <button type="button" className="link" onClick={() => save(null)}>
-                Use {formatDate(overall.defaultStart)} instead
+              <button type="button" className="link" onClick={() => void setGlobalSetting('overallStartDate', null)}>
+                Use the games’ dates
               </button>
             </>
           )}
-        </>
+        </p>
       )}
-    </p>
+    </>
   )
 }

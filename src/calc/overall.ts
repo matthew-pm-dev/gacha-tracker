@@ -4,35 +4,46 @@ import { addDays, daysBetween } from '../lib/dates'
 export interface GameSpan {
   /** Money spent on the game (minor units, home currency). */
   spent: number
-  /** When the game's tracking starts: its "started playing" date or first purchase. */
-  start: string | null
+  /** When the user started playing the game, if set. */
+  started: string | null
+  /** First purchase in the game, if any. */
+  first: string | null
 }
 
 export interface OverallPerDay {
   /** Day the average counts from. */
   start: string | null
-  /** True when the start is the user's own "first played a gacha" date. */
+  /** Counting from when the user started playing (not the first purchase). */
+  usingStarted: boolean
+  /** When the user started playing gacha: their own date, else the earliest game's started date. */
+  started: string | null
+  /** True when `started` is the user's own date rather than a game's. */
   custom: boolean
-  /** The start the app would use on its own: the earliest start of any game. */
-  defaultStart: string | null
+  /** Earliest first purchase in any game. */
+  firstPurchase: string | null
   days: number
   spent: number
   perDay: number
 }
 
+const earliest = (dates: (string | null)[]): string | null => dates.filter((d): d is string => !!d).sort()[0] ?? null
+
 /**
- * Lifetime spending across all games divided by the days since the earliest start (or the
- * user's own start date, e.g. when they first played a gacha for free). An unweighted
- * average: days before a game was picked up still count, as they're part of the user's
- * time playing gacha.
+ * Lifetime spending across all games divided by the days since the user started playing
+ * gacha (their own date, else the earliest game's started-playing date, else the earliest
+ * of those and the first purchases) or, if chosen, since the earliest first purchase.
+ * An unweighted average: days before a game was picked up still count, as they're part of
+ * the user's time playing gacha.
  */
-export function overallPerDay(games: GameSpan[], customStart: string | null, today: string): OverallPerDay {
-  const starts = games.filter((g) => g.start).map((g) => g.start!)
-  const defaultStart = starts.length ? starts.reduce((a, b) => (b < a ? b : a)) : null
-  const start = customStart ?? defaultStart
+export function overallPerDay(games: GameSpan[], customStart: string | null, useStarted: boolean, today: string): OverallPerDay {
+  const firstPurchase = earliest(games.map((g) => g.first))
+  const started = customStart ?? earliest(games.map((g) => g.started))
+  const usingStarted = useStarted && started != null
+  // A game's purchase before every started date still counts from that purchase.
+  const start = usingStarted ? earliest([started, firstPurchase]) : firstPurchase
   const spent = games.reduce((s, g) => s + g.spent, 0)
   const days = start ? Math.max(1, daysBetween(start, today) + 1) : 0
-  return { start, custom: customStart != null, defaultStart, days, spent, perDay: days ? spent / days : 0 }
+  return { start, usingStarted, started, custom: customStart != null, firstPurchase, days, spent, perDay: days ? spent / days : 0 }
 }
 
 export interface DatedSpend {
