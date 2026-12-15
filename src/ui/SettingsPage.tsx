@@ -10,6 +10,7 @@ import {
   forgetBackupFolder,
   getBackupFolder,
   addData,
+  deleteAllData,
   importData,
   isPersisted,
   parseBackup,
@@ -85,6 +86,15 @@ export function SettingsPage() {
     } catch (e) {
       setMessage(`Error: ${(e as Error).message}`)
     }
+  }
+
+  async function onDeleteAll() {
+    const typed = prompt(
+      'This deletes ALL your data in this browser, restore points included, and cannot be undone.\n\n' +
+        'Download a backup first if you might want it back.\n\nType DELETE to confirm.',
+    )
+    if (typed?.trim().toUpperCase() !== 'DELETE') return
+    await run(deleteAllData, 'All data deleted.')
   }
 
   async function onRestore(id: string, label: string) {
@@ -242,6 +252,20 @@ export function SettingsPage() {
           Added to the exchange-rate estimate for purchases in other currencies, so estimates land closer to your bank
           statement (many Canadian cards charge 2.5%). Applies to new purchases. Rates come from the European Central
           Bank via frankfurter.dev.
+        </p>
+      </div>
+
+      <div className="card danger-zone">
+        <h2>Delete all data</h2>
+        <p className="muted">
+          Deletes every purchase, item and setting for all games from this browser, restore points included, as if
+          the app was never used. Backup files you already downloaded or saved to a folder are not touched. To delete
+          one game only, use its Prices &amp; settings tab.
+        </p>
+        <p>
+          <button className="danger" onClick={() => void onDeleteAll()}>
+            Delete all data…
+          </button>
         </p>
       </div>
     </section>

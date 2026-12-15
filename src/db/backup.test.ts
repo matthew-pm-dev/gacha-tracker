@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addData, createSnapshot, exportData, importData, parseBackup, restoreSnapshot } from './backup'
+import { addData, createSnapshot, deleteAllData, deleteGameData, exportData, importData, parseBackup, restoreSnapshot } from './backup'
 import type { Purchase } from './types'
 
 const sample: Purchase = {
@@ -83,6 +83,31 @@ describe('backups', () => {
     // Adding the same file again changes nothing.
     expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toEqual({ added: 0, skipped: 2 })
     expect((await db.snapshots.orderBy('createdAt').last())?.reason).toBe('Before adding purchases')
+  })
+
+  it("deletes one game's data, keeps the others, and can be undone", async () => {
+    const other = { ...sample, id: 'g1', gameId: 'genshin' as const }
+    await db.purchases.bulkPut([sample, other])
+    await db.settings.bulkPut([
+      { key: 'game.zzz.startDate', value: '2024-07-04' },
+      { key: 'game.genshin.startDate', value: '2025-09-10' },
+      { key: 'customChannels', value: [] },
+    ])
+    expect(await deleteGameData('zzz', 'Zenless Zone Zero')).toBe(1)
+    expect((await db.purchases.toArray()).map((p) => p.id)).toEqual(['g1'])
+    expect((await db.settings.toArray()).map((s) => s.key).sort()).toEqual(['customChannels', 'game.genshin.startDate'])
+    const snap = await db.snapshots.orderBy('createdAt').last()
+    expect(snap?.reason).toBe('Before deleting Zenless Zone Zero data')
+    await restoreSnapshot(snap!.id)
+    expect(await db.purchases.get('p1')).toEqual(sample)
+  })
+
+  it('deletes everything, restore points included', async () => {
+    await db.purchases.put(sample)
+    await createSnapshot('Manual')
+    await deleteAllData()
+    expect(await db.purchases.count()).toBe(0)
+    expect(await db.snapshots.count()).toBe(0)
   })
 
   it('rejects files that are not backups', () => {
