@@ -18,13 +18,17 @@ export function addGrants(a: Grants, b: Grants, times = 1): Grants {
   return out
 }
 
-/** Currency a line grants: qty × per-unit, with the first unit doubled if first-time double applies. */
-export function lineGrants(item: CatalogItem, qty: number, firstTimeDouble: boolean): Grants {
-  if (firstTimeDouble && item.firstTimeGrants) {
-    // A first-time double only applies to one unit; any extra units get the normal amount.
-    return addGrants(item.firstTimeGrants, item.grants, qty - 1)
-  }
-  return addGrants({}, item.grants, qty)
+/**
+ * Currency a line grants: qty × per-unit, with the first unit doubled if first-time double applies,
+ * less any missed bonuses (CatalogItem.missableBonus).
+ */
+export function lineGrants(item: CatalogItem, qty: number, firstTimeDouble: boolean, missed = 0): Grants {
+  // A first-time double only applies to one unit; any extra units get the normal amount.
+  const out =
+    firstTimeDouble && item.firstTimeGrants ? addGrants(item.firstTimeGrants, item.grants, qty - 1) : addGrants({}, item.grants, qty)
+  const b = item.missableBonus
+  if (b && missed > 0) out[b.currency] = Math.max(0, (out[b.currency] ?? 0) - b.amount * Math.min(missed, b.perUnit * qty))
+  return out
 }
 
 /** List price with sales tax applied (for games whose store adds tax on top). */
@@ -48,8 +52,8 @@ export interface PurchaseAmounts {
   spent: number
   /** list − spent. Negative if it cost more than the official price. */
   discount: number
-  /** Where `spent` came from. */
-  source: 'home' | 'bank' | 'estimate' | 'gift' | 'unknown'
+  /** Where `spent` came from ("ingame": bought with a game currency, no money of its own). */
+  source: 'home' | 'bank' | 'estimate' | 'gift' | 'unknown' | 'ingame'
   /** Total currency granted, in primary-currency units (items + bonus). */
   currency: number
 }
@@ -59,6 +63,7 @@ export function purchaseAmounts(game: GameConfig, p: Purchase): PurchaseAmounts 
   const currency =
     p.lines.reduce((s, l) => s + grantsValue(game, l.grants), 0) + grantsValue(game, p.bonusGrants)
   if (p.gift) return { list: 0, spent: 0, discount: 0, source: 'gift', currency }
+  if (p.paidWith) return { list: 0, spent: 0, discount: 0, source: 'ingame', currency }
 
   let spent: number
   let source: PurchaseAmounts['source']
@@ -86,7 +91,7 @@ export interface LineAmounts {
 /** Splits a purchase's spend across its lines in proportion to their list prices. */
 export function lineAmounts(game: GameConfig, p: Purchase): LineAmounts[] {
   const total = purchaseAmounts(game, p)
-  const lists = p.lines.map((l) => (p.gift ? 0 : l.unitPrice * l.qty))
+  const lists = p.lines.map((l) => (p.gift || p.paidWith ? 0 : l.unitPrice * l.qty))
   const spent = allocate(total.spent, lists)
   return p.lines.map((l, i) => ({
     list: lists[i],

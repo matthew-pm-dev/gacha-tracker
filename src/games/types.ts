@@ -51,6 +51,16 @@ export interface CatalogItem {
   firstTimeGrants?: Grants
   /** Subscriptions: how many days one purchase lasts. */
   durationDays?: number
+  /**
+   * Bought in game with this game currency (e.g. 'bchip') instead of money. Then `price` is
+   * the cost in that currency, not CAD.
+   */
+  paidWith?: string
+  /**
+   * Part of what the item gives that can be missed (HI3 Monthly Card: 500 Crystals for every
+   * 15 days claimed). `grants` assumes none are missed; the purchase form asks how many were.
+   */
+  missableBonus?: { currency: string; amount: number; perUnit: number; label: string }
   /** Hidden from the add-purchase dropdown (still counted in history). */
   retired?: boolean
   /**

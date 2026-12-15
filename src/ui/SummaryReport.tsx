@@ -45,6 +45,12 @@ export function ReportKpis({ game, data }: { game: GameConfig; data: SharedSumma
             <span>{c?.name ?? id} bought</span>
             <b>{num(n)}</b>
             <small>
+              {data.ingame?.[id] && (
+                <>
+                  {num(data.ingame[id].t[1])} spent in game · {num(n - data.ingame[id].t[1])} left
+                  <br />
+                </>
+              )}
               {c?.pullCost ? `${num(n / c.pullCost)} pulls` : 'not counted as pulls'}
               {spent > 0 && n > 0 && c?.pullCost && <> · {formatMoney(Math.round((spent / n) * c.pullCost))} per pull</>}
             </small>
@@ -152,6 +158,53 @@ export function ReportTables({ game, data }: { game: GameConfig; data: SharedSum
           )}
         </>
       )}
+
+      {data.ingame &&
+        Object.entries(data.ingame).map(([id, g]) => {
+          const name = game.currencies.find((c) => c.id === id)?.name ?? id
+          return (
+            <section key={id}>
+              <h3>Bought with {name}s</h3>
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th className="n">Bought</th>
+                    <th className="n">{name}s</th>
+                    <th className="n" title={`At the average price you paid for ${name}s`}>
+                      ≈ Cost
+                    </th>
+                    <th className="n">{primary.name}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.items.map(([itemName, , count, spent, est, cur], i) => (
+                    <tr key={i}>
+                      <td>{itemName}</td>
+                      <td className="n">{count}</td>
+                      <td className="n">{num(spent)}</td>
+                      <td className="n">{formatMoney(est)}</td>
+                      <td className="n">{cur ? num(cur) : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>Total</td>
+                    <td />
+                    <td className="n">{num(g.t[1])}</td>
+                    <td className="n">{formatMoney(g.t[2])}</td>
+                    <td className="n">{g.t[3] ? num(g.t[3]) : '—'}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              <p className="hint">
+                Already part of the money spent above (it was counted when the {name}s were bought). {num(g.t[0] - g.t[1])} {name}s
+                not spent yet.
+              </p>
+            </section>
+          )
+        })}
 
       {(data.channels || data.patches) && (
         <div className="two-col">

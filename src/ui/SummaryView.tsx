@@ -172,7 +172,13 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
                   ))}
                 </td>
                 <td className="muted">{channelName(channelKey(p))}</td>
-                <td className="n">{p.gift ? 'gift' : formatMoney(a.spent)}</td>
+                <td className="n">
+                  {p.gift
+                    ? 'gift'
+                    : p.paidWith
+                      ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
+                      : formatMoney(a.spent)}
+                </td>
                 <td className="n">
                   <button
                     className="link"

@@ -100,9 +100,15 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
               </td>
               <td>{label(p)}</td>
               <td>{p.patch}</td>
-              <td className="n">{p.gift ? '—' : formatMoney(p.paidAmount, p.paidCurrency)}</td>
               <td className="n">
-                {p.gift ? '—' : formatMoney(a.spent)}
+                {p.gift
+                  ? '—'
+                  : p.paidWith
+                    ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
+                    : formatMoney(p.paidAmount, p.paidCurrency)}
+              </td>
+              <td className="n">
+                {p.gift || p.paidWith ? '—' : formatMoney(a.spent)}
                 {a.source === 'estimate' && (
                   <span className="mark" title="Estimated from the exchange rate. Add the bank charge to make it exact.">
                     {' '}
@@ -116,9 +122,9 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
                   </span>
                 )}
               </td>
-              <td className="n">{p.gift ? '—' : formatMoney(a.list)}</td>
+              <td className="n">{p.gift || p.paidWith ? '—' : formatMoney(a.list)}</td>
               <td className="n">
-                {p.gift ? '—' : (
+                {p.gift || p.paidWith ? '—' : (
                   <>
                     {formatMoney(a.discount)}
                     {a.list > 0 && <span className="muted"> {formatPercent(a.discount / a.list)}</span>}

@@ -53,7 +53,7 @@ a { color: var(--accent); }
 /* Never narrower than the game page header (longest name + tabs + buttons): narrower windows scroll sideways instead of wrapping it. */
 main { flex: 1; min-width: 910px; padding: 1.5rem 2rem 4rem; max-width: 1200px; }
 
-.page-head { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1.25rem; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
 .page-head > * { flex-shrink: 0; }
 .page-head h1 { margin: 0; }
 .page-head .primary { margin-left: auto; }

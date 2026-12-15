@@ -10,6 +10,7 @@ import { HistoryView } from './HistoryView'
 import { usePurchases, useItems } from './hooks'
 import { PricesView } from './PricesView'
 import { PurchaseForm } from './PurchaseForm'
+import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 
 type Tab = 'summary' | 'pulls' | 'history' | 'prices'
@@ -42,7 +43,10 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
   const game = getGame(gameId)!
   const purchases = usePurchases(game.id)
   const items = useItems(game)
-  const [editing, setEditing] = useState<Purchase | 'new' | null>(null)
+  // 'spend': something bought in game with a game currency (HI3 B-Chips).
+  const [editing, setEditing] = useState<Purchase | 'new' | 'spend' | null>(null)
+  const spendCurrency = game.catalog.find((i) => i.paidWith)?.paidWith
+  const spendName = game.currencies.find((c) => c.id === spendCurrency)?.name
   const [last, setLast] = useState<LastChange | null>(null)
   const [sharing, setSharing] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -84,6 +88,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
   const base = `/game/${game.id}`
   const describe = (p: Purchase) => {
     const names = p.lines.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(', ')
+    if (p.paidWith) return `${names}, ${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
     const spent = purchaseAmounts(game, p).spent
     return p.gift ? `${names} (gift)` : `${names}, ${formatMoney(spent)}`
   }
@@ -104,6 +109,11 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           {tab === 'summary' && purchases.length > 0 && (
             <button onClick={() => setSharing(true)} title="Share a read-only snapshot of this summary">
               Share…
+            </button>
+          )}
+          {spendCurrency && (
+            <button onClick={() => setEditing('spend')} title={`Record something bought in game with ${spendName}s`}>
+              Spend {spendName}s
             </button>
           )}
           <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
@@ -133,7 +143,26 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
       {tab === 'prices' && <PricesView game={game} items={items} />}
 
       <dialog ref={dialog} onClose={() => setEditing(null)} onCancel={() => setEditing(null)}>
-        {editing && (
+        {editing && (editing === 'spend' || (editing !== 'new' && editing.paidWith)) && (
+          <SpendForm
+            key={editing === 'spend' ? 'spend' : editing.id}
+            game={game}
+            currencyId={editing === 'spend' ? spendCurrency! : editing.paidWith!}
+            items={items}
+            purchases={purchases}
+            existing={editing === 'spend' ? undefined : editing}
+            onClose={() => setEditing(null)}
+            onSaved={(purchase, previous) => {
+              setLast({ kind: previous ? 'edited' : 'added', purchase, previous })
+              setEditing(null)
+            }}
+            onDeleted={(purchase) => {
+              setLast({ kind: 'deleted', purchase })
+              setEditing(null)
+            }}
+          />
+        )}
+        {editing && editing !== 'spend' && (editing === 'new' || !editing.paidWith) && (
           <PurchaseForm
             key={editing === 'new' ? 'new' : editing.id}
             game={game}
