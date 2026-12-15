@@ -18,10 +18,10 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 ## Layout
 
 - `src/games/`: per-game settings (`GameConfig`): currencies and their value in the primary currency, store items with CAD list prices, payment channels. `hoyo.ts` holds what the HoYoverse games share. Adding a game should mostly mean adding a settings file and registering it in `games/index.ts`. `versions.ts` lists each game's versions and launch dates; append new versions there as they launch.
-- `src/calc/`: pure calculation functions (purchase amounts, splitting a payment across items, summaries, subscription expiry, first-time doubles). No React, no database. Everything here has tests in `calc.test.ts`.
-- `src/db/`: Dexie schema (`db.ts`), stored types (`types.ts`), typed settings (`settings.ts`), backups/import/restore points (`backup.ts`).
+- `src/calc/`: pure calculation functions (purchase amounts, splitting a payment across items, summaries, subscription expiry, first-time doubles, channels, patches, pull bank `bank.ts`, share-link packing `share.ts`, items incl. rebuilding unlisted items `orphanItems`). No React, no database. Each has tests next to it (`*.test.ts`).
+- `src/db/`: Dexie schema (`db.ts`), stored types (`types.ts`), typed settings (`settings.ts`), backups/import (replace or add)/restore points/delete data/`adoptOrphanItems` (`backup.ts`).
 - `src/lib/`: money, dates, exchange rates (Frankfurter API), ids.
-- `src/ui/`: React components. `PurchaseForm.tsx` is the quick-add form; `SummaryView`, `HistoryView`, `PricesView` are the game page tabs.
+- `src/ui/`: React components. `PurchaseForm.tsx` is the quick-add form; `SummaryView`, `BankView` (Pulls), `HistoryView`, `PricesView` are the game page tabs. `SummaryReport.tsx` draws the summary numbers/tables for both the Summary tab and shared links (`SharedPage.tsx`, route `#/shared/<code>`, outside `Layout` so it never touches the viewer's data); `ShareDialog.tsx` makes the link/picture.
 - `src/index.css`: all styling. Colors are CSS variables in `:root` so per-game themes can override them later. Don't hard-code colors in components.
 
 ## Conventions
