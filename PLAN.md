@@ -147,6 +147,7 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Other
 
+- **Any home currency (to universalize the app)**: a setting to choose your home currency instead of CAD being fixed. Prices & settings then shows a column for the home currency plus one "other currency" column with a dropdown to view/edit any currency, instead of fixed CAD / JPY / USD columns. Eventually log official prices for every currency each game's shops support. (Money is already integer minor units + currency code, and discounts are measured against the home-currency list price, so this is mostly settings, price data and UI; `HOME_CURRENCY` in `lib/money.ts` is where CAD is fixed today.)
 - **Installable app (PWA) with offline support**: planned early on, not built yet.
 - **Browser**: the user uses **Brave**. Brave turns off the folder-access feature by default, so automatic folder backups need it switched on (brave://flags, "File System Access API") or use downloaded backups.
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
