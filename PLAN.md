@@ -159,6 +159,9 @@ Spreadsheet bugs found (the app should make these impossible):
 - Whatever's left to reach 199,040 = B-Chip packs. Check later against the user's estimate of bundles bought; if the B-Chip total looks too high, move more to Crystal packs.
 - Doubles reset: probably at the anniversary (late March); the history file assumes that. Not confirmed.
 - Patches got longer after Part 2 began (not right away): now 8–9 weeks.
+- B-Chips on hand are calculated (they can't be earned in game). Weekly equipment bundle (300, 2 Focused cards, 1/week) and monthly one (1,980, 10 cards + 680 Crystals, 1/calendar month) are in the item list; the Spend form warns on going below zero or a repeat within the period, but still saves.
+
+**HoYo timing (from the user, 2026-12-15):** weekly reset is Monday in all HoYo games. Patches land Tuesday evening (user's time), except HI3: Wednesday night, after the Abyss settles. Not used by anything yet; useful for patch boundaries or reminders later.
 
 ### Later (agreed, not a priority)
 
