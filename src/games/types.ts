@@ -28,8 +28,15 @@ export interface CatalogItem {
   id: string
   name: string
   category: ItemCategory
-  /** Default list price in home currency minor units, before sales tax if the game adds it (see GameConfig.addsSalesTax). */
+  /**
+   * Official list price in home currency (CAD) minor units, before sales tax if the game adds it
+   * (see GameConfig.addsSalesTax). Discounts are always measured against this.
+   */
   price: number
+  /** Official prices in other currencies (minor units, as charged there). Used to pre-fill the amount paid. */
+  otherPrices?: Partial<Record<CurrencyCode, number>>
+  /** Amount (in primary-currency units) that %-based store bonuses apply to, e.g. 6480 for the 8,080 pack. */
+  promoBase?: number
   grants: Grants
   /** Top-up tiers: what the first-time double grants instead of `grants`. */
   firstTimeGrants?: Grants
@@ -42,7 +49,10 @@ export interface CatalogItem {
 export interface Channel {
   id: string
   name: string
+  /** Default "paid in" currency. The user can override it per channel in the game's settings. */
   defaultCurrency: CurrencyCode
+  /** Sold by the game company at official prices, so the amount paid can be pre-filled. */
+  official?: boolean
 }
 
 export interface GameConfig {

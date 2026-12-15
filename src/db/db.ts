@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { migrateChannelId, migrateSettingV2 } from './migrations'
 import type { CustomItem, FxRateRow, Purchase, SettingRow, SnapshotRow } from './types'
 
 export class TrackerDB extends Dexie {
@@ -10,14 +11,28 @@ export class TrackerDB extends Dexie {
 
   constructor(name = 'gacha-tracker') {
     super(name)
-    // Bump the version and add an upgrade step whenever the schema changes.
-    this.version(1).stores({
+    // Bump the version and add an upgrade step whenever the schema or stored data format changes.
+    // Keep upgrade logic in migrations.ts so backup import can reuse it.
+    const stores = {
       purchases: 'id, gameId, date, [gameId+date]',
       customItems: 'id, gameId',
       settings: 'key',
       fxRates: 'key',
       snapshots: 'id, createdAt',
-    })
+    }
+    this.version(1).stores(stores)
+    this.version(2)
+      .stores(stores)
+      .upgrade(async (tx) => {
+        await tx
+          .table<Purchase>('purchases')
+          .toCollection()
+          .modify((p) => {
+            p.channelId = migrateChannelId(p.channelId)
+          })
+        const settings = await tx.table<SettingRow>('settings').toArray()
+        await tx.table<SettingRow>('settings').bulkPut(settings.map(migrateSettingV2))
+      })
   }
 }
 

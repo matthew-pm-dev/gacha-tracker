@@ -1,36 +1,49 @@
 import type { CatalogItem, Channel, Grants } from './types'
 
 // HoYoverse games share store structure: six top-up tiers with a first-purchase
-// double bonus, a monthly pass and a battle pass. Prices here are CAD, tax-inclusive.
+// double bonus, a monthly pass and a battle pass. CAD prices are tax-inclusive.
+// JPY prices are confirmed from real purchases in the user's sheets; USD are HoYo's standard tiers.
 
 export const HOYO_CHANNELS: Channel[] = [
-  { id: 'official', name: 'Official (CAD)', defaultCurrency: 'CAD' },
-  { id: 'official-jpy', name: 'HoYo web shop (JPY)', defaultCurrency: 'JPY' },
+  { id: 'ingame', name: 'In-game top-up', defaultCurrency: 'CAD', official: true },
+  { id: 'topup-center', name: 'HoYoverse Top-Up Center', defaultCurrency: 'CAD', official: true },
   { id: 'lootbar', name: 'Lootbar', defaultCurrency: 'CAD' },
   { id: 'ldshop', name: 'LDShop', defaultCurrency: 'CAD' },
   { id: 'other', name: 'Other', defaultCurrency: 'CAD' },
 ]
 
-/** [base amount, normal bonus] for the six standard tiers. */
-const TIER_AMOUNTS: [number, number][] = [
-  [60, 0],
-  [300, 30],
-  [980, 110],
-  [1980, 260],
-  [3280, 600],
-  [6480, 1600],
+/** [base amount, normal bonus, JPY, USD cents] for the six standard tiers. */
+const TIERS: [number, number, number, number][] = [
+  [60, 0, 120, 99],
+  [300, 30, 610, 499],
+  [980, 110, 1840, 1499],
+  [1980, 260, 3680, 2999],
+  [3280, 600, 6100, 4999],
+  [6480, 1600, 12000, 9999],
 ]
 
-/** Builds the six top-up tiers for a premium currency. `prices` are CAD cents, low to high. */
-export function hoyoTopUps(currencyId: string, prices: number[]): CatalogItem[] {
-  return TIER_AMOUNTS.map(([base, bonus], i) => {
+/** Standard HoYo JPY / USD prices for the common non-tier price points. */
+export const HOYO_PRICE = {
+  monthly: { JPY: 610, USD: 499 },
+  battlepass: { JPY: 1220, USD: 999 },
+  battlepassPremium: { JPY: 2440, USD: 1999 },
+  tier1: { JPY: 120, USD: 99 },
+  tier2: { JPY: 610, USD: 499 },
+  tier3: { JPY: 1840, USD: 1499 },
+} as const
+
+/** Builds the six top-up tiers for a premium currency. `cadPrices` are CAD cents, low to high. */
+export function hoyoTopUps(currencyId: string, cadPrices: number[]): CatalogItem[] {
+  return TIERS.map(([base, bonus, jpy, usd], i) => {
     const grants: Grants = { [currencyId]: base + bonus }
     const firstTimeGrants: Grants = { [currencyId]: base * 2 }
     return {
       id: `topup-${base}`,
       name: `${(base + bonus).toLocaleString('en-CA')} pack`,
       category: 'topup',
-      price: prices[i],
+      price: cadPrices[i],
+      otherPrices: { JPY: jpy, USD: usd },
+      promoBase: base,
       grants,
       firstTimeGrants,
     }

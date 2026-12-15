@@ -1,58 +1,163 @@
 import { useState } from 'react'
-import type { ResolvedItem } from '../calc/items'
+import { officialPrice, overrideKey, type ResolvedItem } from '../calc/items'
 import { grantsValue } from '../calc/purchase'
 import { db } from '../db/db'
 import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
-import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig } from '../games/types'
-import { HOME_CURRENCY, formatMoney, parseAmount, toInputString } from '../lib/money'
+import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
+import { newId } from '../lib/id'
+import { CURRENCIES, HOME_CURRENCY, type CurrencyCode, formatMoney, parseAmount, toInputString } from '../lib/money'
 
 interface Props {
   game: GameConfig
   items: ResolvedItem[]
 }
 
-function PriceInput({ game, item }: { game: GameConfig; item: ResolvedItem }) {
-  const [value, setValue] = useState(toInputString(item.price, HOME_CURRENCY))
-  const overridden = item.price !== item.defaultPrice
+/** Editable official price of one item in one currency. Blank = unknown. */
+function PriceInput({ game, item, currency }: { game: GameConfig; item: ResolvedItem; currency: CurrencyCode }) {
+  const current = officialPrice(item, currency)
+  const builtIn = currency === HOME_CURRENCY ? item.defaultPrice : item.defaultOtherPrices[currency]
+  const [value, setValue] = useState(current != null ? toInputString(current, currency) : '')
 
   async function commit() {
-    const cents = parseAmount(value, HOME_CURRENCY)
-    if (cents == null) {
-      setValue(toInputString(item.price, HOME_CURRENCY))
+    const cents = value.trim() === '' ? null : parseAmount(value, currency)
+    if (value.trim() !== '' && cents == null) {
+      setValue(current != null ? toInputString(current, currency) : '')
+      return
+    }
+    if (cents === current) return
+    if (currency === HOME_CURRENCY && cents == null) {
+      setValue(current != null ? toInputString(current, currency) : '') // CAD price is required
       return
     }
     if (item.custom) {
-      await db.customItems.update(item.id, { price: cents })
+      if (currency === HOME_CURRENCY) await db.customItems.update(item.id, { price: cents! })
+      else {
+        const other = { ...item.otherPrices }
+        if (cents == null) delete other[currency]
+        else other[currency] = cents
+        await db.customItems.update(item.id, { otherPrices: other })
+      }
       return
     }
     const overrides = { ...(await getGameSetting(game.id, 'priceOverrides')) }
-    if (cents === item.defaultPrice) delete overrides[item.id]
-    else overrides[item.id] = cents
+    const key = overrideKey(item.id, currency)
+    if (cents == null || cents === builtIn) delete overrides[key]
+    else overrides[key] = cents
     await setGameSetting(game.id, 'priceOverrides', overrides)
   }
 
+  const changed = !item.custom && builtIn != null && current !== builtIn
   return (
-    <span className="price-edit">
+    <span className="price-edit" title={changed ? `Built-in price: ${formatMoney(builtIn, currency)}` : undefined}>
       <input
-        className="money"
+        className={`money ${changed ? 'changed' : ''}`}
         inputMode="decimal"
         value={value}
+        placeholder="—"
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        aria-label={`${item.name} price in ${currency}`}
       />
-      {overridden && !item.custom && (
-        <span className="muted small" title="Built-in price">
-          was {formatMoney(item.defaultPrice)}
-        </span>
-      )}
     </span>
+  )
+}
+
+function AddItemForm({ game, onDone }: { game: GameConfig; onDone: () => void }) {
+  const [name, setName] = useState('')
+  const [category, setCategory] = useState<ItemCategory>('bundle')
+  const [amount, setAmount] = useState('')
+  const [currencyId, setCurrencyId] = useState(game.primaryCurrency)
+  const [prices, setPrices] = useState<Record<CurrencyCode, string>>({ CAD: '', JPY: '', USD: '' })
+  const [error, setError] = useState('')
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    const cad = parseAmount(prices.CAD, HOME_CURRENCY)
+    if (!name.trim() || cad == null) return setError('Give the item a name and its official CAD price.')
+    const otherPrices: Partial<Record<CurrencyCode, number>> = {}
+    for (const c of CURRENCIES) {
+      if (c === HOME_CURRENCY || !prices[c].trim()) continue
+      const v = parseAmount(prices[c], c)
+      if (v == null) return setError(`The ${c} price isn't a valid number.`)
+      otherPrices[c] = v
+    }
+    const n = Number(amount) || 0
+    await db.customItems.put({
+      id: `custom-${newId()}`,
+      gameId: game.id,
+      name: name.trim(),
+      category,
+      price: cad,
+      otherPrices,
+      grants: n ? { [currencyId]: n } : {},
+      durationDays: category === 'subscription' ? 30 : undefined,
+    })
+    onDone()
+  }
+
+  return (
+    <form className="card add-item" onSubmit={save}>
+      <div className="row">
+        <label className="grow">
+          Name
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Anniversary bundle" autoFocus />
+        </label>
+        <label className="narrow">
+          Type
+          <select value={category} onChange={(e) => setCategory(e.target.value as ItemCategory)}>
+            {CATEGORY_ORDER.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Gives
+          <span className="input-pair">
+            <input inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1600" />
+            <select value={currencyId} onChange={(e) => setCurrencyId(e.target.value)} aria-label="Currency it gives">
+              {game.currencies.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </span>
+        </label>
+      </div>
+      <div className="row">
+        {CURRENCIES.map((c) => (
+          <label key={c}>
+            Official price ({c}){c === HOME_CURRENCY ? '' : ', optional'}
+            <input
+              inputMode="decimal"
+              value={prices[c]}
+              onChange={(e) => setPrices({ ...prices, [c]: e.target.value })}
+              placeholder={c === 'JPY' ? '1840' : '19.99'}
+            />
+          </label>
+        ))}
+      </div>
+      {error && <p className="error">{error}</p>}
+      <div className="actions">
+        <span className="spacer" />
+        <button type="button" onClick={onDone}>
+          Cancel
+        </button>
+        <button type="submit" className="primary">
+          Add item
+        </button>
+      </div>
+    </form>
   )
 }
 
 export function PricesView({ game, items }: Props) {
   const settings = useGameSettings(game.id)
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
+  const [adding, setAdding] = useState(false)
 
   async function toggleHidden(id: string, hidden: boolean) {
     const list = settings.hiddenItems.filter((x) => x !== id)
@@ -62,6 +167,10 @@ export function PricesView({ game, items }: Props) {
   async function removeCustom(item: ResolvedItem) {
     if (!confirm(`Remove "${item.name}" from the item list? Past purchases keep it.`)) return
     await db.customItems.delete(item.id)
+  }
+
+  async function setChannelCurrency(channelId: string, currency: CurrencyCode) {
+    await setGameSetting(game.id, 'channelCurrency', { ...settings.channelCurrency, [channelId]: currency })
   }
 
   return (
@@ -102,17 +211,56 @@ export function PricesView({ game, items }: Props) {
         </div>
       </section>
 
-      <h3>Item prices ({HOME_CURRENCY})</h3>
+      <h3>Channels</h3>
       <p className="hint">
-        These are official store prices{game.addsSalesTax ? ' before tax' : ''}: the baseline discounts are measured
-        against. Changing a price only affects new purchases. Hidden items stay in your history but leave the dropdown.
+        The currency each channel starts in when you add a purchase. Set the Top-Up Center to JPY if you always buy there
+        through a VPN.
+      </p>
+      <table className="data channels">
+        <tbody>
+          {game.channels.map((c) => (
+            <tr key={c.id}>
+              <td>{c.name}</td>
+              <td>
+                <select
+                  value={settings.channelCurrency[c.id] ?? c.defaultCurrency}
+                  onChange={(e) => setChannelCurrency(c.id, e.target.value as CurrencyCode)}
+                  aria-label={`Default currency for ${c.name}`}
+                >
+                  {CURRENCIES.map((cur) => (
+                    <option key={cur}>{cur}</option>
+                  ))}
+                </select>
+              </td>
+              <td className="muted small">{c.official ? 'Official prices, amount paid filled in' : 'Prices vary, enter what you paid'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="section-head">
+        <h3>Items and official prices</h3>
+        {!adding && (
+          <button className="primary" onClick={() => setAdding(true)}>
+            + Add item
+          </button>
+        )}
+      </div>
+      {adding && <AddItemForm game={game} onDone={() => setAdding(false)} />}
+      <p className="hint">
+        Official store prices{game.addsSalesTax ? ' (CAD before tax)' : ''}. CAD is the baseline discounts are measured
+        against; JPY and USD fill in the amount paid on official channels. Blank means unknown: the app then remembers
+        what you paid last time. Changing a price only affects new purchases. Changed prices are highlighted (hover to
+        see the built-in one).
       </p>
       <table className="data">
         <thead>
           <tr>
             <th>Item</th>
             <th className="n">{primary.name}</th>
-            <th>Price</th>
+            {CURRENCIES.map((c) => (
+              <th key={c}>{c}</th>
+            ))}
             <th>Show</th>
             <th />
           </tr>
@@ -123,7 +271,7 @@ export function PricesView({ game, items }: Props) {
           return (
             <tbody key={cat}>
               <tr className="group">
-                <td colSpan={5}>{CATEGORY_LABELS[cat]}</td>
+                <td colSpan={4 + CURRENCIES.length}>{CATEGORY_LABELS[cat]}</td>
               </tr>
               {rows.map((i) => (
                 <tr key={i.id} className={i.hidden ? 'dim' : ''}>
@@ -137,9 +285,11 @@ export function PricesView({ game, items }: Props) {
                       <span className="muted small"> / {grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')} first</span>
                     )}
                   </td>
-                  <td>
-                    <PriceInput key={i.price} game={game} item={i} />
-                  </td>
+                  {CURRENCIES.map((c) => (
+                    <td key={c}>
+                      <PriceInput key={`${c}:${officialPrice(i, c) ?? ''}`} game={game} item={i} currency={c} />
+                    </td>
+                  ))}
                   <td>
                     <input
                       type="checkbox"
@@ -162,7 +312,6 @@ export function PricesView({ game, items }: Props) {
           )
         })}
       </table>
-      <p className="hint">To add a new bundle, choose “Something else…” when adding a purchase and tick “Save to item list”.</p>
     </div>
   )
 }

@@ -146,6 +146,13 @@ table.data tr.dim td { opacity: 0.5; }
 
 /* ---- Prices ---- */
 .price-edit { display: inline-flex; align-items: center; gap: 0.5rem; }
+.price-edit input.money { width: 6rem; }
+.price-edit input.changed { border-color: var(--warn); }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-top: 1.75rem; }
+.section-head h3 { margin: 0; }
+.add-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; margin: 0.75rem 0; display: flex; flex-direction: column; gap: 0.75rem; }
+table.channels { width: auto; }
+table.channels td { vertical-align: middle; }
 .game-settings label small { font-size: 0.75rem; }
 
 /* ---- Dialog / purchase form ---- */
@@ -173,6 +180,42 @@ fieldset.lines legend { color: var(--muted); font-size: 0.85rem; padding: 0 0.3r
 .preview .bad b { color: var(--bad); }
 .actions { display: flex; gap: 0.5rem; align-items: center; }
 .actions .spacer { flex: 1; }
+button.link.subtle { color: var(--muted); font-size: 0.85rem; }
+button.link.subtle:hover { color: var(--accent); }
+button.link.left { align-self: flex-start; font-size: 0.9rem; }
+.date-input { margin-top: 0.3rem; }
+.custom-item { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.6rem 0.8rem; border-left: 2px solid var(--accent); background: var(--bg); border-radius: 0 var(--radius) var(--radius) 0; }
+.input-pair { display: flex; gap: 0.4rem; }
+.input-pair input { width: 6rem; }
+.bonus { display: flex; gap: 0.75rem; align-items: flex-end; }
+.bonus input { width: 8rem; }
+.bonus input.pct { width: 4.5rem; }
+label.small-check { font-size: 0.85rem; color: var(--muted); }
+button.help {
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--muted);
+}
+.popover {
+  max-width: 320px;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.9rem;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.popover p { margin: 0.4rem 0 0; color: var(--muted); }
+/* Place the popover next to its "?" button where the browser supports anchoring (Chrome/Edge). */
+@supports (anchor-name: --a) {
+  button.help { anchor-name: --help-anchor; }
+  .popover { position-anchor: --help-anchor; inset: auto; left: anchor(left); bottom: anchor(top); margin: 0 0 8px; }
+}
 
 /* ---- Home ---- */
 .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
