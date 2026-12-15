@@ -113,13 +113,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
                 {c?.pullCost
                   ? `${num(n / c.pullCost)} pulls`
                   : 'not counted as pulls'}
-                {spent > 0 && n > 0 && (
-                  <>
-                    {' · '}
-                    {c?.pullCost ? `${formatMoney(Math.round((spent / n) * c.pullCost))} per pull, ` : ''}
-                    {formatMoney(Math.round((spent / n) * 100))} per 100
-                  </>
-                )}
+                {spent > 0 && n > 0 && c?.pullCost && <> · {formatMoney(Math.round((spent / n) * c.pullCost))} per pull</>}
               </small>
             </div>
           )

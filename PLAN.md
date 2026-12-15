@@ -130,7 +130,7 @@ Spreadsheet bugs found (the app should make these impossible):
 - **Banner bundle names (Endfield)**: the per-banner 10-pull bundle is one item; its name is typed each time (the form suggests the last one). The scheduled job could fill in the current name automatically.
 - **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.
 
-- **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step.
+- **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step. Always use **global server** dates: CN runs ahead (HI3 global is about a patch behind CN; Arknights global is roughly half a year behind CN). Arknights has no player-facing version numbers (only internal app builds like 32.6.21); if it gets an automatic patch, it would be the current global event or story episode instead.
 
 ### Other
 

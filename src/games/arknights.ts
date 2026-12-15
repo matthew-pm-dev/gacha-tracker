@@ -2,7 +2,7 @@ import type { GameConfig } from './types'
 
 // Arknights (global). Work in progress: only the Monthly Card for now; the shop is much
 // bigger and will be filled in once the user knows it.
-// - No official web top-up: purchases are in game only.
+// - No official web top-up: in game, or third-party sites that buy in game for you.
 // - Global prices are in USD everywhere, so the CAD list price is converted from USD at
 //   the purchase date's exchange rate. (Check the real CAD charge later; see PLAN.md.)
 // - 1 Originite Prime = 180 Orundum; one pull = 600 Orundum.
@@ -24,6 +24,9 @@ export const arknights: GameConfig = {
   listCurrency: 'USD',
   channels: [
     { id: 'ingame', name: 'In-game purchase', defaultCurrency: 'CAD', official: true },
+    // Third-party sites log in to the account and buy in game on the user's behalf.
+    { id: 'lootbar', name: 'Lootbar', defaultCurrency: 'CAD' },
+    { id: 'ldshop', name: 'LDShop', defaultCurrency: 'CAD' },
     { id: 'other', name: 'Other', defaultCurrency: 'CAD' },
   ],
   catalog: [
