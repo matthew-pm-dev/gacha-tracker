@@ -56,6 +56,8 @@ export interface GlobalSettings {
   customChannels: CustomChannel[]
   /** When the user first played any gacha (for the Overview's all-games per day); null = earliest game start. */
   overallStartDate: string | null
+  /** Days in the Overview's "current rate" window (30, 91, 182 or 365). */
+  overallRateDays: number
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -64,6 +66,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   lastBackupKind: null,
   customChannels: [],
   overallStartDate: null,
+  overallRateDays: 182,
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

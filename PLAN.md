@@ -177,13 +177,17 @@ Spreadsheet bugs found (the app should make these impossible):
 ### Other
 
 - **Date range for the Summary metrics**: per-day spend, currency bought, totals etc. default to the whole purchase history; add presets (e.g. last 30 / 90 days, this year, current patch) and a custom from–to range, to see the recent spending profile.
-- **Overview: daily spend across all games combined**: built 2026-12-15 (lifetime spend ÷ days since the earliest start; the user can set their own "first played a gacha" date). Still to add: the same date-range choice as the Summary.
+- **Overview: daily spend across all games combined**: built 2026-12-15 (lifetime spend ÷ days since the earliest start; the user can set their own "first played a gacha" date), plus a current rate: each game's spend in the last 1/3/6/12 months (default 6) ÷ its days played in that window, added up. Still to add: the same date-range choice as the Summary.
 - **Overview card ideas for the next overview round** (suggested 2026-12-15, the user wants to revisit them then):
   - Spending this month and this year next to the lifetime total.
   - A small bar chart of spending by month, to spot big months at a glance.
   - Days until the next patch (HoYo patches Tuesday evening, HI3 Wednesday night; see the HI3 section).
   - A reminder when a first-time double has reset and isn't bought yet.
   - B-Chips on hand on the HI3 card.
+- **Separate stats page (maybe, later)**: ideas the user liked for a detailed page, not the Overview (2026-12-15):
+  - Running-total chart: total spent over time, one line per game (or stacked), each starting when its game did.
+  - Games lined up by "days since I started" (cohort view), e.g. first year of HSR vs first year of Genshin.
+  - Not wanted: spend per "game-day" (total ÷ sum of each game's days).
 - **Overview: hide games with no purchases.**
 - **Turn a game off entirely** so it doesn't show in the sidebar (a setting; its data stays).
 - **Brainstorm more metrics** now that the app isn't limited like a spreadsheet (for example: spend by weekday or around patch launches, savings rate trend, longest streak of monthly cards, cost per pull by channel, spend vs. pulls per patch).

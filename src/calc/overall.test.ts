@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { overallPerDay } from './overall'
+import { currentRate, overallPerDay } from './overall'
 
 describe('overallPerDay', () => {
   const games = [
@@ -22,5 +22,24 @@ describe('overallPerDay', () => {
 
   it('is empty with no games started', () => {
     expect(overallPerDay([{ spent: 0, start: null }], null, '2026-01-10')).toMatchObject({ start: null, days: 0, perDay: 0 })
+  })
+})
+
+describe('currentRate', () => {
+  it('adds each game’s recent spend per day, counting a new game only from its start', () => {
+    const r = currentRate(
+      [
+        // old game: $560 in the last 30 days (Jan 1 is the window's first day)
+        { start: '2025-01-01', purchases: [{ date: '2026-01-01', spent: 500_00 }, { date: '2025-12-31', spent: 999_00 }, { date: '2026-01-15', spent: 60_00 }] },
+        // picked up 10 days ago: $20 over its 10 days
+        { start: '2026-01-21', purchases: [{ date: '2026-01-21', spent: 20_00 }] },
+        { start: null, purchases: [] },
+      ],
+      30,
+      '2026-01-30',
+    )
+    expect(r.windowStart).toBe('2026-01-01')
+    expect(r.spent).toBe(580_00)
+    expect(r.perDay).toBeCloseTo(560_00 / 30 + 20_00 / 10)
   })
 })
