@@ -55,6 +55,8 @@ main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; }
 .page-head { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
 .page-head h1 { margin: 0; }
 .page-head .primary { margin-left: auto; }
+.page-head .head-actions { margin-left: auto; display: flex; gap: 0.5rem; }
+.page-head .head-actions .primary { margin-left: 0; }
 .tabs { display: flex; gap: 0.25rem; }
 .tabs a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.8rem; border-radius: var(--radius); }
 .tabs a.active { color: var(--text); background: var(--surface-2); }
@@ -302,7 +304,6 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .bank-note { max-width: 640px; margin-top: 1rem; }
 
 /* ---- Share snapshot ---- */
-.summary-actions { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
 dialog.share-dialog { width: min(980px, calc(100vw - 2rem)); }
 .share-body { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .share-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }

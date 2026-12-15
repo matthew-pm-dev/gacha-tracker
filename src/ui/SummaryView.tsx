@@ -20,11 +20,14 @@ interface Props {
   purchases: Purchase[]
   onAdd: () => void
   onEdit: (p: Purchase) => void
+  /** The Share window is open (the button is in the page header). */
+  sharing: boolean
+  onShareClose: () => void
 }
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 
-export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
+export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, onShareClose }: Props) {
   const customChannels = useGlobalSetting('customChannels')
   const settings = useGameSettings(game.id)
   const today = todayISO()
@@ -34,7 +37,6 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
     [game, purchases, settings.startDate, today],
   )
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
-  const [sharing, setSharing] = useState(false)
   const channelName = (key: string) => channelLabel(game, customChannels, key)
   const report = buildShare(game, s, { taken: today, sections: ALL_SECTIONS, channelName, versions: VERSIONS[game.id] })
 
@@ -63,9 +65,6 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
 
   return (
     <div className="summary">
-      <div className="summary-actions">
-        <button onClick={() => setSharing(true)}>Share…</button>
-      </div>
       <ReportKpis game={game} data={report} />
 
       <div className="reminders">
@@ -192,7 +191,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
       </table>
 
       <ReportTables game={game} data={report} />
-      {sharing && <ShareDialog game={game} summary={s} onClose={() => setSharing(false)} />}
+      {sharing && <ShareDialog game={game} summary={s} onClose={onShareClose} />}
     </div>
   )
 }

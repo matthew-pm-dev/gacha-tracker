@@ -44,6 +44,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
   const items = useItems(game)
   const [editing, setEditing] = useState<Purchase | 'new' | null>(null)
   const [last, setLast] = useState<LastChange | null>(null)
+  const [sharing, setSharing] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -99,9 +100,16 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           <NavLink to={`${base}/history`}>History</NavLink>
           <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
         </nav>
-        <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
-          + Add purchase
-        </button>
+        <div className="head-actions">
+          {tab === 'summary' && purchases.length > 0 && (
+            <button onClick={() => setSharing(true)} title="Share a read-only snapshot of this summary">
+              Share…
+            </button>
+          )}
+          <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
+            + Add purchase
+          </button>
+        </div>
       </header>
       {game.wip && (
         <p className="hint wip-note">
@@ -116,6 +124,8 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           purchases={purchases}
           onAdd={() => setEditing('new')}
           onEdit={(p) => setEditing(p)}
+          sharing={sharing}
+          onShareClose={() => setSharing(false)}
         />
       )}
       {tab === 'pulls' && game.bank && <BankView game={game} bank={game.bank} />}
