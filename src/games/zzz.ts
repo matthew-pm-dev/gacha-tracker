@@ -1,0 +1,92 @@
+import { HOYO_CHANNELS, hoyoTopUps } from './hoyo'
+import type { GameConfig } from './types'
+
+export const zzz: GameConfig = {
+  id: 'zzz',
+  name: 'Zenless Zone Zero',
+  shortName: 'ZZZ',
+  available: true,
+  primaryCurrency: 'polychrome',
+  currencies: [
+    { id: 'polychrome', name: 'Polychrome', value: 1 },
+    { id: 'monochrome', name: 'Monochrome', value: 1 },
+    { id: 'master-tape', name: 'Encrypted Master Tape', value: 160 },
+  ],
+  pullCost: 160,
+  pullName: 'Master Tape',
+  channels: HOYO_CHANNELS,
+  catalog: [
+    {
+      id: 'membership',
+      name: 'Inter-Knot Membership',
+      category: 'subscription',
+      price: 679,
+      grants: { monochrome: 300, polychrome: 2700 },
+      durationDays: 30,
+    },
+    {
+      id: 'battlepass',
+      name: 'New Eridu City Fund',
+      category: 'battlepass',
+      price: 1299,
+      grants: { polychrome: 680, 'master-tape': 5 },
+    },
+    {
+      id: 'battlepass-premium',
+      name: 'New Eridu City Fund (Premium)',
+      category: 'battlepass',
+      price: 2499,
+      grants: { polychrome: 888, 'master-tape': 5 },
+    },
+    ...hoyoTopUps('monochrome', [129, 679, 1999, 3899, 6799, 12999]),
+    {
+      id: 'bundle-10-pull',
+      name: '10-pull bundle',
+      category: 'bundle',
+      price: 1999,
+      grants: { 'master-tape': 10 },
+    },
+    {
+      id: 'bundle-6-pull',
+      name: '6-pull bundle',
+      category: 'bundle',
+      price: 1199,
+      grants: { 'master-tape': 6 },
+    },
+    {
+      id: 'bundle-4-pull',
+      name: '4-pull bundle',
+      category: 'bundle',
+      price: 679,
+      grants: { 'master-tape': 4 },
+    },
+    {
+      id: 'bundle-1-pull',
+      name: '1-pull bundle',
+      category: 'bundle',
+      price: 129,
+      grants: { 'master-tape': 1 },
+    },
+    {
+      id: 'bundle-660-poly',
+      name: '660 Polychrome bundle',
+      category: 'bundle',
+      price: 399,
+      grants: { polychrome: 660 },
+    },
+    {
+      id: 'bundle-7-day-ticket',
+      name: '7-day 1000 Polychrome ticket',
+      category: 'bundle',
+      price: 519,
+      grants: { polychrome: 1000 },
+    },
+    {
+      id: 'bundle-skyward',
+      name: 'Skyward Exploration',
+      category: 'bundle',
+      price: 459,
+      grants: { polychrome: 840 },
+    },
+  ],
+}

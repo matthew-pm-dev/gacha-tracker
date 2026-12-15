@@ -1,0 +1,195 @@
+import type { Purchase } from '../db/types'
+import type { CatalogItem, GameConfig, ItemCategory } from '../games/types'
+import { addDays, daysBetween, monthKey } from '../lib/dates'
+import { lineAmounts, purchaseAmounts } from './purchase'
+
+export interface Bucket {
+  count: number
+  spent: number
+  list: number
+  discount: number
+  currency: number
+}
+
+const emptyBucket = (): Bucket => ({ count: 0, spent: 0, list: 0, discount: 0, currency: 0 })
+
+function add(b: Bucket, x: { spent: number; list: number; discount: number; currency: number }, count = 1) {
+  b.count += count
+  b.spent += x.spent
+  b.list += x.list
+  b.discount += x.discount
+  b.currency += x.currency
+}
+
+export interface ItemBucket extends Bucket {
+  itemId: string
+  name: string
+  category: ItemCategory
+  /** Units bought with the first-time double. */
+  firstTimeCount: number
+}
+
+export interface Summary {
+  totals: Bucket & {
+    giftCount: number
+    /** Spend over list for non-gift purchases. */
+    discountRate: number
+    pulls: number
+    costPerPull: number
+    startDate: string | null
+    daysActive: number
+    spentPerDay: number
+    currencyPerDay: number
+  }
+  byItem: ItemBucket[]
+  byCategory: Map<ItemCategory, Bucket>
+  byChannel: Map<string, Bucket>
+  byPatch: Map<string, Bucket>
+  byMonth: Map<string, Bucket>
+}
+
+export function summarize(
+  game: GameConfig,
+  purchases: Purchase[],
+  opts: { startDate: string | null; today: string },
+): Summary {
+  const totals = emptyBucket()
+  let giftCount = 0
+  const byItem = new Map<string, ItemBucket>()
+  const byCategory = new Map<ItemCategory, Bucket>()
+  const byChannel = new Map<string, Bucket>()
+  const byPatch = new Map<string, Bucket>()
+  const byMonth = new Map<string, Bucket>()
+  const bucket = <K>(m: Map<K, Bucket>, k: K) => {
+    let b = m.get(k)
+    if (!b) m.set(k, (b = emptyBucket()))
+    return b
+  }
+
+  let firstDate: string | null = null
+  for (const p of purchases) {
+    if (!firstDate || p.date < firstDate) firstDate = p.date
+    const amounts = purchaseAmounts(game, p)
+    add(totals, amounts)
+    if (p.gift) giftCount++
+    add(bucket(byChannel, p.channelId), amounts)
+    add(bucket(byPatch, p.patch || '—'), amounts)
+    add(bucket(byMonth, monthKey(p.date)), amounts)
+
+    const lines = lineAmounts(game, p)
+    p.lines.forEach((line, i) => {
+      let ib = byItem.get(line.itemId)
+      if (!ib) {
+        ib = { ...emptyBucket(), itemId: line.itemId, name: line.name, category: line.category, firstTimeCount: 0 }
+        byItem.set(line.itemId, ib)
+      }
+      add(ib, lines[i], line.qty)
+      if (line.firstTimeDouble) ib.firstTimeCount++
+      add(bucket(byCategory, line.category), lines[i], line.qty)
+    })
+    // Bonus currency (web-shop bonuses) belongs to no item: count it under "other" currency only.
+    const bonusOnly = amounts.currency - lines.reduce((s, l) => s + l.currency, 0)
+    if (bonusOnly > 0) add(bucket(byCategory, 'other'), { spent: 0, list: 0, discount: 0, currency: bonusOnly }, 0)
+  }
+
+  const startDate = opts.startDate ?? firstDate
+  const daysActive = startDate ? Math.max(1, daysBetween(startDate, opts.today) + 1) : 0
+  const pulls = totals.currency / game.pullCost
+  return {
+    totals: {
+      ...totals,
+      giftCount,
+      discountRate: totals.list > 0 ? totals.discount / totals.list : 0,
+      pulls,
+      costPerPull: pulls > 0 ? totals.spent / pulls : 0,
+      startDate,
+      daysActive,
+      spentPerDay: daysActive ? totals.spent / daysActive : 0,
+      currencyPerDay: daysActive ? totals.currency / daysActive : 0,
+    },
+    byItem: [...byItem.values()],
+    byCategory,
+    byChannel,
+    byPatch,
+    byMonth,
+  }
+}
+
+export interface SubscriptionStatus {
+  lastDate: string | null
+  /** Day the last stacked subscription runs out. */
+  expiresOn: string | null
+  daysLeft: number
+}
+
+/** Subscriptions stack: each purchase adds its duration after the previous one runs out. */
+export function subscriptionStatus(
+  purchases: Purchase[],
+  items: CatalogItem[],
+  today: string,
+): SubscriptionStatus {
+  const durations = new Map(items.filter((i) => i.durationDays).map((i) => [i.id, i.durationDays!]))
+  const sorted = [...purchases].sort((a, b) => a.date.localeCompare(b.date))
+  let expiresOn: string | null = null
+  let lastDate: string | null = null
+  for (const p of sorted) {
+    for (const line of p.lines) {
+      const days = durations.get(line.itemId)
+      if (!days) continue
+      lastDate = p.date
+      for (let u = 0; u < line.qty; u++) {
+        const start: string = expiresOn && expiresOn > p.date ? expiresOn : p.date
+        expiresOn = addDays(start, days)
+      }
+    }
+  }
+  return { lastDate, expiresOn, daysLeft: expiresOn ? Math.max(0, daysBetween(today, expiresOn)) : 0 }
+}
+
+export interface LastPurchase {
+  date: string
+  patch: string
+  name: string
+}
+
+export function lastOfCategory(purchases: Purchase[], category: ItemCategory): LastPurchase | null {
+  let best: LastPurchase | null = null
+  for (const p of purchases) {
+    const line = p.lines.find((l) => l.category === category)
+    if (line && (!best || p.date > best.date)) best = { date: p.date, patch: p.patch, name: line.name }
+  }
+  return best
+}
+
+export interface DoubleStatus {
+  item: CatalogItem
+  /** Date the first-time double was used since the last reset, or null if still available. */
+  usedOn: string | null
+}
+
+/** Which top-up tiers still have their first-time double, counting only purchases since the last reset. */
+export function doubleStatus(purchases: Purchase[], items: CatalogItem[], resetDate: string | null): DoubleStatus[] {
+  return items
+    .filter((i) => i.category === 'topup' && i.firstTimeGrants)
+    .map((item) => {
+      let usedOn: string | null = null
+      for (const p of purchases) {
+        if (resetDate && p.date < resetDate) continue
+        if (p.lines.some((l) => l.itemId === item.id && l.firstTimeDouble)) {
+          if (!usedOn || p.date > usedOn) usedOn = p.date
+        }
+      }
+      return { item, usedOn }
+    })
+}
+
+/** Patches used so far, most recent first, for the patch field's suggestions. */
+export function recentPatches(purchases: Purchase[]): string[] {
+  const latest = new Map<string, string>()
+  for (const p of purchases) {
+    if (!p.patch) continue
+    const d = latest.get(p.patch)
+    if (!d || p.date > d) latest.set(p.patch, p.date)
+  }
+  return [...latest.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([patch]) => patch)
+}
