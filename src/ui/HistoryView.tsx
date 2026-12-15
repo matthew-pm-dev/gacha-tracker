@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { channelKey, channelLabel } from '../calc/channels'
 import { purchaseAmounts } from '../calc/purchase'
+import { useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
 import { formatDate } from '../lib/dates'
@@ -15,28 +17,32 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
   const [category, setCategory] = useState<ItemCategory | ''>('')
   const [channel, setChannel] = useState('')
   const [search, setSearch] = useState('')
+  const customChannels = useGlobalSetting('customChannels')
+  const label = (p: Purchase) => channelLabel(game, customChannels, channelKey(p))
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase()
     return purchases
       .filter((p) => !category || p.lines.some((l) => l.category === category))
-      .filter((p) => !channel || p.channelId === channel)
+      .filter((p) => !channel || channelKey(p) === channel)
       .filter(
         (p) =>
           !q ||
           p.lines.some((l) => l.name.toLowerCase().includes(q)) ||
           p.note.toLowerCase().includes(q) ||
+          label(p).toLowerCase().includes(q) ||
           p.patch.includes(q),
       )
       .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
       .map((p) => ({ p, a: purchaseAmounts(game, p) }))
-  }, [purchases, category, channel, search, game])
+  }, [purchases, category, channel, search, game, customChannels]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = rows.reduce(
     (t, { a }) => ({ spent: t.spent + a.spent, list: t.list + a.list, discount: t.discount + a.discount }),
     { spent: 0, list: 0, discount: 0 },
   )
-  const channelName = (id: string) => game.channels.find((c) => c.id === id)?.name ?? id
+  // Channels that actually appear in this game's purchases, for the filter.
+  const usedChannels = [...new Set(purchases.map(channelKey))].map((k) => ({ key: k, name: channelLabel(game, customChannels, k) }))
 
   if (purchases.length === 0) return <p className="muted">No purchases yet.</p>
 
@@ -54,14 +60,14 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
         </select>
         <select value={channel} onChange={(e) => setChannel(e.target.value)}>
           <option value="">All channels</option>
-          {game.channels.map((c) => (
-            <option key={c.id} value={c.id}>
+          {usedChannels.map((c) => (
+            <option key={c.key} value={c.key}>
               {c.name}
             </option>
           ))}
         </select>
         <span className="muted">
-          {rows.length} shown · {formatMoney(totals.spent)} spent · {formatMoney(totals.discount)} saved
+          {rows.length} shown · click a purchase to edit or delete it · {formatMoney(totals.spent)} spent · {formatMoney(totals.discount)} saved
         </span>
       </div>
       <table className="data history">
@@ -75,6 +81,7 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
             <th className="n">Cost ({HOME_CURRENCY})</th>
             <th className="n">List</th>
             <th className="n">Saved</th>
+            <th />
           </tr>
         </thead>
         <tbody>
@@ -92,7 +99,7 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
                 {p.gift && <span className="tag">gift</span>}
                 {p.note && <div className="muted small">{p.note}</div>}
               </td>
-              <td>{channelName(p.channelId)}</td>
+              <td>{label(p)}</td>
               <td>{p.patch}</td>
               <td className="n">{p.gift ? '—' : formatMoney(p.paidAmount, p.paidCurrency)}</td>
               <td className="n">
@@ -118,6 +125,17 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
                     {a.list > 0 && <span className="muted"> {formatPercent(a.discount / a.list)}</span>}
                   </>
                 )}
+              </td>
+              <td>
+                <button
+                  className="link"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    onEdit(p)
+                  }}
+                >
+                  Edit
+                </button>
               </td>
             </tr>
           ))}

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { OTHER, channelList, findChannelByName } from '../calc/channels'
 import { findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
 import { grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { doubleStatus, recentPatches } from '../calc/summary'
 import { db } from '../db/db'
-import { getGameSetting, setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
+import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase, PurchaseLine } from '../db/types'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
@@ -53,9 +54,12 @@ interface Props {
   purchases: Purchase[]
   existing?: Purchase
   onClose: () => void
+  /** Called after saving, with the purchase as it was before (when editing) so the change can be undone. */
+  onSaved: (saved: Purchase, previous?: Purchase) => void
+  onDeleted: (deleted: Purchase) => void
 }
 
-export function PurchaseForm({ game, items, purchases, existing, onClose }: Props) {
+export function PurchaseForm({ game, items, purchases, existing, onClose, onSaved, onDeleted }: Props) {
   const settings = useGameSettings(game.id)
   const globalFee = useGlobalSetting('fxFee')
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
@@ -76,8 +80,15 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
   // Channel defaults to the one used last time; currency to that channel's default (user-settable).
   const [channelChoice, setChannelChoice] = useState(existing?.channelId ?? '')
   const [currencyChoice, setCurrencyChoice] = useState<CurrencyCode | null>(existing?.paidCurrency ?? null)
-  const channelId = channelChoice || settings.lastChannel || game.channels[0].id
-  const channel = game.channels.find((c) => c.id === channelId)
+  const customChannels = useGlobalSetting('customChannels')
+  const channels = channelList(game, customChannels, existing?.channelId)
+  const lastChannel = channels.some((c) => c.id === settings.lastChannel) ? settings.lastChannel : null
+  const channelId = channelChoice || lastChannel || channels[0].id
+  const channel = channels.find((c) => c.id === channelId)
+  // "Other": where it was bought, optionally saved as a new channel for next time.
+  const [otherSource, setOtherSource] = useState(existing?.otherSource ?? '')
+  const [saveSource, setSaveSource] = useState(true)
+  const sourceMatch = channelId === OTHER ? findChannelByName(channels, otherSource) : undefined
   const channelDefaultCurrency = settings.channelCurrency[channelId] ?? channel?.defaultCurrency ?? HOME_CURRENCY
   const currency = currencyChoice ?? channelDefaultCurrency
 
@@ -281,6 +292,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
     if (!complete) return setError('Pick an item for every line (new items need a name and a price).')
     if (!gift && paidAmount == null) return setError('Enter the amount paid.')
     if (!draft) return setError('Waiting for the exchange rate. Enter it by hand if it does not load.')
+    if (channelId === OTHER && !otherSource.trim()) return setError('Enter where you bought it.')
     for (const d of lines) if (d.itemId === CUSTOM && d.custom.save && !confirmDuplicate(similarTo(d))) return
     setSaving(true)
     try {
@@ -304,15 +316,36 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
           finalLines.push(line)
         }
       }
+      // "Other": use a matching saved channel, save it as a new one, or keep the typed source.
+      let finalChannel = channelId
+      let source: string | undefined
+      if (channelId === OTHER) {
+        const name = otherSource.trim()
+        if (sourceMatch) finalChannel = sourceMatch.id
+        else if (saveSource) {
+          finalChannel = `ch-${newId()}`
+          const saved = await getGlobalSetting('customChannels')
+          await setGlobalSetting('customChannels', [...saved, { id: finalChannel, name, defaultCurrency: currency }])
+        } else source = name
+      }
       const now = new Date().toISOString()
-      await db.purchases.put({ ...draft, lines: finalLines, createdAt: existing?.createdAt ?? now, updatedAt: now })
-      await setGameSetting(game.id, 'lastChannel', channelId)
+      const saved: Purchase = {
+        ...draft,
+        channelId: finalChannel,
+        otherSource: source,
+        lines: finalLines,
+        createdAt: existing?.createdAt ?? now,
+        updatedAt: now,
+      }
+      if (!source) delete saved.otherSource
+      await db.purchases.put(saved)
+      await setGameSetting(game.id, 'lastChannel', finalChannel)
       if (!gift && finalLines.length === 1 && paidAmount != null) {
         const lastPaid = await getGameSetting(game.id, 'lastPaid')
-        const key = `${channelId}:${currency}:${finalLines[0].itemId}`
+        const key = `${finalChannel}:${currency}:${finalLines[0].itemId}`
         await setGameSetting(game.id, 'lastPaid', { ...lastPaid, [key]: Math.round(paidAmount / finalLines[0].qty) })
       }
-      onClose()
+      onSaved(saved, existing)
     } catch (err) {
       setError((err as Error).message)
       setSaving(false)
@@ -321,9 +354,8 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
 
   async function remove() {
     if (!existing) return
-    if (!confirm('Delete this purchase? You can get it back from a restore point in Backups & settings.')) return
     await db.purchases.delete(existing.id)
-    onClose()
+    onDeleted(existing)
   }
 
   /** Existing items that look like a new item being typed in. */
@@ -374,7 +406,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
         <label>
           Bought through
           <select value={channelId} onChange={(e) => changeChannel(e.target.value)}>
-            {game.channels.map((c) => (
+            {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
@@ -397,6 +429,36 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
           </select>
         </label>
       </div>
+      {channelId === OTHER && (
+        <div className="other-source">
+          <div className="row">
+            <label className="grow">
+              Where did you buy it?
+              <input
+                value={otherSource}
+                onChange={(e) => setOtherSource(e.target.value)}
+                placeholder="e.g. Codashop"
+                autoFocus={!existing}
+              />
+            </label>
+            {!sourceMatch && (
+              <label className="check">
+                <input type="checkbox" checked={saveSource} onChange={(e) => setSaveSource(e.target.checked)} />
+                Add to the list for next time
+              </label>
+            )}
+          </div>
+          {sourceMatch && (
+            <p className="hint">
+              {sourceMatch.name} is already in the list.{' '}
+              <button type="button" className="link" onClick={() => changeChannel(sourceMatch.id)}>
+                Use it
+              </button>{' '}
+              (saving also files it there).
+            </p>
+          )}
+        </div>
+      )}
       {!gift && currency !== channelDefaultCurrency && (
         <p className="hint">
           <button type="button" className="link" onClick={makeCurrencyDefault}>

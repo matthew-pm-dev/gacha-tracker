@@ -1,6 +1,7 @@
 import type { Purchase } from '../db/types'
 import type { CatalogItem, GameConfig, ItemCategory } from '../games/types'
 import { addDays, daysBetween, monthKey } from '../lib/dates'
+import { channelKey } from './channels'
 import { lineAmounts, purchaseAmounts } from './purchase'
 
 export interface Bucket {
@@ -72,7 +73,7 @@ export function summarize(
     const amounts = purchaseAmounts(game, p)
     add(totals, amounts)
     if (p.gift) giftCount++
-    add(bucket(byChannel, p.channelId), amounts)
+    add(bucket(byChannel, channelKey(p)), amounts)
     add(bucket(byPatch, p.patch || '—'), amounts)
     add(bucket(byMonth, monthKey(p.date)), amounts)
 

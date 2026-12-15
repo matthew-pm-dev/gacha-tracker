@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { OTHER, channelList } from '../calc/channels'
 import { findSimilarItems, officialPrice, overrideKey, type ResolvedItem } from '../calc/items'
 import { grantsValue } from '../calc/purchase'
 import { db } from '../db/db'
-import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
+import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
 import { newId } from '../lib/id'
 import { CURRENCIES, HOME_CURRENCY, type CurrencyCode, formatMoney, parseAmount, toInputString } from '../lib/money'
@@ -166,6 +167,14 @@ export function PricesView({ game, items }: Props) {
   const settings = useGameSettings(game.id)
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
   const [adding, setAdding] = useState(false)
+  const customChannels = useGlobalSetting('customChannels')
+  const isCustomChannel = (id: string) => customChannels.some((c) => c.id === id)
+
+  async function removeChannel(id: string, name: string) {
+    if (!confirm(`Remove "${name}" from the channel list (for all games)? Past purchases keep it.`)) return
+    const list = await getGlobalSetting('customChannels')
+    await setGlobalSetting('customChannels', list.map((c) => (c.id === id ? { ...c, hidden: true } : c)))
+  }
 
   async function toggleHidden(id: string, hidden: boolean) {
     const list = settings.hiddenItems.filter((x) => x !== id)
@@ -226,7 +235,7 @@ export function PricesView({ game, items }: Props) {
       </p>
       <table className="data channels">
         <tbody>
-          {game.channels.map((c) => (
+          {channelList(game, customChannels).map((c) => (
             <tr key={c.id}>
               <td>{c.name}</td>
               <td>
@@ -240,7 +249,20 @@ export function PricesView({ game, items }: Props) {
                   ))}
                 </select>
               </td>
-              <td className="muted small">{c.official ? 'Official prices, amount paid filled in' : 'Prices vary, enter what you paid'}</td>
+              <td className="muted small">
+                {c.official
+                  ? 'Official prices, amount paid filled in'
+                  : c.id === OTHER
+                    ? 'Asks where you bought it, and can add it to this list'
+                    : 'Prices vary, enter what you paid'}
+              </td>
+              <td>
+                {isCustomChannel(c.id) && (
+                  <button className="link danger" onClick={() => removeChannel(c.id, c.name)}>
+                    Remove
+                  </button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

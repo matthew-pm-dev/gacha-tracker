@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
-import { getGame } from '../games'
+import { purchaseAmounts } from '../calc/purchase'
+import { db } from '../db/db'
 import type { Purchase } from '../db/types'
+import { getGame } from '../games'
+import { formatMoney } from '../lib/money'
 import { HistoryView } from './HistoryView'
 import { usePurchases, useItems } from './hooks'
 import { PricesView } from './PricesView'
@@ -25,17 +28,34 @@ export function GamePage() {
   return <AvailableGame key={game.id} gameId={game.id} tab={tab as Tab} />
 }
 
+/** What the undo bar can undo: the purchase as saved, and how it was before (none = it was new). */
+interface LastChange {
+  kind: 'added' | 'edited' | 'deleted'
+  purchase: Purchase
+  previous?: Purchase
+}
+
+const TOAST_MS = 12_000
+
 function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
   const game = getGame(gameId)!
   const purchases = usePurchases(game.id)
   const items = useItems(game)
   const [editing, setEditing] = useState<Purchase | 'new' | null>(null)
+  const [last, setLast] = useState<LastChange | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
     if (editing) dialog.current?.showModal()
     else dialog.current?.close()
   }, [editing])
+
+  // The undo bar hides itself after a while.
+  useEffect(() => {
+    if (!last) return
+    const t = setTimeout(() => setLast(null), TOAST_MS)
+    return () => clearTimeout(t)
+  }, [last])
 
   // Press N anywhere (outside a text field) to add a purchase.
   useEffect(() => {
@@ -50,8 +70,21 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  async function undo() {
+    if (!last) return
+    if (last.kind === 'added') await db.purchases.delete(last.purchase.id)
+    else if (last.kind === 'edited' && last.previous) await db.purchases.put(last.previous)
+    else if (last.kind === 'deleted') await db.purchases.put(last.purchase)
+    setLast(null)
+  }
+
   if (!purchases) return null
   const base = `/game/${game.id}`
+  const describe = (p: Purchase) => {
+    const names = p.lines.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(', ')
+    const spent = purchaseAmounts(game, p).spent
+    return p.gift ? `${names} (gift)` : `${names}, ${formatMoney(spent)}`
+  }
 
   return (
     <section>
@@ -70,7 +103,13 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
       </header>
 
       {tab === 'summary' && (
-        <SummaryView game={game} items={items} purchases={purchases} onAdd={() => setEditing('new')} />
+        <SummaryView
+          game={game}
+          items={items}
+          purchases={purchases}
+          onAdd={() => setEditing('new')}
+          onEdit={(p) => setEditing(p)}
+        />
       )}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
@@ -84,9 +123,44 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
             purchases={purchases}
             existing={editing === 'new' ? undefined : editing}
             onClose={() => setEditing(null)}
+            onSaved={(purchase, previous) => {
+              setLast({ kind: previous ? 'edited' : 'added', purchase, previous })
+              setEditing(null)
+            }}
+            onDeleted={(purchase) => {
+              setLast({ kind: 'deleted', purchase })
+              setEditing(null)
+            }}
           />
         )}
       </dialog>
+
+      {last && (
+        <div className="toast" role="status">
+          <span>
+            {last.kind === 'added' ? 'Added' : last.kind === 'edited' ? 'Saved changes to' : 'Deleted'}:{' '}
+            <b>{describe(last.purchase)}</b>
+          </span>
+          {last.kind !== 'deleted' && (
+            <button
+              className="link"
+              onClick={() => {
+                const current = purchases.find((p) => p.id === last.purchase.id) ?? last.purchase
+                setLast(null)
+                setEditing(current)
+              }}
+            >
+              Edit
+            </button>
+          )}
+          <button className="link" onClick={undo}>
+            Undo
+          </button>
+          <button className="icon" onClick={() => setLast(null)} aria-label="Dismiss">
+            ✕
+          </button>
+        </div>
+      )}
     </section>
   )
 }
