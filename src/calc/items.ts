@@ -81,3 +81,17 @@ export function findSimilarItems(items: CatalogItem[], draft: ItemDraft): Catalo
 export function officialPrice(item: CatalogItem, currency: CurrencyCode): number | undefined {
   return currency === HOME_CURRENCY ? item.price : item.otherPrices?.[currency]
 }
+
+/** Full line name for an item sold under a new name each time: typed part + suffix ("Wild Roamer" → "Wild Roamer HH Bundle"). */
+export function eachTimeName(item: CatalogItem, typed: string): string {
+  const part = eachTimePart(item, typed)
+  return part ? part + (item.nameSuffix ?? '') : item.name
+}
+
+/** The typed part of such a name: the suffix taken off if it was typed or stored with it. */
+export function eachTimePart(item: CatalogItem, name: string): string {
+  const t = name.trim()
+  const suffix = item.nameSuffix?.trim()
+  if (suffix && t.toLowerCase().endsWith(suffix.toLowerCase())) return t.slice(0, -suffix.length).trim()
+  return t === item.name ? '' : t
+}

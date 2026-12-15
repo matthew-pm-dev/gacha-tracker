@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { OTHER, channelList, findChannelByName } from '../calc/channels'
-import { findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
+import { eachTimeName, eachTimePart, findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
 import { grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { patchOn } from '../calc/patches'
 import { doubleStatus, recentPatches } from '../calc/summary'
@@ -113,7 +113,10 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
               currencyId,
               save: false,
             },
-            label: items.find((i) => i.id === l.itemId)?.nameEachTime && l.name !== items.find((i) => i.id === l.itemId)?.name ? l.name : '',
+            label: (() => {
+              const it = items.find((i) => i.id === l.itemId)
+              return it?.nameEachTime ? eachTimePart(it, l.name) : ''
+            })(),
             orig: { itemId: l.itemId, unitPrice: l.unitPrice },
           }
         })
@@ -192,7 +195,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     const keepPrice = d.orig && d.orig.itemId === item.id
     return {
       itemId: item.id,
-      name: (item.nameEachTime && d.label.trim()) || item.name,
+      name: item.nameEachTime ? eachTimeName(item, d.label) : item.name,
       category: item.category,
       qty: d.qty,
       unitPrice: keepPrice ? d.orig!.unitPrice : taxedPrice(item.price, game, settings.salesTaxRate),
@@ -287,7 +290,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     for (const p of purchases)
       for (const line of p.lines)
         if (line.itemId === itemId && line.name !== item?.name && (!best || p.date > best.date)) best = { date: p.date, name: line.name }
-    return best?.name
+    return best && item ? eachTimePart(item, best.name) : best?.name
   }
   function selectItem(key: string, itemId: string) {
     updateLine(key, { itemId, firstTimeDouble: doubleAvailable(itemId) })
@@ -508,7 +511,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
                           <option key={i.id} value={i.id}>
                             {i.name} · {itemLabelPrice(i)}
                             {i.firstTimeGrants && doubleAvailable(i.id)
-                              ? ` · first buy gives ${grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')}`
+                              ? ` · first buy gives ${Object.values(i.firstTimeGrants).reduce((a, b) => a + b, 0).toLocaleString('en-CA')}`
                               : ''}
                           </option>
                         ))}
@@ -550,11 +553,16 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
               {items.find((i) => i.id === l.itemId)?.nameEachTime && (
                 <label className="each-name">
                   {items.find((i) => i.id === l.itemId)!.nameEachTime}
-                  <input
-                    value={l.label}
-                    onChange={(e) => updateLine(l.key, { label: e.target.value })}
-                    placeholder={lastNameFor(l.itemId) ? `last time: ${lastNameFor(l.itemId)}` : 'e.g. Wild Roamer HH Bundle'}
-                  />
+                  <span className="with-suffix">
+                    <input
+                      value={l.label}
+                      onChange={(e) => updateLine(l.key, { label: e.target.value })}
+                      placeholder={lastNameFor(l.itemId) ? `last time: ${lastNameFor(l.itemId)}` : 'e.g. Wild Roamer'}
+                    />
+                    {items.find((i) => i.id === l.itemId)!.nameSuffix && (
+                      <span className="muted">{items.find((i) => i.id === l.itemId)!.nameSuffix!.trim()}</span>
+                    )}
+                  </span>
                 </label>
               )}
               {l.itemId === CUSTOM && (

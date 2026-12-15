@@ -5,6 +5,7 @@ import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { CatalogItem } from '../games/types'
 import { grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
+import { eachTimeName, eachTimePart } from './items'
 import { doubleStatus, lastOfCategory, recentPatches, subscriptionStatus, summarize } from './summary'
 
 const item = (id: string): CatalogItem => {
@@ -260,6 +261,22 @@ describe('Endfield (checked against the AKEF sheet)', () => {
     const truck = endfield.catalog.find((x) => x.id === 'origeometry-320')!
     expect(grantsValue(endfield, truck.grants)).toBe(30000)
     expect(truck.firstTimeGrants).toBeUndefined()
+  })
+
+  it('builds banner bundle names from the typed part', () => {
+    const b = endfield.catalog.find((x) => x.id === 'banner-10-pull')!
+    expect(eachTimeName(b, 'Wild Roamer')).toBe('Wild Roamer HH Bundle')
+    expect(eachTimeName(b, ' Wild Roamer HH bundle ')).toBe('Wild Roamer HH Bundle')
+    expect(eachTimeName(b, '')).toBe('Banner 10-pull bundle')
+    expect(eachTimePart(b, 'Wild Roamer HH Bundle')).toBe('Wild Roamer')
+    expect(eachTimePart(b, 'Banner 10-pull bundle')).toBe('')
+  })
+
+  it('keeps Arsenal Tickets apart from pulls', () => {
+    const p = purchase({ gameId: 'endfield', date: '2026-05-29', lines: [efLine('protocol-flow'), efLine('arsenal-pack')] })
+    const s = summarize(endfield, [p], { startDate: null, today: '2026-05-29' })
+    expect(s.totals.currency).toBe(5000) // the 10 Temp HH Permits only
+    expect(s.totals.otherCurrencies).toEqual({ arsenal: 3960 })
   })
 
   it('groups per-banner bundle names under one item in the summary', () => {

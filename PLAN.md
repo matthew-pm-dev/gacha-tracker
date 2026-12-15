@@ -119,10 +119,12 @@ Spreadsheet bugs found (the app should make these impossible):
 - **HI3 Monthly Card**: real amounts. Currently assumed 1,800 Crystals over 30 days (60/day) and nothing up front (`src/games/hi3.ts`).
 - **HI3 JPY prices** for the Crystal and B-Chip shops. Currently assumed to follow the standard HoYo JPY tiers (¥120 / ¥610 / ¥1,220 / ¥1,840 / ¥2,440 / ¥3,680 / ¥6,100 / ¥12,000), not confirmed.
 - **HSR CAD prices**: assumed to match Genshin's; confirm on the next purchase.
-- **Endfield Protocol Flow Bundle** contents: assumed 10 Temp HH Permits + 1,980 Arsenal Tickets (the sheet values it at 10,940 Oroberyl).
-- **Endfield Monthly Pass**: the sheet's list price was $7.27 (6.99 + 4%?) but 5% GST gives $7.34. Confirm what the card is actually charged.
+- ~~Endfield Protocol Flow Bundle contents~~: confirmed, 10 Temp HH Permits + 1,980 Arsenal Tickets.
 
 ### Later (agreed, not a priority)
+
+- **Exact CAD charge for Endfield (and other added-tax stores)**: the real CAD charge differs from list + 5% GST by a few cents (Monthly Pass: charged $7.27, formula gives $7.34). Find a consistent formula from real charges so it stays automatic (needed for other currencies/regions if the app goes public).
+- **Pull bank / pull tracking design for Endfield (discuss first)**: Origeometry can buy either character pulls (Oroberyl) or weapon pulls (Arsenal Tickets), which are separate. The user's sheet shows the maximum of each as if all Origeometry went to it, which is fine for planning but misleading in an app. Show clearly what is guaranteed (Oroberyl, permits, tickets already held) versus what Origeometry could add, and that it can't max both at once. Currently the spend summary counts Origeometry as Oroberyl (75 each) and Arsenal Tickets as their own total.
 
 - **Banner bundle names (Endfield)**: the per-banner 10-pull bundle is one item; its name is typed each time (the form suggests the last one). The scheduled job could fill in the current name automatically.
 - **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.

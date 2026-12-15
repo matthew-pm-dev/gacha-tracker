@@ -264,4 +264,5 @@ button.help {
 
 /* ---- Per-purchase name (e.g. banner bundles) ---- */
 .each-name { display: block; margin: 0.4rem 0 0.2rem; }
-.each-name input { width: 100%; }
+.each-name .with-suffix { display: flex; align-items: center; gap: 0.5rem; }
+.each-name input { flex: 1; }
