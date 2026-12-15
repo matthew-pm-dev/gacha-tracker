@@ -4,7 +4,7 @@ import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
 import { GAMES } from '../games'
 import { db } from './db'
-import type { Purchase } from './types'
+import type { CustomItem, Purchase } from './types'
 import { migrateBackup } from './migrations'
 import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 
@@ -145,10 +145,21 @@ export async function addData(json: string): Promise<{ added: number; skipped: n
     const ids = new Set(existing.map((p) => p.id))
     const keys = new Set(existing.map(purchaseKey))
     const fresh = file.purchases.filter((p) => !ids.has(p.id) && !keys.has(purchaseKey(p)))
+    const current = await db.customItems.toArray()
+    const taken = new Map(current.map((i) => [i.id, i.gameId]))
+    const newItems: CustomItem[] = []
+    for (const item of file.customItems) {
+      const owner = taken.get(item.id)
+      if (owner === item.gameId) continue // already there
+      // The same id belongs to another game's item: add this one under a new id.
+      const id = owner ? freeItemId(item.gameId, item.id, taken) : item.id
+      if (id !== item.id) renameLines(fresh, item.gameId, item.id, id)
+      taken.set(id, item.gameId)
+      newItems.push({ ...item, id })
+    }
     await db.purchases.bulkAdd(fresh)
     added = fresh.length
-    const itemIds = new Set((await db.customItems.toArray()).map((i) => i.id))
-    await db.customItems.bulkAdd(file.customItems.filter((i) => !itemIds.has(i.id)))
+    await db.customItems.bulkAdd(newItems)
   })
   await adoptOrphanItems()
   return { added, skipped: file.purchases.length - added }
@@ -165,9 +176,40 @@ export async function adoptOrphanItems(): Promise<number> {
   return db.transaction('rw', db.purchases, db.customItems, async () => {
     const [purchases, custom] = await Promise.all([db.purchases.toArray(), db.customItems.toArray()])
     const found = GAMES.flatMap((g) => orphanItems(g, custom, purchases))
+    // Item ids are only unique within a game, but saved items share one list:
+    // an id another game's item already uses gets a new one, and the purchases follow it.
+    const taken = new Map(custom.map((i) => [i.id, i.gameId]))
+    const changed = new Set<Purchase>()
+    for (const item of found) {
+      if (taken.has(item.id)) {
+        const id = freeItemId(item.gameId, item.id, taken)
+        for (const p of renameLines(purchases, item.gameId, item.id, id)) changed.add(p)
+        item.id = id
+      }
+      taken.set(item.id, item.gameId)
+    }
+    if (changed.size) await db.purchases.bulkPut([...changed])
     if (found.length) await db.customItems.bulkAdd(found)
     return found.length
   })
+}
+
+/** An item id not yet used by any saved item, based on the game and the original id. */
+function freeItemId(gameId: string, id: string, taken: Map<string, string>): string {
+  let candidate = `${gameId}-${id}`
+  for (let n = 2; taken.has(candidate); n++) candidate = `${gameId}-${id}-${n}`
+  return candidate
+}
+
+/** Points one game's purchase lines from one item id to another. Returns the purchases changed. */
+function renameLines(purchases: Purchase[], gameId: string, from: string, to: string): Purchase[] {
+  const changed: Purchase[] = []
+  for (const p of purchases) {
+    if (p.gameId !== gameId || !p.lines.some((l) => l.itemId === from)) continue
+    p.lines = p.lines.map((l) => (l.itemId === from ? { ...l, itemId: to } : l))
+    changed.push(p)
+  }
+  return changed
 }
 
 // ---- Deleting data ----
