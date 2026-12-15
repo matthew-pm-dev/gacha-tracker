@@ -1,7 +1,7 @@
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
-// Same store structure as Genshin. CAD prices assumed to match Genshin's; editable on the Prices page.
+// Same store structure as Genshin. CAD prices for the passes and bundles confirmed by the user (2026).
 export const hsr: GameConfig = {
   id: 'hsr',
   name: 'Honkai: Star Rail',
@@ -44,7 +44,7 @@ export const hsr: GameConfig = {
       id: 'express-pass',
       name: 'Express Supply Pass',
       category: 'subscription',
-      price: 679,
+      price: 699,
       otherPrices: HOYO_PRICE.monthly,
       promoBase: 300,
       grants: { oneiric: 300, jade: 2700 },
@@ -54,7 +54,7 @@ export const hsr: GameConfig = {
       id: 'battlepass',
       name: 'Nameless Glory',
       category: 'battlepass',
-      price: 1349,
+      price: 1299,
       otherPrices: HOYO_PRICE.battlepass,
       promoBase: 680,
       grants: { jade: 680, 'special-pass': 4 },
@@ -63,10 +63,35 @@ export const hsr: GameConfig = {
       id: 'battlepass-premium',
       name: 'Nameless Medal',
       category: 'battlepass',
-      price: 2699,
-      otherPrices: HOYO_PRICE.battlepassPremium,
+      price: 2499,
+      otherPrices: { JPY: 2480, USD: 1999 },
       grants: { jade: 680, 'special-pass': 4 },
     },
     ...hoyoTopUps('oneiric', [129, 679, 2049, 3899, 6799, 13499]),
+    // Recurring patch bundles (names change slightly each patch).
+    {
+      id: 'bundle-1-pull',
+      name: 'Special Ticket 1 Pull',
+      category: 'bundle',
+      price: 129,
+      otherPrices: HOYO_PRICE.tier1,
+      grants: { 'special-pass': 1 },
+    },
+    {
+      id: 'bundle-5-day-login',
+      name: 'Special Assistance 5 Day Login',
+      category: 'bundle',
+      price: 699,
+      otherPrices: HOYO_PRICE.tier2,
+      grants: { 'special-pass': 4, oneiric: 320 },
+    },
+    {
+      id: 'bundle-10-pull',
+      name: 'Special Pass Giftbox 10 Pull',
+      category: 'bundle',
+      price: 1999,
+      otherPrices: HOYO_PRICE.tier3,
+      grants: { 'special-pass': 10 },
+    },
   ],
 }
