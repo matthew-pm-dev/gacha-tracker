@@ -114,8 +114,18 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ## Open items
 
-- **GitHub**: install the GitHub CLI and sign in (`gh auth login`); choose a repo name.
-- **Province**, for the Endfield CAD tax rate.
+### For the user to check (in game)
+
+- **HI3 Monthly Card**: real amounts. Currently assumed 1,800 Crystals over 30 days (60/day) and nothing up front (`src/games/hi3.ts`).
+- **HI3 JPY prices** for the Crystal and B-Chip shops. Currently assumed to follow the standard HoYo JPY tiers (¥120 / ¥610 / ¥1,220 / ¥1,840 / ¥2,440 / ¥3,680 / ¥6,100 / ¥12,000), not confirmed.
+- **HSR CAD prices**: assumed to match Genshin's; confirm on the next purchase.
+
+### Later (agreed, not a priority)
+
+- **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step.
+
+### Other
+
 - **Browser** used day to day (automatic folder backups need Chrome or Edge).
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
 - **Live patch** ✅ for HoYo games: version start dates are stored in `src/games/versions.ts` (from the game wikis); the Patch field fills itself from the purchase date. New versions are added to that file by hand as they launch (could be automated later, e.g. a scheduled GitHub Action). Endfield/Arknights still to add.
