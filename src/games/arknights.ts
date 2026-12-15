@@ -1,0 +1,42 @@
+import type { GameConfig } from './types'
+
+// Arknights (global). Work in progress: only the Monthly Card for now; the shop is much
+// bigger and will be filled in once the user knows it.
+// - No official web top-up: purchases are in game only.
+// - Global prices are in USD everywhere, so the CAD list price is converted from USD at
+//   the purchase date's exchange rate. (Check the real CAD charge later; see PLAN.md.)
+// - 1 Originite Prime = 180 Orundum; one pull = 600 Orundum.
+
+export const arknights: GameConfig = {
+  id: 'arknights',
+  name: 'Arknights',
+  shortName: 'Arknights',
+  available: true,
+  wip: true,
+  primaryCurrency: 'orundum',
+  currencies: [
+    { id: 'orundum', name: 'Orundum', value: 1 },
+    { id: 'originite', name: 'Originite Prime', value: 180 },
+    { id: 'permit', name: 'Headhunting Permit', value: 600 },
+  ],
+  pullCost: 600,
+  pullName: 'Headhunting Permit',
+  listCurrency: 'USD',
+  channels: [
+    { id: 'ingame', name: 'In-game purchase', defaultCurrency: 'CAD', official: true },
+    { id: 'other', name: 'Other', defaultCurrency: 'CAD' },
+  ],
+  catalog: [
+    {
+      id: 'monthly-card',
+      name: 'Monthly Card',
+      category: 'subscription',
+      // Rough CAD fallback, only used if the exchange rate can't be fetched.
+      price: 699,
+      otherPrices: { USD: 499 },
+      // 6 Originite Prime on purchase + 200 Orundum a day for 30 days.
+      grants: { originite: 6, orundum: 6000 },
+      durationDays: 30,
+    },
+  ],
+}

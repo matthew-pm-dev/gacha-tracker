@@ -1,24 +1,10 @@
 import { endfield } from './endfield'
+import { arknights } from './arknights'
 import { genshin } from './genshin'
 import { hi3 } from './hi3'
 import { hsr } from './hsr'
-import type { GameConfig, GameId } from './types'
+import type { GameConfig } from './types'
 import { zzz } from './zzz'
-
-function placeholder(id: GameId, name: string, shortName: string): GameConfig {
-  return {
-    id,
-    name,
-    shortName,
-    available: false,
-    primaryCurrency: '',
-    currencies: [],
-    pullCost: 1,
-    pullName: '',
-    channels: [],
-    catalog: [],
-  }
-}
 
 export const GAMES: GameConfig[] = [
   zzz,
@@ -26,7 +12,7 @@ export const GAMES: GameConfig[] = [
   hsr,
   hi3,
   endfield,
-  placeholder('arknights', 'Arknights', 'Arknights'),
+  arknights,
 ]
 
 export function getGame(id: string | undefined): GameConfig | undefined {

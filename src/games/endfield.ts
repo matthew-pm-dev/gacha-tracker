@@ -39,7 +39,8 @@ export const endfield: GameConfig = {
     { id: 'temp-permit', name: 'Temp HH Permit', value: 500 },
     // Weapon banner currency. Not interchangeable with character pulls, so it gets
     // its own total instead of counting toward pulls.
-    { id: 'arsenal', name: 'Arsenal Ticket', value: 0 },
+    // Bundle costs are split by value: Origeometry buys 75 Oroberyl or 25 tickets, so 1 ticket ~ 3 Oroberyl.
+    { id: 'arsenal', name: 'Arsenal Ticket', value: 0, splitValue: 3, pullCost: 198 },
   ],
   pullCost: 500,
   pullName: 'HH Permit',
