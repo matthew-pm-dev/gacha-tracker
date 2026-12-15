@@ -135,16 +135,20 @@ Spreadsheet bugs found (the app should make these impossible):
 - **Arknights Monthly Card CAD charge**: currently $4.99 USD converted at the day's rate. Check what the game actually charges in CAD.
 - ~~Endfield Protocol Flow Bundle contents~~: confirmed, 10 Temp HH Permits + 1,980 Arsenal Tickets.
 
-### HI3 history and B-Chips (agreed 2026-12-15, not built yet)
+### HI3 history and B-Chips (agreed 2026-12-15; app side built, history file made)
 
-**App changes needed first** (design to agree before building):
+**Built 2026-12-15**: Monthly Card 3,130 with a "Missed 15-day bonuses" box; "Spend B-Chips" form (purchases with `paidWith`, no money of their own, priced on the Summary at the average paid per B-Chip; B-Chips spent/left; B-Chips spent on Crystals move into cost per pull); battle passes as B-Chip items; versions 5.5–7.7; data format v3. History file in `tmp/import/hi3.test.ts`.
+
+**Still to do**: what each battle pass gives (changed with Part 2 at least); the core B-Chip bundles for the item list, then a second import of the user's estimated bundle purchases (the history file leaves ~66,900 B-Chips unspent for that).
+
+**Original notes:**
 - **Monthly Card**: 330 up front + 1,800 daily + 1,000 bonus = 3,130. Each card needs a way to record missed 15-day bonuses (−500 each); the user never misses, other players might.
 - **Log what B-Chips are spent on**: real money only buys Crystal packs, B-Chip packs and the Monthly Card. The battle pass and all bundles are bought with B-Chips in game, and that's where most Crystals and items come from. The HI3 page should record both steps.
 - **Older HI3 versions** in `versions.ts` (only 7.8+ today). Global dates found in patch news: 5.6 2022-04-07, 5.7 2022-05-19, 5.8 2022-06-30, 5.9 2022-08-11, 6.0 2022-09-15, 6.5 2023-04-06, 7.0 2023-10-26, 7.3 2024-02-29, 7.5 2024-06-06, 7.6 2024-07-25. The rest (5.5, 6.1–6.4, 6.6–6.9, 7.1, 7.2, 7.4, 7.7) still to find; about 6 weeks apart.
 
 **Facts from the user**
 - Battle pass tiers (fan guide, unconfirmed): Knight 600 B-Chips, Paladin 1,280. The user buys the top tier ("premium") for its materials; estimate the switch from the lower tier at mid 6.x.
-- **Lifetime top-up total** (the "top up X in total" rewards page, never resets): **199,040** Crystals + B-Chips on 2026-12-15 (960 short of No. 12 at 200,000; No. 13 at 250,000). Only the flat amount counts: first-time doubles don't count extra (user is sure), and pack bonus Crystals are assumed not to count either (a $100 B-Chip pack and a $100 Crystal pack count the same). Unknown whether the Monthly Card counts (its store card shows 330).
+- **Lifetime top-up total** (the "top up X in total" rewards page, never resets): **199,040** Crystals + B-Chips on 2026-12-15 (960 short of No. 12 at 200,000; No. 13 at 250,000). Only the flat amount counts: first-time doubles don't count extra (user is sure), and pack bonus Crystals are assumed not to count either (a $100 B-Chip pack and a $100 Crystal pack count the same). The Monthly Card counts 330 (confirmed); that it matches the $6.79 B-Chip pack makes "flat amount by price" near certain.
 - HI3 isn't sold on Lootbar/LDShop: everything was in-game at list price until the user started using the yen top-up center (date unknown; ZZZ's first yen purchase was 2026-03-18).
 
 **Estimate for the import file**
@@ -153,7 +157,8 @@ Spreadsheet bugs found (the app should make these impossible):
 - **6.x – 7.2 (end of Part 1)**: doubles bought out every year + 2–5 extra $134.99 Crystal packs a year (competitive Abyss / Nirvana).
 - **First year of Part 2 (7.3 on)**: doubles only. **Last year**: no doubles at all. **This year**: 1,320 ($26.99) and 3,300 ($67.99) doubles only, bought around last patch to max a top-up event.
 - Whatever's left to reach 199,040 = B-Chip packs. Check later against the user's estimate of bundles bought; if the B-Chip total looks too high, move more to Crystal packs.
-- Still unknown: when HI3's first-time doubles reset each year (search found nothing; the Top-Up Center's double was suspended for a while around 7.6 in 2024).
+- Doubles reset: probably at the anniversary (late March); the history file assumes that. Not confirmed.
+- Patches got longer after Part 2 began (not right away): now 8–9 weeks.
 
 ### Later (agreed, not a priority)
 
