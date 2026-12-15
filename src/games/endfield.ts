@@ -37,8 +37,9 @@ export const endfield: GameConfig = {
     { id: 'origeometry', name: 'Origeometry', value: 75 },
     // Banner-locked pull from the per-banner 10-pull bundle.
     { id: 'temp-permit', name: 'Temp HH Permit', value: 500 },
-    // Weapon banner currency, worth 3 Oroberyl (75 / 25), as in the user's sheet.
-    { id: 'arsenal', name: 'Arsenal Ticket', value: 3 },
+    // Weapon banner currency. Not interchangeable with character pulls, so it gets
+    // its own total instead of counting toward pulls.
+    { id: 'arsenal', name: 'Arsenal Ticket', value: 0 },
   ],
   pullCost: 500,
   pullName: 'HH Permit',
@@ -64,7 +65,8 @@ export const endfield: GameConfig = {
     {
       id: 'banner-10-pull',
       name: 'Banner 10-pull bundle',
-      nameEachTime: 'Bundle name for this banner',
+      nameEachTime: 'Banner bundle name',
+      nameSuffix: ' HH Bundle',
       category: 'bundle',
       price: 2199,
       grants: { 'temp-permit': 10 },

@@ -49,6 +49,8 @@ export interface CatalogItem {
    * The form asks for this time's name; it shows in history, while summaries group under `name`.
    */
   nameEachTime?: string
+  /** Added after the typed name (e.g. " HH Bundle"), so only the varying part is typed. */
+  nameSuffix?: string
 }
 
 export interface Channel {
