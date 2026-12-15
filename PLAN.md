@@ -122,6 +122,8 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Later (agreed, not a priority)
 
+- **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.
+
 - **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step.
 
 ### Other

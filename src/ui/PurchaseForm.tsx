@@ -495,7 +495,9 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
                         {its.map((i) => (
                           <option key={i.id} value={i.id}>
                             {i.name} · {itemLabelPrice(i)}
-                            {i.firstTimeGrants && doubleAvailable(i.id) ? ' · 2× available' : ''}
+                            {i.firstTimeGrants && doubleAvailable(i.id)
+                              ? ` · first buy gives ${grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')}`
+                              : ''}
                           </option>
                         ))}
                       </optgroup>

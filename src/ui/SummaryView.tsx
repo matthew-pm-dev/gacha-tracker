@@ -5,7 +5,7 @@ import { patchOn, versionIndex, type VersionList } from '../calc/patches'
 import { VERSIONS } from '../games/versions'
 import { grantsValue, purchaseAmounts } from '../calc/purchase'
 import { type Bucket, doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
-import { useGameSettings, useGlobalSetting } from '../db/settings'
+import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig } from '../games/types'
 import { formatDate, formatMonth, todayISO } from '../lib/dates'
@@ -154,6 +154,18 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
                 </span>
               ))}
             </div>
+            <small className="muted">
+              {settings.doubleResetDate ? `Last reset ${formatDate(settings.doubleResetDate)} · ` : ''}
+              <button
+                className="link"
+                onClick={() => {
+                  if (confirm(`Mark all first-time doubles as available again from today (${formatDate(today)})?`))
+                    void setGameSetting(game.id, 'doubleResetDate', today)
+                }}
+              >
+                The game just reset them
+              </button>
+            </small>
           </div>
         )}
       </div>
