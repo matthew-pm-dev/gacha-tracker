@@ -558,7 +558,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
                       checked={l.firstTimeDouble}
                       onChange={(e) => updateLine(l.key, { firstTimeDouble: e.target.checked })}
                     />
-                    First-time 2×
+                    First-time 2× bonus
                   </label>
                 )}
                 {lines.length > 1 && (

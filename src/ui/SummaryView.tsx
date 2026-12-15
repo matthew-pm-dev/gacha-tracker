@@ -225,7 +225,15 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
             return (
               <tr key={p.id} className="clickable" onClick={() => onEdit(p)} title="Click to edit">
                 <td>{formatDate(p.date)}</td>
-                <td>{p.lines.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(', ')}</td>
+                <td>
+                  {p.lines.map((l, i) => (
+                    <span key={i}>
+                      {i > 0 && ', '}
+                      {l.qty > 1 ? `${l.qty}× ${l.name}` : l.name}
+                      {l.firstTimeDouble && <span className="tag">double</span>}
+                    </span>
+                  ))}
+                </td>
                 <td className="muted">{channelName(channelKey(p))}</td>
                 <td className="n">{p.gift ? 'gift' : formatMoney(a.spent)}</td>
                 <td className="n">
@@ -279,7 +287,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
                 <tr key={r.itemId}>
                   <td className="indent">
                     {r.name}
-                    {r.firstTimeCount > 0 && <span className="tag">{r.firstTimeCount}× first-time 2×</span>}
+                    {r.firstTimeCount > 0 && <span className="tag">{r.firstTimeCount > 1 ? `${r.firstTimeCount}× double` : 'double'}</span>}
                   </td>
                   <td className="n">{r.count}</td>
                   <td className="n">{formatMoney(r.spent)}</td>
