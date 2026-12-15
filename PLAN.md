@@ -105,7 +105,7 @@ Spreadsheet bugs found (the app should make these impossible):
 | 0 | **Setup** ✅ | Vite/React/TS project, git, placeholder pages, this plan. GitHub repo + Pages deploy once `gh` is signed in |
 | 1 | **Spend tracker** ✅ (ZZZ, Genshin, Endfield) | Game settings for ZZZ/Genshin/Endfield; quick-add purchase form (item dropdown → price prefilled → channel → paid amount → discount and CAD shown live); multi-item orders; exchange-rate fetching; bank adjustment; purchase history with filter/edit/delete; summary totals by category, channel, patch and month; editable price list; first-time double tracker; monthly card / pass reminders; backup layers 1–5 |
 | 2 | **Currency → pulls** | Currency stash editor, pulls available, savings history, "can I reach pity by banner X" forecast with income estimates |
-| 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games. HSR ✅ (same structure as Genshin/ZZZ). HI3 ✅: real money buys only Crystals (first-time double) and B-Chips (same price packs, different amounts, no double); passes and bundles are bought with B-Chips in game. *Later:* log what B-Chips are spent on. Arknights needs its own currency rules: Orundum, Originite Prime, permits |
+| 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games. HSR ✅ (same structure as Genshin/ZZZ). HI3 ✅: real money buys only Crystals (first-time double) and B-Chips (same price packs, different amounts, no double); passes and bundles are bought with B-Chips in game. *Later:* log what B-Chips are spent on. Arknights: barebones WIP ✅ (Monthly Card only; USD list prices converted to CAD; 1 Originite Prime = 180 Orundum, 600 per pull). The full shop comes once the user knows it |
 | 4 | **Pull tracking** (needs a design discussion first) | Live logging while pulling, automatic pity, banner timeline. Options to test: (a) click rate-up icons + type the pull number, logging only what you care about; (b) screen capture of the game window + image matching / OCR in the browser to log every pull automatically, with display filters; (c) "sync now" from official history for HoYo games, if browser security rules allow it; (d) UIGF file import |
 | 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
 | 6 | **Import old data** | One-off importers for the ZZZ, Genshin, Endfield and HI3 sheets |
@@ -119,6 +119,7 @@ Spreadsheet bugs found (the app should make these impossible):
 - **HI3 Monthly Card**: real amounts. Currently assumed 1,800 Crystals over 30 days (60/day) and nothing up front (`src/games/hi3.ts`).
 - **HI3 JPY prices** for the Crystal and B-Chip shops. Currently assumed to follow the standard HoYo JPY tiers (¥120 / ¥610 / ¥1,220 / ¥1,840 / ¥2,440 / ¥3,680 / ¥6,100 / ¥12,000), not confirmed.
 - **HSR CAD prices**: assumed to match Genshin's; confirm on the next purchase.
+- **Arknights Monthly Card CAD charge**: currently $4.99 USD converted at the day's rate. Check what the game actually charges in CAD.
 - ~~Endfield Protocol Flow Bundle contents~~: confirmed, 10 Temp HH Permits + 1,980 Arsenal Tickets.
 
 ### Later (agreed, not a priority)

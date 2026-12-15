@@ -6,7 +6,7 @@ import { zzz } from '../games/zzz'
 import type { CatalogItem } from '../games/types'
 import { grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
 import { eachTimeName, eachTimePart } from './items'
-import { doubleStatus, lastOfCategory, recentPatches, subscriptionStatus, summarize } from './summary'
+import { doubleStatus, lastOfCategory, recentPatches, splitSpend, subscriptionStatus, summarize } from './summary'
 
 const item = (id: string): CatalogItem => {
   const i = zzz.catalog.find((x) => x.id === id)
@@ -287,5 +287,20 @@ describe('Endfield (checked against the AKEF sheet)', () => {
     expect(s.byItem).toHaveLength(1)
     expect(s.byItem[0].name).toBe('Banner 10-pull bundle')
     expect(s.byItem[0].count).toBe(2)
+  })
+})
+
+describe('splitSpend (Endfield mixed bundles)', () => {
+  it('splits the Protocol Flow Bundle by value: 5,000 Oroberyl of pulls vs 1,980 tickets x 3', () => {
+    const flow = endfield.catalog.find((x) => x.id === 'protocol-flow')!
+    const s = splitSpend(endfield, [flow.grants], 4199)
+    // 5,000 / 10,940 = 45.7% to pulls, 5,940 / 10,940 = 54.3% to Arsenal Tickets
+    expect(s.pulls).toBeCloseTo((4199 * 5000) / 10940)
+    expect(s.other.arsenal).toBeCloseTo((4199 * 5940) / 10940)
+  })
+  it('puts a tickets-only pack fully on tickets and HI3 B-Chips on nothing', () => {
+    const pack = endfield.catalog.find((x) => x.id === 'arsenal-pack')!
+    expect(splitSpend(endfield, [pack.grants], 2099)).toEqual({ pulls: 0, other: { arsenal: 2099 } })
+    expect(splitSpend(hi3, [{ bchip: 1980 }], 3899)).toEqual({ pulls: 0, other: {} })
   })
 })

@@ -1,5 +1,5 @@
 import type { Purchase } from '../db/types'
-import type { CatalogItem, GameConfig, ItemCategory } from '../games/types'
+import type { CatalogItem, GameConfig, Grants, ItemCategory } from '../games/types'
 import { addDays, daysBetween, monthKey } from '../lib/dates'
 import { VERSIONS } from '../games/versions'
 import { channelKey } from './channels'
@@ -39,6 +39,8 @@ export interface Summary {
     pullSpent: number
     /** Amounts of currencies that don't convert to pulls (value 0), e.g. HI3 B-Chips. */
     otherCurrencies: Record<string, number>
+    /** Spend put toward each of those currencies (mixed bundles split by value). */
+    otherSpent: Record<string, number>
     discountRate: number
     pulls: number
     costPerPull: number
@@ -54,6 +56,29 @@ export interface Summary {
   byMonth: Map<string, Bucket>
 }
 
+/**
+ * Splits what was spent on a purchase between pulls and side currencies (e.g. Arsenal
+ * Tickets) in proportion to their value. Currencies with no value at all (HI3 B-Chips)
+ * take no share; a purchase of only those counts toward neither.
+ */
+export function splitSpend(game: GameConfig, grants: Grants[], spent: number): { pulls: number; other: Record<string, number> } {
+  let pullValue = 0
+  const side: Record<string, number> = {}
+  for (const g of grants) {
+    for (const [id, n] of Object.entries(g)) {
+      const c = game.currencies.find((x) => x.id === id)
+      if (!c) continue
+      if (c.value > 0) pullValue += n * c.value
+      else if (c.splitValue) side[id] = (side[id] ?? 0) + n * c.splitValue
+    }
+  }
+  const total = pullValue + Object.values(side).reduce((a, b) => a + b, 0)
+  if (total === 0) return { pulls: 0, other: {} }
+  const other: Record<string, number> = {}
+  for (const [id, v] of Object.entries(side)) other[id] = (spent * v) / total
+  return { pulls: (spent * pullValue) / total, other }
+}
+
 export function summarize(
   game: GameConfig,
   purchases: Purchase[],
@@ -63,6 +88,7 @@ export function summarize(
   let giftCount = 0
   let pullSpent = 0
   const otherCurrencies: Record<string, number> = {}
+  const otherSpent: Record<string, number> = {}
   const sideIds = new Set(game.currencies.filter((c) => c.value === 0).map((c) => c.id))
   const byItem = new Map<string, ItemBucket>()
   const byCategory = new Map<ItemCategory, Bucket>()
@@ -81,7 +107,9 @@ export function summarize(
     const amounts = purchaseAmounts(game, p)
     add(totals, amounts)
     if (p.gift) giftCount++
-    if (amounts.currency > 0) pullSpent += amounts.spent
+    const split = splitSpend(game, [...p.lines.map((l) => l.grants), p.bonusGrants], amounts.spent)
+    pullSpent += split.pulls
+    for (const [id, v] of Object.entries(split.other)) otherSpent[id] = (otherSpent[id] ?? 0) + v
     for (const g of [...p.lines.map((l) => l.grants), p.bonusGrants]) {
       for (const [id, n] of Object.entries(g)) if (sideIds.has(id)) otherCurrencies[id] = (otherCurrencies[id] ?? 0) + n
     }
@@ -117,6 +145,7 @@ export function summarize(
       giftCount,
       pullSpent,
       otherCurrencies,
+      otherSpent,
       discountRate: totals.list > 0 ? totals.discount / totals.list : 0,
       pulls,
       costPerPull: pulls > 0 ? pullSpent / pulls : 0,

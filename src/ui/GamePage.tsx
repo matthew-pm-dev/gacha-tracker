@@ -101,6 +101,11 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           + Add purchase
         </button>
       </header>
+      {game.wip && (
+        <p className="hint wip-note">
+          Work in progress: only the Monthly Card is set up so far. Use "＋ New item" in the purchase form for anything else.
+        </p>
+      )}
 
       {tab === 'summary' && (
         <SummaryView

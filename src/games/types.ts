@@ -19,6 +19,14 @@ export interface GameCurrency {
   id: string
   name: string
   value: number
+  /**
+   * For currencies that don't count as pulls (value 0) but are bought with real money:
+   * their worth in the primary currency, used only to split a mixed bundle's cost
+   * between pulls and this currency (e.g. Endfield Arsenal Tickets: 3 Oroberyl).
+   */
+  splitValue?: number
+  /** How many of this currency one pull on its own banner costs (shows a cost per pull for it). */
+  pullCost?: number
 }
 
 /** Currency amounts granted, keyed by currency id. */
@@ -68,6 +76,8 @@ export interface GameConfig {
   shortName: string
   /** Shown in the sidebar while a game has no config yet. */
   available: boolean
+  /** Work in progress: usable, but only part of the store is set up (shows a WIP tag). */
+  wip?: boolean
   primaryCurrency: string
   currencies: GameCurrency[]
   /** Primary-currency cost of one pull. */
@@ -80,6 +90,12 @@ export interface GameConfig {
    * (Endfield). The rate is a user setting. HoYo prices already include tax.
    */
   addsSalesTax?: boolean
+  /**
+   * Currency the official store sets its prices in, when it isn't the home currency
+   * (Arknights global: USD everywhere). The CAD list price is then the item's
+   * `otherPrices` in this currency converted at the purchase date's exchange rate.
+   */
+  listCurrency?: CurrencyCode
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

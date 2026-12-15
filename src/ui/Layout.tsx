@@ -71,6 +71,7 @@ export function Layout() {
           <NavLink key={g.id} to={`/game/${g.id}`} className={g.available ? '' : 'soon'}>
             {g.name}
             {!g.available && <span className="tag">soon</span>}
+            {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
           </NavLink>
         ))}
         <div className="spacer" />

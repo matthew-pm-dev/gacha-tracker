@@ -8,12 +8,13 @@ import { VERSIONS } from '../games/versions'
 import { db } from '../db/db'
 import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase, PurchaseLine } from '../db/types'
-import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
+import { CATEGORY_LABELS, CATEGORY_ORDER, type CatalogItem, type GameConfig, type ItemCategory } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { newId } from '../lib/id'
 import { SimilarItemsWarning, confirmDuplicate } from './SimilarItems'
 import {
+  convert,
   CURRENCIES,
   HOME_CURRENCY,
   type CurrencyCode,
@@ -167,6 +168,26 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     }
   }, [date, currency, existing])
 
+  // ---- Exchange rate for games priced in another currency (list price in CAD) ----
+  const listCurrency = game.listCurrency && game.listCurrency !== HOME_CURRENCY ? game.listCurrency : null
+  const [listRate, setListRate] = useState<number | null>(null)
+  useEffect(() => {
+    if (!listCurrency) return
+    let cancelled = false
+    getRate(date, listCurrency, HOME_CURRENCY)
+      .then((r) => !cancelled && setListRate(r.rate))
+      .catch(() => !cancelled && setListRate(null))
+    return () => {
+      cancelled = true
+    }
+  }, [date, listCurrency])
+  /** An item's official price in CAD (tax added where the store adds it). */
+  const homeListPrice = (item: CatalogItem) => {
+    const foreign = listCurrency ? item.otherPrices?.[listCurrency] : undefined
+    if (foreign != null && listRate != null) return convert(foreign, listCurrency!, HOME_CURRENCY, listRate)
+    return taxedPrice(item.price, game, settings.salesTaxRate)
+  }
+
   const doubles = useMemo(
     () => doubleStatus(purchases.filter((p) => p.id !== existing?.id), items, settings.doubleResetDate),
     [purchases, items, settings.doubleResetDate, existing?.id],
@@ -198,7 +219,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
       name: item.nameEachTime ? eachTimeName(item, d.label) : item.name,
       category: item.category,
       qty: d.qty,
-      unitPrice: keepPrice ? d.orig!.unitPrice : taxedPrice(item.price, game, settings.salesTaxRate),
+      unitPrice: keepPrice ? d.orig!.unitPrice : homeListPrice(item),
       firstTimeDouble: ftd,
       grants: lineGrants(item, d.qty, ftd),
     }
@@ -220,7 +241,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
           sum = NaN
           break
         }
-        sum += (currency === HOME_CURRENCY ? taxedPrice(p, game, settings.salesTaxRate) : p) * built[i]!.qty
+        sum += (currency === HOME_CURRENCY ? built[i]!.unitPrice : p) * built[i]!.qty
       }
       if (!Number.isNaN(sum)) suggestion = sum
     }
@@ -312,6 +333,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     if (!gift && paidAmount == null) return setError('Enter the amount paid.')
     if (!draft) return setError('Waiting for the exchange rate. Enter it by hand if it does not load.')
     if (channelId === OTHER && !otherSource.trim()) return setError('Enter where you bought it.')
+    if (listCurrency && listRate == null) return setError(`Waiting for the ${listCurrency} exchange rate for the list price.`)
     for (const d of lines) if (d.itemId === CUSTOM && d.custom.save && !confirmDuplicate(similarTo(d))) return
     setSaving(true)
     try {
@@ -391,7 +413,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
   /** Dropdown label price: the official price in the paid currency when known, else CAD. */
   const itemLabelPrice = (i: ResolvedItem) => {
     const p = channel?.official ? officialPrice(i, currency) : undefined
-    return p != null ? formatMoney(currency === HOME_CURRENCY ? taxedPrice(p, game, settings.salesTaxRate) : p, currency) : formatMoney(taxedPrice(i.price, game, settings.salesTaxRate))
+    return p != null && currency !== HOME_CURRENCY ? formatMoney(p, currency) : formatMoney(homeListPrice(i))
   }
   const isToday = date === todayISO()
 

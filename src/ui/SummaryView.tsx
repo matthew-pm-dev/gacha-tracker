@@ -3,7 +3,7 @@ import type { ResolvedItem } from '../calc/items'
 import { channelKey, channelLabel } from '../calc/channels'
 import { patchOn, versionIndex, type VersionList } from '../calc/patches'
 import { VERSIONS } from '../games/versions'
-import { grantsValue, purchaseAmounts } from '../calc/purchase'
+import { grantsValue, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { type Bucket, doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
 import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
@@ -71,7 +71,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
   const livePatch = patchOn(VERSIONS[game.id], today)
   const doubles = doubleStatus(purchases, items, settings.doubleResetDate)
   const open = doubles.filter((d) => !d.usedOn)
-  const openCost = open.reduce((sum, d) => sum + d.item.price, 0)
+  const openCost = open.reduce((sum, d) => sum + taxedPrice(d.item.price, game, settings.salesTaxRate), 0)
   const openCurrency = open.reduce((sum, d) => sum + grantsValue(game, d.item.firstTimeGrants!), 0)
   const channelName = (key: string) => channelLabel(game, customChannels, key)
   const recent = [...purchases]
@@ -97,18 +97,33 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
           <b>{num(s.totals.currency)}</b>
           <small>{num(s.totals.pulls)} pulls</small>
         </div>
-        {Object.entries(s.totals.otherCurrencies).map(([id, n]) => (
-          <div className="kpi" key={id}>
-            <span>{game.currencies.find((c) => c.id === id)?.name ?? id} bought</span>
-            <b>{num(n)}</b>
-            <small>not counted as pulls</small>
-          </div>
-        ))}
         <div className="kpi">
           <span>Cost per pull</span>
           <b>{formatMoney(Math.round(s.totals.costPerPull))}</b>
           <small>paid currency only</small>
         </div>
+        {Object.entries(s.totals.otherCurrencies).map(([id, n]) => {
+          const c = game.currencies.find((x) => x.id === id)
+          const spent = s.totals.otherSpent[id] ?? 0
+          return (
+            <div className="kpi" key={id}>
+              <span>{c?.name ?? id} bought</span>
+              <b>{num(n)}</b>
+              <small>
+                {c?.pullCost
+                  ? `${num(n / c.pullCost)} pulls`
+                  : 'not counted as pulls'}
+                {spent > 0 && n > 0 && (
+                  <>
+                    {' · '}
+                    {c?.pullCost ? `${formatMoney(Math.round((spent / n) * c.pullCost))} per pull, ` : ''}
+                    {formatMoney(Math.round((spent / n) * 100))} per 100
+                  </>
+                )}
+              </small>
+            </div>
+          )
+        })}
         <div className="kpi">
           <span>Per day</span>
           <b>{formatMoney(Math.round(s.totals.spentPerDay))}</b>
@@ -150,7 +165,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
             <div className="chips">
               {doubles.map((d) => (
                 <span key={d.item.id} className={`chip ${d.usedOn ? 'used' : 'open'}`} title={d.usedOn ? `Used ${formatDate(d.usedOn)}` : 'Available'}>
-                  {formatMoney(d.item.price)}
+                  {formatMoney(taxedPrice(d.item.price, game, settings.salesTaxRate))}
                 </span>
               ))}
             </div>
