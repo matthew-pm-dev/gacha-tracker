@@ -81,7 +81,6 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
             <th className="n">Cost ({HOME_CURRENCY})</th>
             <th className="n">List</th>
             <th className="n">Saved</th>
-            <th />
           </tr>
         </thead>
         <tbody>
@@ -125,17 +124,6 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
                     {a.list > 0 && <span className="muted"> {formatPercent(a.discount / a.list)}</span>}
                   </>
                 )}
-              </td>
-              <td>
-                <button
-                  className="link"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onEdit(p)
-                  }}
-                >
-                  Edit
-                </button>
               </td>
             </tr>
           ))}
