@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { OTHER, channelList, findChannelByName } from '../calc/channels'
 import { findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
 import { grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
+import { patchOn } from '../calc/patches'
 import { doubleStatus, recentPatches } from '../calc/summary'
+import { VERSIONS } from '../games/versions'
 import { db } from '../db/db'
 import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase, PurchaseLine } from '../db/types'
@@ -122,7 +124,9 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
   const [bankInput, setBankInput] = useState(
     existing?.bankAmount != null ? toInputString(existing.bankAmount, HOME_CURRENCY) : '',
   )
-  const [patch, setPatch] = useState(existing?.patch ?? recentPatches(purchases)[0] ?? '')
+  // Patch: the version live on the purchase date (follows the date) unless typed over.
+  const [patchTyped, setPatchTyped] = useState<string | null>(existing ? existing.patch : null)
+  const patch = patchTyped ?? patchOn(VERSIONS[game.id], date) ?? recentPatches(purchases)[0] ?? ''
   const existingBonus = existing ? grantsValue(game, existing.bonusGrants) : 0
   const [showBonus, setShowBonus] = useState(existingBonus > 0)
   const [bonusInput, setBonusInput] = useState(existingBonus ? String(existingBonus) : '')
@@ -665,7 +669,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
       <div className="row">
         <label className="narrow">
           Patch
-          <input value={patch} onChange={(e) => setPatch(e.target.value)} list="patches" placeholder="3.3" />
+          <input value={patch} onChange={(e) => setPatchTyped(e.target.value)} list="patches" placeholder="e.g. 2.1" />
           <datalist id="patches">
             {recentPatches(purchases).map((p) => (
               <option key={p} value={p} />

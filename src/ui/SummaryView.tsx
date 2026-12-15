@@ -1,6 +1,8 @@
 import { useMemo } from 'react'
 import type { ResolvedItem } from '../calc/items'
 import { channelKey, channelLabel } from '../calc/channels'
+import { patchOn, versionIndex, type VersionList } from '../calc/patches'
+import { VERSIONS } from '../games/versions'
 import { grantsValue, purchaseAmounts } from '../calc/purchase'
 import { type Bucket, doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
 import { useGameSettings, useGlobalSetting } from '../db/settings'
@@ -20,7 +22,15 @@ interface Props {
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 
 /** Sort patch versions like 3.10 > 3.9 > 3.3 > 2.10. */
-function comparePatch(a: string, b: string): number {
+/** Newest first: by position in the game's version list, else by number. */
+function comparePatch(versions: VersionList | undefined, a: string, b: string): number {
+  const ia = versionIndex(versions, a)
+  const ib = versionIndex(versions, b)
+  if (ia >= 0 && ib >= 0) return ib - ia
+  return compareNumbers(a, b)
+}
+
+function compareNumbers(a: string, b: string): number {
   const pa = a.split('.').map(Number)
   const pb = b.split('.').map(Number)
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
@@ -58,6 +68,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
   const sub = subscriptionStatus(purchases, items, today)
   const subItem = items.find((i) => i.category === 'subscription' && i.durationDays)
   const bp = lastOfCategory(purchases, 'battlepass')
+  const livePatch = patchOn(VERSIONS[game.id], today)
   const doubles = doubleStatus(purchases, items, settings.doubleResetDate)
   const open = doubles.filter((d) => !d.usedOn)
   const openCost = open.reduce((sum, d) => sum + d.item.price, 0)
@@ -128,6 +139,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
               <span className="muted">(no patch entered)</span>
             )}
             <span className="muted"> · bought {formatDate(bp.date)}</span>
+            {livePatch && bp.patch !== livePatch && <> · not bought yet for v{livePatch}</>}
           </div>
         )}
         {doubles.length > 0 && (
@@ -291,7 +303,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
             </thead>
             <tbody>
               {[...s.byPatch.entries()]
-                .sort((a, b) => comparePatch(a[0], b[0]))
+                .sort((a, b) => comparePatch(VERSIONS[game.id], a[0], b[0]))
                 .map(([patch, b]) => (
                   <tr key={patch}>
                     <td>{patch}</td>
