@@ -22,7 +22,7 @@ A web app that replaces hand-maintained spreadsheets for tracking gacha spending
 | Exchange rates | Fetched automatically for the purchase date. Optional per-entry adjustment to match the bank statement |
 | Prices | Built-in, user-editable price list per game; it changes, so editing a price offers to update the default |
 | First priority | Spend tracker + all calculations, conversions and discounts |
-| Old data | Imported later, as a one-off, after new-data entry works |
+| Old data | Purchases imported from the ZZZ/Genshin/Endfield sheets (done, Dec 2026). Pull history comes with phase 4 |
 | Pull tracking | Needs its own design discussion (see Phase 4) |
 | Who codes | Claude does all the coding |
 
@@ -98,6 +98,16 @@ Spreadsheet bugs found (the app should make these impossible):
 - **All**: paid % + free % can add up to more than 100%.
 - **Genshin**: the pulls section is still the ZZZ one (Master Tape, Polychrome).
 
+## Where things stand (start here)
+
+*Updated 2026-12-15, end of a long session.*
+
+- **Live and in daily use** (the user uses Brave): spend tracking for all six games (Arknights is a barebones WIP), Pulls tab (pull bank), Share snapshot, backups/import/restore points, delete data. The user's real purchase history from the old sheets is imported.
+- **The user is now using the app for real** to find missing features and problems. Expect a list of small fixes from that first.
+- **Next big step: phase 4, pull tracking.** It needs a design discussion before any code (see the phase row and the HI3/Endfield notes below). Include a Share snapshot for pulls.
+- **Sheet importer** lives in the git-ignored `tmp/import/` (see its README). Keep it until the site is mostly finished; it's also handy test data (168 real purchases).
+- **For the user to check in game**: the list under "Open items" below.
+
 ## Phases
 
 | # | Phase | What it delivers |
@@ -127,7 +137,8 @@ Spreadsheet bugs found (the app should make these impossible):
 ### Later (agreed, not a priority)
 
 - **Exact CAD charge for Endfield (and other added-tax stores)**: the real CAD charge differs from list + 5% GST by a few cents (Monthly Pass: charged $7.27, formula gives $7.34). Find a consistent formula from real charges so it stays automatic (needed for other currencies/regions if the app goes public).
-- **Pull bank / pull tracking design for Endfield (discuss first)**: Origeometry can buy either character pulls (Oroberyl) or weapon pulls (Arsenal Tickets), which are separate. The user's sheet shows the maximum of each as if all Origeometry went to it, which is fine for planning but misleading in an app. Show clearly what is guaranteed (Oroberyl, permits, tickets already held) versus what Origeometry could add, and that it can't max both at once. Currently the spend summary counts Origeometry as Oroberyl (75 each) and Arsenal Tickets as their own total.
+- **Endfield pull forecasting**: the Pulls tab shows held + what Origeometry could add = most possible, for Headhunting and Arsenal separately (agreed design). Still to add: Temp HH permits (sheet assumes 10x bundle + 4 login + 5 shop), HH Dossier, expected income. Currently the spend summary counts Origeometry as Oroberyl (75 each) and Arsenal Tickets as their own total (cost per Arsenal pull uses 198 tickets).
+- **Purchase form's quick "+ New item"** still has a single "gives" line (the item form in Prices & settings has several). Fine for now; mixed bundles are added in settings.
 
 - **Banner bundle names (Endfield)**: the per-banner 10-pull bundle is one item; its name is typed each time (the form suggests the last one). The scheduled job could fill in the current name automatically.
 - **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.
@@ -136,7 +147,8 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Other
 
+- **Installable app (PWA) with offline support**: planned early on, not built yet.
 - **Browser**: the user uses **Brave**. Brave turns off the folder-access feature by default, so automatic folder backups need it switched on (brave://flags, "File System Access API") or use downloaded backups.
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
-- **Live patch** ✅ for HoYo games: version start dates are stored in `src/games/versions.ts` (from the game wikis); the Patch field fills itself from the purchase date. New versions are added to that file by hand as they launch (could be automated later, e.g. a scheduled GitHub Action). Endfield/Arknights still to add.
+- **Live patch** ✅ for HoYo games: version start dates are stored in `src/games/versions.ts` (from the game wikis); the Patch field fills itself from the purchase date. New versions are added to that file by hand as they launch (could be automated later, e.g. a scheduled GitHub Action). Endfield is included; Arknights has no player-facing versions.
 - Whether a community data source for store prices or banners is reliable enough to use (investigate in phase 1/4).
