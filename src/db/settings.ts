@@ -1,3 +1,4 @@
+import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { getGame } from '../games'
@@ -22,6 +23,8 @@ export interface GameSettings {
   startDate: string | null
   /** Last time the game reset its first-time top-up doubles. */
   doubleResetDate: string | null
+  /** Top-up tiers marked by hand as having their first-time double available or used. */
+  doubleOverrides: Record<string, DoubleOverride>
   /** Sales tax added to official home-store prices (games with addsSalesTax only). */
   salesTaxRate: number
   /** Pull bank: currency amounts held (typed in by the user) and when they were last updated. */
@@ -36,6 +39,7 @@ export const GAME_DEFAULTS: GameSettings = {
   lastChannel: null,
   startDate: null,
   doubleResetDate: null,
+  doubleOverrides: {},
   salesTaxRate: 0,
   bank: { amounts: {}, updatedAt: null },
 }

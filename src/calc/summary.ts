@@ -212,22 +212,50 @@ export interface DoubleStatus {
   item: CatalogItem
   /** Date the first-time double was used since the last reset, or null if still available. */
   usedOn: string | null
+  /** The status comes from the user marking the tier by hand. */
+  manual: boolean
 }
 
-/** Which top-up tiers still have their first-time double, counting only purchases since the last reset. */
-export function doubleStatus(purchases: Purchase[], items: CatalogItem[], resetDate: string | null): DoubleStatus[] {
+/** A tier the user marked by hand as available or used. `at` is when (ISO timestamp). */
+export interface DoubleOverride {
+  available: boolean
+  at: string
+}
+
+/**
+ * Which top-up tiers still have their first-time double, counting only purchases since the
+ * last reset. A tier marked by hand keeps that status until a double purchase dated after
+ * the mark (or entered later the same day).
+ */
+export function doubleStatus(
+  purchases: Purchase[],
+  items: CatalogItem[],
+  resetDate: string | null,
+  overrides: Record<string, DoubleOverride> = {},
+): DoubleStatus[] {
   return items
     .filter((i) => i.category === 'topup' && i.firstTimeGrants)
     .map((item) => {
+      const o = overrides[item.id]
+      const oDate = o ? isoToLocalDate(o.at) : null
+      const mark = o && oDate && (!resetDate || oDate >= resetDate) ? o : null
       let usedOn: string | null = null
       for (const p of purchases) {
         if (resetDate && p.date < resetDate) continue
+        if (mark && (p.date < oDate! || (p.date === oDate && p.updatedAt <= mark.at))) continue
         if (p.lines.some((l) => l.itemId === item.id && l.firstTimeDouble)) {
           if (!usedOn || p.date > usedOn) usedOn = p.date
         }
       }
-      return { item, usedOn }
+      if (mark && !usedOn) return { item, usedOn: mark.available ? null : oDate, manual: true }
+      return { item, usedOn, manual: false }
     })
+}
+
+/** Local YYYY-MM-DD for an ISO timestamp. */
+function isoToLocalDate(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /** Patches used so far, most recent first, for the patch field's suggestions. */
