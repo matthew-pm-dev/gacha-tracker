@@ -1,0 +1,121 @@
+# Gacha Tracker — Project Plan
+
+A web app that replaces hand-maintained spreadsheets for tracking gacha spending, pull currency and pull results across several games. Hosted on GitHub Pages; all user data stays in the user's own browser.
+
+## Goals
+
+1. **Fast, low-friction entry.** If logging a purchase takes more than a few seconds, it gets put off and forgotten. Dropdowns, smart defaults, remembered prices.
+2. **Every calculation automated and correct.** Discounts, currency conversion, totals, pulls available, pity. No hand-maintained formulas, and unit tests on all of the maths.
+3. **Data never gets lost.** Local storage plus layered backups (see below).
+4. **One page per game**, each with its own rules: Zenless Zone Zero, Genshin Impact, Honkai: Star Rail, Honkai Impact 3rd, Arknights: Endfield, Arknights.
+5. **Generic UI first, per-game themes later.** Styling uses design tokens (CSS variables) from day one, so a theme is mostly a token swap.
+6. **Shareable later.** Nothing personal in the repo; anyone could use the hosted app with their own local data.
+
+## Decisions made
+
+| Topic | Decision |
+|---|---|
+| Hosting | GitHub Pages (public repo, static site, no server) |
+| Storage | Device-local (IndexedDB in the browser). No cloud sync for now |
+| Home currency | CAD. Alternate payment currencies, JPY for now (via VPN) |
+| Tax | Per game and per channel. Endfield adds sales tax on top; HoYo prices are tax-inclusive; JPY prices include Japanese tax |
+| Exchange rates | Fetched automatically for the purchase date. Optional per-entry adjustment to match the bank statement |
+| Prices | Built-in, user-editable price list per game; it changes, so editing a price offers to update the default |
+| First priority | Spend tracker + all calculations, conversions and discounts |
+| Old data | Imported later, as a one-off, after new-data entry works |
+| Pull tracking | Needs its own design discussion (see Phase 4) |
+| Who codes | Claude does all the coding |
+
+## Tech stack
+
+- **Vite + React + TypeScript**, built and deployed to GitHub Pages by GitHub Actions on every push.
+- **Hash-based routing** (`/#/game/zzz`) so reloading any page works on Pages.
+- **IndexedDB via Dexie** for storage. All reads and writes go through one data module, so sync could be added later without a rewrite.
+- **Zod** to validate imported and backed-up data.
+- **Vitest** unit tests for every calculation.
+- **Frankfurter** (European Central Bank rates, free, no key) for exchange rates, including historical rates by date. Cached locally.
+- **Money stored as integer cents plus a currency code.** No floating-point rounding drift.
+- **Installable as an app (PWA)** with offline support. Planned for phase 1–2.
+- Charts: Recharts or ECharts (decided when we get to the dashboard).
+
+## Keeping data safe
+
+Browser storage can be lost: site data cleared, browser reset, profile corruption, or eviction when the disk is full. The layers:
+
+1. **Persistent storage request** (`navigator.storage.persist()`), so the browser won't delete data under storage pressure.
+2. **Automatic backups to a folder on disk** (File System Access API, Chrome and Edge). Pick a folder once; the app writes dated JSON backups after changes or daily and keeps the last N. A OneDrive/Dropbox/Google Drive folder gives an off-device copy at no cost.
+3. **Manual export and import** (JSON), plus a visible "last backup: N days ago" warning. The fallback for browsers without layer 2.
+4. **Restore points in the app**: automatic snapshots before risky actions (imports, bulk edits, upgrades).
+5. **Versioned data format with upgrade steps**, so app updates never break saved data.
+
+## How each game is described
+
+Game rules are **settings, not code**. Adding a game should mostly mean writing one settings file.
+
+- **Currencies and conversions.** Examples:
+  - ZZZ: Polychrome 160 = 1 pull; Residual Signal 20 = 1 pull; Monochrome → Polychrome 1:1
+  - Genshin: Primogem 160; Starglitter 5 = 1 fate; Genesis Crystal 1:1 with Primogems
+  - Endfield: Oroberyl 500; Origeometry → 75 Oroberyl or 25 Arsenal tickets; Bond Quota 25; Arsenal 198 per pull
+- **Purchasable items** with a category (subscription, battle pass, top-up tier, bundle, other), list price in CAD and JPY, and currency granted. Top-up tiers have a first-purchase double amount and a normal bonus amount.
+- **Payment channels**: Official (CAD), Official web shop in JPY (VPN), Lootbar, LDShop, other. Each has tax rules and an optional default discount.
+- **Banner types and pity rules**: soft/hard pity, 50/50 or 75/25, guarantee carry-over, spark/selector. Designed in Phase 4, after studying Arknights.
+
+## Data model (first pass)
+
+- **Purchase**
+  - date, game, channel, patch version
+  - amount paid and its currency, exchange rate used, home-currency amount (calculated) and adjustment (optional, from the bank statement)
+  - line items: item, quantity, list price, currency granted, flags: *first-time double*, *gift received* (currency counts, spend doesn't), *promo/free*
+  - bonus currency (e.g. HoYo web-shop bonus Primogems)
+- **One payment covering several items** is split across them by list price automatically (the sheet's `30.61*0.4`).
+- **Discount** = list price (tax-inclusive, CAD) − actual paid in CAD. Shown in $ and %, rolled up by item, category, channel, patch and month.
+- **Currency snapshot**: amounts of each currency at a point in time. Pulls available are calculated from it, and the history shows savings over time.
+- **Banner / pull log**: Phase 4.
+
+## Features from the existing sheets to keep (and fix)
+
+From ZZZ (the reference sheet), Genshin and Endfield:
+
+- Totals by category: subscription, battle pass (normal and premium), each top-up tier with first-time double vs. normal counts, bundles.
+- Spend per day and currency per day since the start date.
+- A "last logged monthly card / battle pass" reminder, which becomes **"monthly card expires in N days"** and **"this patch's pass not logged yet"**.
+- A discount log per order with the date and channel, now generated automatically from purchases.
+- **Price changes over time** (ZZZ's monthly card went from $6.99 to $6.79). Prices are stored per purchase, not just on the item.
+- Promos: free monthly card (100% discount), official 5% off, web-shop bonus currency.
+- Gifted purchases (currency counts, spend doesn't).
+- A consistency check (ZZZ's `J15`: discount log total = summary discount total). This becomes unnecessary because the app has one source of truth.
+- **Genshin "Primogem bank and forecast"**:
+  - pulls available from all currencies, with pity counters and guarantee state
+  - **double top-up tracker**: which first-time-double tiers are still available, and the pulls/cost to buy them all
+  - expected limited 5★s from current resources (average ~60 pulls / worst case 90)
+  - generalized to every game, with an Endfield option to hold back 29 Origeometry for next patch's pass
+- Stats such as cost per paid pull and paid vs. free pulls. Done properly per game this time; the sheet versions are templates for the kind of "fun stat" to add.
+
+Spreadsheet bugs found (the app should make these impossible):
+
+- **Endfield**: monthly card total uses a short `SUM` range (9 of 11 cards) and subtracts the discount twice, so the total is about $17 too low. One discount references the wrong row. Paid-pull stats use Genshin's 160 instead of 500.
+- **ZZZ**: three bundles (Skyward Exploration, 4-pull, 6-pull: $23.37 list) have no total cell, so they're missing from the bundle and grand totals while their discounts are still subtracted.
+- **All**: paid % + free % can add up to more than 100%.
+- **Genshin**: the pulls section is still the ZZZ one (Master Tape, Polychrome).
+
+## Phases
+
+| # | Phase | What it delivers |
+|---|---|---|
+| 0 | **Setup** ✅ | Vite/React/TS project, git, placeholder pages, this plan. GitHub repo + Pages deploy once `gh` is signed in |
+| 1 | **Spend tracker** (ZZZ first, then Genshin; Endfield right after) | Game settings for ZZZ/Genshin/Endfield; quick-add purchase form (item dropdown → price prefilled → channel → paid amount → discount and CAD shown live); multi-item orders; exchange-rate fetching; bank adjustment; purchase history with filter/edit/delete; summary totals by category, channel, patch and month; editable price list; first-time double tracker; monthly card / pass reminders; backup layers 1–5 |
+| 2 | **Currency → pulls** | Currency stash editor, pulls available, savings history, "can I reach pity by banner X" forecast with income estimates |
+| 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games (HSR is close to ZZZ/Genshin; Arknights needs its own currency rules: Orundum, Originite Prime, permits) |
+| 4 | **Pull tracking** (needs a design discussion first) | Live logging while pulling, automatic pity, banner timeline. Options to test: (a) click rate-up icons + type the pull number, logging only what you care about; (b) screen capture of the game window + image matching / OCR in the browser to log every pull automatically, with display filters; (c) "sync now" from official history for HoYo games, if browser security rules allow it; (d) UIGF file import |
+| 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
+| 6 | **Import old data** | One-off importers for the ZZZ, Genshin, Endfield and HI3 sheets |
+| 7 | **Game themes** | Per-game colors, fonts and layout touches (no official logos/art if public) |
+| 8 | **Optional** | Cloud sync (Google Drive app folder or Supabase), budget alerts, public release |
+
+## Open items
+
+- **GitHub**: install the GitHub CLI and sign in (`gh auth login`); choose a repo name.
+- **Province**, for the Endfield CAD tax rate.
+- **Browser** used day to day (automatic folder backups need Chrome or Edge).
+- **HI3 pull-tracking sheet**, when we get to phase 4/6.
+- Whether a community data source for store prices or banners is reliable enough to use (investigate in phase 1/4).

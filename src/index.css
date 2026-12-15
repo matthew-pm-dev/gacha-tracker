@@ -1,0 +1,29 @@
+/* Design tokens. Per-game themes will override these variables later. */
+:root {
+  --bg: #14161a;
+  --surface: #1d2026;
+  --text: #e6e8eb;
+  --muted: #9aa1ab;
+  --accent: #6aa9ff;
+  --radius: 8px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.layout { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px;
+  padding: 1rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.sidebar h1 { font-size: 1.1rem; margin: 0 0 1rem; }
+.sidebar a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.6rem; border-radius: var(--radius); }
+.sidebar a.active, .sidebar a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+main { flex: 1; padding: 1.5rem 2rem; }
