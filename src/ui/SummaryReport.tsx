@@ -171,7 +171,6 @@ export function ReportTables({ game, data }: { game: GameConfig; data: SharedSum
                 <span className="muted small">
                   {' '}
                   · {num(g.t[0])} bought − {num(g.t[1])} spent
-                  {game.currencies.find((c) => c.id === id)?.purchaseOnly && ` (${name}s can't be earned in game, so this is exact)`}
                 </span>
               </p>
               {g.items.length > 0 && (

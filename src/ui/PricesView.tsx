@@ -250,13 +250,13 @@ export function PricesView({ game, items }: Props) {
         <h3>Tracking settings</h3>
         <div className="row">
           <label>
-            Tracking start date
+            Started playing
             <input
               type="date"
               value={settings.startDate ?? ''}
               onChange={(e) => setGameSetting(game.id, 'startDate', e.target.value || null)}
             />
-            <small className="muted">Used for per-day averages. Blank = first purchase.</small>
+            <small className="muted">For per-day averages (the Summary can switch to first purchase). Blank = first purchase.</small>
           </label>
           <label>
             First-time doubles last reset

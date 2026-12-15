@@ -64,7 +64,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
                 <td className={`n ${held < 0 ? 'warn' : ''}`}>
                   <span className="amount">{num(held)}</span>
                 </td>
-                <td className="muted small">from your purchases minus what you spent ({c.name}s can't be earned in game)</td>
+                <td className="muted small">from your purchases minus what you spent</td>
               </tr>
             )
           })}

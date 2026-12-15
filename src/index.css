@@ -232,15 +232,26 @@ button.help {
 .overall-perday { margin: 0 0 0.2rem; }
 .overall-perday .inline-select { width: auto; display: inline-block; padding: 0.1rem 0.3rem; }
 .overall-perday input[type='date'] { width: auto; display: inline-block; padding: 0.1rem 0.3rem; }
+.start-choice { margin: -0.25rem 0 1rem; }
+.toggle { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; vertical-align: middle; }
+.toggle button { border: none; border-radius: 0; background: none; color: var(--muted); padding: 0.15rem 0.6rem; font-size: inherit; }
+.toggle button + button { border-left: 1px solid var(--border); }
+.toggle button.on { background: var(--surface-2); color: var(--text); }
 .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
 .game-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; }
 .game-card:hover { border-color: var(--accent); }
 .game-card b { font-size: 1.4rem; }
 .game-card .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-.game-card .card-stats { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; margin: 0.3rem 0; font-size: 0.9rem; }
+.game-card .card-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.75rem; margin: 0.3rem 0; font-size: 0.9rem; }
 .game-card .card-stats dt { color: var(--muted); }
-.game-card .card-stats dd { margin: 0; text-align: right; white-space: nowrap; }
+.game-card .card-stats dt { white-space: nowrap; }
+.game-card .card-stats dd { margin: 0; text-align: right; min-width: 0; }
+.game-card .card-stats small { white-space: nowrap; }
 .game-card .card-stats small { color: var(--muted); }
+.game-card .card-stats.player { border-top: 1px dashed var(--border); padding-top: 0.45rem; margin-top: 0.1rem; }
+.game-card .card-stats .ok { color: var(--good); }
+.game-card .card-stats .value { white-space: nowrap; }
+.game-card .card-stats.player dd small { display: block; }
 
 /* ---- Settings ---- */
 .settings .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; max-width: 760px; }
