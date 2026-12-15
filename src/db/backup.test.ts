@@ -121,6 +121,29 @@ describe('backups', () => {
     expect(await adoptOrphanItems()).toBe(0) // already there
   })
 
+  it('gives a rebuilt item a new id when another game already uses its id', async () => {
+    // ZZZ's old 4-pull bundle is a saved item; an HSR purchase uses the same id for a different item.
+    await db.customItems.put({ id: 'bundle-4-pull', gameId: 'zzz', name: '4-pull bundle', category: 'bundle', price: 679, grants: { 'master-tape': 4 } })
+    const hsrLine = { ...sample.lines[0], itemId: 'bundle-4-pull', name: 'HSR 4 pulls', category: 'bundle' as const, unitPrice: 699, grants: { 'special-pass': 4 } }
+    await db.purchases.put({ ...sample, id: 'h1', gameId: 'hsr', lines: [hsrLine] })
+    expect(await adoptOrphanItems()).toBe(1)
+    expect(await db.customItems.get('hsr-bundle-4-pull')).toMatchObject({ gameId: 'hsr', name: 'HSR 4 pulls', price: 699 })
+    expect((await db.customItems.get('bundle-4-pull'))?.gameId).toBe('zzz')
+    expect((await db.purchases.get('h1'))?.lines[0].itemId).toBe('hsr-bundle-4-pull')
+    expect(await adoptOrphanItems()).toBe(0)
+  })
+
+  it('adds a file item under a new id when another game already uses its id', async () => {
+    await db.customItems.put({ id: 'extra', gameId: 'zzz', name: 'ZZZ extra', category: 'bundle', price: 100, grants: {} })
+    const item = { id: 'extra', gameId: 'hsr' as const, name: 'HSR extra', category: 'bundle' as const, price: 200, grants: { jade: 60 } }
+    const p = { ...sample, id: 'h2', gameId: 'hsr' as const, lines: [{ ...sample.lines[0], itemId: 'extra', name: 'HSR extra', grants: { jade: 60 } }] }
+    const file = { app: 'gacha-tracker', format: 2, kind: 'add', exportedAt: '2026-12-15T00:00:00Z', purchases: [p], customItems: [item], settings: [] }
+    expect(await addData(JSON.stringify(file))).toEqual({ added: 1, skipped: 0 })
+    expect(await db.customItems.get('hsr-extra')).toMatchObject({ gameId: 'hsr', name: 'HSR extra' })
+    expect((await db.customItems.get('extra'))?.name).toBe('ZZZ extra')
+    expect((await db.purchases.get('h2'))?.lines[0].itemId).toBe('hsr-extra')
+  })
+
   it('rejects files that are not backups', () => {
     expect(() => parseBackup('nope')).toThrow(/not valid JSON/)
     expect(() => parseBackup('{"app":"other"}')).toThrow(/doesn't look like/)
