@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { officialPrice, overrideKey, type ResolvedItem } from '../calc/items'
+import { findSimilarItems, officialPrice, overrideKey, type ResolvedItem } from '../calc/items'
 import { grantsValue } from '../calc/purchase'
 import { db } from '../db/db'
 import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
 import { newId } from '../lib/id'
 import { CURRENCIES, HOME_CURRENCY, type CurrencyCode, formatMoney, parseAmount, toInputString } from '../lib/money'
+import { SimilarItemsWarning, confirmDuplicate } from './SimilarItems'
 
 interface Props {
   game: GameConfig
@@ -63,13 +64,18 @@ function PriceInput({ game, item, currency }: { game: GameConfig; item: Resolved
   )
 }
 
-function AddItemForm({ game, onDone }: { game: GameConfig; onDone: () => void }) {
+function AddItemForm({ game, items, onDone }: { game: GameConfig; items: ResolvedItem[]; onDone: () => void }) {
   const [name, setName] = useState('')
   const [category, setCategory] = useState<ItemCategory>('bundle')
   const [amount, setAmount] = useState('')
   const [currencyId, setCurrencyId] = useState(game.primaryCurrency)
   const [prices, setPrices] = useState<Record<CurrencyCode, string>>({ CAD: '', JPY: '', USD: '' })
   const [error, setError] = useState('')
+  const similar = findSimilarItems(items, {
+    name,
+    price: parseAmount(prices.CAD, HOME_CURRENCY),
+    grants: { [currencyId]: Number(amount) || 0 },
+  })
 
   async function save(e: React.FormEvent) {
     e.preventDefault()
@@ -82,6 +88,7 @@ function AddItemForm({ game, onDone }: { game: GameConfig; onDone: () => void })
       if (v == null) return setError(`The ${c} price isn't a valid number.`)
       otherPrices[c] = v
     }
+    if (!confirmDuplicate(similar)) return
     const n = Number(amount) || 0
     await db.customItems.put({
       id: `custom-${newId()}`,
@@ -140,6 +147,7 @@ function AddItemForm({ game, onDone }: { game: GameConfig; onDone: () => void })
           </label>
         ))}
       </div>
+      <SimilarItemsWarning matches={similar} />
       {error && <p className="error">{error}</p>}
       <div className="actions">
         <span className="spacer" />
@@ -246,7 +254,7 @@ export function PricesView({ game, items }: Props) {
           </button>
         )}
       </div>
-      {adding && <AddItemForm game={game} onDone={() => setAdding(false)} />}
+      {adding && <AddItemForm game={game} items={items} onDone={() => setAdding(false)} />}
       <p className="hint">
         Official store prices{game.addsSalesTax ? ' (CAD before tax)' : ''}. CAD is the baseline discounts are measured
         against; JPY and USD fill in the amount paid on official channels. Blank means unknown: the app then remembers

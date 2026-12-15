@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { describe, expect, it } from 'vitest'
-import { resolveItems, officialPrice } from '../calc/items'
+import { findSimilarItems, resolveItems, officialPrice } from '../calc/items'
 import { zzz } from '../games/zzz'
 import { parseBackup } from './backup'
 import { TrackerDB } from './db'
@@ -76,5 +76,25 @@ describe('official prices per currency', () => {
     expect(m.defaultPrice).toBe(679)
     expect(m.otherPrices).toEqual({ JPY: 650, USD: 499 })
     expect(officialPrice(items.find((i) => i.id === 'bundle-6-pull')!, 'JPY')).toBe(1100)
+  })
+})
+
+describe('findSimilarItems', () => {
+  const names = (draft: Parameters<typeof findSimilarItems>[1]) => findSimilarItems(zzz.catalog, draft).map((i) => i.id)
+
+  it('matches names ignoring case, spaces and punctuation', () => {
+    expect(names({ name: '10 Pull Bundle', price: null, grants: {} })).toEqual(['bundle-10-pull'])
+  })
+  it('matches when one name contains the other', () => {
+    expect(names({ name: 'inter-knot membership card', price: null, grants: {} })).toEqual(['membership'])
+  })
+  it('matches the same price giving the same currency under a different name', () => {
+    expect(names({ name: 'Tape pack', price: 1999, grants: { 'master-tape': 10 } })).toEqual(['bundle-10-pull'])
+  })
+  it('does not flag genuinely new items', () => {
+    expect(names({ name: 'Anniversary gift box', price: 2999, grants: { polychrome: 2000 } })).toEqual([])
+  })
+  it('ignores very short names', () => {
+    expect(names({ name: 'p', price: null, grants: {} })).toEqual([])
   })
 })

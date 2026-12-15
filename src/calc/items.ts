@@ -44,6 +44,39 @@ export function resolveItems(
   })
 }
 
+/** Lowercase letters and digits only, so "10-Pull Bundle" and "10 pull bundle" compare equal. */
+export function normalizeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+export interface ItemDraft {
+  name: string
+  /** Official CAD price, minor units (null if not entered yet). */
+  price: number | null
+  /** Currency id → amount per unit. */
+  grants: Record<string, number>
+}
+
+/**
+ * Existing items that look like the one being added: same or overlapping name,
+ * or the same price giving the same currency. Used to warn before creating a duplicate.
+ */
+export function findSimilarItems(items: CatalogItem[], draft: ItemDraft): CatalogItem[] {
+  const n = normalizeName(draft.name)
+  const grantKey = (g: Record<string, number>) =>
+    Object.entries(g)
+      .filter(([, v]) => v)
+      .sort()
+      .map(([k, v]) => `${k}=${v}`)
+      .join(',')
+  const draftGrants = grantKey(draft.grants)
+  return items.filter((i) => {
+    const m = normalizeName(i.name)
+    if (n.length >= 3 && m.length >= 3 && (m === n || m.includes(n) || n.includes(m))) return true
+    return draft.price != null && draftGrants !== '' && i.price === draft.price && grantKey(i.grants) === draftGrants
+  })
+}
+
 /** Official price of an item in a currency, or undefined if unknown. */
 export function officialPrice(item: CatalogItem, currency: CurrencyCode): number | undefined {
   return currency === HOME_CURRENCY ? item.price : item.otherPrices?.[currency]
