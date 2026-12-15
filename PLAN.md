@@ -108,7 +108,7 @@ Spreadsheet bugs found (the app should make these impossible):
 | 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games. HSR ✅ (same structure as Genshin/ZZZ). HI3 ✅: real money buys only Crystals (first-time double) and B-Chips (same price packs, different amounts, no double); passes and bundles are bought with B-Chips in game. *Later:* log what B-Chips are spent on. Arknights: barebones WIP ✅ (Monthly Card only; USD list prices converted to CAD; 1 Originite Prime = 180 Orundum, 600 per pull). The full shop comes once the user knows it |
 | 4 | **Pull tracking** (needs a design discussion first) | Live logging while pulling, automatic pity, banner timeline. Options to test: (a) click rate-up icons + type the pull number, logging only what you care about; (b) screen capture of the game window + image matching / OCR in the browser to log every pull automatically, with display filters; (c) "sync now" from official history for HoYo games, if browser security rules allow it; (d) UIGF file import |
 | 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
-| 6 | **Import old data** | One-off importers for the ZZZ, Genshin, Endfield and HI3 sheets |
+| 6 | **Import old data** | Purchases ✅ for ZZZ, Genshin, Endfield: converted from the sheets (one-off script, not in the repo, since it reads personal data) into an "add to my data" file, imported on the Backups page. Purchases from before the sheets' dated discount log get estimated dates (monthly passes one a month and battle passes every 6 weeks back from the first logged one, everything else spread back to launch; Genshin from Luna I) and list price on the in-game channel. Pull history (incl. HI3) comes with phase 4 |
 | 7 | **Game themes** | Per-game colors, fonts and layout touches (no official logos/art if public) |
 | 8 | **Optional** | Cloud sync (Google Drive app folder or Supabase), budget alerts, public release |
 
@@ -134,7 +134,7 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Other
 
-- **Browser** used day to day (automatic folder backups need Chrome or Edge).
+- **Browser**: the user uses **Brave**. Brave turns off the folder-access feature by default, so automatic folder backups need it switched on (brave://flags, "File System Access API") or use downloaded backups.
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
 - **Live patch** ✅ for HoYo games: version start dates are stored in `src/games/versions.ts` (from the game wikis); the Patch field fills itself from the purchase date. New versions are added to that file by hand as they launch (could be automated later, e.g. a scheduled GitHub Action). Endfield/Arknights still to add.
 - Whether a community data source for store prices or banners is reliable enough to use (investigate in phase 1/4).

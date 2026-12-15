@@ -9,6 +9,7 @@ import {
   folderBackupSupported,
   forgetBackupFolder,
   getBackupFolder,
+  addData,
   importData,
   isPersisted,
   parseBackup,
@@ -47,7 +48,7 @@ export function SettingsPage() {
     setMessage('')
     try {
       await fn()
-      setMessage(ok)
+      if (ok) setMessage(ok)
     } catch (e) {
       if ((e as Error).name !== 'AbortError') setMessage(`Error: ${(e as Error).message}`)
     }
@@ -58,6 +59,19 @@ export function SettingsPage() {
     const text = await file.text()
     try {
       const parsed = parseBackup(text)
+      if (parsed.kind === 'add') {
+        const ok = confirm(
+          `Add ${parsed.purchases.length} purchases to your data?\n\n` +
+            `Everything you already have is kept. Purchases already in the app are skipped.\n` +
+            `A restore point is taken first, so this can be undone.`,
+        )
+        if (!ok) return
+        await run(async () => {
+          const r = await addData(text)
+          setMessage(`Added ${r.added} purchases${r.skipped ? `, skipped ${r.skipped} already in the app` : ''}.`)
+        }, '')
+        return
+      }
       const ok = confirm(
         `Replace ALL current data with this backup?\n\n` +
           `Backup from ${when(parsed.exportedAt)}: ${parsed.purchases.length} purchases.\n\n` +
@@ -149,7 +163,7 @@ export function SettingsPage() {
         <h2>Download or restore a backup file</h2>
         <p>
           <button onClick={() => run(downloadBackup, 'Backup downloaded.')}>Download backup</button>{' '}
-          <button onClick={() => fileInput.current?.click()}>Import backup…</button>
+          <button onClick={() => fileInput.current?.click()}>Import backup or purchases file…</button>
           <input
             ref={fileInput}
             type="file"
