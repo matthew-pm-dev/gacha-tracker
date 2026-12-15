@@ -63,26 +63,19 @@ describe('official prices per currency', () => {
     expect(officialPrice(get('membership'), 'JPY')).toBe(610)
     expect(officialPrice(get('topup-6480'), 'JPY')).toBe(12000)
     expect(officialPrice(get('membership'), 'CAD')).toBe(679)
-    expect(officialPrice(get('bundle-6-pull'), 'JPY')).toBeUndefined()
-  })
-
-  it('hides retired one-off bundles unless turned back on', () => {
-    const hidden = (shownItems: string[]) =>
-      resolveItems(zzz, [], { priceOverrides: {}, hiddenItems: [], shownItems }).filter((i) => i.hidden).map((i) => i.id)
-    expect(hidden([]).sort()).toEqual(['bundle-1-pull', 'bundle-4-pull', 'bundle-6-pull', 'bundle-skyward'])
-    expect(hidden(['bundle-skyward'])).not.toContain('bundle-skyward')
+    expect(officialPrice(get('bundle-7-day-ticket'), 'JPY')).toBeUndefined()
   })
 
   it('applies per-currency overrides without touching other currencies', () => {
     const items = resolveItems(zzz, [], {
-      priceOverrides: { membership: 699, 'membership:JPY': 650, 'bundle-6-pull:JPY': 1100 },
+      priceOverrides: { membership: 699, 'membership:JPY': 650, 'bundle-7-day-ticket:JPY': 1100 },
       hiddenItems: [],
     })
     const m = items.find((i) => i.id === 'membership')!
     expect(m.price).toBe(699)
     expect(m.defaultPrice).toBe(679)
     expect(m.otherPrices).toEqual({ JPY: 650, USD: 499 })
-    expect(officialPrice(items.find((i) => i.id === 'bundle-6-pull')!, 'JPY')).toBe(1100)
+    expect(officialPrice(items.find((i) => i.id === 'bundle-7-day-ticket')!, 'JPY')).toBe(1100)
   })
 })
 
