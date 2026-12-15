@@ -2,12 +2,13 @@ import { z } from 'zod'
 import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { db } from './db'
+import { migrateBackup } from './migrations'
 import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 1
+export const BACKUP_FORMAT = 2
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -49,6 +50,8 @@ const customItemSchema = z.object({
   name: z.string(),
   category: purchaseSchema.shape.lines.element.shape.category,
   price: z.number().int(),
+  otherPrices: z.record(z.string(), z.number().int()).optional(),
+  promoBase: z.number().optional(),
   grants,
   firstTimeGrants: grants.optional(),
   durationDays: z.number().optional(),
@@ -91,7 +94,7 @@ export function parseBackup(json: string): BackupFile {
   } catch {
     throw new Error('This file is not valid JSON.')
   }
-  const result = backupSchema.safeParse(raw)
+  const result = backupSchema.safeParse(migrateBackup(raw))
   if (!result.success) {
     const first = result.error.issues[0]
     throw new Error(`This doesn't look like a Gacha Tracker backup (${first.path.join('.')}: ${first.message}).`)

@@ -1,4 +1,4 @@
-import { HOYO_CHANNELS, hoyoTopUps } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 export const zzz: GameConfig = {
@@ -21,6 +21,8 @@ export const zzz: GameConfig = {
       name: 'Inter-Knot Membership',
       category: 'subscription',
       price: 679,
+      otherPrices: HOYO_PRICE.monthly,
+      promoBase: 300,
       grants: { monochrome: 300, polychrome: 2700 },
       durationDays: 30,
     },
@@ -29,6 +31,8 @@ export const zzz: GameConfig = {
       name: 'New Eridu City Fund',
       category: 'battlepass',
       price: 1299,
+      otherPrices: HOYO_PRICE.battlepass,
+      promoBase: 680,
       grants: { polychrome: 680, 'master-tape': 5 },
     },
     {
@@ -36,6 +40,7 @@ export const zzz: GameConfig = {
       name: 'New Eridu City Fund (Premium)',
       category: 'battlepass',
       price: 2499,
+      otherPrices: HOYO_PRICE.battlepassPremium,
       grants: { polychrome: 888, 'master-tape': 5 },
     },
     ...hoyoTopUps('monochrome', [129, 679, 1999, 3899, 6799, 12999]),
@@ -44,6 +49,7 @@ export const zzz: GameConfig = {
       name: '10-pull bundle',
       category: 'bundle',
       price: 1999,
+      otherPrices: HOYO_PRICE.tier3,
       grants: { 'master-tape': 10 },
     },
     {
@@ -58,6 +64,7 @@ export const zzz: GameConfig = {
       name: '4-pull bundle',
       category: 'bundle',
       price: 679,
+      otherPrices: HOYO_PRICE.tier2,
       grants: { 'master-tape': 4 },
     },
     {
@@ -65,6 +72,7 @@ export const zzz: GameConfig = {
       name: '1-pull bundle',
       category: 'bundle',
       price: 129,
+      otherPrices: HOYO_PRICE.tier1,
       grants: { 'master-tape': 1 },
     },
     {

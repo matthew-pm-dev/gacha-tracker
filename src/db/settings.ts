@@ -1,13 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import type { GameId } from '../games/types'
+import type { CurrencyCode } from '../lib/money'
 import { db } from './db'
 
 // Typed key-value settings. Global keys are fixed; per-game keys are built with gameKey().
 
 export interface GameSettings {
-  /** Per-item list price overrides (home minor units, pre-tax). */
+  /** Price overrides (minor units), keyed by item id for CAD or `${itemId}:${currency}` (see calc/items overrideKey). */
   priceOverrides: Record<string, number>
+  /** The user's default "paid in" currency per channel, e.g. Top-Up Center → JPY when always using a VPN. */
+  channelCurrency: Record<string, CurrencyCode>
   /** Item ids hidden from the add-purchase dropdown. */
   hiddenItems: string[]
   /** Last paid amount for a single-item purchase, keyed `${channelId}:${currency}:${itemId}`. */
@@ -23,6 +26,7 @@ export interface GameSettings {
 
 export const GAME_DEFAULTS: GameSettings = {
   priceOverrides: {},
+  channelCurrency: {},
   hiddenItems: [],
   lastPaid: {},
   lastChannel: null,

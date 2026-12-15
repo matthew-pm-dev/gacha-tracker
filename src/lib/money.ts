@@ -1,7 +1,7 @@
 // Money is always stored as integer minor units (cents for CAD/USD, yen for JPY)
 // plus a currency code, so sums never drift from floating-point rounding.
 
-export const CURRENCIES = ['CAD', 'USD', 'JPY'] as const
+export const CURRENCIES = ['CAD', 'JPY', 'USD'] as const
 export type CurrencyCode = (typeof CURRENCIES)[number]
 
 /** The user's home currency. All spend stats are in this currency. */
