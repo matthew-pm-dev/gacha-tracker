@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { overallPerDay } from '../calc/overall'
+import { currentRate, overallPerDay } from '../calc/overall'
+import { purchaseAmounts } from '../calc/purchase'
 import { subscriptionStatus, summarize } from '../calc/summary'
 import { db } from '../db/db'
 import { setGlobalSetting, useGlobalSetting } from '../db/settings'
@@ -11,9 +12,17 @@ import { formatMoney, formatPercent } from '../lib/money'
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 
+const RATE_PERIODS: [number, string][] = [
+  [30, '1 month'],
+  [91, '3 months'],
+  [182, '6 months'],
+  [365, '1 year'],
+]
+
 export function HomePage() {
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
+  const rateDays = useGlobalSetting('overallRateDays')
   // Each game's "started playing" date (Prices & settings), so days active match its Summary.
   const starts = useLiveQuery(
     async () =>
@@ -35,7 +44,8 @@ export function HomePage() {
     const pass = hasPass && ps.length ? subscriptionStatus(ps, game.catalog, today) : null
     const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
     // Money purchases only: B-Chip spends aren't purchases of their own.
-    return { game, count: t.count, t, last, pass, primary }
+    const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
+    return { game, count: t.count, t, last, pass, primary, dated }
   })
   const total = stats.reduce((a, s) => ({ spent: a.spent + s.t.spent, discount: a.discount + s.t.discount }), {
     spent: 0,
@@ -44,6 +54,11 @@ export function HomePage() {
   const overall = overallPerDay(
     stats.map((s) => ({ spent: s.t.spent, start: s.count ? s.t.startDate : null })),
     customStart,
+    today,
+  )
+  const rate = currentRate(
+    stats.map((s) => ({ start: s.count ? s.t.startDate : null, purchases: s.dated })),
+    rateDays,
     today,
   )
 
@@ -56,6 +71,24 @@ export function HomePage() {
             {formatMoney(total.spent)} spent across all games, {formatMoney(total.discount)} saved.
           </p>
           <OverallPerDayLine overall={overall} />
+          <p className="overall-perday">
+            <b>{formatMoney(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
+            <select
+              className="inline-select"
+              aria-label="Period for the current rate"
+              value={rateDays}
+              onChange={(e) => setGlobalSetting('overallRateDays', Number(e.target.value))}
+            >
+              {RATE_PERIODS.map(([days, label]) => (
+                <option key={days} value={days}>
+                  {label}
+                </option>
+              ))}
+            </select>{' '}
+            <span className="muted small">
+              ({formatMoney(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
+            </span>
+          </p>
         </div>
       )}
       <div className="game-cards">
