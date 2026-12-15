@@ -147,6 +147,11 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Other
 
+- **Date range for the Summary metrics**: per-day spend, currency bought, totals etc. default to the whole purchase history; add presets (e.g. last 30 / 90 days, this year, current patch) and a custom from–to range, to see the recent spending profile.
+- **Overview: daily spend across all games combined**, with the same date-range choice. Work out how to combine games that started on different dates (e.g. each game counts from its own start date, or one shared range).
+- **Overview: hide games with no purchases.**
+- **Turn a game off entirely** so it doesn't show in the sidebar (a setting; its data stays).
+- **Brainstorm more metrics** now that the app isn't limited like a spreadsheet (for example: spend by weekday or around patch launches, savings rate trend, longest streak of monthly cards, cost per pull by channel, spend vs. pulls per patch).
 - **Any home currency (to universalize the app)**: a setting to choose your home currency instead of CAD being fixed. Prices & settings then shows a column for the home currency plus one "other currency" column with a dropdown to view/edit any currency, instead of fixed CAD / JPY / USD columns. Eventually log official prices for every currency each game's shops support. (Money is already integer minor units + currency code, and discounts are measured against the home-currency list price, so this is mostly settings, price data and UI; `HOME_CURRENCY` in `lib/money.ts` is where CAD is fixed today.)
 - **Installable app (PWA) with offline support**: planned early on, not built yet.
 - **Browser**: the user uses **Brave**. Brave turns off the folder-access feature by default, so automatic folder backups need it switched on (brave://flags, "File System Access API") or use downloaded backups.
