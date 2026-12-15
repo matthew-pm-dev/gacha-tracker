@@ -105,7 +105,7 @@ Spreadsheet bugs found (the app should make these impossible):
 | 0 | **Setup** ✅ | Vite/React/TS project, git, placeholder pages, this plan. GitHub repo + Pages deploy once `gh` is signed in |
 | 1 | **Spend tracker** (ZZZ ✅ and Genshin ✅; Endfield next) | Game settings for ZZZ/Genshin/Endfield; quick-add purchase form (item dropdown → price prefilled → channel → paid amount → discount and CAD shown live); multi-item orders; exchange-rate fetching; bank adjustment; purchase history with filter/edit/delete; summary totals by category, channel, patch and month; editable price list; first-time double tracker; monthly card / pass reminders; backup layers 1–5 |
 | 2 | **Currency → pulls** | Currency stash editor, pulls available, savings history, "can I reach pity by banner X" forecast with income estimates |
-| 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games (HSR is close to ZZZ/Genshin; Arknights needs its own currency rules: Orundum, Originite Prime, permits) |
+| 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games. HSR ✅ (same structure as Genshin/ZZZ). HI3: real money buys only Crystals (first-time double) and B-Chips (same price packs, different amounts, no double); passes and bundles are bought with B-Chips in game. *Later:* log what B-Chips are spent on. Arknights needs its own currency rules: Orundum, Originite Prime, permits |
 | 4 | **Pull tracking** (needs a design discussion first) | Live logging while pulling, automatic pity, banner timeline. Options to test: (a) click rate-up icons + type the pull number, logging only what you care about; (b) screen capture of the game window + image matching / OCR in the browser to log every pull automatically, with display filters; (c) "sync now" from official history for HoYo games, if browser security rules allow it; (d) UIGF file import |
 | 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
 | 6 | **Import old data** | One-off importers for the ZZZ, Genshin, Endfield and HI3 sheets |
@@ -118,4 +118,5 @@ Spreadsheet bugs found (the app should make these impossible):
 - **Province**, for the Endfield CAD tax rate.
 - **Browser** used day to day (automatic folder backups need Chrome or Edge).
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
+- **Detect the live patch automatically** per game, so the form's Patch field fills itself (also for backdated purchases). Approach to be agreed with the user.
 - Whether a community data source for store prices or banners is reliable enough to use (investigate in phase 1/4).
