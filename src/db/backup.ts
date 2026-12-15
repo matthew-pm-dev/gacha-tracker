@@ -157,9 +157,9 @@ export async function addData(json: string): Promise<{ added: number; skipped: n
 // ---- Items only found in purchases ----
 
 /**
- * Adds items that purchases use but the app doesn't list (removed from the built-in list,
- * or missing from an imported file) as custom items, so they keep working. Safe to run
- * any time; does nothing when there's nothing to add.
+ * After an import: adds items that the imported purchases use but the app doesn't list
+ * (removed from the built-in list, or missing from the file) as custom items. Only run on
+ * import, so an item the user removes from their list stays removed.
  */
 export async function adoptOrphanItems(): Promise<number> {
   return db.transaction('rw', db.purchases, db.customItems, async () => {

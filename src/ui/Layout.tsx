@@ -2,7 +2,7 @@ import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
-import { adoptOrphanItems, dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
+import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
@@ -11,10 +11,6 @@ const STALE_BACKUP_DAYS = 7
 
 /** Writes a folder backup a few seconds after any data change (if a folder is connected). */
 function useAutoBackup() {
-  // Items removed from the built-in lists stay usable for purchases that have them.
-  useEffect(() => {
-    void adoptOrphanItems()
-  }, [])
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
