@@ -33,6 +33,9 @@ export class TrackerDB extends Dexie {
         const settings = await tx.table<SettingRow>('settings').toArray()
         await tx.table<SettingRow>('settings').bulkPut(settings.map(migrateSettingV2))
       })
+    // v3: purchases bought with a game currency (paidWith), missed bonuses on lines. Both optional,
+    // so existing data needs no change.
+    this.version(3).stores(stores)
   }
 }
 

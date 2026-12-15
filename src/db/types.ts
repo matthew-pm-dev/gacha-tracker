@@ -11,7 +11,9 @@ export interface PurchaseLine {
   /** List price per unit in home-currency minor units, tax included: what it costs on the official store. */
   unitPrice: number
   firstTimeDouble: boolean
-  /** Total currency this line granted (qty and first-time double already applied). */
+  /** Bonuses missed (CatalogItem.missableBonus), already taken off `grants`. */
+  missed?: number
+  /** Total currency this line granted (qty, first-time double and missed bonuses already applied). */
   grants: Grants
 }
 
@@ -40,6 +42,12 @@ export interface Purchase {
   bankAmount: number | null
   /** Extra currency on top of the items, e.g. HoYo web-shop bonus Primogems. */
   bonusGrants: Grants
+  /**
+   * Bought inside the game with a game currency (e.g. HI3 B-Chips) instead of money: the
+   * currency id. Then `paidAmount` and each line's `unitPrice` are amounts of that currency,
+   * and the purchase costs no money of its own (the money was counted when the currency was bought).
+   */
+  paidWith?: string
   lines: PurchaseLine[]
   createdAt: string
   updatedAt: string

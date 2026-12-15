@@ -239,6 +239,38 @@ describe('HI3 B-Chips', () => {
     expect(s.totals.otherCurrencies).toEqual({ bchip: 1980 })
     expect(s.totals.costPerPull).toBeCloseTo(6799 / (3860 / 280))
   })
+
+  it('Monthly Card: 3,130 Crystals, 500 less per missed 15-day bonus', () => {
+    const card = hi3.catalog.find((x) => x.id === 'monthly-card')!
+    expect(lineGrants(card, 1, false)).toEqual({ crystal: 330 + 1800 + 1000 })
+    expect(lineGrants(card, 1, false, 1)).toEqual({ crystal: 2630 })
+    expect(lineGrants(card, 2, false, 1)).toEqual({ crystal: 6260 - 500 })
+    expect(lineGrants(card, 1, false, 5)).toEqual({ crystal: 2130 }) // at most 2 per card
+  })
+
+  it('B-Chip spends cost no money but move the B-Chips’ cost to what they bought', () => {
+    const bundle: PurchaseLine = { itemId: 'b', name: 'Crystal bundle', category: 'bundle', qty: 1, unitPrice: 1320, firstTimeDouble: false, grants: { crystal: 2800 } }
+    const bp: PurchaseLine = { itemId: 'bp-paladin', name: 'Battle Pass (Paladin)', category: 'battlepass', qty: 1, unitPrice: 1280, firstTimeDouble: false, grants: {} }
+    const ps = [
+      purchase({ gameId: 'hi3', date: '2026-01-01', lines: [hi3Line('bchip-6600')] }), // $134.99 for 6,600 B-Chips
+      purchase({ gameId: 'hi3', date: '2026-01-02', paidWith: 'bchip', paidAmount: 1320, lines: [bundle] }),
+      purchase({ gameId: 'hi3', date: '2026-01-03', paidWith: 'bchip', paidAmount: 1280, lines: [bp] }),
+    ]
+    expect(purchaseAmounts(hi3, ps[1])).toMatchObject({ spent: 0, list: 0, source: 'ingame', currency: 2800 })
+    const s = summarize(hi3, ps, { startDate: null, today: '2026-01-03' })
+    // Money is counted once, when the B-Chips were bought.
+    expect(s.totals.spent).toBe(13499)
+    expect(s.totals.count).toBe(1)
+    expect(s.totals.currency).toBe(2800)
+    // 1,320 of 6,600 B-Chips = a fifth of $134.99 went to Crystals.
+    expect(s.totals.pullSpent).toBeCloseTo(13499 / 5)
+    expect(s.totals.otherSpent.bchip).toBeCloseTo(13499 - 13499 / 5)
+    const g = s.inGame[0]
+    expect(g).toMatchObject({ currencyId: 'bchip', bought: 6600, spent: 2600, currency: 2800 })
+    expect(g.estCost).toBeCloseTo((13499 * 2600) / 6600)
+    expect(g.items.find((i) => i.itemId === 'bp-paladin')!.estCost).toBeCloseTo((13499 * 1280) / 6600)
+    expect(s.byItem.map((i) => i.itemId)).toEqual(['bchip-6600'])
+  })
 })
 
 describe('Endfield', () => {

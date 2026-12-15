@@ -45,6 +45,12 @@ export interface SharedSummary {
   patches?: [string, ...BucketTuple][]
   /** [YYYY-MM, ...bucket], newest first. */
   months?: [string, ...BucketTuple][]
+  /**
+   * Bought in game with a game currency (HI3 B-Chips): per currency id, totals
+   * [bought, spent, est. cost, primary currency gained] and items
+   * [name, category, count, spent, est. cost, primary currency]. Sent with items.
+   */
+  ingame?: Record<string, { t: [number, number, number, number]; items: [string, ItemCategory, number, number, number, number][] }>
 }
 
 export const tuple = (b: Bucket): BucketTuple => [b.count, b.spent, b.list, b.discount, b.currency]
@@ -80,6 +86,17 @@ export function buildShare(
     out.items = [...s.byItem]
       .sort((a, b) => b.spent - a.spent)
       .map((i) => [i.name, i.category, i.firstTimeCount, ...tuple(i)])
+    if (s.inGame.length) {
+      out.ingame = {}
+      for (const g of s.inGame) {
+        out.ingame[g.currencyId] = {
+          t: [g.bought, g.spent, Math.round(g.estCost), g.currency],
+          items: [...g.items]
+            .sort((a, b) => b.spent - a.spent)
+            .map((i) => [i.name, i.category, i.count, Math.round(i.spent), Math.round(i.estCost), i.currency]),
+        }
+      }
+    }
   }
   if (sections.channels) {
     out.channels = [...s.byChannel.entries()]

@@ -1,8 +1,8 @@
 import { HOYO_CHANNELS, HOYO_PRICE } from './hoyo'
 import type { CatalogItem, GameConfig } from './types'
 
-// Honkai Impact 3rd: real money only buys Crystals and B-Chips. Battle passes,
-// bundles etc. are bought with B-Chips inside the game (not tracked yet, see PLAN.md).
+// Honkai Impact 3rd: real money only buys Crystals, B-Chips and the Monthly Card. Battle
+// passes, bundles etc. are bought with B-Chips inside the game (items with paidWith: 'bchip').
 // Amounts and CAD prices are from the user's sheet and the official top-up page (Dec 2026).
 
 const PRICE = {
@@ -88,13 +88,15 @@ export const hi3: GameConfig = {
   channels: HOYO_CHANNELS,
   catalog: [
     {
+      // 330 up front + 60 a day for 30 days + 500 for every 15 days claimed (confirmed by the user).
       id: 'monthly-card',
       name: 'Monthly Card',
       category: 'subscription',
       price: 679,
       otherPrices: HOYO_PRICE.monthly,
-      grants: { crystal: 1800 },
+      grants: { crystal: 3130 },
       durationDays: 30,
+      missableBonus: { currency: 'crystal', amount: 500, perUnit: 2, label: 'Missed 15-day bonuses' },
     },
     ...CRYSTALS.map(
       ([base, normal, p]): CatalogItem => ({
@@ -118,5 +120,9 @@ export const hi3: GameConfig = {
         grants: { bchip: amount },
       }),
     ),
+    // Bought with B-Chips. Costs from a fan guide (Dec 2026); what they give isn't filled in yet,
+    // and the pass has changed over the years (Part 2 updated it).
+    { id: 'bp-knight', name: 'Battle Pass (Knight)', category: 'battlepass', price: 600, paidWith: 'bchip', grants: {} },
+    { id: 'bp-paladin', name: 'Battle Pass (Paladin)', category: 'battlepass', price: 1280, paidWith: 'bchip', grants: {} },
   ],
 }

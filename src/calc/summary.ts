@@ -4,7 +4,7 @@ import { addDays, daysBetween, monthKey } from '../lib/dates'
 import { VERSIONS } from '../games/versions'
 import { channelKey } from './channels'
 import { patchOn } from './patches'
-import { lineAmounts, purchaseAmounts } from './purchase'
+import { addGrants, grantsValue, lineAmounts, purchaseAmounts } from './purchase'
 
 export interface Bucket {
   count: number
@@ -32,7 +32,23 @@ export interface ItemBucket extends Bucket {
   firstTimeCount: number
 }
 
+/** What was bought in game with one game currency (HI3 B-Chips). */
+export interface InGameSpend {
+  /** The game currency spent, e.g. 'bchip'. */
+  currencyId: string
+  /** Amount of it bought with money, and amount spent in game. */
+  bought: number
+  spent: number
+  /** Money those spends stand for, at the average price paid for the currency (home-currency cents). */
+  estCost: number
+  /** Primary currency the spends gave. */
+  currency: number
+  items: { itemId: string; name: string; category: ItemCategory; count: number; spent: number; estCost: number; currency: number }[]
+}
+
 export interface Summary {
+  /** Spending of game currencies inside the game (purchases with paidWith), one entry per currency. */
+  inGame: InGameSpend[]
   totals: Bucket & {
     giftCount: number
     /** Spend on purchases that give pull currency (cost per pull leaves out e.g. HI3 B-Chips). */
@@ -102,14 +118,28 @@ export function summarize(
   }
 
   let firstDate: string | null = null
+  const inGamePurchases: Purchase[] = []
   for (const p of purchases) {
     if (!firstDate || p.date < firstDate) firstDate = p.date
+    // Bought with a game currency: handled below, once the currency's average price is known.
+    if (p.paidWith) {
+      inGamePurchases.push(p)
+      continue
+    }
     const amounts = purchaseAmounts(game, p)
     add(totals, amounts)
     if (p.gift) giftCount++
     const split = splitSpend(game, [...p.lines.map((l) => l.grants), p.bonusGrants], amounts.spent)
     pullSpent += split.pulls
     for (const [id, v] of Object.entries(split.other)) otherSpent[id] = (otherSpent[id] ?? 0) + v
+    if (split.pulls === 0 && !Object.keys(split.other).length) {
+      // Only currencies with no pull value (HI3 B-Chip packs): what they cost, so spending
+      // them in game can be priced.
+      const all = p.lines.reduce((g, l) => addGrants(g, l.grants), p.bonusGrants)
+      const side = Object.entries(all).filter(([id]) => sideIds.has(id))
+      const n = side.reduce((s, [, v]) => s + v, 0)
+      for (const [id, v] of side) if (n > 0) otherSpent[id] = (otherSpent[id] ?? 0) + (amounts.spent * v) / n
+    }
     for (const g of [...p.lines.map((l) => l.grants), p.bonusGrants]) {
       for (const [id, n] of Object.entries(g)) if (sideIds.has(id)) otherCurrencies[id] = (otherCurrencies[id] ?? 0) + n
     }
@@ -136,10 +166,55 @@ export function summarize(
     if (bonusOnly > 0) add(bucket(byCategory, 'other'), { spent: 0, list: 0, discount: 0, currency: bonusOnly }, 0)
   }
 
+  // In-game spends cost no money of their own, but they move part of what the currency cost
+  // to what it bought: e.g. B-Chips spent on a Crystal bundle count toward the cost per pull.
+  const inGame = new Map<string, InGameSpend>()
+  const paidFor = { ...otherSpent }
+  for (const p of inGamePurchases) {
+    const cur = p.paidWith!
+    let g = inGame.get(cur)
+    if (!g) {
+      g = { currencyId: cur, bought: otherCurrencies[cur] ?? 0, spent: 0, estCost: 0, currency: 0, items: [] }
+      inGame.set(cur, g)
+    }
+    const perUnit = g.bought > 0 ? (paidFor[cur] ?? 0) / g.bought : 0
+    const estCost = p.paidAmount * perUnit
+    const value = purchaseAmounts(game, p).currency
+    g.spent += p.paidAmount
+    g.estCost += estCost
+    g.currency += value
+    totals.currency += value
+    const grants = [...p.lines.map((l) => l.grants), p.bonusGrants]
+    const split = splitSpend(game, grants, estCost)
+    pullSpent += split.pulls
+    otherSpent[cur] = (otherSpent[cur] ?? 0) - split.pulls
+    for (const [id, v] of Object.entries(split.other)) {
+      otherSpent[id] = (otherSpent[id] ?? 0) + v
+      otherSpent[cur] -= v
+    }
+    // Lines share the purchase by their in-game price.
+    const lineTotal = p.lines.reduce((s, l) => s + l.unitPrice * l.qty, 0)
+    for (const l of p.lines) {
+      const amount = l.unitPrice * l.qty
+      let it = g.items.find((x) => x.itemId === l.itemId)
+      if (!it) {
+        const name = game.catalog.find((c) => c.id === l.itemId)?.name ?? l.name
+        it = { itemId: l.itemId, name, category: l.category, count: 0, spent: 0, estCost: 0, currency: 0 }
+        g.items.push(it)
+      }
+      const share = lineTotal > 0 ? amount / lineTotal : 1 / p.lines.length
+      it.count += l.qty
+      it.spent += p.paidAmount * share
+      it.estCost += estCost * share
+      it.currency += grantsValue(game, l.grants)
+    }
+  }
+
   const startDate = opts.startDate ?? firstDate
   const daysActive = startDate ? Math.max(1, daysBetween(startDate, opts.today) + 1) : 0
   const pulls = totals.currency / game.pullCost
   return {
+    inGame: [...inGame.values()],
     totals: {
       ...totals,
       giftCount,

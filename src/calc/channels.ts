@@ -28,13 +28,21 @@ export function channelList(game: GameConfig, custom: CustomChannel[], keepId?: 
  * Key used to group purchases by channel. Unsaved "Other" purchases are grouped
  * by the source the user typed, so each site gets its own row.
  */
-export function channelKey(p: Pick<Purchase, 'channelId' | 'otherSource'>): string {
+export function channelKey(p: Pick<Purchase, 'channelId' | 'otherSource' | 'paidWith'>): string {
+  // Bought in game with a game currency (HI3 B-Chips): its own "channel".
+  if (p.paidWith) return `${SPENT}:${p.paidWith}`
   return p.channelId === OTHER && p.otherSource ? `${OTHER}:${p.otherSource}` : p.channelId
 }
+
+const SPENT = 'spent'
 
 /** Display name for a channel key (see channelKey). */
 export function channelLabel(game: GameConfig, custom: CustomChannel[], key: string): string {
   if (key.startsWith(`${OTHER}:`)) return key.slice(OTHER.length + 1)
+  if (key.startsWith(`${SPENT}:`)) {
+    const id = key.slice(SPENT.length + 1)
+    return `Spent ${game.currencies.find((c) => c.id === id)?.name ?? id}s in game`
+  }
   return game.channels.find((c) => c.id === key)?.name ?? custom.find((c) => c.id === key)?.name ?? key
 }
 

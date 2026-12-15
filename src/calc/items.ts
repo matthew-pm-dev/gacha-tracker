@@ -120,8 +120,10 @@ export function orphanItems(game: GameConfig, custom: CustomItem[], purchases: P
         name: l.name,
         category: l.category,
         // unitPrice includes sales tax; item prices are before tax for stores that add it.
-        price: Math.round(l.unitPrice / (1 + tax)),
+        // Items bought with a game currency keep their cost in that currency.
+        price: p.paidWith ? l.unitPrice : Math.round(l.unitPrice / (1 + tax)),
         grants,
+        ...(p.paidWith ? { paidWith: p.paidWith } : {}),
       })
     }
   }

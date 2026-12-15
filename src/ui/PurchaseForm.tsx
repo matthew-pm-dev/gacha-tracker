@@ -40,6 +40,8 @@ interface LineDraft {
   itemId: string
   qty: number
   firstTimeDouble: boolean
+  /** Missed bonuses for items with a missable bonus (HI3 Monthly Card). */
+  missed: number
   custom: CustomDraft
   /** This time's name, for items sold under a new name each time (CatalogItem.nameEachTime). */
   label: string
@@ -78,7 +80,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     currencyId: game.primaryCurrency,
     save: true,
   })
-  const emptyLine = (): LineDraft => ({ key: newId(), itemId: '', qty: 1, firstTimeDouble: false, custom: emptyCustom(), label: '' })
+  const emptyLine = (): LineDraft => ({ key: newId(), itemId: '', qty: 1, firstTimeDouble: false, missed: 0, custom: emptyCustom(), label: '' })
 
   // ---- State ----
   const [date, setDate] = useState(existing?.date ?? todayISO())
@@ -109,6 +111,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
             itemId: items.some((i) => i.id === l.itemId) ? l.itemId : CUSTOM,
             qty: l.qty,
             firstTimeDouble: l.firstTimeDouble,
+            missed: l.missed ?? 0,
             custom: {
               name: l.name,
               category: l.category,
@@ -225,6 +228,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     if (!item) return null
     const ftd = d.firstTimeDouble && !!item.firstTimeGrants
     const keepPrice = d.orig && d.orig.itemId === item.id
+    const missed = item.missableBonus ? Math.min(d.missed, item.missableBonus.perUnit * d.qty) : 0
     return {
       itemId: item.id,
       name: item.nameEachTime ? eachTimeName(item, d.label) : item.name,
@@ -232,7 +236,8 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
       qty: d.qty,
       unitPrice: keepPrice ? d.orig!.unitPrice : homeListPrice(item),
       firstTimeDouble: ftd,
-      grants: lineGrants(item, d.qty, ftd),
+      ...(missed ? { missed } : {}),
+      grants: lineGrants(item, d.qty, ftd, missed),
     }
   })
   const complete = built.length > 0 && built.every((l): l is PurchaseLine => l !== null)
@@ -421,7 +426,8 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
         })
       : []
 
-  const visibleItems = (selected: string) => items.filter((i) => !i.hidden || i.id === selected)
+  // Items bought with a game currency (HI3 B-Chips) have their own form.
+  const visibleItems = (selected: string) => items.filter((i) => !i.paidWith && (!i.hidden || i.id === selected))
   /** Dropdown label price: the official price in the paid currency when known, else CAD. */
   const itemLabelPrice = (i: ResolvedItem) => {
     const p = channel?.official ? officialPrice(i, currency) : undefined
@@ -571,6 +577,26 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
                       onChange={(e) => updateLine(l.key, { firstTimeDouble: e.target.checked })}
                     />
                     First-time 2× bonus
+                  </label>
+                )}
+                {item?.missableBonus && (
+                  <label
+                    className="check"
+                    title={`Each one missed takes ${item.missableBonus.amount.toLocaleString('en-CA')} off what it gave`}
+                  >
+                    {item.missableBonus.label}
+                    <input
+                      className="qty"
+                      type="number"
+                      min={0}
+                      max={item.missableBonus.perUnit * l.qty}
+                      value={l.missed}
+                      onChange={(e) =>
+                        updateLine(l.key, {
+                          missed: Math.max(0, Math.min(item.missableBonus!.perUnit * l.qty, Number(e.target.value) || 0)),
+                        })
+                      }
+                    />
                   </label>
                 )}
                 {lines.length > 1 && (

@@ -350,7 +350,7 @@ export function PricesView({ game, items }: Props) {
           </tr>
         </thead>
         {CATEGORY_ORDER.map((cat) => {
-          const rows = items.filter((i) => i.category === cat)
+          const rows = items.filter((i) => i.category === cat && !i.paidWith)
           if (!rows.length) return null
           return (
             <tbody key={cat}>
@@ -400,6 +400,56 @@ export function PricesView({ game, items }: Props) {
           )
         })}
       </table>
+
+      {[...new Set(items.filter((i) => i.paidWith).map((i) => i.paidWith!))].map((cur) => {
+        const name = game.currencies.find((c) => c.id === cur)?.name ?? cur
+        return (
+          <section key={cur}>
+            <h3>Bought with {name}s</h3>
+            <p className="hint">Bought in game with {name}s, using the "Spend {name}s" button. Costs are in {name}s.</p>
+            <table className="data">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th className="n">{name}s</th>
+                  <th className="n">{primary.name}</th>
+                  <th>Show</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {items
+                  .filter((i) => i.paidWith === cur)
+                  .map((i) => (
+                    <tr key={i.id} className={i.hidden ? 'dim' : ''}>
+                      <td>
+                        {i.name}
+                        {i.custom && <span className="tag">custom</span>}
+                      </td>
+                      <td className="n">{i.price.toLocaleString('en-CA')}</td>
+                      <td className="n">{Object.keys(i.grants).length ? grantsValue(game, i.grants).toLocaleString('en-CA') : 'not set yet'}</td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          checked={!i.hidden}
+                          onChange={(e) => toggleHidden(i, !e.target.checked)}
+                          aria-label={`Show ${i.name} in the list`}
+                        />
+                      </td>
+                      <td>
+                        {i.custom && (
+                          <button className="link danger" onClick={() => removeCustom(i)}>
+                            Remove
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </section>
+        )
+      })}
 
       <section className="danger-zone">
         <h3>Delete {game.shortName} data</h3>

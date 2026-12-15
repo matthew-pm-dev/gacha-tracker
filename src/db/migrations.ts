@@ -42,5 +42,7 @@ export function migrateBackup(raw: unknown): unknown {
     b.settings = (b.settings ?? []).map(migrateSettingV2)
     b.format = 2
   }
+  // v2 → v3: optional fields added (paidWith, line.missed, item.paidWith); nothing to change.
+  if (b.format === 2) b.format = 3
   return raw
 }

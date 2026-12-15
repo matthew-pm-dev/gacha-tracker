@@ -11,7 +11,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 2
+export const BACKUP_FORMAT = 3
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -33,6 +33,7 @@ const purchaseSchema = z.object({
   fxFee: z.number(),
   bankAmount: z.number().int().nullable(),
   bonusGrants: grants,
+  paidWith: z.string().optional(),
   lines: z.array(
     z.object({
       itemId: z.string(),
@@ -41,6 +42,7 @@ const purchaseSchema = z.object({
       qty: z.number().int().positive(),
       unitPrice: z.number().int(),
       firstTimeDouble: z.boolean(),
+      missed: z.number().int().nonnegative().optional(),
       grants,
     }),
   ),
@@ -60,6 +62,7 @@ const customItemSchema = z.object({
   firstTimeGrants: grants.optional(),
   durationDays: z.number().optional(),
   retired: z.boolean().optional(),
+  paidWith: z.string().optional(),
 })
 
 const backupSchema = z.object({
