@@ -21,8 +21,10 @@ export interface GameSettings {
   /** Last paid amount for a single-item purchase, keyed `${channelId}:${currency}:${itemId}`. */
   lastPaid: Record<string, number>
   lastChannel: string | null
-  /** Date tracking started; defaults to the first purchase. */
+  /** When the user started playing the game (blank = unknown). */
   startDate: string | null
+  /** Count per-day averages from startDate (true) or from the first purchase (false). */
+  useStartDate: boolean
   /** Last time the game reset its first-time top-up doubles. */
   doubleResetDate: string | null
   /** Top-up tiers marked by hand as having their first-time double available or used. */
@@ -41,6 +43,7 @@ export const GAME_DEFAULTS: GameSettings = {
   lastPaid: {},
   lastChannel: null,
   startDate: null,
+  useStartDate: true,
   doubleResetDate: null,
   doubleOverrides: {},
   salesTaxRate: 0,
@@ -71,6 +74,11 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
 
 /** Settings rows that must never be exported (not serializable / device-specific). */
 export const DEVICE_ONLY_KEYS = ['backupDirHandle']
+
+/** The date per-day averages count from: the start date if set and chosen, else null (= first purchase). */
+export function perDayStart(s: Pick<GameSettings, 'startDate' | 'useStartDate'>): string | null {
+  return s.useStartDate ? s.startDate : null
+}
 
 /** Defaults for one game: the shared defaults plus the game's own starting values. */
 export function gameDefaults(gameId: GameId): GameSettings {

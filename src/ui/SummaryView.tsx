@@ -6,7 +6,7 @@ import { ALL_SECTIONS, buildShare } from '../calc/share'
 import { VERSIONS } from '../games/versions'
 import { grantsValue, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
-import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
+import { perDayStart, setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
 import type { GameConfig } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
@@ -33,8 +33,8 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
   const today = todayISO()
   const [fixingDoubles, setFixingDoubles] = useState(false)
   const s = useMemo(
-    () => summarize(game, purchases, { startDate: settings.startDate, today }),
-    [game, purchases, settings.startDate, today],
+    () => summarize(game, purchases, { startDate: perDayStart(settings), today }),
+    [game, purchases, settings, today],
   )
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
   const channelName = (key: string) => channelLabel(game, customChannels, key)
@@ -66,6 +66,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
   return (
     <div className="summary">
       <ReportKpis game={game} data={report} />
+      <StartDateChoice game={game} purchases={purchases} />
 
       <div className="reminders">
         {subItem && sub.expiresOn && (
@@ -88,6 +89,12 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
             )}
             <span className="muted"> · bought {formatDate(bp.date)}</span>
             {livePatch && bp.patch !== livePatch && <> · not bought yet for v{livePatch}</>}
+            {livePatch && bp.patch === livePatch && (
+              <span className="muted" title="The patch the app thinks is current, from its version list (it can lag behind the game)">
+                {' '}
+                · current patch: v{livePatch}
+              </span>
+            )}
           </div>
         )}
         {doubles.length > 0 && (
@@ -199,5 +206,67 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
       <ReportTables game={game} data={report} />
       {sharing && <ShareDialog game={game} summary={s} onClose={onShareClose} />}
     </div>
+  )
+}
+
+/** Where per-day averages count from: when the user started playing, or their first purchase. */
+function StartDateChoice({ game, purchases }: { game: GameConfig; purchases: Purchase[] }) {
+  const settings = useGameSettings(game.id)
+  const [editing, setEditing] = useState(false)
+  const first = purchases.reduce<string | null>((d, p) => (!d || p.date < d ? p.date : d), null)
+  const set = (key: 'startDate' | 'useStartDate', v: string | null | boolean) => void setGameSetting(game.id, key, v as never)
+  const dateInput = (
+    <input
+      type="date"
+      aria-label="Started playing"
+      defaultValue={settings.startDate ?? ''}
+      max={todayISO()}
+      autoFocus
+      onBlur={(e) => {
+        if (e.target.value) {
+          set('startDate', e.target.value)
+          set('useStartDate', true)
+        }
+        setEditing(false)
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur()
+        if (e.key === 'Escape') setEditing(false)
+      }}
+    />
+  )
+  if (!settings.startDate) {
+    return (
+      <p className="start-choice muted small">
+        Per day counts from your first purchase{first && ` (${formatDate(first)})`}.{' '}
+        {editing ? (
+          <>Started playing on {dateInput}</>
+        ) : (
+          <button type="button" className="link" onClick={() => setEditing(true)}>
+            Set when you started playing
+          </button>
+        )}
+      </p>
+    )
+  }
+  return (
+    <p className="start-choice muted small">
+      Per day counts from{' '}
+      <span className="toggle" role="group" aria-label="Per day counts from">
+        <button type="button" className={settings.useStartDate ? 'on' : ''} onClick={() => set('useStartDate', true)}>
+          when you started playing ({formatDate(settings.startDate)})
+        </button>
+        <button type="button" className={settings.useStartDate ? '' : 'on'} onClick={() => set('useStartDate', false)}>
+          your first purchase{first && ` (${formatDate(first)})`}
+        </button>
+      </span>{' '}
+      {editing ? (
+        dateInput
+      ) : (
+        <button type="button" className="link" onClick={() => setEditing(true)}>
+          Change start date
+        </button>
+      )}
+    </p>
   )
 }
