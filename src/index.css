@@ -194,7 +194,8 @@ button.link.left { align-self: flex-start; font-size: 0.9rem; }
 .bonus { display: flex; gap: 0.75rem; align-items: flex-end; }
 .bonus input { width: 8rem; }
 .bonus input.pct { width: 4.5rem; }
-label.small-check { font-size: 0.85rem; color: var(--muted); }
+label.small-check { flex-direction: row; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--muted); }
+.settings label.small-check { max-width: none; }
 button.help {
   width: 1.4rem;
   height: 1.4rem;
@@ -299,3 +300,17 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .max { color: var(--accent); }
 .equation .op { color: var(--muted); }
 .bank-note { max-width: 640px; margin-top: 1rem; }
+
+/* ---- Share snapshot ---- */
+.summary-actions { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+dialog.share-dialog { width: min(980px, calc(100vw - 2rem)); }
+.share-body { padding: 1.25rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+.share-options { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
+.share-actions { display: flex; gap: 0.5rem; }
+.share-actions input { flex: 1; min-width: 0; }
+.share-preview { border: 1px solid var(--border); border-radius: var(--radius); max-height: 55vh; overflow: auto; }
+.share-capture { background: var(--bg); padding: 1rem 1.25rem; }
+.shared-page { max-width: 980px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+.shared-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.shared-head h1 { margin: 0; }
+.shared-foot { margin-top: 2rem; text-align: center; }
