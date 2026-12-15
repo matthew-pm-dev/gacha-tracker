@@ -241,7 +241,9 @@ button.help {
   .layout { flex-direction: column; }
   .sidebar { position: static; height: auto; width: auto; flex-direction: row; flex-wrap: wrap; }
   .sidebar .nav-section, .sidebar .spacer { display: none; }
-  main { padding: 1rem; }
+  /* Phones: let the header wrap rather than forcing a desktop-wide page. */
+  main { padding: 1rem; min-width: 0; }
+  .page-head { flex-wrap: wrap; }
 }
 
 /* ---- "Already in the list" warning ---- */
@@ -317,3 +319,8 @@ dialog.share-dialog { width: min(980px, calc(100vw - 2rem)); }
 .shared-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .shared-head h1 { margin: 0; }
 .shared-foot { margin-top: 2rem; text-align: center; }
+
+/* ---- Delete data ---- */
+.danger-zone { border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--border)) !important; }
+section.danger-zone { border-radius: var(--radius); padding: 0.8rem 1.1rem; margin-top: 2.5rem; max-width: 760px; }
+section.danger-zone h3 { margin-top: 0; }

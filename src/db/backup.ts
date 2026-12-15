@@ -150,6 +150,31 @@ export async function addData(json: string): Promise<{ added: number; skipped: n
   return { added, skipped: file.purchases.length - added }
 }
 
+// ---- Deleting data ----
+
+/**
+ * Deletes one game's purchases, own items and settings. Takes a restore point first,
+ * so it can be undone from the Backups page.
+ */
+export async function deleteGameData(gameId: Purchase['gameId'], gameName: string): Promise<number> {
+  await createSnapshot(`Before deleting ${gameName} data`)
+  let count = 0
+  await db.transaction('rw', db.purchases, db.customItems, db.settings, async () => {
+    count = await db.purchases.where('gameId').equals(gameId).delete()
+    await db.customItems.where('gameId').equals(gameId).delete()
+    await db.settings.where('key').startsWith(`game.${gameId}.`).delete()
+  })
+  return count
+}
+
+/**
+ * Deletes everything the app has stored in this browser, restore points and the backup
+ * folder connection included, as if it was never used. Backup files already saved stay.
+ */
+export async function deleteAllData(): Promise<void> {
+  await Promise.all(db.tables.map((t) => t.clear()))
+}
+
 // ---- Restore points (snapshots inside the app) ----
 
 export async function createSnapshot(reason: string): Promise<void> {

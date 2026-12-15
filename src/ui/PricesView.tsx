@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { OTHER, channelList } from '../calc/channels'
 import { findSimilarItems, officialPrice, overrideKey, type ResolvedItem } from '../calc/items'
 import { grantsValue } from '../calc/purchase'
+import { deleteGameData } from '../db/backup'
 import { db } from '../db/db'
 import { getGameSetting, getGlobalSetting, setGameSetting, setGlobalSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } from '../games/types'
@@ -181,6 +182,14 @@ export function PricesView({ game, items }: Props) {
     await setGameSetting(game.id, 'hiddenItems', hidden ? [...list, id] : list)
   }
 
+  const [deleted, setDeleted] = useState<number | null>(null)
+
+  async function deleteGame() {
+    const count = await db.purchases.where('gameId').equals(game.id).count()
+    if (!confirm(`Delete all ${game.name} data: ${count} purchases, your added items and this game's settings?\n\nA restore point is taken first, so this can be undone from Backups & settings.`)) return
+    setDeleted(await deleteGameData(game.id, game.name))
+  }
+
   async function removeCustom(item: ResolvedItem) {
     if (!confirm(`Remove "${item.name}" from the item list? Past purchases keep it.`)) return
     await db.customItems.delete(item.id)
@@ -346,6 +355,18 @@ export function PricesView({ game, items }: Props) {
           )
         })}
       </table>
+
+      <section className="danger-zone">
+        <h3>Delete {game.shortName} data</h3>
+        <p className="muted small">
+          Deletes all {game.name} purchases, the items you added and this game's settings. Other games aren't
+          touched. A restore point is taken first, so it can be undone on the Backups &amp; settings page.
+        </p>
+        <button className="danger" onClick={() => void deleteGame()}>
+          Delete all {game.shortName} data…
+        </button>
+        {deleted != null && <p className="notice small">Deleted {deleted} purchases.</p>}
+      </section>
     </div>
   )
 }
