@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
+import { orphanItems } from '../calc/items'
+import { GAMES } from '../games'
 import { db } from './db'
 import type { Purchase } from './types'
 import { migrateBackup } from './migrations'
@@ -119,6 +121,7 @@ export async function importData(json: string): Promise<BackupFile> {
     await db.customItems.bulkPut(file.customItems)
     await db.settings.bulkPut([...file.settings, ...keep])
   })
+  await adoptOrphanItems()
   return file
 }
 
@@ -147,7 +150,24 @@ export async function addData(json: string): Promise<{ added: number; skipped: n
     const itemIds = new Set((await db.customItems.toArray()).map((i) => i.id))
     await db.customItems.bulkAdd(file.customItems.filter((i) => !itemIds.has(i.id)))
   })
+  await adoptOrphanItems()
   return { added, skipped: file.purchases.length - added }
+}
+
+// ---- Items only found in purchases ----
+
+/**
+ * Adds items that purchases use but the app doesn't list (removed from the built-in list,
+ * or missing from an imported file) as custom items, so they keep working. Safe to run
+ * any time; does nothing when there's nothing to add.
+ */
+export async function adoptOrphanItems(): Promise<number> {
+  return db.transaction('rw', db.purchases, db.customItems, async () => {
+    const [purchases, custom] = await Promise.all([db.purchases.toArray(), db.customItems.toArray()])
+    const found = GAMES.flatMap((g) => orphanItems(g, custom, purchases))
+    if (found.length) await db.customItems.bulkAdd(found)
+    return found.length
+  })
 }
 
 // ---- Deleting data ----

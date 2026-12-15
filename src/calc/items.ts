@@ -1,6 +1,6 @@
-import type { CustomItem } from '../db/types'
+import type { CustomItem, Purchase } from '../db/types'
 import type { GameSettings } from '../db/settings'
-import type { CatalogItem, GameConfig } from '../games/types'
+import type { CatalogItem, GameConfig, Grants } from '../games/types'
 import { HOME_CURRENCY, type CurrencyCode } from '../lib/money'
 
 export interface ResolvedItem extends CatalogItem {
@@ -94,4 +94,36 @@ export function eachTimePart(item: CatalogItem, name: string): string {
   const suffix = item.nameSuffix?.trim()
   if (suffix && t.toLowerCase().endsWith(suffix.toLowerCase())) return t.slice(0, -suffix.length).trim()
   return t === item.name ? '' : t
+}
+
+/**
+ * Items that purchases use but the game's list doesn't have (e.g. a one-off bundle later
+ * removed from the built-in list, or a custom item missing from an imported file).
+ * Returned as custom items rebuilt from the purchase lines, under the same id, so the
+ * purchases keep working and the item shows in the game's list. Newest purchase wins.
+ */
+export function orphanItems(game: GameConfig, custom: CustomItem[], purchases: Purchase[]): CustomItem[] {
+  const known = new Set([...game.catalog.map((i) => i.id), ...custom.filter((c) => c.gameId === game.id).map((c) => c.id)])
+  const found = new Map<string, CustomItem>()
+  const sorted = purchases.filter((p) => p.gameId === game.id).sort((a, b) => a.date.localeCompare(b.date))
+  for (const p of sorted) {
+    for (const l of p.lines) {
+      if (known.has(l.itemId) || l.qty < 1) continue
+      // A first-time double gives more than the item normally does: use it only if nothing else.
+      if (l.firstTimeDouble && found.has(l.itemId)) continue
+      const grants: Grants = {}
+      for (const [id, n] of Object.entries(l.grants)) grants[id] = Math.round(n / l.qty)
+      const tax = game.addsSalesTax ? (game.defaultSalesTaxRate ?? 0) : 0
+      found.set(l.itemId, {
+        id: l.itemId,
+        gameId: game.id,
+        name: l.name,
+        category: l.category,
+        // unitPrice includes sales tax; item prices are before tax for stores that add it.
+        price: Math.round(l.unitPrice / (1 + tax)),
+        grants,
+      })
+    }
+  }
+  return [...found.values()]
 }

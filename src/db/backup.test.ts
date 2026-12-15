@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addData, createSnapshot, deleteAllData, deleteGameData, exportData, importData, parseBackup, restoreSnapshot } from './backup'
+import { addData, adoptOrphanItems, createSnapshot, deleteAllData, deleteGameData, exportData, importData, parseBackup, restoreSnapshot } from './backup'
 import type { Purchase } from './types'
 
 const sample: Purchase = {
@@ -108,6 +108,17 @@ describe('backups', () => {
     await deleteAllData()
     expect(await db.purchases.count()).toBe(0)
     expect(await db.snapshots.count()).toBe(0)
+  })
+
+  it('turns items only found in purchases into custom items', async () => {
+    const line = sample.lines[0]
+    const gone = { ...line, itemId: 'bundle-4-pull', name: '4-pull bundle', category: 'bundle' as const, unitPrice: 679, qty: 2, grants: { 'master-tape': 8 } }
+    await db.purchases.put({ ...sample, lines: [line, gone] })
+    expect(await adoptOrphanItems()).toBe(1)
+    expect(await db.customItems.get('bundle-4-pull')).toEqual({
+      id: 'bundle-4-pull', gameId: 'zzz', name: '4-pull bundle', category: 'bundle', price: 679, grants: { 'master-tape': 4 },
+    })
+    expect(await adoptOrphanItems()).toBe(0) // already there
   })
 
   it('rejects files that are not backups', () => {

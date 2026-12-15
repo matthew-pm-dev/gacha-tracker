@@ -76,35 +76,6 @@ export const zzz: GameConfig = {
       grants: { 'master-tape': 10 },
     },
     {
-      id: 'bundle-6-pull',
-      name: '6-pull bundle',
-      category: 'bundle',
-      // One-off: hidden from the purchase form unless turned back on in Prices & settings.
-      retired: true,
-      price: 1199,
-      grants: { 'master-tape': 6 },
-    },
-    {
-      id: 'bundle-4-pull',
-      name: '4-pull bundle',
-      category: 'bundle',
-      // One-off: hidden from the purchase form unless turned back on in Prices & settings.
-      retired: true,
-      price: 679,
-      otherPrices: HOYO_PRICE.tier2,
-      grants: { 'master-tape': 4 },
-    },
-    {
-      id: 'bundle-1-pull',
-      name: '1-pull bundle',
-      category: 'bundle',
-      // One-off: hidden from the purchase form unless turned back on in Prices & settings.
-      retired: true,
-      price: 129,
-      otherPrices: HOYO_PRICE.tier1,
-      grants: { 'master-tape': 1 },
-    },
-    {
       id: 'bundle-660-poly',
       name: '660 Polychrome bundle',
       category: 'bundle',
@@ -117,15 +88,6 @@ export const zzz: GameConfig = {
       category: 'bundle',
       price: 519,
       grants: { polychrome: 1000 },
-    },
-    {
-      id: 'bundle-skyward',
-      name: 'Skyward Exploration',
-      category: 'bundle',
-      // One-off: hidden from the purchase form unless turned back on in Prices & settings.
-      retired: true,
-      price: 459,
-      grants: { polychrome: 840 },
     },
   ],
 }

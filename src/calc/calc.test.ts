@@ -110,14 +110,14 @@ describe('lineAmounts', () => {
   it('splits one payment across several items by list price', () => {
     const p = purchase({
       date: '2026-07-10',
-      lines: [line('bundle-4-pull'), line('bundle-6-pull'), line('bundle-10-pull')],
-      paidAmount: 527 + 933 + 1590,
+      lines: [line('topup-300'), line('bundle-7-day-ticket'), line('bundle-10-pull')],
+      paidAmount: 2600,
     })
     const lines = lineAmounts(zzz, p)
-    expect(lines.reduce((s, l) => s + l.spent, 0)).toBe(3050)
-    expect(lines.map((l) => l.list)).toEqual([679, 1199, 1999])
-    // Proportional: each line gets the same ~21.3% discount.
-    for (const l of lines) expect(l.discount / l.list).toBeCloseTo(1 - 3050 / 3877, 2)
+    expect(lines.reduce((s, l) => s + l.spent, 0)).toBe(2600)
+    expect(lines.map((l) => l.list)).toEqual([679, 519, 1999])
+    // Proportional: each line gets the same ~18.7% discount.
+    for (const l of lines) expect(l.discount / l.list).toBeCloseTo(1 - 2600 / 3197, 2)
   })
 })
 
