@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { officialPrice, type ResolvedItem } from '../calc/items'
+import { findSimilarItems, officialPrice, type ResolvedItem } from '../calc/items'
 import { grantsValue, lineGrants, purchaseAmounts, taxedPrice } from '../calc/purchase'
 import { doubleStatus, recentPatches } from '../calc/summary'
 import { db } from '../db/db'
@@ -9,6 +9,7 @@ import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig, type ItemCategory } f
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { newId } from '../lib/id'
+import { SimilarItemsWarning, confirmDuplicate } from './SimilarItems'
 import {
   CURRENCIES,
   HOME_CURRENCY,
@@ -280,6 +281,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
     if (!complete) return setError('Pick an item for every line (new items need a name and a price).')
     if (!gift && paidAmount == null) return setError('Enter the amount paid.')
     if (!draft) return setError('Waiting for the exchange rate. Enter it by hand if it does not load.')
+    for (const d of lines) if (d.itemId === CUSTOM && d.custom.save && !confirmDuplicate(similarTo(d))) return
     setSaving(true)
     try {
       // Save new items to the item list so they show up in the dropdown next time.
@@ -323,6 +325,16 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
     await db.purchases.delete(existing.id)
     onClose()
   }
+
+  /** Existing items that look like a new item being typed in. */
+  const similarTo = (d: LineDraft) =>
+    d.itemId === CUSTOM && !d.orig
+      ? findSimilarItems(items, {
+          name: d.custom.name,
+          price: parseAmount(d.custom.price, HOME_CURRENCY),
+          grants: { [d.custom.currencyId]: Number(d.custom.amount) || 0 },
+        })
+      : []
 
   const visibleItems = (selected: string) => items.filter((i) => !i.hidden || i.id === selected)
   /** Dropdown label price: the official price in the paid currency when known, else CAD. */
@@ -514,6 +526,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose }: Prop
                       </span>
                     </label>
                   </div>
+                  <SimilarItemsWarning matches={similarTo(l)} onUse={(m) => selectItem(l.key, m.id)} />
                   {!existing && (
                     <label className="check">
                       <input

@@ -234,3 +234,7 @@ button.help {
   .sidebar .nav-section, .sidebar .spacer { display: none; }
   main { padding: 1rem; }
 }
+
+/* ---- "Already in the list" warning ---- */
+.similar { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); background: rgba(245, 196, 81, 0.1); border: 1px solid rgba(245, 196, 81, 0.4); font-size: 0.85rem; color: var(--warn); }
+.similar-item { color: var(--text); display: flex; gap: 0.6rem; align-items: center; }
