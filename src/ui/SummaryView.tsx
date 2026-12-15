@@ -1,0 +1,279 @@
+import { useMemo } from 'react'
+import type { ResolvedItem } from '../calc/items'
+import { grantsValue } from '../calc/purchase'
+import { type Bucket, doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
+import { useGameSettings } from '../db/settings'
+import type { Purchase } from '../db/types'
+import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig } from '../games/types'
+import { formatDate, formatMonth, todayISO } from '../lib/dates'
+import { formatMoney, formatPercent } from '../lib/money'
+
+interface Props {
+  game: GameConfig
+  items: ResolvedItem[]
+  purchases: Purchase[]
+  onAdd: () => void
+}
+
+const num = (n: number) => Math.round(n).toLocaleString('en-CA')
+
+/** Sort patch versions like 3.10 > 3.9 > 3.3 > 2.10. */
+function comparePatch(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pb[i] ?? 0) - (pa[i] ?? 0)
+    if (d) return Number.isNaN(d) ? b.localeCompare(a) : d
+  }
+  return 0
+}
+
+function Pct({ b }: { b: Bucket }) {
+  return <>{b.list > 0 ? formatPercent(b.discount / b.list) : '—'}</>
+}
+
+export function SummaryView({ game, items, purchases, onAdd }: Props) {
+  const settings = useGameSettings(game.id)
+  const today = todayISO()
+  const s = useMemo(
+    () => summarize(game, purchases, { startDate: settings.startDate, today }),
+    [game, purchases, settings.startDate, today],
+  )
+  const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
+
+  if (purchases.length === 0) {
+    return (
+      <div className="empty">
+        <p>No purchases logged for {game.name} yet.</p>
+        <button className="primary" onClick={onAdd}>
+          Add your first purchase
+        </button>
+      </div>
+    )
+  }
+
+  const sub = subscriptionStatus(purchases, items, today)
+  const subItem = items.find((i) => i.category === 'subscription' && i.durationDays)
+  const bp = lastOfCategory(purchases, 'battlepass')
+  const doubles = doubleStatus(purchases, items, settings.doubleResetDate)
+  const open = doubles.filter((d) => !d.usedOn)
+  const openCost = open.reduce((sum, d) => sum + d.item.price, 0)
+  const openCurrency = open.reduce((sum, d) => sum + grantsValue(game, d.item.firstTimeGrants!), 0)
+  const channelName = (id: string) => game.channels.find((c) => c.id === id)?.name ?? id
+  const maxMonth = Math.max(...[...s.byMonth.values()].map((b) => b.spent), 1)
+
+  return (
+    <div className="summary">
+      <div className="kpis">
+        <div className="kpi">
+          <span>Total spent</span>
+          <b>{formatMoney(s.totals.spent)}</b>
+          <small>{s.totals.count} purchases</small>
+        </div>
+        <div className="kpi good">
+          <span>Saved</span>
+          <b>{formatMoney(s.totals.discount)}</b>
+          <small>{formatPercent(s.totals.discountRate)} off list price</small>
+        </div>
+        <div className="kpi">
+          <span>{primary.name} bought</span>
+          <b>{num(s.totals.currency)}</b>
+          <small>{num(s.totals.pulls)} pulls</small>
+        </div>
+        <div className="kpi">
+          <span>Cost per pull</span>
+          <b>{formatMoney(Math.round(s.totals.costPerPull))}</b>
+          <small>paid currency only</small>
+        </div>
+        <div className="kpi">
+          <span>Per day</span>
+          <b>{formatMoney(Math.round(s.totals.spentPerDay))}</b>
+          <small>
+            {num(s.totals.currencyPerDay)} {primary.name} · {s.totals.daysActive} days
+            {s.totals.startDate && ` since ${formatDate(s.totals.startDate)}`}
+          </small>
+        </div>
+      </div>
+
+      <div className="reminders">
+        {subItem && sub.expiresOn && (
+          <div className={`reminder ${sub.daysLeft <= 5 ? 'warn' : ''}`}>
+            <b>{subItem.name}</b>
+            {sub.daysLeft > 0
+              ? ` · ${sub.daysLeft} days left (runs out ${formatDate(sub.expiresOn)})`
+              : ` · ran out ${formatDate(sub.expiresOn)}`}
+          </div>
+        )}
+        {bp && (
+          <div className="reminder">
+            <b>Last battle pass</b> · {bp.patch ? `v${bp.patch}, ` : ''}
+            {formatDate(bp.date)}
+          </div>
+        )}
+        {doubles.length > 0 && (
+          <div className="reminder">
+            <b>First-time doubles</b> · {open.length} of {doubles.length} available
+            {open.length > 0 &&
+              ` (${formatMoney(openCost)} for ${num(openCurrency)} ${primary.name}, ${num(openCurrency / game.pullCost)} pulls)`}
+            <div className="chips">
+              {doubles.map((d) => (
+                <span key={d.item.id} className={`chip ${d.usedOn ? 'used' : 'open'}`} title={d.usedOn ? `Used ${formatDate(d.usedOn)}` : 'Available'}>
+                  {formatMoney(d.item.price)}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <h3>By item</h3>
+      <table className="data">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th className="n">Bought</th>
+            <th className="n">Spent</th>
+            <th className="n">List</th>
+            <th className="n">Saved</th>
+            <th className="n">% off</th>
+            <th className="n">{primary.name}</th>
+          </tr>
+        </thead>
+        {CATEGORY_ORDER.map((cat) => {
+          const rows = s.byItem.filter((i) => i.category === cat).sort((a, b) => b.spent - a.spent)
+          const total = s.byCategory.get(cat)
+          if (!total) return null
+          return (
+            <tbody key={cat}>
+              <tr className="group">
+                <td>{CATEGORY_LABELS[cat]}</td>
+                <td className="n">{total.count || ''}</td>
+                <td className="n">{formatMoney(total.spent)}</td>
+                <td className="n">{formatMoney(total.list)}</td>
+                <td className="n">{formatMoney(total.discount)}</td>
+                <td className="n">
+                  <Pct b={total} />
+                </td>
+                <td className="n">{num(total.currency)}</td>
+              </tr>
+              {rows.map((r) => (
+                <tr key={r.itemId}>
+                  <td className="indent">
+                    {r.name}
+                    {r.firstTimeCount > 0 && <span className="tag">{r.firstTimeCount}× first-time 2×</span>}
+                  </td>
+                  <td className="n">{r.count}</td>
+                  <td className="n">{formatMoney(r.spent)}</td>
+                  <td className="n">{formatMoney(r.list)}</td>
+                  <td className="n">{formatMoney(r.discount)}</td>
+                  <td className="n">
+                    <Pct b={r} />
+                  </td>
+                  <td className="n">{num(r.currency)}</td>
+                </tr>
+              ))}
+              {cat === 'other' && rows.length === 0 && (
+                <tr>
+                  <td className="indent muted">Web-shop bonuses</td>
+                  <td colSpan={5} />
+                  <td className="n">{num(total.currency)}</td>
+                </tr>
+              )}
+            </tbody>
+          )
+        })}
+        <tfoot>
+          <tr>
+            <td>Total</td>
+            <td />
+            <td className="n">{formatMoney(s.totals.spent)}</td>
+            <td className="n">{formatMoney(s.totals.list)}</td>
+            <td className="n">{formatMoney(s.totals.discount)}</td>
+            <td className="n">{formatPercent(s.totals.discountRate)}</td>
+            <td className="n">{num(s.totals.currency)}</td>
+          </tr>
+        </tfoot>
+      </table>
+      {s.totals.giftCount > 0 && (
+        <p className="hint">
+          Includes {s.totals.giftCount} gift{s.totals.giftCount > 1 ? 's' : ''}: currency counted, no spend.
+        </p>
+      )}
+
+      <div className="two-col">
+        <section>
+          <h3>By channel</h3>
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th className="n">Orders</th>
+                <th className="n">Spent</th>
+                <th className="n">Saved</th>
+                <th className="n">% off</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...s.byChannel.entries()]
+                .sort((a, b) => b[1].spent - a[1].spent)
+                .map(([id, b]) => (
+                  <tr key={id}>
+                    <td>{channelName(id)}</td>
+                    <td className="n">{b.count}</td>
+                    <td className="n">{formatMoney(b.spent)}</td>
+                    <td className="n">{formatMoney(b.discount)}</td>
+                    <td className="n">
+                      <Pct b={b} />
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h3>By patch</h3>
+          <table className="data">
+            <thead>
+              <tr>
+                <th>Patch</th>
+                <th className="n">Spent</th>
+                <th className="n">Saved</th>
+                <th className="n">{primary.name}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...s.byPatch.entries()]
+                .sort((a, b) => comparePatch(a[0], b[0]))
+                .map(([patch, b]) => (
+                  <tr key={patch}>
+                    <td>{patch}</td>
+                    <td className="n">{formatMoney(b.spent)}</td>
+                    <td className="n">{formatMoney(b.discount)}</td>
+                    <td className="n">{num(b.currency)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      </div>
+
+      <h3>By month</h3>
+      <table className="data months">
+        <tbody>
+          {[...s.byMonth.entries()]
+            .sort((a, b) => b[0].localeCompare(a[0]))
+            .map(([m, b]) => (
+              <tr key={m}>
+                <td>{formatMonth(m)}</td>
+                <td className="bar-cell">
+                  <div className="bar" style={{ width: `${(b.spent / maxMonth) * 100}%` }} />
+                </td>
+                <td className="n">{formatMoney(b.spent)}</td>
+                <td className="n muted">saved {formatMoney(b.discount)}</td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

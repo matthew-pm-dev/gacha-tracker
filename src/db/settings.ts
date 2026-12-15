@@ -1,0 +1,100 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useMemo } from 'react'
+import type { GameId } from '../games/types'
+import { db } from './db'
+
+// Typed key-value settings. Global keys are fixed; per-game keys are built with gameKey().
+
+export interface GameSettings {
+  /** Per-item list price overrides (home minor units, pre-tax). */
+  priceOverrides: Record<string, number>
+  /** Item ids hidden from the add-purchase dropdown. */
+  hiddenItems: string[]
+  /** Last paid amount for a single-item purchase, keyed `${channelId}:${currency}:${itemId}`. */
+  lastPaid: Record<string, number>
+  lastChannel: string | null
+  /** Date tracking started; defaults to the first purchase. */
+  startDate: string | null
+  /** Last time the game reset its first-time top-up doubles. */
+  doubleResetDate: string | null
+  /** Sales tax added to official home-store prices (games with addsSalesTax only). */
+  salesTaxRate: number
+}
+
+export const GAME_DEFAULTS: GameSettings = {
+  priceOverrides: {},
+  hiddenItems: [],
+  lastPaid: {},
+  lastChannel: null,
+  startDate: null,
+  doubleResetDate: null,
+  salesTaxRate: 0,
+}
+
+export interface GlobalSettings {
+  /** Card foreign-transaction fee applied to converted estimates (0.025 = 2.5%). */
+  fxFee: number
+  lastBackupAt: string | null
+  lastBackupKind: 'file' | 'folder' | null
+}
+
+export const GLOBAL_DEFAULTS: GlobalSettings = {
+  fxFee: 0,
+  lastBackupAt: null,
+  lastBackupKind: null,
+}
+
+/** Settings rows that must never be exported (not serializable / device-specific). */
+export const DEVICE_ONLY_KEYS = ['backupDirHandle']
+
+function gameKey(gameId: GameId, key: keyof GameSettings): string {
+  return `game.${gameId}.${key}`
+}
+
+export async function getGameSetting<K extends keyof GameSettings>(
+  gameId: GameId,
+  key: K,
+): Promise<GameSettings[K]> {
+  const row = await db.settings.get(gameKey(gameId, key))
+  return (row?.value as GameSettings[K] | undefined) ?? GAME_DEFAULTS[key]
+}
+
+export async function setGameSetting<K extends keyof GameSettings>(
+  gameId: GameId,
+  key: K,
+  value: GameSettings[K],
+): Promise<void> {
+  await db.settings.put({ key: gameKey(gameId, key), value })
+}
+
+export function useGameSettings(gameId: GameId): GameSettings {
+  const rows = useLiveQuery(
+    () => db.settings.where('key').startsWith(`game.${gameId}.`).toArray(),
+    [gameId],
+  )
+  return useMemo(() => {
+    const out: GameSettings = { ...GAME_DEFAULTS }
+    for (const row of rows ?? []) {
+      const k = row.key.slice(`game.${gameId}.`.length) as keyof GameSettings
+      if (k in GAME_DEFAULTS) (out as unknown as Record<string, unknown>)[k] = row.value
+    }
+    return out
+  }, [rows, gameId])
+}
+
+export async function getGlobalSetting<K extends keyof GlobalSettings>(key: K): Promise<GlobalSettings[K]> {
+  const row = await db.settings.get(key)
+  return (row?.value as GlobalSettings[K] | undefined) ?? GLOBAL_DEFAULTS[key]
+}
+
+export async function setGlobalSetting<K extends keyof GlobalSettings>(
+  key: K,
+  value: GlobalSettings[K],
+): Promise<void> {
+  await db.settings.put({ key, value })
+}
+
+export function useGlobalSetting<K extends keyof GlobalSettings>(key: K): GlobalSettings[K] {
+  const row = useLiveQuery(() => db.settings.get(key), [key])
+  return (row?.value as GlobalSettings[K] | undefined) ?? GLOBAL_DEFAULTS[key]
+}

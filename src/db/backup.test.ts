@@ -1,0 +1,84 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from './db'
+import { createSnapshot, exportData, importData, parseBackup, restoreSnapshot } from './backup'
+import type { Purchase } from './types'
+
+const sample: Purchase = {
+  id: 'p1',
+  gameId: 'zzz',
+  date: '2026-03-24',
+  channelId: 'official-jpy',
+  patch: '2.7',
+  note: '',
+  gift: false,
+  paidAmount: 610,
+  paidCurrency: 'JPY',
+  fxRate: 0.0086,
+  fxDate: '2026-03-24',
+  fxFee: 0,
+  bankAmount: 530,
+  bonusGrants: {},
+  lines: [
+    {
+      itemId: 'membership',
+      name: 'Inter-Knot Membership',
+      category: 'subscription',
+      qty: 1,
+      unitPrice: 679,
+      firstTimeDouble: false,
+      grants: { monochrome: 300, polychrome: 2700 },
+    },
+  ],
+  createdAt: '2026-03-24T00:00:00Z',
+  updatedAt: '2026-03-24T00:00:00Z',
+}
+
+beforeEach(async () => {
+  await Promise.all([db.purchases.clear(), db.customItems.clear(), db.settings.clear(), db.snapshots.clear()])
+})
+
+describe('backups', () => {
+  it('round-trips data through export and import', async () => {
+    await db.purchases.put(sample)
+    await db.settings.put({ key: 'game.zzz.lastChannel', value: 'official-jpy' })
+    const json = await exportData()
+    await db.purchases.clear()
+    await importData(json)
+    expect(await db.purchases.get('p1')).toEqual(sample)
+    expect((await db.settings.get('game.zzz.lastChannel'))?.value).toBe('official-jpy')
+  })
+
+  it('never exports the device-only backup folder handle', async () => {
+    await db.settings.put({ key: 'backupDirHandle', value: { fake: true } })
+    expect(await exportData()).not.toContain('backupDirHandle')
+  })
+
+  it('takes a restore point before importing, and can restore it', async () => {
+    await db.purchases.put(sample)
+    const empty = JSON.stringify({
+      app: 'gacha-tracker',
+      format: 1,
+      exportedAt: '',
+      purchases: [],
+      customItems: [],
+      settings: [],
+    })
+    await importData(empty)
+    expect(await db.purchases.count()).toBe(0)
+    const snap = await db.snapshots.orderBy('createdAt').last()
+    expect(snap?.reason).toBe('Before import')
+    await restoreSnapshot(snap!.id)
+    expect(await db.purchases.get('p1')).toEqual(sample)
+  })
+
+  it('rejects files that are not backups', () => {
+    expect(() => parseBackup('nope')).toThrow(/not valid JSON/)
+    expect(() => parseBackup('{"app":"other"}')).toThrow(/doesn't look like/)
+  })
+
+  it('keeps at most 10 restore points', async () => {
+    for (let i = 0; i < 12; i++) await createSnapshot(`s${i}`)
+    expect(await db.snapshots.count()).toBe(10)
+  })
+})
