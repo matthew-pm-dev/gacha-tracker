@@ -3,11 +3,14 @@ import { GamePage } from './ui/GamePage'
 import { HomePage } from './ui/HomePage'
 import { Layout } from './ui/Layout'
 import { SettingsPage } from './ui/SettingsPage'
+import { SharedPage } from './ui/SharedPage'
 
 export default function App() {
   return (
     <HashRouter>
       <Routes>
+        {/* Outside Layout: a shared snapshot never touches this browser's own data. */}
+        <Route path="shared/:code" element={<SharedPage />} />
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
           <Route path="game/:gameId" element={<GamePage />} />

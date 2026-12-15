@@ -23,3 +23,17 @@ export function patchOn(versions: VersionList | undefined, date: string): string
 export function versionIndex(versions: VersionList | undefined, version: string): number {
   return versions?.findIndex((v) => v[0] === version) ?? -1
 }
+
+/** Sort order for patches, newest first: by position in the game's version list, else by number (3.10 > 3.9). */
+export function comparePatch(versions: VersionList | undefined, a: string, b: string): number {
+  const ia = versionIndex(versions, a)
+  const ib = versionIndex(versions, b)
+  if (ia >= 0 && ib >= 0) return ib - ia
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const d = (pb[i] ?? 0) - (pa[i] ?? 0)
+    if (d) return Number.isNaN(d) ? b.localeCompare(a) : d
+  }
+  return 0
+}

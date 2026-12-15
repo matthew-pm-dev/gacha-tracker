@@ -166,11 +166,7 @@ export function SettingsPage() {
         <h2>Download or restore a backup file</h2>
         <p>
           <button onClick={() => run(downloadBackup, 'Backup downloaded.')}>Download backup</button>{' '}
-          <button onClick={() => fileInput.current?.click()}>Import backup…</button>{' '}
-          <label className="small-check">
-            <input type="checkbox" checked={addMode} onChange={(e) => setAddMode(e.target.checked)} /> Add to my current data
-            instead of replacing it
-          </label>
+          <button onClick={() => fileInput.current?.click()}>Import backup…</button>
           <input
             ref={fileInput}
             type="file"
@@ -183,6 +179,10 @@ export function SettingsPage() {
             }}
           />
         </p>
+        <label className="small-check">
+          <input type="checkbox" checked={addMode} onChange={(e) => setAddMode(e.target.checked)} />
+          When importing, add the file's purchases to my current data instead of replacing it
+        </label>
       </div>
 
       <div className="card">
