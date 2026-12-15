@@ -112,8 +112,15 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
         )}
         {bp && (
           <div className="reminder">
-            <b>Last battle pass</b> · {bp.patch ? `v${bp.patch}, ` : ''}
-            {formatDate(bp.date)}
+            <b>Last battle pass</b> · {bp.name}{' '}
+            {bp.patch ? (
+              <>
+                for <b>v{bp.patch}</b>
+              </>
+            ) : (
+              <span className="muted">(no patch entered)</span>
+            )}
+            <span className="muted"> · bought {formatDate(bp.date)}</span>
           </div>
         )}
         {doubles.length > 0 && (
