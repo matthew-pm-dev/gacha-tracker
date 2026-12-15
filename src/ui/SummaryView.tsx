@@ -86,6 +86,13 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
           <b>{num(s.totals.currency)}</b>
           <small>{num(s.totals.pulls)} pulls</small>
         </div>
+        {Object.entries(s.totals.otherCurrencies).map(([id, n]) => (
+          <div className="kpi" key={id}>
+            <span>{game.currencies.find((c) => c.id === id)?.name ?? id} bought</span>
+            <b>{num(n)}</b>
+            <small>not counted as pulls</small>
+          </div>
+        ))}
         <div className="kpi">
           <span>Cost per pull</span>
           <b>{formatMoney(Math.round(s.totals.costPerPull))}</b>
