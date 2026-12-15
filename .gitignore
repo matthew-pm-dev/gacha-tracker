@@ -30,3 +30,10 @@ dist-ssr
 *.xlsx
 *.csv
 backups/
+
+# Local scratch space for temporary files (see CLAUDE.md)
+tmp/
+
+# Personal Claude Code notes (preferences, local paths)
+CLAUDE.local.md
+.claude/settings.local.json
