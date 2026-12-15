@@ -94,7 +94,9 @@ export function summarize(
     p.lines.forEach((line, i) => {
       let ib = byItem.get(line.itemId)
       if (!ib) {
-        ib = { ...emptyBucket(), itemId: line.itemId, name: line.name, category: line.category, firstTimeCount: 0 }
+        // Group under the catalog name (items like banner bundles get a new name each time).
+        const name = game.catalog.find((c) => c.id === line.itemId)?.name ?? line.name
+        ib = { ...emptyBucket(), itemId: line.itemId, name, category: line.category, firstTimeCount: 0 }
         byItem.set(line.itemId, ib)
       }
       add(ib, lines[i], line.qty)

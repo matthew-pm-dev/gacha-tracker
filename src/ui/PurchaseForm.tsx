@@ -40,6 +40,8 @@ interface LineDraft {
   qty: number
   firstTimeDouble: boolean
   custom: CustomDraft
+  /** This time's name, for items sold under a new name each time (CatalogItem.nameEachTime). */
+  label: string
   /** When editing: the original item and its list price at the time, kept unless the item changes. */
   orig?: { itemId: string; unitPrice: number }
 }
@@ -74,7 +76,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     currencyId: game.primaryCurrency,
     save: true,
   })
-  const emptyLine = (): LineDraft => ({ key: newId(), itemId: '', qty: 1, firstTimeDouble: false, custom: emptyCustom() })
+  const emptyLine = (): LineDraft => ({ key: newId(), itemId: '', qty: 1, firstTimeDouble: false, custom: emptyCustom(), label: '' })
 
   // ---- State ----
   const [date, setDate] = useState(existing?.date ?? todayISO())
@@ -111,6 +113,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
               currencyId,
               save: false,
             },
+            label: items.find((i) => i.id === l.itemId)?.nameEachTime && l.name !== items.find((i) => i.id === l.itemId)?.name ? l.name : '',
             orig: { itemId: l.itemId, unitPrice: l.unitPrice },
           }
         })
@@ -189,7 +192,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
     const keepPrice = d.orig && d.orig.itemId === item.id
     return {
       itemId: item.id,
-      name: item.name,
+      name: (item.nameEachTime && d.label.trim()) || item.name,
       category: item.category,
       qty: d.qty,
       unitPrice: keepPrice ? d.orig!.unitPrice : taxedPrice(item.price, game, settings.salesTaxRate),
@@ -276,6 +279,15 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
   }
   function updateCustom(key: string, patchCustom: Partial<CustomDraft>) {
     setLines((ls) => ls.map((l) => (l.key === key ? { ...l, custom: { ...l.custom, ...patchCustom } } : l)))
+  }
+  /** The name used last time for an item sold under a new name each time. */
+  function lastNameFor(itemId: string): string | undefined {
+    let best: { date: string; name: string } | undefined
+    const item = items.find((i) => i.id === itemId)
+    for (const p of purchases)
+      for (const line of p.lines)
+        if (line.itemId === itemId && line.name !== item?.name && (!best || p.date > best.date)) best = { date: p.date, name: line.name }
+    return best?.name
   }
   function selectItem(key: string, itemId: string) {
     updateLine(key, { itemId, firstTimeDouble: doubleAvailable(itemId) })
@@ -376,7 +388,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
   /** Dropdown label price: the official price in the paid currency when known, else CAD. */
   const itemLabelPrice = (i: ResolvedItem) => {
     const p = channel?.official ? officialPrice(i, currency) : undefined
-    return p != null ? formatMoney(p, currency) : formatMoney(i.price)
+    return p != null ? formatMoney(currency === HOME_CURRENCY ? taxedPrice(p, game, settings.salesTaxRate) : p, currency) : formatMoney(taxedPrice(i.price, game, settings.salesTaxRate))
   }
   const isToday = date === todayISO()
 
@@ -535,6 +547,16 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
                   </button>
                 )}
               </div>
+              {items.find((i) => i.id === l.itemId)?.nameEachTime && (
+                <label className="each-name">
+                  {items.find((i) => i.id === l.itemId)!.nameEachTime}
+                  <input
+                    value={l.label}
+                    onChange={(e) => updateLine(l.key, { label: e.target.value })}
+                    placeholder={lastNameFor(l.itemId) ? `last time: ${lastNameFor(l.itemId)}` : 'e.g. Wild Roamer HH Bundle'}
+                  />
+                </label>
+              )}
               {l.itemId === CUSTOM && (
                 <div className="custom-item">
                   <div className="row">

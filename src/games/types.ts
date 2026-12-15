@@ -44,6 +44,11 @@ export interface CatalogItem {
   durationDays?: number
   /** Hidden from the add-purchase dropdown (still counted in history). */
   retired?: boolean
+  /**
+   * The same item sold under a new name each time (e.g. Endfield's banner 10-pull bundle).
+   * The form asks for this time's name; it shows in history, while summaries group under `name`.
+   */
+  nameEachTime?: string
 }
 
 export interface Channel {
@@ -73,4 +78,6 @@ export interface GameConfig {
    * (Endfield). The rate is a user setting. HoYo prices already include tax.
    */
   addsSalesTax?: boolean
+  /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
+  defaultSalesTaxRate?: number
 }

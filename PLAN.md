@@ -119,9 +119,12 @@ Spreadsheet bugs found (the app should make these impossible):
 - **HI3 Monthly Card**: real amounts. Currently assumed 1,800 Crystals over 30 days (60/day) and nothing up front (`src/games/hi3.ts`).
 - **HI3 JPY prices** for the Crystal and B-Chip shops. Currently assumed to follow the standard HoYo JPY tiers (¥120 / ¥610 / ¥1,220 / ¥1,840 / ¥2,440 / ¥3,680 / ¥6,100 / ¥12,000), not confirmed.
 - **HSR CAD prices**: assumed to match Genshin's; confirm on the next purchase.
+- **Endfield Protocol Flow Bundle** contents: assumed 10 Temp HH Permits + 1,980 Arsenal Tickets (the sheet values it at 10,940 Oroberyl).
+- **Endfield Monthly Pass**: the sheet's list price was $7.27 (6.99 + 4%?) but 5% GST gives $7.34. Confirm what the card is actually charged.
 
 ### Later (agreed, not a priority)
 
+- **Banner bundle names (Endfield)**: the per-banner 10-pull bundle is one item; its name is typed each time (the form suggests the last one). The scheduled job could fill in the current name automatically.
 - **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.
 
 - **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step.

@@ -1,0 +1,98 @@
+import type { CatalogItem, Channel, GameConfig } from './types'
+
+// Arknights: Endfield. Official CAD prices are shown before tax; the store adds sales tax
+// (5% GST in Alberta by default, editable per game on the Prices page).
+// Amounts and prices from the GRYPHLINE Top-up Center (Dec 2026) and the user's sheet.
+// Left out on purpose (one-time starter or poor-value items): Mine bits of Origeometry ($2.99),
+// Monthly/Weekly Materials Bundle, HR Support Bundle, ID Info Update Pack, Grand Vision
+// Arsenal Bundle, All Rounder Bundle. Add them as custom items if ever bought.
+
+const CHANNELS: Channel[] = [
+  { id: 'ingame', name: 'In-game top-up', defaultCurrency: 'CAD', official: true },
+  { id: 'topup-center', name: 'GRYPHLINE Top-up Center', defaultCurrency: 'CAD', official: true },
+  { id: 'lootbar', name: 'Lootbar', defaultCurrency: 'CAD' },
+  { id: 'ldshop', name: 'LDShop', defaultCurrency: 'CAD' },
+  { id: 'other', name: 'Other', defaultCurrency: 'CAD' },
+]
+
+/** [shop name, base, normal amount, first-time amount or null, CAD cents]. */
+const ORIGEOMETRY: [string, number, number, number | null, number][] = [
+  ['set', 21, 26, 42, 1199],
+  ['pile', 34, 42, 68, 1799],
+  ['bag', 57, 71, 114, 2999],
+  ['box', 92, 115, 184, 4999],
+  ['crate', 194, 242, 388, 9999],
+  ['truckload', 320, 400, null, 14999],
+]
+
+export const endfield: GameConfig = {
+  id: 'endfield',
+  name: 'Arknights: Endfield',
+  shortName: 'Endfield',
+  available: true,
+  primaryCurrency: 'oroberyl',
+  currencies: [
+    { id: 'oroberyl', name: 'Oroberyl', value: 1 },
+    // Origeometry converts to 75 Oroberyl (or 25 Arsenal Tickets).
+    { id: 'origeometry', name: 'Origeometry', value: 75 },
+    // Banner-locked pull from the per-banner 10-pull bundle.
+    { id: 'temp-permit', name: 'Temp HH Permit', value: 500 },
+    // Weapon banner currency, worth 3 Oroberyl (75 / 25), as in the user's sheet.
+    { id: 'arsenal', name: 'Arsenal Ticket', value: 3 },
+  ],
+  pullCost: 500,
+  pullName: 'HH Permit',
+  channels: CHANNELS,
+  addsSalesTax: true,
+  defaultSalesTaxRate: 0.05,
+  catalog: [
+    {
+      id: 'monthly-pass',
+      name: 'Monthly Pass',
+      category: 'subscription',
+      price: 699,
+      grants: { oroberyl: 3000 },
+      durationDays: 30,
+    },
+    {
+      id: 'protocol-pass',
+      name: 'Protocol Pass',
+      category: 'battlepass',
+      price: 1299,
+      grants: { oroberyl: 1480 },
+    },
+    {
+      id: 'banner-10-pull',
+      name: 'Banner 10-pull bundle',
+      nameEachTime: 'Bundle name for this banner',
+      category: 'bundle',
+      price: 2199,
+      grants: { 'temp-permit': 10 },
+    },
+    {
+      id: 'arsenal-pack',
+      name: 'Value Arsenal Ticket Pack',
+      category: 'bundle',
+      price: 1999,
+      grants: { arsenal: 1980 },
+    },
+    {
+      id: 'protocol-flow',
+      name: 'Protocol Flow Bundle',
+      category: 'bundle',
+      price: 3999,
+      grants: { 'temp-permit': 10, arsenal: 1980 },
+    },
+    ...ORIGEOMETRY.map(
+      ([shop, base, normal, first, price]): CatalogItem => ({
+        id: `origeometry-${base}`,
+        name: `${normal} Origeometry (${shop})`,
+        category: 'topup',
+        price,
+        promoBase: base,
+        grants: { origeometry: normal },
+        ...(first ? { firstTimeGrants: { origeometry: first } } : {}),
+      }),
+    ),
+  ],
+}

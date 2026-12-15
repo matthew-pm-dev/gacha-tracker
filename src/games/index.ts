@@ -1,3 +1,4 @@
+import { endfield } from './endfield'
 import { genshin } from './genshin'
 import { hi3 } from './hi3'
 import { hsr } from './hsr'
@@ -24,7 +25,7 @@ export const GAMES: GameConfig[] = [
   genshin,
   hsr,
   hi3,
-  placeholder('endfield', 'Arknights: Endfield', 'Endfield'),
+  endfield,
   placeholder('arknights', 'Arknights', 'Arknights'),
 ]
 
