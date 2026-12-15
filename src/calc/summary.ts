@@ -170,6 +170,9 @@ export function summarize(
   // to what it bought: e.g. B-Chips spent on a Crystal bundle count toward the cost per pull.
   const inGame = new Map<string, InGameSpend>()
   const paidFor = { ...otherSpent }
+  // Currencies that can only be bought always get an entry, so the amount held shows.
+  for (const c of game.currencies)
+    if (c.purchaseOnly && otherCurrencies[c.id]) inGame.set(c.id, { currencyId: c.id, bought: otherCurrencies[c.id], spent: 0, estCost: 0, currency: 0, items: [] })
   for (const p of inGamePurchases) {
     const cur = p.paidWith!
     let g = inGame.get(cur)

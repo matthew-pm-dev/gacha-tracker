@@ -1,8 +1,8 @@
 // Records something bought inside the game with a game currency (HI3 B-Chips): a battle
 // pass, a bundle. Stored as a purchase with `paidWith`, so it costs no money of its own.
 import { useEffect, useRef, useState } from 'react'
-import type { ResolvedItem } from '../calc/items'
-import { grantsValue, lineGrants } from '../calc/purchase'
+import { limitReached, type ResolvedItem } from '../calc/items'
+import { currencyBalance, grantsValue, lineGrants } from '../calc/purchase'
 import { patchOn } from '../calc/patches'
 import { recentPatches } from '../calc/summary'
 import { db } from '../db/db'
@@ -25,16 +25,6 @@ interface Props {
   onClose: () => void
   onSaved: (saved: Purchase, previous?: Purchase) => void
   onDeleted: (deleted: Purchase) => void
-}
-
-/** Amount of a game currency bought with money, less what was spent in game. */
-export function currencyBalance(purchases: Purchase[], currencyId: string): number {
-  let n = 0
-  for (const p of purchases) {
-    if (p.paidWith === currencyId) n -= p.paidAmount
-    else if (!p.paidWith) for (const l of p.lines) n += l.grants[currencyId] ?? 0
-  }
-  return n
 }
 
 export function SpendForm({ game, currencyId, items, purchases, existing, onClose, onSaved, onDeleted }: Props) {
@@ -87,10 +77,24 @@ export function SpendForm({ game, currencyId, items, purchases, existing, onClos
   const gives = built ? grantsValue(game, built.grants) : 0
   const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
 
+  // Warnings: they explain, but never stop the save (records can be incomplete, and event
+  // bundles can look like a limited one).
+  const after = balance - (Number.isFinite(spent) ? spent : 0)
+  const overspend = built != null && after < 0
+  const others = purchases.filter((p) => p.id !== existing?.id)
+  const limitHits = item?.limit ? limitReached(item, date, others) : []
+  const period = item?.limit?.per === 'week' ? 'week (from Monday)' : 'month'
+  const overspendText = `This leaves ${(-after).toLocaleString('en-CA')} ${cur.name}s short. ${cur.name}s can only be bought, so a ${cur.name} purchase may be missing from your records.`
+  const limitText = limitHits.length
+    ? `${item!.name} is limited to ${item!.limit!.count} per ${period}, and you already bought it on ${limitHits.map((p) => formatDate(p.date)).join(', ')}. An event bundle with the same contents is fine.`
+    : ''
+
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!built) return setError(itemId === NEW ? 'Give the new item a name and its cost.' : 'Choose what you bought.')
     if (!Number.isInteger(spent) || spent < 0) return setError(`Enter how many ${cur.name}s it cost.`)
+    if (overspend && !confirm(`${overspendText}\n\nSave anyway?`)) return
+    if (limitText && !confirm(`${limitText}\n\nSave anyway?`)) return
     let line = built
     if (itemId === NEW && saveItem && line.itemId.startsWith('adhoc-')) {
       const id = `custom-${newId()}`
@@ -142,7 +146,7 @@ export function SpendForm({ game, currencyId, items, purchases, existing, onClos
       </div>
       <p className="hint">
         Something bought in game with {cur.name}s. It costs no money of its own: that was counted when you bought the {cur.name}s.
-        You have about <b>{balance.toLocaleString('en-CA')}</b> {cur.name}s{date !== todayISO() ? ` (as of today, not ${formatDate(date)})` : ''}.
+        You have <b>{balance.toLocaleString('en-CA')}</b> {cur.name}s{date !== todayISO() ? ' today' : ''}.
       </p>
 
       <div className="row">
@@ -234,6 +238,13 @@ export function SpendForm({ game, currencyId, items, purchases, existing, onClos
         )}
       </div>
 
+      {(overspend || limitText) && (
+        <div className="similar" role="status">
+          {overspend && <span>{overspendText}</span>}
+          {limitText && <span>{limitText}</span>}
+          <span className="muted small">You can still save it.</span>
+        </div>
+      )}
       {error && <p className="error">{error}</p>}
       <div className="actions">
         {existing && (

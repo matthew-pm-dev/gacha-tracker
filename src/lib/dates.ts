@@ -27,6 +27,12 @@ export function addDays(iso: string, days: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** The Monday of the week a date falls in (weekly shop resets). */
+export function weekStart(iso: string): string {
+  const day = new Date(parse(iso)).getUTCDay() // 0 = Sunday
+  return addDays(iso, -((day + 6) % 7))
+}
+
 /** "2026-03" for grouping by month. */
 export function monthKey(iso: string): string {
   return iso.slice(0, 7)

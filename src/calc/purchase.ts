@@ -31,6 +31,22 @@ export function lineGrants(item: CatalogItem, qty: number, firstTimeDouble: bool
   return out
 }
 
+/**
+ * How much of a game currency is held, from purchases alone: bought with money minus spent in
+ * game. Exact for currencies that can't be earned in game (HI3 B-Chips). Counts purchases up
+ * to `asOf` (all when not given).
+ */
+export function currencyBalance(purchases: Purchase[], currencyId: string, asOf?: string): number {
+  let n = 0
+  for (const p of purchases) {
+    if (asOf && p.date > asOf) continue
+    if (p.paidWith === currencyId) n -= p.paidAmount
+    else if (!p.paidWith) for (const l of p.lines) n += l.grants[currencyId] ?? 0
+    n += p.bonusGrants[currencyId] ?? 0
+  }
+  return n
+}
+
 /** List price with sales tax applied (for games whose store adds tax on top). */
 export function taxedPrice(price: number, game: GameConfig, salesTaxRate: number): number {
   if (!game.addsSalesTax || salesTaxRate <= 0) return price

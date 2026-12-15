@@ -1,13 +1,17 @@
 import { useState } from 'react'
 import { type BankConfig, bankTotal, groupPulls, rowPulls } from '../calc/bank'
 import { setGameSetting, useGameSettings } from '../db/settings'
+import { currencyBalance } from '../calc/purchase'
+import type { Purchase } from '../db/types'
 import type { GameConfig } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 
 const num = (n: number) => n.toLocaleString('en-CA')
 
 /** Pull bank: what the player holds and how many pulls it makes. Click an amount to change it. */
-export function BankView({ game, bank }: { game: GameConfig; bank: BankConfig }) {
+export function BankView({ game, bank, purchases }: { game: GameConfig; bank: BankConfig; purchases: Purchase[] }) {
+  // Currencies that can only be bought: the amount held comes from purchases, not typing.
+  const counted = game.currencies.filter((c) => c.purchaseOnly)
   const settings = useGameSettings(game.id)
   const { amounts, updatedAt } = settings.bank
   const results = bank.groups.map((g) => groupPulls(g, amounts))
@@ -49,6 +53,18 @@ export function BankView({ game, bank }: { game: GameConfig; bank: BankConfig })
                     </span>
                   )}
                 </td>
+              </tr>
+            )
+          })}
+          {counted.map((c) => {
+            const held = currencyBalance(purchases, c.id)
+            return (
+              <tr key={c.id}>
+                <td>{c.name}</td>
+                <td className={`n ${held < 0 ? 'warn' : ''}`}>
+                  <span className="amount">{num(held)}</span>
+                </td>
+                <td className="muted small">from your purchases minus what you spent ({c.name}s can't be earned in game)</td>
               </tr>
             )
           })}

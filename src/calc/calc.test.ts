@@ -4,8 +4,9 @@ import { endfield } from '../games/endfield'
 import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { CatalogItem } from '../games/types'
-import { grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
-import { eachTimeName, eachTimePart } from './items'
+import { currencyBalance, grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
+import { eachTimeName, eachTimePart, limitReached } from './items'
+import { weekStart } from '../lib/dates'
 import { doubleStatus, lastOfCategory, recentPatches, splitSpend, subscriptionStatus, summarize } from './summary'
 
 const item = (id: string): CatalogItem => {
@@ -246,6 +247,41 @@ describe('HI3 B-Chips', () => {
     expect(lineGrants(card, 1, false, 1)).toEqual({ crystal: 2630 })
     expect(lineGrants(card, 2, false, 1)).toEqual({ crystal: 6260 - 500 })
     expect(lineGrants(card, 1, false, 5)).toEqual({ crystal: 2130 }) // at most 2 per card
+  })
+
+  it('works out B-Chips held from purchases minus spends', () => {
+    const spend = (date: string, n: number) => purchase({ gameId: 'hi3', date, paidWith: 'bchip', paidAmount: n, lines: [{ ...hi3Line('bp-paladin'), unitPrice: n }] })
+    const ps = [
+      purchase({ gameId: 'hi3', date: '2026-01-01', lines: [hi3Line('bchip-6600')] }),
+      purchase({ gameId: 'hi3', date: '2026-01-05', gift: true, lines: [hi3Line('bchip-330')] }), // gifted chips still count
+      purchase({ gameId: 'hi3', date: '2026-01-02', lines: [hi3Line('crystal-3300')] }), // not B-Chips
+      spend('2026-01-03', 1280),
+      spend('2026-02-01', 1980),
+    ]
+    expect(currencyBalance(ps, 'bchip')).toBe(6600 + 330 - 1280 - 1980)
+    expect(currencyBalance(ps, 'bchip', '2026-01-03')).toBe(6600 - 1280)
+  })
+
+  it('limits: once a week (from Monday) or once a calendar month', () => {
+    const weekly = hi3.catalog.find((x) => x.id === 'bundle-weekly-equipment')!
+    const monthly = hi3.catalog.find((x) => x.id === 'bundle-monthly-equipment')!
+    const bought = (id: string, date: string) =>
+      purchase({ gameId: 'hi3', date, paidWith: 'bchip', paidAmount: 300, lines: [{ ...hi3Line(id), unitPrice: 300 }] })
+    expect(weekStart('2026-12-13')).toBe('2026-12-07') // Sunday → Monday before
+    expect(weekStart('2026-12-14')).toBe('2026-12-14') // Monday
+    const ps = [bought('bundle-weekly-equipment', '2026-12-08'), bought('bundle-monthly-equipment', '2026-12-01')]
+    expect(limitReached(weekly, '2026-12-13', ps)).toHaveLength(1) // same week (Tue → Sun)
+    expect(limitReached(weekly, '2026-12-14', ps)).toHaveLength(0) // next Monday
+    expect(limitReached(weekly, '2026-12-13', ps, ps[0].id)).toHaveLength(0) // editing that purchase itself
+    expect(limitReached(monthly, '2026-12-31', ps)).toHaveLength(1)
+    expect(limitReached(monthly, '2027-01-01', ps)).toHaveLength(0)
+    expect(limitReached(hi3.catalog.find((x) => x.id === 'bp-paladin')!, '2026-12-01', ps)).toHaveLength(0) // no limit
+  })
+
+  it('B-Chip bundles give supply cards and Crystals (a card is one pull)', () => {
+    const monthly = hi3.catalog.find((x) => x.id === 'bundle-monthly-equipment')!
+    expect(monthly.grants).toEqual({ focused: 10, crystal: 680 })
+    expect(grantsValue(hi3, monthly.grants)).toBe(10 * 280 + 680)
   })
 
   it('B-Chip spends cost no money but move the B-Chips’ cost to what they bought', () => {
