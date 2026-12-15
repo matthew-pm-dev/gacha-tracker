@@ -19,6 +19,7 @@ const purchaseSchema = z.object({
   gameId: z.enum(['zzz', 'genshin', 'hsr', 'hi3', 'endfield', 'arknights']),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   channelId: z.string(),
+  otherSource: z.string().optional(),
   patch: z.string(),
   note: z.string(),
   gift: z.boolean(),

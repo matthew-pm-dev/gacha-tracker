@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import type { GameId } from '../games/types'
+import type { CustomChannel } from '../calc/channels'
 import type { CurrencyCode } from '../lib/money'
 import { db } from './db'
 
@@ -40,12 +41,15 @@ export interface GlobalSettings {
   fxFee: number
   lastBackupAt: string | null
   lastBackupKind: 'file' | 'folder' | null
+  /** Third-party sites saved from "Other", shared by all games. */
+  customChannels: CustomChannel[]
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
   fxFee: 0,
   lastBackupAt: null,
   lastBackupKind: null,
+  customChannels: [],
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

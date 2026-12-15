@@ -21,6 +21,8 @@ export interface Purchase {
   /** Local date, YYYY-MM-DD. */
   date: string
   channelId: string
+  /** Where it was bought when the channel is "Other" and the source wasn't saved as a channel. */
+  otherSource?: string
   patch: string
   note: string
   /** Received as a gift: the currency counts, the spend doesn't. */

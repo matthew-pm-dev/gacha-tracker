@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
 import type { ResolvedItem } from '../calc/items'
-import { grantsValue } from '../calc/purchase'
+import { channelKey, channelLabel } from '../calc/channels'
+import { grantsValue, purchaseAmounts } from '../calc/purchase'
 import { type Bucket, doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
-import { useGameSettings } from '../db/settings'
+import { useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
 import { CATEGORY_LABELS, CATEGORY_ORDER, type GameConfig } from '../games/types'
 import { formatDate, formatMonth, todayISO } from '../lib/dates'
@@ -13,6 +14,7 @@ interface Props {
   items: ResolvedItem[]
   purchases: Purchase[]
   onAdd: () => void
+  onEdit: (p: Purchase) => void
 }
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
@@ -32,7 +34,8 @@ function Pct({ b }: { b: Bucket }) {
   return <>{b.list > 0 ? formatPercent(b.discount / b.list) : '—'}</>
 }
 
-export function SummaryView({ game, items, purchases, onAdd }: Props) {
+export function SummaryView({ game, items, purchases, onAdd, onEdit }: Props) {
+  const customChannels = useGlobalSetting('customChannels')
   const settings = useGameSettings(game.id)
   const today = todayISO()
   const s = useMemo(
@@ -59,7 +62,10 @@ export function SummaryView({ game, items, purchases, onAdd }: Props) {
   const open = doubles.filter((d) => !d.usedOn)
   const openCost = open.reduce((sum, d) => sum + d.item.price, 0)
   const openCurrency = open.reduce((sum, d) => sum + grantsValue(game, d.item.firstTimeGrants!), 0)
-  const channelName = (id: string) => game.channels.find((c) => c.id === id)?.name ?? id
+  const channelName = (key: string) => channelLabel(game, customChannels, key)
+  const recent = [...purchases]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .slice(0, 5)
   const maxMonth = Math.max(...[...s.byMonth.values()].map((b) => b.spent), 1)
 
   return (
@@ -125,6 +131,34 @@ export function SummaryView({ game, items, purchases, onAdd }: Props) {
           </div>
         )}
       </div>
+
+      <h3>Recent purchases</h3>
+      <table className="data recent">
+        <tbody>
+          {recent.map((p) => {
+            const a = purchaseAmounts(game, p)
+            return (
+              <tr key={p.id} className="clickable" onClick={() => onEdit(p)} title="Click to edit">
+                <td>{formatDate(p.date)}</td>
+                <td>{p.lines.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(', ')}</td>
+                <td className="muted">{channelName(channelKey(p))}</td>
+                <td className="n">{p.gift ? 'gift' : formatMoney(a.spent)}</td>
+                <td className="n">
+                  <button
+                    className="link"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onEdit(p)
+                    }}
+                  >
+                    Edit
+                  </button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
 
       <h3>By item</h3>
       <table className="data">
