@@ -266,3 +266,32 @@ button.help {
 .each-name { display: block; margin: 0.4rem 0 0.2rem; }
 .each-name .with-suffix { display: flex; align-items: center; gap: 0.5rem; }
 .each-name input { flex: 1; }
+
+/* ---- Pull bank ---- */
+.bank-table { max-width: 640px; }
+.bank-table td:nth-child(2) { width: 9rem; }
+button.amount {
+  background: none;
+  border: 1px dashed transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  cursor: text;
+}
+button.amount:hover { border-color: var(--border); background: var(--surface-2); }
+.amount-input { width: 8rem; text-align: right; }
+.bank .warn { color: var(--warn); margin-left: 0.5rem; }
+.pull-groups { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.25rem; }
+.pull-group { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.8rem 1rem; min-width: 260px; }
+.pull-group h3 { margin-top: 0; }
+.equation { display: flex; align-items: baseline; gap: 0.5rem; font-variant-numeric: tabular-nums; }
+.equation .have, .equation .could, .equation .max { font-size: 1.6rem; font-weight: 600; }
+.equation.small { font-size: 0.85rem; margin-top: 0.2rem; }
+.have { color: var(--good); }
+.could { color: var(--warn); }
+.max { color: var(--accent); }
+.equation .op { color: var(--muted); }
+.bank-note { max-width: 640px; margin-top: 1rem; }
+.bank-total { margin-top: 0.75rem; }

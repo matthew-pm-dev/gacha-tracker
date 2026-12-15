@@ -13,6 +13,29 @@ export const zzz: GameConfig = {
     { id: 'master-tape', name: 'Encrypted Master Tape', value: 160 },
   ],
   pullCost: 160,
+  bank: {
+    currencies: [
+      { id: 'tape', name: 'Encrypted Master Tape' },
+      { id: 'polychrome', name: 'Polychrome' },
+      { id: 'monochrome', name: 'Monochrome Film' },
+      { id: 'residual', name: 'Residual Signal' },
+    ],
+    groups: [
+      {
+        id: 'limited',
+        name: 'Signal Searches',
+        unit: 'Polychrome',
+        cost: 160,
+        sources: [
+          { id: 'tape', value: 160 },
+          { id: 'polychrome', value: 1 },
+          { id: 'monochrome', value: 1 },
+          // 20 Residual Signals per Encrypted Master Tape in the shop.
+          { id: 'residual', value: 8, separate: true },
+        ],
+      },
+    ],
+  },
   pullName: 'Master Tape',
   channels: HOYO_CHANNELS,
   catalog: [

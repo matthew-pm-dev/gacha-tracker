@@ -20,6 +20,29 @@ export const arknights: GameConfig = {
     { id: 'permit', name: 'Headhunting Permit', value: 600 },
   ],
   pullCost: 600,
+  bank: {
+    currencies: [
+      { id: 'orundum', name: 'Orundum' },
+      { id: 'permit', name: 'Headhunting Permit' },
+      { id: 'ten-permit', name: '10-roll Headhunting Permit' },
+      { id: 'originite', name: 'Originite Prime' },
+    ],
+    groups: [
+      {
+        id: 'headhunting',
+        name: 'Headhunting pulls',
+        unit: 'Orundum',
+        cost: 600,
+        sources: [
+          { id: 'permit', value: 600 },
+          { id: 'ten-permit', value: 6000 },
+          { id: 'orundum', value: 1 },
+          { id: 'originite', value: 180, extra: true },
+        ],
+      },
+    ],
+    extraNote: 'The extra is only if you convert your Originite Prime (180 Orundum each), which is also used for skins and sanity.',
+  },
   pullName: 'Headhunting Permit',
   listCurrency: 'USD',
   channels: [

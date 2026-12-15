@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { GAMES } from '../games'
+import { endfield } from '../games/endfield'
+import { genshin } from '../games/genshin'
+import { hi3 } from '../games/hi3'
+import { bankTotal, groupPulls, rowPulls } from './bank'
+
+describe('pull bank', () => {
+  const wishes = genshin.bank!.groups[0]
+
+  it('converts each currency: 1,875 Starglitter = 375 wishes, 9,300 Genesis = 58', () => {
+    expect(rowPulls(wishes, 'starglitter', 1875)).toBe(375)
+    expect(rowPulls(wishes, 'genesis', 9300)).toBe(58)
+    expect(groupPulls(wishes, { starglitter: 1875, genesis: 9300 }).rawPulls).toBe(433)
+  })
+
+  it('adds Primogems and Genesis Crystals before rounding down', () => {
+    // Rounded separately this would be 0 + 0.
+    expect(groupPulls(wishes, { primogem: 100, genesis: 100 }).rawPulls).toBe(1)
+    expect(groupPulls(wishes, { fate: 3, primogem: 159 }).rawPulls).toBe(3)
+  })
+
+  it('keeps Starglitter remainders out of the pool', () => {
+    // 4 Starglitter (128 Primogems worth) + 32 Primogems is not a wish.
+    expect(groupPulls(wishes, { starglitter: 4, primogem: 32 }).rawPulls).toBe(0)
+  })
+
+  it('Endfield: Origeometry shows as the possible extra on each side', () => {
+    const [hh, arsenal] = endfield.bank!.groups
+    const amounts = { oroberyl: 1810, chartered: 2, origeometry: 348, arsenal: 31930 }
+    const a = groupPulls(hh, amounts)
+    expect([a.rawPulls, a.maxPulls]).toEqual([5, 5 + 52]) // (1,810 + 1,000) / 500 = 5; + 26,100 Oroberyl
+    expect(a.maxPulls).toBe(Math.floor((1810 + 1000 + 348 * 75) / 500))
+    const b = groupPulls(arsenal, amounts)
+    expect(b.rawUnits).toBe(31930)
+    expect(b.extraUnits).toBe(348 * 25)
+    expect([b.rawPulls, b.maxPulls]).toEqual([161, Math.floor((31930 + 8700) / 198)])
+  })
+
+  it('HI3: cards plus Crystals, and the Crystal-equivalent total', () => {
+    const [expansion, focused] = hi3.bank!.groups
+    const amounts = { crystal: 5000, expansion: 10, focused: 3 }
+    expect(groupPulls(expansion, amounts)).toMatchObject({ rawPulls: 10, extraPulls: 17, maxPulls: 27 })
+    expect(groupPulls(focused, amounts)).toMatchObject({ rawPulls: 3, maxPulls: 20 })
+    expect(bankTotal(hi3.bank!, amounts)).toBe(5000 + 13 * 280)
+  })
+
+  it('every game has a bank whose sources point at its own rows', () => {
+    for (const g of GAMES) {
+      expect(g.bank, g.id).toBeDefined()
+      const ids = new Set(g.bank!.currencies.map((c) => c.id))
+      for (const grp of g.bank!.groups) for (const s of grp.sources) expect(ids.has(s.id), `${g.id}:${s.id}`).toBe(true)
+    }
+  })
+})

@@ -14,6 +14,29 @@ export const hsr: GameConfig = {
     { id: 'special-pass', name: 'Star Rail Special Pass', value: 160 },
   ],
   pullCost: 160,
+  bank: {
+    currencies: [
+      { id: 'special-pass', name: 'Star Rail Special Pass' },
+      { id: 'jade', name: 'Stellar Jade' },
+      { id: 'oneiric', name: 'Oneiric Shard' },
+      { id: 'starlight', name: 'Undying Starlight' },
+    ],
+    groups: [
+      {
+        id: 'limited',
+        name: 'Warps',
+        unit: 'Stellar Jade',
+        cost: 160,
+        sources: [
+          { id: 'special-pass', value: 160 },
+          { id: 'jade', value: 1 },
+          { id: 'oneiric', value: 1 },
+          // 20 Undying Starlight per Special Pass in the shop.
+          { id: 'starlight', value: 8, separate: true },
+        ],
+      },
+    ],
+  },
   pullName: 'Star Rail Special Pass',
   channels: HOYO_CHANNELS,
   catalog: [
