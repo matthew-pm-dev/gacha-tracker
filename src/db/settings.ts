@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
+import { getGame } from '../games'
 import type { GameId } from '../games/types'
 import type { CustomChannel } from '../calc/channels'
 import type { CurrencyCode } from '../lib/money'
@@ -55,6 +56,12 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
 /** Settings rows that must never be exported (not serializable / device-specific). */
 export const DEVICE_ONLY_KEYS = ['backupDirHandle']
 
+/** Defaults for one game: the shared defaults plus the game's own starting values. */
+export function gameDefaults(gameId: GameId): GameSettings {
+  const game = getGame(gameId)
+  return { ...GAME_DEFAULTS, salesTaxRate: game?.defaultSalesTaxRate ?? GAME_DEFAULTS.salesTaxRate }
+}
+
 function gameKey(gameId: GameId, key: keyof GameSettings): string {
   return `game.${gameId}.${key}`
 }
@@ -64,7 +71,7 @@ export async function getGameSetting<K extends keyof GameSettings>(
   key: K,
 ): Promise<GameSettings[K]> {
   const row = await db.settings.get(gameKey(gameId, key))
-  return (row?.value as GameSettings[K] | undefined) ?? GAME_DEFAULTS[key]
+  return (row?.value as GameSettings[K] | undefined) ?? gameDefaults(gameId)[key]
 }
 
 export async function setGameSetting<K extends keyof GameSettings>(
@@ -81,7 +88,7 @@ export function useGameSettings(gameId: GameId): GameSettings {
     [gameId],
   )
   return useMemo(() => {
-    const out: GameSettings = { ...GAME_DEFAULTS }
+    const out: GameSettings = gameDefaults(gameId)
     for (const row of rows ?? []) {
       const k = row.key.slice(`game.${gameId}.`.length) as keyof GameSettings
       if (k in GAME_DEFAULTS) (out as unknown as Record<string, unknown>)[k] = row.value

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Purchase, PurchaseLine } from '../db/types'
+import { endfield } from '../games/endfield'
 import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { CatalogItem } from '../games/types'
-import { lineAmounts, lineGrants, purchaseAmounts } from './purchase'
+import { grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
 import { doubleStatus, lastOfCategory, recentPatches, subscriptionStatus, summarize } from './summary'
 
 const item = (id: string): CatalogItem => {
@@ -222,5 +223,52 @@ describe('HI3 B-Chips', () => {
     expect(s.totals.currency).toBe(3860)
     expect(s.totals.otherCurrencies).toEqual({ bchip: 1980 })
     expect(s.totals.costPerPull).toBeCloseTo(6799 / (3860 / 280))
+  })
+})
+
+describe('Endfield', () => {
+  const tax = 0.05
+  const efLine = (id: string, firstTimeDouble = false): PurchaseLine => {
+    const i = endfield.catalog.find((x) => x.id === id)!
+    return {
+      itemId: i.id,
+      name: i.name,
+      category: i.category,
+      qty: 1,
+      unitPrice: taxedPrice(i.price, endfield, tax),
+      firstTimeDouble,
+      grants: lineGrants(i, 1, firstTimeDouble),
+    }
+  }
+
+  it('Wild Roamer 10x (v1.7): list $23.09, paid $20.00, saved $3.09, 5,000 Oroberyl', () => {
+    const p = purchase({ gameId: 'endfield', date: '2026-11-20', paidAmount: 2000, lines: [{ ...efLine('banner-10-pull'), name: 'Wild Roamer HH Bundle' }] })
+    const a = purchaseAmounts(endfield, p)
+    expect([a.list, a.spent, a.discount, a.currency]).toEqual([2309, 2000, 309, 5000])
+  })
+
+  it('1.7 Protocol Pass: list $13.64, paid $11.00, saved $2.64, 1,480 Oroberyl', () => {
+    const p = purchase({ gameId: 'endfield', date: '2026-11-20', paidAmount: 1100, lines: [efLine('protocol-pass')] })
+    const a = purchaseAmounts(endfield, p)
+    expect([a.list, a.discount, a.currency]).toEqual([1364, 264, 1480])
+  })
+
+  it('Origeometry packs convert at 75 Oroberyl', () => {
+    const set = endfield.catalog.find((x) => x.id === 'origeometry-21')!
+    expect(grantsValue(endfield, lineGrants(set, 1, false))).toBe(1950)
+    expect(grantsValue(endfield, lineGrants(set, 1, true))).toBe(3150)
+    const truck = endfield.catalog.find((x) => x.id === 'origeometry-320')!
+    expect(grantsValue(endfield, truck.grants)).toBe(30000)
+    expect(truck.firstTimeGrants).toBeUndefined()
+  })
+
+  it('groups per-banner bundle names under one item in the summary', () => {
+    const ps = ['Wolfpearl 10x HH', 'Verdance 10x HH'].map((name) =>
+      purchase({ gameId: 'endfield', date: '2026-04-10', lines: [{ ...efLine('banner-10-pull'), name }] }),
+    )
+    const s = summarize(endfield, ps, { startDate: null, today: '2026-04-10' })
+    expect(s.byItem).toHaveLength(1)
+    expect(s.byItem[0].name).toBe('Banner 10-pull bundle')
+    expect(s.byItem[0].count).toBe(2)
   })
 })
