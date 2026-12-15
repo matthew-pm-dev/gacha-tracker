@@ -44,6 +44,9 @@ export function SettingsPage() {
     void refresh()
   }, [])
 
+  // Importing normally replaces everything (restoring after data loss); ticked, the file's purchases are added.
+  const [addMode, setAddMode] = useState(false)
+
   async function run(fn: () => Promise<unknown>, ok: string) {
     setMessage('')
     try {
@@ -59,9 +62,9 @@ export function SettingsPage() {
     const text = await file.text()
     try {
       const parsed = parseBackup(text)
-      if (parsed.kind === 'add') {
+      if (addMode) {
         const ok = confirm(
-          `Add ${parsed.purchases.length} purchases to your data?\n\n` +
+          `Add ${parsed.purchases.length} purchases from this file to your current data?\n\n` +
             `Everything you already have is kept. Purchases already in the app are skipped.\n` +
             `A restore point is taken first, so this can be undone.`,
         )
@@ -163,7 +166,11 @@ export function SettingsPage() {
         <h2>Download or restore a backup file</h2>
         <p>
           <button onClick={() => run(downloadBackup, 'Backup downloaded.')}>Download backup</button>{' '}
-          <button onClick={() => fileInput.current?.click()}>Import backup or purchases file…</button>
+          <button onClick={() => fileInput.current?.click()}>Import backup…</button>{' '}
+          <label className="small-check">
+            <input type="checkbox" checked={addMode} onChange={(e) => setAddMode(e.target.checked)} /> Add to my current data
+            instead of replacing it
+          </label>
           <input
             ref={fileInput}
             type="file"
