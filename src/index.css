@@ -269,6 +269,7 @@ button.help {
 
 /* ---- Pull bank ---- */
 .bank-table { max-width: 640px; }
+table.bank-table td { vertical-align: middle; }
 .bank-table td:nth-child(2) { width: 9rem; }
 button.amount {
   background: none;
