@@ -17,7 +17,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 ## Layout
 
-- `src/games/`: per-game settings (`GameConfig`): currencies and their value in the primary currency, store items with CAD list prices, payment channels. `hoyo.ts` holds what the HoYoverse games share. Adding a game should mostly mean adding a settings file and registering it in `games/index.ts`.
+- `src/games/`: per-game settings (`GameConfig`): currencies and their value in the primary currency, store items with CAD list prices, payment channels. `hoyo.ts` holds what the HoYoverse games share. Adding a game should mostly mean adding a settings file and registering it in `games/index.ts`. `versions.ts` lists each game's versions and launch dates; append new versions there as they launch.
 - `src/calc/`: pure calculation functions (purchase amounts, splitting a payment across items, summaries, subscription expiry, first-time doubles). No React, no database. Everything here has tests in `calc.test.ts`.
 - `src/db/`: Dexie schema (`db.ts`), stored types (`types.ts`), typed settings (`settings.ts`), backups/import/restore points (`backup.ts`).
 - `src/lib/`: money, dates, exchange rates (Frankfurter API), ids.

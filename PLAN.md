@@ -118,5 +118,5 @@ Spreadsheet bugs found (the app should make these impossible):
 - **Province**, for the Endfield CAD tax rate.
 - **Browser** used day to day (automatic folder backups need Chrome or Edge).
 - **HI3 pull-tracking sheet**, when we get to phase 4/6.
-- **Detect the live patch automatically** per game, so the form's Patch field fills itself (also for backdated purchases). Approach to be agreed with the user.
+- **Live patch** ✅ for HoYo games: version start dates are stored in `src/games/versions.ts` (from the game wikis); the Patch field fills itself from the purchase date. New versions are added to that file by hand as they launch (could be automated later, e.g. a scheduled GitHub Action). Endfield/Arknights still to add.
 - Whether a community data source for store prices or banners is reliable enough to use (investigate in phase 1/4).

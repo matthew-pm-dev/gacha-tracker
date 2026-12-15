@@ -1,7 +1,9 @@
 import type { Purchase } from '../db/types'
 import type { CatalogItem, GameConfig, ItemCategory } from '../games/types'
 import { addDays, daysBetween, monthKey } from '../lib/dates'
+import { VERSIONS } from '../games/versions'
 import { channelKey } from './channels'
+import { patchOn } from './patches'
 import { lineAmounts, purchaseAmounts } from './purchase'
 
 export interface Bucket {
@@ -84,7 +86,8 @@ export function summarize(
       for (const [id, n] of Object.entries(g)) if (sideIds.has(id)) otherCurrencies[id] = (otherCurrencies[id] ?? 0) + n
     }
     add(bucket(byChannel, channelKey(p)), amounts)
-    add(bucket(byPatch, p.patch || '—'), amounts)
+    // Purchases saved without a patch fall under the version live on their date.
+    add(bucket(byPatch, p.patch || patchOn(VERSIONS[game.id], p.date) || '—'), amounts)
     add(bucket(byMonth, monthKey(p.date)), amounts)
 
     const lines = lineAmounts(game, p)
