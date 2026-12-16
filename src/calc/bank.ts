@@ -63,6 +63,8 @@ export interface PlannedPulls {
   id: string
   /** PullGroup id the pulls go to. */
   group: string
+  /** BankCurrency id whose row it's listed under on the Pulls page. */
+  after: string
   pulls: number
   label: string
   hint?: string
