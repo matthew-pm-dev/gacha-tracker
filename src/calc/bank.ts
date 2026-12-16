@@ -47,6 +47,12 @@ export interface BankConfig {
   /** What the extra comes from, for the colour legend (e.g. "from Origeometry"). */
   extraLabel?: string
   /**
+   * The convertible currency is the main source of pulls and the held items are the
+   * occasional extras (HI3: Crystals are what players pull with; supply cards come from
+   * login rewards and bundles). Summaries then lead with the converted pulls.
+   */
+  extraIsMain?: boolean
+  /**
    * Optional overall total in one currency (HI3: Crystals including cards), shown next to
    * the `row` currency as "= {total} {label}".
    */

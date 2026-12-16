@@ -1,32 +1,32 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { currentRate, overallPerDay } from '../calc/overall'
+import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
 import { purchaseAmounts } from '../calc/purchase'
 import { lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
+import type { SharedOverview } from '../calc/share'
 import { db } from '../db/db'
 import { setGlobalSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
 import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
 import { formatMoney, formatPercent } from '../lib/money'
+import { OverviewSnapshot } from './OverviewSnapshot'
+import { ShareWindow } from './ShareDialog'
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
+/** "Expansion pulls (characters)" → "expansion". */
+const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()
 
-const RATE_PERIODS: [number, string][] = [
-  [30, '1 month'],
-  [91, '3 months'],
-  [182, '6 months'],
-  [365, '1 year'],
-]
 
 export function HomePage() {
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
   const useStarted = useGlobalSetting('overallUseStarted')
   const rateDays = useGlobalSetting('overallRateDays')
+  const [sharing, setSharing] = useState(false)
   // The game settings the cards use: start date (and whether per day uses it) and the pull bank.
   const gameSettings = useLiveQuery(async () => {
     const out: Record<string, Record<string, unknown>> = {}
@@ -61,6 +61,7 @@ export function HomePage() {
       groups,
       extra: Math.max(0, ...groups.map((g) => g.extraPulls)),
       extraLabel: game.bank!.extraLabel ?? 'from converting',
+      extraIsMain: !!game.bank!.extraIsMain,
       // Ticked next-banner pulls (Endfield bundle, Dossier) count toward the total shown.
       planned: plannedPulls(game.bank!, bank!.planned),
     }
@@ -88,9 +89,39 @@ export function HomePage() {
     today,
   )
 
+  // What the Share link carries: the money figures only (no passes, battle passes or pulls on hand).
+  const snapshot: SharedOverview | null = overall.start
+    ? {
+        v: 1,
+        kind: 'overview',
+        taken: today,
+        spent: total.spent,
+        saved: total.discount,
+        perDay: [Math.round(overall.perDay), overall.days, overall.start],
+        rate: [Math.round(rate.perDay), rateDays, rate.spent],
+        games: stats
+          .filter((s) => s.count)
+          .map((s) => [s.game.id, s.t.spent, Math.round(s.t.spentPerDay), s.t.daysActive, s.t.currency, Math.round(s.t.pulls)]),
+      }
+    : null
+
   return (
     <section>
-      <h1>Overview</h1>
+      <header className="page-head">
+        <h1>Overview</h1>
+        {snapshot && (
+          <div className="head-actions">
+            <button onClick={() => setSharing(true)} title="Share a read-only snapshot of your spending across all games">
+              Share…
+            </button>
+          </div>
+        )}
+      </header>
+      {sharing && snapshot && (
+        <ShareWindow data={snapshot} fileName={`gacha-spending-${today}.png`} onClose={() => setSharing(false)}>
+          <OverviewSnapshot data={snapshot} />
+        </ShareWindow>
+      )}
       {overall.start && (
         <div className="overall">
           <p className="lead">
@@ -177,6 +208,18 @@ export function HomePage() {
                   {pulls && (
                     <>
                       <dt>Pulls on hand</dt>
+                      {pulls.extraIsMain ? (
+                        // HI3: Crystals are the pulls; supply cards are the occasional extras.
+                        <dd>
+                          <span className="value">
+                            {num(pulls.extra)} {pulls.extraLabel}
+                          </span>
+                          <small>
+                            + {pulls.groups.map((g) => `${num(g.rawPulls)} ${shortName(g.group.name)}`).join(' · ')} cards
+                          </small>
+                          <small>as of {formatDate(pulls.at)}</small>
+                        </dd>
+                      ) : (
                       <dd>
                         {/* One unbreakable piece per kind of pull, so a long line wraps between them. */}
                         {pulls.groups.map((g, i) => (
@@ -184,7 +227,7 @@ export function HomePage() {
                             {i > 0 && ' · '}
                             <span className="value">
                               {num(g.rawPulls + (pulls.planned[g.group.id] ?? 0))}
-                              {pulls.groups.length > 1 && ` ${g.group.name.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()}`}
+                              {pulls.groups.length > 1 && ` ${shortName(g.group.name)}`}
                             </span>
                           </span>
                         ))}
@@ -198,6 +241,7 @@ export function HomePage() {
                         )}
                         <small>as of {formatDate(pulls.at)}</small>
                       </dd>
+                      )}
                     </>
                   )}
                 </dl>
