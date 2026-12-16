@@ -99,7 +99,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
                         </label>
                       )}
                     </td>
-                    <td className="muted small">{n ? `= ${num(n)} ${groupName(o.group)}` : `+${num(o.pulls)} if ticked`}</td>
+                    <td className="muted small">{`= ${num(n || o.pulls)} ${groupName(o.group)}`}</td>
                   </tr>
                 )
               })}
