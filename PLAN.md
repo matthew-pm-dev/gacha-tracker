@@ -176,6 +176,8 @@ Spreadsheet bugs found (the app should make these impossible):
 
 ### Other
 
+- **"?" help tooltips** (if the app goes public): short explanations for game terms such as Endfield's HH Dossier, instead of subtitles (the user prefers no subtitles for things players already know).
+
 - **Date range for the Summary metrics**: per-day spend, currency bought, totals etc. default to the whole purchase history; add presets (e.g. last 30 / 90 days, this year, current patch) and a custom from–to range, to see the recent spending profile.
 - **Overview: daily spend across all games combined**: built 2026-12-15 (lifetime spend ÷ days since the earliest start; the user can set their own "first played a gacha" date), plus a current rate: each game's spend in the last 1/3/6/12 months (default 6) ÷ its days played in that window, added up. Still to add: the same date-range choice as the Summary.
 - **Overview cards** (built 2026-12-15): money part (spent, share of all spending, per day, currency bought) and, below a dashed line, player help (monthly pass, battle pass for the app's current patch with that patch shown, pulls on hand from the Pulls page). Cost per pull and saved stay on each game's page. Each game has a "started playing" date; its Summary switches per day between that and the first purchase (default: started playing). The Overview has the same toggle for all games: earliest started-playing date (or the user's own date) vs earliest first purchase. Cards show the battle pass version bought, not the current patch.

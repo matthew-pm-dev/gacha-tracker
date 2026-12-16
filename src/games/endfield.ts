@@ -88,7 +88,6 @@ export const endfield: GameConfig = {
         after: 'chartered',
         pulls: 10,
         label: 'Got the HH Dossier on the current banner',
-        hint: '10 pulls locked to the next banner',
       },
     ],
     extraNote:

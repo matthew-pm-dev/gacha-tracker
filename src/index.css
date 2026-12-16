@@ -300,7 +300,7 @@ button.help {
 .each-name input { flex: 1; }
 
 /* ---- Pull bank ---- */
-.bank-table { width: auto; min-width: min(640px, 100%); }
+table.data.bank-table { width: 640px; } /* a table grows past its width if a note needs the room */
 /* The "= N pulls" notes stay on one line: the table widens instead of rows growing taller. */
 .bank-table td:last-child { white-space: nowrap; }
 table.bank-table td { vertical-align: middle; }
