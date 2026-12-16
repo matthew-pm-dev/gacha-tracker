@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zzz } from '../games/zzz'
 import { VERSIONS } from '../games/versions'
-import { ALL_SECTIONS, buildShare, decodeShare, encodeShare } from './share'
+import { ALL_SECTIONS, buildShare, decodeShare, encodeShare, isOverview, type SharedOverview } from './share'
 import { summarize } from './summary'
 import type { Purchase } from '../db/types'
 
@@ -35,6 +35,17 @@ describe('share snapshot', () => {
     expect(data.months).toBeUndefined()
     expect(JSON.stringify(data)).not.toContain('private note')
     expect(JSON.stringify(data)).not.toContain('2026-11-21')
+  })
+
+  it('round-trips an Overview snapshot', async () => {
+    const data: SharedOverview = {
+      v: 1, kind: 'overview', taken: '2026-12-15', spent: 751867, saved: 18812,
+      perDay: [417, 1804, '2022-01-07'], rate: [165, 182, 30019],
+      games: [['genshin', 181939, 101, 1804, 281880, 1762], ['hi3', 400768, 234, 1713, 301740, 1078]],
+    }
+    const back = await decodeShare(await encodeShare(data))
+    expect(isOverview(back)).toBe(true)
+    expect(back).toEqual(data)
   })
 
   it('rejects damaged links', async () => {

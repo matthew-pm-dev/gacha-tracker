@@ -85,6 +85,7 @@ export const hi3: GameConfig = {
     ],
     extraNote: 'Crystals can go to either kind of pull, so each line shows the most it could reach. You can’t max out both at once.',
     extraLabel: 'from Crystals',
+    extraIsMain: true,
     total: { row: 'crystal', label: 'Crystals including cards', values: { crystal: 1, expansion: 280, focused: 280 } },
   },
   pullName: 'Supply pull',

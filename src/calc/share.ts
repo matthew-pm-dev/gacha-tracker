@@ -114,6 +114,26 @@ export function buildShare(
   return out
 }
 
+/** Snapshot of the Overview: all-games totals and each game's money figures (no player status). */
+export interface SharedOverview {
+  v: 1
+  kind: 'overview'
+  taken: string
+  /** Spent and saved across all games (cents). */
+  spent: number
+  saved: number
+  /** All-games per day: [cents a day, days, start date]. */
+  perDay: [number, number, string]
+  /** Recent rate: [cents a day, window days, spent in the window]. */
+  rate: [number, number, number]
+  /** Games with purchases: [game, spent, cents a day, days, primary currency bought, pulls]. */
+  games: [GameId, number, number, number, number, number][]
+}
+
+export type SharedData = SharedSummary | SharedOverview
+
+export const isOverview = (d: SharedData): d is SharedOverview => (d as SharedOverview).kind === 'overview'
+
 // ---- Packing into the link: JSON, compressed, then URL-safe base64 ----
 
 async function pipe(bytes: Uint8Array, stream: CompressionStream | DecompressionStream): Promise<Uint8Array> {
@@ -121,7 +141,7 @@ async function pipe(bytes: Uint8Array, stream: CompressionStream | Decompression
   return new Uint8Array(await new Response(out).arrayBuffer())
 }
 
-export async function encodeShare(data: SharedSummary): Promise<string> {
+export async function encodeShare(data: SharedData): Promise<string> {
   const packed = await pipe(new TextEncoder().encode(JSON.stringify(data)), new CompressionStream('deflate-raw'))
   let bin = ''
   for (const b of packed) bin += String.fromCharCode(b)
@@ -129,11 +149,12 @@ export async function encodeShare(data: SharedSummary): Promise<string> {
 }
 
 /** Throws if the link is damaged or not a snapshot. */
-export async function decodeShare(code: string): Promise<SharedSummary> {
+export async function decodeShare(code: string): Promise<SharedData> {
   const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'))
   const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0))
   const json = new TextDecoder().decode(await pipe(bytes, new DecompressionStream('deflate-raw')))
-  const data = JSON.parse(json) as SharedSummary
-  if (data?.v !== 1 || !data.game || !data.totals) throw new Error('Not a snapshot')
+  const data = JSON.parse(json) as SharedData
+  if (data?.v !== 1) throw new Error('Not a snapshot')
+  if (isOverview(data) ? !Array.isArray(data.games) : !data.game || !data.totals) throw new Error('Not a snapshot')
   return data
 }

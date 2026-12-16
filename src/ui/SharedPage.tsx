@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { decodeShare, type SharedSummary } from '../calc/share'
+import { decodeShare, isOverview, type SharedData, type SharedSummary } from '../calc/share'
 import { getGame } from '../games'
 import { formatDate } from '../lib/dates'
+import { OverviewSnapshot } from './OverviewSnapshot'
 import { ReportKpis, ReportTables } from './SummaryReport'
 
 /**
@@ -11,19 +12,21 @@ import { ReportKpis, ReportTables } from './SummaryReport'
  */
 export function SharedPage() {
   const { code = '' } = useParams()
-  const [data, setData] = useState<SharedSummary | null>(null)
+  const [data, setData] = useState<SharedData | null>(null)
   const [error, setError] = useState(false)
   useEffect(() => {
     decodeShare(code).then(setData, () => setError(true))
   }, [code])
-  const game = data ? getGame(data.game) : undefined
+  const game = data && !isOverview(data) ? getGame(data.game) : undefined
 
   return (
     <div className="shared-page">
-      {error || (data && !game) ? (
+      {error || (data && !isOverview(data) && !game) ? (
         <p className="error">This snapshot link is incomplete or damaged. Ask for the link again (copy all of it).</p>
+      ) : data && isOverview(data) ? (
+        <OverviewSnapshot data={data} />
       ) : data && game ? (
-        <SharedSnapshot game={game} data={data} />
+        <SharedSnapshot game={game} data={data as SharedSummary} />
       ) : (
         <p className="muted">Loading…</p>
       )}

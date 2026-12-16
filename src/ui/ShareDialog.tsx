@@ -1,7 +1,7 @@
 import { toPng } from 'html-to-image'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { channelLabel } from '../calc/channels'
-import { buildShare, encodeShare, type ShareSections } from '../calc/share'
+import { buildShare, encodeShare, type SharedData, type ShareSections } from '../calc/share'
 import type { Summary } from '../calc/summary'
 import { useGlobalSetting } from '../db/settings'
 import type { GameConfig } from '../games/types'
@@ -16,20 +16,62 @@ const LABELS: [keyof ShareSections, string][] = [
   ['months', 'By month'],
 ]
 
-/** Share a read-only snapshot of the summary as a link or a picture. */
+/** Share a read-only snapshot of a game's summary as a link or a picture. */
 export function ShareDialog({ game, summary, onClose }: { game: GameConfig; summary: Summary; onClose: () => void }) {
   const customChannels = useGlobalSetting('customChannels')
-  const dialog = useRef<HTMLDialogElement>(null)
-  const preview = useRef<HTMLDivElement>(null)
   const [sections, setSections] = useState<ShareSections>({ items: true, channels: true, patches: true, months: true })
-  const [link, setLink] = useState('')
-  const [status, setStatus] = useState('')
   const data = buildShare(game, summary, {
     taken: todayISO(),
     sections,
     channelName: (k) => channelLabel(game, customChannels, k),
     versions: VERSIONS[game.id],
   })
+  return (
+    <ShareWindow
+      data={data}
+      fileName={`${game.shortName.toLowerCase()}-spending-${data.taken}.png`}
+      onClose={onClose}
+      options={
+        <div className="share-options">
+          <span className="muted small">Include:</span>
+          <label className="small-check">
+            <input type="checkbox" checked disabled /> Totals
+          </label>
+          {LABELS.map(([k, label]) => (
+            <label key={k} className="small-check">
+              <input type="checkbox" checked={sections[k]} onChange={(e) => setSections({ ...sections, [k]: e.target.checked })} />{' '}
+              {label}
+            </label>
+          ))}
+        </div>
+      }
+    >
+      <SharedSnapshot game={game} data={data} />
+    </ShareWindow>
+  )
+}
+
+/**
+ * The Share window: a link with the snapshot packed into it, and a picture of the preview.
+ * `children` is the read-only preview, exactly what the link shows.
+ */
+export function ShareWindow({
+  data,
+  fileName,
+  options,
+  onClose,
+  children,
+}: {
+  data: SharedData
+  fileName: string
+  options?: ReactNode
+  onClose: () => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const preview = useRef<HTMLDivElement>(null)
+  const [link, setLink] = useState('')
+  const [status, setStatus] = useState('')
   const json = JSON.stringify(data)
 
   useEffect(() => {
@@ -57,7 +99,7 @@ export function ShareDialog({ game, summary, onClose }: { game: GameConfig; summ
     const url = await toPng(preview.current, { backgroundColor: bg, pixelRatio: 2 })
     const a = document.createElement('a')
     a.href = url
-    a.download = `${game.shortName.toLowerCase()}-spending-${data.taken}.png`
+    a.download = fileName
     a.click()
     setStatus('Picture saved to your downloads.')
   }
@@ -75,18 +117,7 @@ export function ShareDialog({ game, summary, onClose }: { game: GameConfig; summ
           The numbers below are packed into the link itself: nothing is uploaded, and whoever opens it sees this
           read-only page as it is today. Notes and individual purchases are never included.
         </p>
-        <div className="share-options">
-          <span className="muted small">Include:</span>
-          <label className="small-check">
-            <input type="checkbox" checked disabled /> Totals
-          </label>
-          {LABELS.map(([k, label]) => (
-            <label key={k} className="small-check">
-              <input type="checkbox" checked={sections[k]} onChange={(e) => setSections({ ...sections, [k]: e.target.checked })} />{' '}
-              {label}
-            </label>
-          ))}
-        </div>
+        {options}
         <div className="share-actions">
           <input readOnly value={link} onFocus={(e) => e.target.select()} aria-label="Share link" />
           <button className="primary" onClick={() => void copy()} disabled={!link}>
@@ -97,7 +128,7 @@ export function ShareDialog({ game, summary, onClose }: { game: GameConfig; summ
         {status && <p className="notice small">{status}</p>}
         <div className="share-preview">
           <div ref={preview} className="share-capture">
-            <SharedSnapshot game={game} data={data} />
+            {children}
           </div>
         </div>
       </div>

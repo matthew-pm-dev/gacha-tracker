@@ -82,3 +82,11 @@ export function currentRate(
   }
   return { perDay, spent, windowStart }
 }
+
+/** The Overview's recent-rate periods, in days. */
+export const RATE_PERIODS: [number, string][] = [
+  [30, '1 month'],
+  [91, '3 months'],
+  [182, '6 months'],
+  [365, '1 year'],
+]
