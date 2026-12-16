@@ -81,13 +81,14 @@ export const endfield: GameConfig = {
     extraLabel: 'from Origeometry',
     // Pulls the player will have on the next banner but can't hold yet (ticked on the Pulls page).
     planned: [
-      { id: 'next-bundle', group: 'headhunting', pulls: 10, label: 'Buying the next banner’s 10-pull bundle' },
+      { id: 'next-bundle', group: 'headhunting', after: 'chartered', pulls: 10, label: 'Buying the next banner’s 10-pull bundle' },
       {
         id: 'dossier',
         group: 'headhunting',
+        after: 'chartered',
         pulls: 10,
         label: 'Got the HH Dossier on the current banner',
-        hint: 'Becomes 10 pulls locked to the next banner.',
+        hint: '10 pulls locked to the next banner',
       },
     ],
     extraNote:
