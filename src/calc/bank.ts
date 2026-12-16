@@ -65,15 +65,34 @@ export interface PlannedPulls {
   group: string
   /** BankCurrency id whose row it's listed under on the Pulls page. */
   after: string
+  /** Pulls when ticked (yes/no items). */
   pulls: number
   label: string
   hint?: string
+  /**
+   * Instead of yes/no, a choice of how many (Endfield's 3-day login event: 2, 4 or 5).
+   * The first choice is the default and always counts.
+   */
+  choices?: { pulls: number; label: string }[]
 }
 
-/** Ticked planned pulls per group id. */
-export function plannedPulls(config: BankConfig, ticked: Record<string, boolean> | undefined): Record<string, number> {
+/** What the user picked: true/false for yes/no items, the number of pulls for choices. */
+export type PlannedPicks = Record<string, boolean | number>
+
+/** Pulls a planned item adds with the user's picks. */
+export function plannedAmount(p: PlannedPulls, picks: PlannedPicks | undefined): number {
+  const v = picks?.[p.id]
+  if (p.choices) return typeof v === 'number' && p.choices.some((c) => c.pulls === v) ? v : p.choices[0].pulls
+  return v === true ? p.pulls : 0
+}
+
+/** Planned pulls per group id. */
+export function plannedPulls(config: BankConfig, picks: PlannedPicks | undefined): Record<string, number> {
   const out: Record<string, number> = {}
-  for (const p of config.planned ?? []) if (ticked?.[p.id]) out[p.group] = (out[p.group] ?? 0) + p.pulls
+  for (const p of config.planned ?? []) {
+    const n = plannedAmount(p, picks)
+    if (n) out[p.group] = (out[p.group] ?? 0) + n
+  }
   return out
 }
 

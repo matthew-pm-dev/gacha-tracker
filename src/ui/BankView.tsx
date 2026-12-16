@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { type BankConfig, bankTotal, groupPulls, plannedPulls, rowPulls } from '../calc/bank'
+import { type BankConfig, bankTotal, groupPulls, plannedAmount, plannedPulls, rowPulls } from '../calc/bank'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { currencyBalance } from '../calc/purchase'
 import type { Purchase } from '../db/types'
@@ -29,7 +29,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
     return bank.groups.length > 1 ? g.name.split(' (')[0].toLowerCase() : 'pulls'
   }
 
-  async function tick(id: string, on: boolean) {
+  async function tick(id: string, on: boolean | number) {
     await setGameSetting(game.id, 'bank', { ...settings.bank, planned: { ...ticked, [id]: on } })
   }
 
@@ -72,20 +72,37 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
                   )}
                 </td>
               </tr>
-              {options.map((o) => (
-                <tr key={o.id} className="planned-row">
-                  <td colSpan={2}>
-                    <label className="check">
-                      <input type="checkbox" checked={!!ticked[o.id]} onChange={(e) => void tick(o.id, e.target.checked)} />
-                      <span>
-                        {o.label}
-                        {o.hint && <small className="muted">{o.hint}</small>}
-                      </span>
-                    </label>
-                  </td>
-                  <td className="muted small">{ticked[o.id] ? `= ${num(o.pulls)} ${groupName(o.group)}` : `+${num(o.pulls)} if ticked`}</td>
-                </tr>
-              ))}
+              {options.map((o) => {
+                const n = plannedAmount(o, ticked)
+                return (
+                  <tr key={o.id} className="planned-row">
+                    <td colSpan={2}>
+                      {o.choices ? (
+                        // A choice of how many (always at least the first): no checkbox.
+                        <label className="check choice">
+                          <span>{o.label}</span>
+                          <select className="inline-select" value={n} onChange={(e) => void tick(o.id, Number(e.target.value))}>
+                            {o.choices.map((ch) => (
+                              <option key={ch.pulls} value={ch.pulls}>
+                                {ch.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ) : (
+                        <label className="check">
+                          <input type="checkbox" checked={!!ticked[o.id]} onChange={(e) => void tick(o.id, e.target.checked)} />
+                          <span>
+                            {o.label}
+                            {o.hint && <small className="muted">{o.hint}</small>}
+                          </span>
+                        </label>
+                      )}
+                    </td>
+                    <td className="muted small">{n ? `= ${num(n)} ${groupName(o.group)}` : `+${num(o.pulls)} if ticked`}</td>
+                  </tr>
+                )
+              })}
               </Fragment>
             )
           })}
@@ -142,7 +159,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
             )}
             {next > 0 && (
               <p className="muted small planned-note">
-                * includes {num(next)} pulls for the next banner (ticked above): you'll have them when it starts.
+                * includes {num(next)} pulls for the next banner (set above): you'll have them when it starts.
               </p>
             )}
           </section>
