@@ -32,7 +32,7 @@ export interface GameSettings {
   /** Sales tax added to official home-store prices (games with addsSalesTax only). */
   salesTaxRate: number
   /** Pull bank: currency amounts held (typed in by the user) and when they were last updated. */
-  bank: { amounts: Record<string, number>; updatedAt: string | null; planned?: Record<string, boolean> }
+  bank: { amounts: Record<string, number>; updatedAt: string | null; planned?: Record<string, boolean | number> }
 }
 
 export const GAME_DEFAULTS: GameSettings = {

@@ -329,6 +329,8 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .max { color: var(--accent); }
 .planned-row .check { flex-direction: row; gap: 0.5rem; align-items: center; max-width: none; font-size: 0.9rem; color: var(--text); padding-left: 1rem; }
 .planned-row .check input { width: auto; }
+.planned-row .check .inline-select { width: auto; padding: 0.1rem 0.3rem; margin-left: 0.5rem; }
+.planned-row .check.choice > span { margin-left: calc(13px + 0.5rem); } /* lines up with the checkbox labels */
 .planned-row .check small { display: block; }
 .planned-note { margin: 0.4rem 0 0; font-size: 0.75rem; width: 0; min-width: 100%; } /* wraps to the box instead of widening it */
 .equation .op { color: var(--muted); }

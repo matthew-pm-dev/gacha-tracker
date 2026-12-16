@@ -44,12 +44,14 @@ describe('pull bank', () => {
     expect(groupPulls(hh, { bond: 50, chartered: 3, oroberyl: 1000 }).rawPulls).toBe(2 + 3 + 2)
   })
 
-  it('Endfield: ticked next-banner pulls (10-pull bundle, Dossier) go to Headhunting', () => {
+  it('Endfield: next-banner pulls go to Headhunting; the login event always gives at least 2', () => {
     const cfg = endfield.bank!
-    expect(plannedPulls(cfg, undefined)).toEqual({})
-    expect(plannedPulls(cfg, { 'next-bundle': true })).toEqual({ headhunting: 10 })
-    expect(plannedPulls(cfg, { 'next-bundle': true, dossier: true })).toEqual({ headhunting: 20 })
-    expect(plannedPulls(cfg, { 'next-bundle': false, dossier: true })).toEqual({ headhunting: 10 })
+    expect(plannedPulls(cfg, undefined)).toEqual({ headhunting: 2 }) // login event day 1 only
+    expect(plannedPulls(cfg, { 'next-bundle': true })).toEqual({ headhunting: 12 })
+    expect(plannedPulls(cfg, { 'next-bundle': true, dossier: true, 'quota-shop': true })).toEqual({ headhunting: 27 })
+    expect(plannedPulls(cfg, { 'next-bundle': false, dossier: true, 'login-event': 4 })).toEqual({ headhunting: 14 })
+    expect(plannedPulls(cfg, { 'login-event': 5 })).toEqual({ headhunting: 5 })
+    expect(plannedPulls(cfg, { 'login-event': 3 })).toEqual({ headhunting: 2 }) // not a choice: back to the default
   })
 
   it('HI3: cards plus Crystals, and the Crystal-equivalent total', () => {

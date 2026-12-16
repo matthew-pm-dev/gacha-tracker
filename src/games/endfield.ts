@@ -89,6 +89,21 @@ export const endfield: GameConfig = {
         pulls: 10,
         label: 'Got the HH Dossier on the current banner',
       },
+      // Every banner adds 5 banner-locked permits to the AIC Quota Exchange (like Genshin's Stardust shop, but per banner).
+      { id: 'quota-shop', group: 'headhunting', after: 'chartered', pulls: 5, label: 'Buying the 5 banner pulls with AIC Quota' },
+      // 3-day login event with every banner: 2 on day 1, 2 more on day 2, 1 more on day 3.
+      {
+        id: 'login-event',
+        group: 'headhunting',
+        after: 'chartered',
+        pulls: 5,
+        label: 'Banner login event',
+        choices: [
+          { pulls: 2, label: 'Pull on day 1 (2)' },
+          { pulls: 4, label: 'Wait 1 day (4)' },
+          { pulls: 5, label: 'Wait 2 days (5)' },
+        ],
+      },
     ],
     extraNote:
       'Origeometry buys either 75 Oroberyl or 25 Arsenal Tickets, so each line shows the most it could reach if all of it went there. You can’t max out both at once. (Arsenal pulls are sold 10 at a time, 1,980 tickets.)',
