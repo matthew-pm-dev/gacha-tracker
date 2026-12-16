@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { currentRate, overallPerDay } from '../calc/overall'
-import { type BankAmounts, groupPulls } from '../calc/bank'
+import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
 import { purchaseAmounts } from '../calc/purchase'
 import { lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
@@ -53,7 +53,7 @@ export function HomePage() {
     const bp = game.catalog.some((c) => c.category === 'battlepass') && ps.length ? lastOfCategory(ps, 'battlepass') : null
     const livePatch = patchOn(VERSIONS[game.id], today)
     // Pulls on hand, from what was typed in on the Pulls page.
-    const bank = gs.bank as { amounts: BankAmounts; updatedAt: string | null } | undefined
+    const bank = gs.bank as { amounts: BankAmounts; updatedAt: string | null; planned?: Record<string, boolean> } | undefined
     const groups = game.bank && bank?.updatedAt ? game.bank.groups.map((g) => groupPulls(g, bank.amounts)) : null
     // Convertible currency (HI3 Crystals, Origeometry) can go to any one group: shown once, as "up to".
     const pulls = groups && {
@@ -61,6 +61,8 @@ export function HomePage() {
       groups,
       extra: Math.max(0, ...groups.map((g) => g.extraPulls)),
       extraLabel: game.bank!.extraLabel ?? 'from converting',
+      // Ticked next-banner pulls (Endfield bundle, Dossier) count toward the total shown.
+      planned: plannedPulls(game.bank!, bank!.planned),
     }
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
     // Money purchases only: B-Chip spends aren't purchases of their own.
@@ -176,11 +178,19 @@ export function HomePage() {
                     <>
                       <dt>Pulls on hand</dt>
                       <dd>
-                        <span className="value">
-                          {pulls.groups
-                            .map((g) => `${num(g.rawPulls)}${pulls.groups.length > 1 ? ` ${g.group.name.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()}` : ''}`)
-                            .join(' · ')}
-                        </span>
+                        {/* One unbreakable piece per kind of pull, so a long line wraps between them. */}
+                        {pulls.groups.map((g, i) => (
+                          <span key={g.group.id}>
+                            {i > 0 && ' · '}
+                            <span className="value">
+                              {num(g.rawPulls + (pulls.planned[g.group.id] ?? 0))}
+                              {pulls.groups.length > 1 && ` ${g.group.name.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()}`}
+                            </span>
+                          </span>
+                        ))}
+                        {Object.values(pulls.planned).some((n) => n > 0) && (
+                          <small>incl. {num(Object.values(pulls.planned).reduce((x, y) => x + y, 0))} for the next banner</small>
+                        )}
                         {pulls.extra > 0 && (
                           <small>
                             + up to {num(pulls.extra)} {pulls.extraLabel}

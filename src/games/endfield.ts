@@ -48,6 +48,8 @@ export const endfield: GameConfig = {
     currencies: [
       { id: 'oroberyl', name: 'Oroberyl' },
       { id: 'chartered', name: 'Chartered HH Permit' },
+      // From pulling duplicates; the Bond Quota Exchange sells Chartered HH Permits at 25 each, no limit.
+      { id: 'bond', name: 'Bond Quota' },
       { id: 'origeometry', name: 'Origeometry' },
       { id: 'arsenal', name: 'Arsenal Ticket' },
     ],
@@ -60,6 +62,8 @@ export const endfield: GameConfig = {
         sources: [
           { id: 'chartered', value: 500 },
           { id: 'oroberyl', value: 1 },
+          // 25 Bond Quota = 1 permit (= 500 Oroberyl); leftover quota doesn't mix with Oroberyl.
+          { id: 'bond', value: 20, separate: true },
           { id: 'origeometry', value: 75, extra: true },
         ],
       },
@@ -75,6 +79,17 @@ export const endfield: GameConfig = {
       },
     ],
     extraLabel: 'from Origeometry',
+    // Pulls the player will have on the next banner but can't hold yet (ticked on the Pulls page).
+    planned: [
+      { id: 'next-bundle', group: 'headhunting', pulls: 10, label: 'Buying the next banner’s 10-pull bundle' },
+      {
+        id: 'dossier',
+        group: 'headhunting',
+        pulls: 10,
+        label: 'Got the HH Dossier on the current banner',
+        hint: 'Becomes 10 pulls locked to the next banner.',
+      },
+    ],
     extraNote:
       'Origeometry buys either 75 Oroberyl or 25 Arsenal Tickets, so each line shows the most it could reach if all of it went there. You can’t max out both at once. (Arsenal pulls are sold 10 at a time, 1,980 tickets.)',
   },

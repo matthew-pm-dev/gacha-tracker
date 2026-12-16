@@ -325,6 +325,12 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .have { color: var(--good); }
 .could { color: var(--warn); }
 .max { color: var(--accent); }
+.planned { color: var(--text); text-decoration: underline dotted var(--muted); text-underline-offset: 0.2em; }
+.equation .planned { font-size: 1.6rem; font-weight: 600; }
+.planned-options { margin-top: 0.6rem; font-size: 0.9rem; }
+.planned-options summary { cursor: pointer; color: var(--muted); }
+.planned-options .check { flex-direction: row; gap: 0.5rem; align-items: flex-start; margin: 0.4rem 0; max-width: none; font-size: 0.9rem; color: var(--text); }
+.planned-options .check input { width: auto; margin-top: 0.2rem; }
 .equation .op { color: var(--muted); }
 .bank-note { max-width: 640px; margin-top: 1rem; }
 

@@ -3,7 +3,7 @@ import { GAMES } from '../games'
 import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
 import { hi3 } from '../games/hi3'
-import { bankTotal, groupPulls, rowPulls } from './bank'
+import { bankTotal, groupPulls, plannedPulls, rowPulls } from './bank'
 
 describe('pull bank', () => {
   const wishes = genshin.bank!.groups[0]
@@ -35,6 +35,21 @@ describe('pull bank', () => {
     expect(b.rawUnits).toBe(31930)
     expect(b.extraUnits).toBe(348 * 25)
     expect([b.rawPulls, b.maxPulls]).toEqual([161, Math.floor((31930 + 8700) / 198)])
+  })
+
+  it('Endfield: Bond Quota buys permits at 25 each, leftovers not mixed with Oroberyl', () => {
+    const [hh] = endfield.bank!.groups
+    expect(groupPulls(hh, { bond: 74 }).rawPulls).toBe(2) // 74 / 25 = 2, 24 left over
+    expect(groupPulls(hh, { bond: 24, oroberyl: 499 }).rawPulls).toBe(0) // 24 quota + 499 Oroberyl is not a pull
+    expect(groupPulls(hh, { bond: 50, chartered: 3, oroberyl: 1000 }).rawPulls).toBe(2 + 3 + 2)
+  })
+
+  it('Endfield: ticked next-banner pulls (10-pull bundle, Dossier) go to Headhunting', () => {
+    const cfg = endfield.bank!
+    expect(plannedPulls(cfg, undefined)).toEqual({})
+    expect(plannedPulls(cfg, { 'next-bundle': true })).toEqual({ headhunting: 10 })
+    expect(plannedPulls(cfg, { 'next-bundle': true, dossier: true })).toEqual({ headhunting: 20 })
+    expect(plannedPulls(cfg, { 'next-bundle': false, dossier: true })).toEqual({ headhunting: 10 })
   })
 
   it('HI3: cards plus Crystals, and the Crystal-equivalent total', () => {
