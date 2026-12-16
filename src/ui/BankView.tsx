@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { type BankConfig, bankTotal, groupPulls, rowPulls } from '../calc/bank'
+import { type BankConfig, bankTotal, groupPulls, plannedPulls, rowPulls } from '../calc/bank'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { currencyBalance } from '../calc/purchase'
 import type { Purchase } from '../db/types'
@@ -14,12 +14,18 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
   const counted = game.currencies.filter((c) => c.purchaseOnly)
   const settings = useGameSettings(game.id)
   const { amounts, updatedAt } = settings.bank
+  const ticked = settings.bank.planned ?? {}
+  const planned = plannedPulls(bank, ticked)
   const results = bank.groups.map((g) => groupPulls(g, amounts))
   const total = bankTotal(bank, amounts)
   const hasExtra = results.some((r) => r.extraUnits > 0)
 
   async function save(id: string, value: number) {
-    await setGameSetting(game.id, 'bank', { amounts: { ...amounts, [id]: value }, updatedAt: todayISO() })
+    await setGameSetting(game.id, 'bank', { ...settings.bank, amounts: { ...amounts, [id]: value }, updatedAt: todayISO() })
+  }
+
+  async function tick(id: string, on: boolean) {
+    await setGameSetting(game.id, 'bank', { ...settings.bank, planned: { ...ticked, [id]: on } })
   }
 
   return (
@@ -72,17 +78,27 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
       </table>
 
       <div className="pull-groups">
-        {results.map((r) => (
+        {results.map((r) => {
+          const next = planned[r.group.id] ?? 0
+          const options = (bank.planned ?? []).filter((p) => p.group === r.group.id)
+          const nextTerm = next > 0 && (
+            <>
+              <span className="op">+</span>
+              <span className="planned" title="Ticked below: pulls you'll have by the next banner">{num(next)}</span>
+            </>
+          )
+          return (
           <section key={r.group.id} className="pull-group">
             <h3>{r.group.name}</h3>
             {r.extraUnits > 0 ? (
               <>
                 <div className="equation">
                   <span className="have" title="From what you hold">{num(r.rawPulls)}</span>
+                  {nextTerm}
                   <span className="op">+</span>
                   <span className="could" title="If all the convertible currency went here">{num(r.extraPulls)}</span>
                   <span className="op">=</span>
-                  <span className="max" title="Most possible">{num(r.maxPulls)}</span>
+                  <span className="max" title="Most possible">{num(r.maxPulls + next)}</span>
                   <span className="muted">pulls</span>
                 </div>
                 <div className="equation small muted">
@@ -92,20 +108,51 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
             ) : (
               <div className="equation">
                 <span className="have">{num(r.rawPulls)}</span>
+                {next > 0 && (
+                  <>
+                    {nextTerm}
+                    <span className="op">=</span>
+                    <span className="max">{num(r.rawPulls + next)}</span>
+                  </>
+                )}
                 <span className="muted">pulls</span>
                 <span className="muted small">
                   ({num(r.rawUnits)} {r.group.unit})
                 </span>
               </div>
             )}
+            {options.length > 0 && (
+              <details className="planned-options" open={next > 0 || undefined}>
+                <summary>
+                  Next banner{next > 0 ? ` (+${num(next)} counted)` : ''}
+                </summary>
+                {options.map((o) => (
+                  <label key={o.id} className="check">
+                    <input type="checkbox" checked={!!ticked[o.id]} onChange={(e) => void tick(o.id, e.target.checked)} />
+                    <span>
+                      {o.label} <span className="muted">(+{o.pulls})</span>
+                      {o.hint && <small className="muted"> {o.hint}</small>}
+                    </span>
+                  </label>
+                ))}
+                <small className="muted">Pulls you'll have when the next banner comes, but can't hold yet.</small>
+              </details>
+            )}
           </section>
-        ))}
+          )
+        })}
       </div>
 
       {hasExtra && bank.extraNote && (
         <p className="hint bank-note">
-          <span className="have">held</span> + <span className="could">{bank.extraLabel ?? 'from converting'}</span> ={' '}
-          <span className="max">most possible</span>. {bank.extraNote}
+          <span className="have">held</span> +{' '}
+          {Object.keys(planned).length > 0 && (
+            <>
+              <span className="planned">next banner</span> +{' '}
+            </>
+          )}
+          <span className="could">{bank.extraLabel ?? 'from converting'}</span> = <span className="max">most possible</span>.{' '}
+          {bank.extraNote}
         </p>
       )}
     </div>

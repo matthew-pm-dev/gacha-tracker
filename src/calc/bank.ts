@@ -51,6 +51,28 @@ export interface BankConfig {
    * the `row` currency as "= {total} {label}".
    */
   total?: { row: string; label: string; values: Record<string, number> }
+  /**
+   * Pulls the player will have by the next banner but can't hold yet (Endfield: the next
+   * banner's 10-pull bundle, the HH Dossier). Each is a yes/no the user ticks; ticked ones
+   * are added to the group's pulls.
+   */
+  planned?: PlannedPulls[]
+}
+
+export interface PlannedPulls {
+  id: string
+  /** PullGroup id the pulls go to. */
+  group: string
+  pulls: number
+  label: string
+  hint?: string
+}
+
+/** Ticked planned pulls per group id. */
+export function plannedPulls(config: BankConfig, ticked: Record<string, boolean> | undefined): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const p of config.planned ?? []) if (ticked?.[p.id]) out[p.group] = (out[p.group] ?? 0) + p.pulls
+  return out
 }
 
 export type BankAmounts = Record<string, number>
