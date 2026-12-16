@@ -300,7 +300,9 @@ button.help {
 .each-name input { flex: 1; }
 
 /* ---- Pull bank ---- */
-.bank-table { max-width: 640px; }
+.bank-table { width: auto; min-width: min(640px, 100%); }
+/* The "= N pulls" notes stay on one line: the table widens instead of rows growing taller. */
+.bank-table td:last-child { white-space: nowrap; }
 table.bank-table td { vertical-align: middle; }
 .bank-table td:nth-child(2) { width: 9rem; }
 button.amount {
@@ -327,7 +329,8 @@ button.amount:hover { border-color: var(--border); background: var(--surface-2);
 .max { color: var(--accent); }
 .planned-row .check { flex-direction: row; gap: 0.5rem; align-items: center; max-width: none; font-size: 0.9rem; color: var(--text); padding-left: 1rem; }
 .planned-row .check input { width: auto; }
-.planned-note { margin: 0.4rem 0 0; }
+.planned-row .check small { display: block; }
+.planned-note { margin: 0.4rem 0 0; font-size: 0.75rem; width: 0; min-width: 100%; } /* wraps to the box instead of widening it */
 .equation .op { color: var(--muted); }
 .bank-note { max-width: 640px; margin-top: 1rem; }
 
