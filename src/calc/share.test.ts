@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { zzz } from '../games/zzz'
 import { VERSIONS } from '../games/versions'
-import { ALL_SECTIONS, buildShare, decodeShare, encodeShare, isOverview, type SharedOverview } from './share'
+import { ALL_SECTIONS, buildShare, convertOverview, decodeShare, encodeShare, isOverview, type SharedOverview } from './share'
 import { summarize } from './summary'
 import type { Purchase } from '../db/types'
 
@@ -46,6 +46,24 @@ describe('share snapshot', () => {
     const back = await decodeShare(await encodeShare(data))
     expect(isOverview(back)).toBe(true)
     expect(back).toEqual(data)
+  })
+
+  it('converts the Overview’s money to another currency at one rate, and nothing else', async () => {
+    const data: SharedOverview = {
+      v: 1, kind: 'overview', taken: '2026-12-15', spent: 100000, saved: 2000,
+      perDay: [417, 1804, '2022-01-07'], rate: [165, 182, 30019],
+      games: [['hi3', 100000, 234, 1713, 301740, 1078]],
+    }
+    const usd = convertOverview(data, 'USD', 0.7, '2026-12-15')
+    expect(usd).toEqual({
+      ...data, fx: ['USD', 0.7, '2026-12-15'], spent: 70000, saved: 1400,
+      perDay: [292, 1804, '2022-01-07'], rate: [115, 182, 21013], // 1.65 × 0.7 = 1.1549… → 115
+      games: [['hi3', 70000, 164, 1713, 301740, 1078]],
+    })
+    // Yen has no cents: $1,000.00 at 110 = ¥110,000.
+    expect(convertOverview(data, 'JPY', 110, '2026-12-15').spent).toBe(110000)
+    expect(convertOverview(data, 'CAD', 1, '2026-12-15')).toBe(data)
+    expect(await decodeShare(await encodeShare(usd))).toEqual(usd)
   })
 
   it('rejects damaged links', async () => {

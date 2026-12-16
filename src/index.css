@@ -59,6 +59,8 @@ main { flex: 1; min-width: 910px; padding: 1.5rem 2rem 4rem; max-width: 1200px; 
 .page-head .primary { margin-left: auto; }
 .page-head .head-actions { margin-left: auto; display: flex; gap: 0.5rem; }
 .page-head .head-actions .primary { margin-left: 0; }
+.page-head .show-in { flex-direction: row; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.page-head .show-in .inline-select { width: auto; padding: 0.25rem 0.4rem; }
 .tabs { display: flex; gap: 0.25rem; }
 .tabs a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.8rem; border-radius: var(--radius); }
 .tabs a.active { color: var(--text); background: var(--surface-2); }

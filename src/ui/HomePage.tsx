@@ -1,18 +1,19 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
 import { purchaseAmounts } from '../calc/purchase'
 import { lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
-import type { SharedOverview } from '../calc/share'
+import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
 import { setGlobalSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
 import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
-import { formatMoney, formatPercent } from '../lib/money'
+import { getRate } from '../lib/fx'
+import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
 import { OverviewSnapshot } from './OverviewSnapshot'
 import { ShareWindow } from './ShareDialog'
 
@@ -27,6 +28,24 @@ export function HomePage() {
   const useStarted = useGlobalSetting('overallUseStarted')
   const rateDays = useGlobalSetting('overallRateDays')
   const [sharing, setSharing] = useState(false)
+  // Currency the money is shown in. Not saved: every visit starts in the home currency.
+  const [showIn, setShowIn] = useState<CurrencyCode>(HOME_CURRENCY)
+  const [fx, setFx] = useState<{ cur: CurrencyCode; rate: number; date: string } | null>(null)
+  const [fxError, setFxError] = useState('')
+  useEffect(() => {
+    if (showIn === HOME_CURRENCY) return
+    let live = true
+    getRate(todayISO(), HOME_CURRENCY, showIn).then(
+      (r) => live && setFx({ cur: showIn, rate: r.rate, date: r.rateDate }),
+      () => live && setFxError(`Couldn't get today's ${HOME_CURRENCY}→${showIn} rate (offline?). Showing ${HOME_CURRENCY}.`),
+    )
+    return () => {
+      live = false
+    }
+  }, [showIn])
+  const shown = showIn !== HOME_CURRENCY && fx?.cur === showIn ? fx : null
+  /** Home-currency cents → display string in the chosen currency. */
+  const money = (n: number) => (shown ? formatMoney(convert(n, HOME_CURRENCY, shown.cur, shown.rate), shown.cur) : formatMoney(n))
   // The game settings the cards use: start date (and whether per day uses it) and the pull bank.
   const gameSettings = useLiveQuery(async () => {
     const out: Record<string, Record<string, unknown>> = {}
@@ -90,7 +109,7 @@ export function HomePage() {
   )
 
   // What the Share link carries: the money figures only (no passes, battle passes or pulls on hand).
-  const snapshot: SharedOverview | null = overall.start
+  const base: SharedOverview | null = overall.start
     ? {
         v: 1,
         kind: 'overview',
@@ -104,6 +123,8 @@ export function HomePage() {
           .map((s) => [s.game.id, s.t.spent, Math.round(s.t.spentPerDay), s.t.daysActive, s.t.currency, Math.round(s.t.pulls)]),
       }
     : null
+  // Shared in the currency shown.
+  const snapshot = base && shown ? convertOverview(base, shown.cur, shown.rate, shown.date) : base
 
   return (
     <section>
@@ -111,6 +132,23 @@ export function HomePage() {
         <h1>Overview</h1>
         {snapshot && (
           <div className="head-actions">
+            <label className="show-in">
+              Show in{' '}
+              <select
+                className="inline-select"
+                value={showIn}
+                onChange={(e) => {
+                  setFxError('')
+                  setShowIn(e.target.value as CurrencyCode)
+                }}
+              >
+                {CURRENCIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button onClick={() => setSharing(true)} title="Share a read-only snapshot of your spending across all games">
               Share…
             </button>
@@ -122,14 +160,21 @@ export function HomePage() {
           <OverviewSnapshot data={snapshot} />
         </ShareWindow>
       )}
+      {fxError && <p className="error small">{fxError}</p>}
+      {shown && (
+        <p className="muted small">
+          Shown in {shown.cur} at one rate: 1 {HOME_CURRENCY} = {shown.rate} {shown.cur} ({formatDate(shown.date)}). Goes back to{' '}
+          {HOME_CURRENCY} next visit.
+        </p>
+      )}
       {overall.start && (
         <div className="overall">
           <p className="lead">
-            {formatMoney(total.spent)} spent across all games, {formatMoney(total.discount)} saved.
+            {money(total.spent)} spent across all games, {money(total.discount)} saved.
           </p>
-          <OverallPerDayLine overall={overall}>
+          <OverallPerDayLine overall={overall} money={money}>
             <p className="overall-perday">
-              <b>{formatMoney(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
+              <b>{money(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
               <select
                 className="inline-select"
                 aria-label="Period for the current rate"
@@ -143,7 +188,7 @@ export function HomePage() {
                 ))}
               </select>{' '}
               <span className="muted small">
-                ({formatMoney(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
+                ({money(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
               </span>
             </p>
           </OverallPerDayLine>
@@ -159,13 +204,13 @@ export function HomePage() {
               {count ? (
                 <>
                   <div className="card-head">
-                    <b>{formatMoney(t.spent)}</b>
+                    <b>{money(t.spent)}</b>
                     <span className="muted">{formatPercent(total.spent ? t.spent / total.spent : 0)} of all spending</span>
                   </div>
                   <dl className="card-stats">
                     <dt>Per day</dt>
                     <dd>
-                      {formatMoney(Math.round(t.spentPerDay))}
+                      {money(Math.round(t.spentPerDay))}
                       <small> · {num(t.daysActive)} days</small>
                     </dd>
                     <dt>{primary.name} bought</dt>
@@ -260,7 +305,15 @@ export function HomePage() {
 }
 
 /** All-games spend per day, counted from when the user started playing gacha or their first purchase. */
-function OverallPerDayLine({ overall, children }: { overall: ReturnType<typeof overallPerDay>; children: React.ReactNode }) {
+function OverallPerDayLine({
+  overall,
+  money,
+  children,
+}: {
+  overall: ReturnType<typeof overallPerDay>
+  money: (n: number) => string
+  children: React.ReactNode
+}) {
   const [editing, setEditing] = useState(false)
   if (!overall.start) return null
   const dateInput = (
@@ -286,7 +339,7 @@ function OverallPerDayLine({ overall, children }: { overall: ReturnType<typeof o
   return (
     <>
       <p className="overall-perday">
-        <b>{formatMoney(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
+        <b>{money(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
         {formatDate(overall.start)}
       </p>
       {children}

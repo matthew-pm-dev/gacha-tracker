@@ -3,6 +3,7 @@
 // them without the sender's data and without anything being uploaded.
 
 import type { GameId, ItemCategory } from '../games/types'
+import { convert, HOME_CURRENCY, type CurrencyCode } from '../lib/money'
 import { comparePatch, type VersionList } from './patches'
 import type { Bucket, Summary } from './summary'
 
@@ -128,6 +129,29 @@ export interface SharedOverview {
   rate: [number, number, number]
   /** Games with purchases: [game, spent, cents a day, days, primary currency bought, pulls]. */
   games: [GameId, number, number, number, number, number][]
+  /**
+   * Money shown in this currency instead of the home currency, converted at one rate:
+   * [currency, rate from the home currency, date of the rate]. Missing = home currency.
+   */
+  fx?: [CurrencyCode, number, string]
+}
+
+/**
+ * The Overview with every money figure converted from the home currency at one rate (to see
+ * or share totals in USD or yen). Days, currency and pulls don't change.
+ */
+export function convertOverview(data: SharedOverview, to: CurrencyCode, rate: number, rateDate: string): SharedOverview {
+  if (to === HOME_CURRENCY) return data
+  const m = (n: number) => convert(n, HOME_CURRENCY, to, rate)
+  return {
+    ...data,
+    fx: [to, rate, rateDate],
+    spent: m(data.spent),
+    saved: m(data.saved),
+    perDay: [m(data.perDay[0]), data.perDay[1], data.perDay[2]],
+    rate: [m(data.rate[0]), data.rate[1], m(data.rate[2])],
+    games: data.games.map(([id, spent, perDay, days, currency, pulls]) => [id, m(spent), m(perDay), days, currency, pulls]),
+  }
 }
 
 export type SharedData = SharedSummary | SharedOverview
