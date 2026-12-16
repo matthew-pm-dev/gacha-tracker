@@ -47,8 +47,9 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
             const all = bank.groups.map((g) => ({ g, n: rowPulls(g, c.id, amount) })).filter((x) => x.n != null)
             const isExtra = (x: (typeof all)[number]) => !!x.g.sources.find((s) => s.id === c.id)?.extra
             const worth = all.filter((x) => !isExtra(x))
-            // Convertible currency (Origeometry, HI3 Crystals): what it could become, one kind or the other.
-            const could = worth.length || (total != null && bank.total?.row === c.id) ? [] : all.filter(isExtra)
+            // Convertible currency (Origeometry): what it could become in the main kind of pull
+            // (the first group, e.g. Headhunting); the boxes below show the rest.
+            const could = worth.length || (total != null && bank.total?.row === c.id) ? [] : all.filter(isExtra).slice(0, 1)
             const low = c.keepAtLeast != null && amount < c.keepAtLeast
             const options = (bank.planned ?? []).filter((p) => p.after === c.id)
             return (
@@ -62,8 +63,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
                   {total != null && bank.total?.row === c.id && `= ${num(total)} ${bank.total.label}`}
                   {worth.map(({ g, n }) => `= ${num(n!)} ${groupName(g.id)}`).join(', ')}
                   {could.length > 0 &&
-                    // "55 headhunting or 46 arsenal pulls": "pulls" said once to keep it short.
-                    `= ${could.map(({ g, n }, i) => `${num(n!)} ${i < could.length - 1 ? groupName(g.id).replace(/ pulls$/, '') : groupName(g.id)}`).join(' or ')}`}
+                    `= ${num(could[0].n!)} ${groupName(could[0].g.id)}`}
                   {c.keepAtLeast != null && (
                     <span className={low ? 'warn' : ''}>
                       {c.keepNote ?? `Keep at least ${c.keepAtLeast}`}
