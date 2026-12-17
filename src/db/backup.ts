@@ -4,14 +4,14 @@ import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
 import { GAMES } from '../games'
 import { db } from './db'
-import type { CustomItem, Purchase } from './types'
+import type { Banner, CustomItem, Pull, Purchase } from './types'
 import { migrateBackup } from './migrations'
 import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 3
+export const BACKUP_FORMAT = 4
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -65,6 +65,36 @@ const customItemSchema = z.object({
   paidWith: z.string().optional(),
 })
 
+const bannerSchema = z.object({
+  id: z.string(),
+  gameId: purchaseSchema.shape.gameId,
+  type: z.string(),
+  name: z.string(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  featured: z.array(z.string()),
+  featuredMinor: z.array(z.string()),
+  startPity: z.number().int().nonnegative(),
+  startGuaranteed: z.boolean(),
+  pulls: z.number().int().nonnegative(),
+  note: z.string().optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
+const pullSchema = z.object({
+  id: z.string(),
+  gameId: purchaseSchema.shape.gameId,
+  bannerId: z.string(),
+  n: z.number().int().nonnegative(),
+  free: z.boolean().optional(),
+  name: z.string(),
+  rarity: z.number().int(),
+  kind: z.enum(['character', 'weapon']),
+  dupe: z.union([z.literal('new'), z.literal('unknown'), z.number().int().nonnegative()]).optional(),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  createdAt: z.string(),
+})
+
 const backupSchema = z.object({
   app: z.literal('gacha-tracker'),
   format: z.number().int().max(BACKUP_FORMAT),
@@ -73,16 +103,28 @@ const backupSchema = z.object({
   exportedAt: z.string(),
   purchases: z.array(purchaseSchema),
   customItems: z.array(customItemSchema),
+  banners: z.array(bannerSchema).default([]),
+  pulls: z.array(pullSchema).default([]),
   settings: z.array(z.object({ key: z.string(), value: z.unknown() })),
 })
 
 export type BackupFile = z.infer<typeof backupSchema>
 
+/** What adding a file put in (and skipped because it was already there). */
+export interface AddResult {
+  added: number
+  skipped: number
+  pullsAdded: number
+  pullsSkipped: number
+}
+
 export async function exportData(): Promise<string> {
-  const [purchases, customItems, settings] = await Promise.all([
+  const [purchases, customItems, settings, banners, pulls] = await Promise.all([
     db.purchases.toArray(),
     db.customItems.toArray(),
     db.settings.toArray(),
+    db.banners.toArray(),
+    db.pulls.toArray(),
   ])
   const file: BackupFile = {
     app: 'gacha-tracker',
@@ -90,6 +132,8 @@ export async function exportData(): Promise<string> {
     exportedAt: new Date().toISOString(),
     purchases,
     customItems,
+    banners,
+    pulls,
     settings: settings.filter((s) => !DEVICE_ONLY_KEYS.includes(s.key) && !s.key.startsWith('lastBackup')),
   }
   return JSON.stringify(file, null, 1)
@@ -115,9 +159,13 @@ export function parseBackup(json: string): BackupFile {
 export async function importData(json: string): Promise<BackupFile> {
   const file = parseBackup(json)
   await createSnapshot('Before import')
-  await db.transaction('rw', db.purchases, db.customItems, db.settings, async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls], async () => {
     await db.purchases.clear()
     await db.customItems.clear()
+    await db.banners.clear()
+    await db.pulls.clear()
+    await db.banners.bulkPut(file.banners)
+    await db.pulls.bulkPut(file.pulls)
     const keep = await db.settings.where('key').anyOf([...DEVICE_ONLY_KEYS, 'lastBackupAt', 'lastBackupKind']).toArray()
     await db.settings.clear()
     await db.purchases.bulkPut(file.purchases)
@@ -139,11 +187,12 @@ function purchaseKey(p: Purchase): string {
  * Purchases already in the app (same id, or same game, date, items and amount) are skipped,
  * so adding the same file twice changes nothing. Takes a restore point first.
  */
-export async function addData(json: string): Promise<{ added: number; skipped: number }> {
+export async function addData(json: string): Promise<AddResult> {
   const file = parseBackup(json)
   await createSnapshot('Before adding purchases')
   let added = 0
-  await db.transaction('rw', db.purchases, db.customItems, async () => {
+  let pullsAdded = 0
+  await db.transaction('rw', [db.purchases, db.customItems, db.banners, db.pulls], async () => {
     const existing = await db.purchases.toArray()
     const ids = new Set(existing.map((p) => p.id))
     const keys = new Set(existing.map(purchaseKey))
@@ -163,9 +212,45 @@ export async function addData(json: string): Promise<{ added: number; skipped: n
     await db.purchases.bulkAdd(fresh)
     added = fresh.length
     await db.customItems.bulkAdd(newItems)
+    pullsAdded = await addPulls(file.banners, file.pulls)
   })
   await adoptOrphanItems()
-  return { added, skipped: file.purchases.length - added }
+  return { added, skipped: file.purchases.length - added, pullsAdded, pullsSkipped: file.pulls.length - pullsAdded }
+}
+
+/** Same game, type, name and start date: the same banner run when adding. */
+function bannerKey(b: Banner): string {
+  return `${b.gameId}|${b.type}|${b.name}|${b.startDate}`
+}
+
+/**
+ * Adds banner runs and their pulls. A run already there (same id, or same game, type, name and
+ * start date) keeps its pulls; the file's pulls for it are added only if not there yet
+ * (same id, or same pull number and name). Returns the number of pulls added.
+ */
+async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
+  const existing = await db.banners.toArray()
+  const byId = new Map(existing.map((b) => [b.id, b]))
+  const byKey = new Map(existing.map((b) => [bannerKey(b), b]))
+  const target = new Map<string, string>() // file banner id → banner id in the app
+  const fresh: Banner[] = []
+  for (const b of banners) {
+    const have = byId.get(b.id) ?? byKey.get(bannerKey(b))
+    if (have) target.set(b.id, have.id)
+    else {
+      target.set(b.id, b.id)
+      fresh.push(b)
+    }
+  }
+  const ids = new Set((await db.pulls.toCollection().primaryKeys()) as string[])
+  const keys = new Set((await db.pulls.toArray()).map((p) => `${p.bannerId}|${p.n}|${p.name}|${p.free ?? false}`))
+  const newPulls = pulls
+    .filter((p) => target.has(p.bannerId))
+    .map((p) => ({ ...p, bannerId: target.get(p.bannerId)! }))
+    .filter((p) => !ids.has(p.id) && !keys.has(`${p.bannerId}|${p.n}|${p.name}|${p.free ?? false}`))
+  await db.banners.bulkAdd(fresh)
+  await db.pulls.bulkAdd(newPulls)
+  return newPulls.length
 }
 
 // ---- Items only found in purchases ----
@@ -224,8 +309,10 @@ function renameLines(purchases: Purchase[], gameId: string, from: string, to: st
 export async function deleteGameData(gameId: Purchase['gameId'], gameName: string): Promise<number> {
   await createSnapshot(`Before deleting ${gameName} data`)
   let count = 0
-  await db.transaction('rw', db.purchases, db.customItems, db.settings, async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls], async () => {
     count = await db.purchases.where('gameId').equals(gameId).delete()
+    await db.banners.where('gameId').equals(gameId).delete()
+    await db.pulls.where('gameId').equals(gameId).delete()
     await db.customItems.where('gameId').equals(gameId).delete()
     await db.settings.where('key').startsWith(`game.${gameId}.`).delete()
   })
@@ -259,7 +346,7 @@ export async function restoreSnapshot(id: string): Promise<void> {
 /** Takes one automatic snapshot per day, on app start. */
 export async function dailySnapshot(): Promise<void> {
   const last = await db.snapshots.orderBy('createdAt').last()
-  const hasData = (await db.purchases.count()) > 0
+  const hasData = (await db.purchases.count()) + (await db.pulls.count()) > 0
   if (hasData && (!last || last.createdAt.slice(0, 10) < todayISO())) {
     await createSnapshot('Daily automatic')
   }

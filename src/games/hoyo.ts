@@ -1,4 +1,4 @@
-import type { CatalogItem, Channel, Grants } from './types'
+import type { BannerType, CatalogItem, Channel, Grants } from './types'
 
 // HoYoverse games share store structure: six top-up tiers with a first-purchase
 // double bonus, a monthly pass and a battle pass. CAD prices are tax-inclusive.
@@ -48,4 +48,13 @@ export function hoyoTopUps(currencyId: string, cadPrices: number[]): CatalogItem
       firstTimeGrants,
     }
   })
+}
+
+/** Standard HoYo limited banners: 90 pity with a 50/50 and guarantee, 80 pity weapons at 75/25. */
+export function hoyoBannerTypes(names: { character: string; weapon: string; standard: string }): BannerType[] {
+  return [
+    { id: 'character', name: names.character, kind: 'character', hardPity: 90, softPity: 74, rateUp: 0.5, guarantee: true },
+    { id: 'weapon', name: names.weapon, kind: 'weapon', hardPity: 80, softPity: 65, rateUp: 0.75, guarantee: true },
+    { id: 'standard', name: names.standard, kind: 'character', hardPity: 90, softPity: 74 },
+  ]
 }

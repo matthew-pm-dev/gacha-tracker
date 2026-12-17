@@ -1,4 +1,4 @@
-import type { CatalogItem, GameId, Grants, ItemCategory } from '../games/types'
+import type { CatalogItem, GameId, Grants, ItemCategory, PullKind } from '../games/types'
 import type { CurrencyCode } from '../lib/money'
 
 export interface PurchaseLine {
@@ -75,4 +75,54 @@ export interface SnapshotRow {
   createdAt: string
   reason: string
   data: string
+}
+
+/** One banner as the user pulled on it (a "run"). Pulls belong to one. */
+export interface Banner {
+  id: string
+  gameId: GameId
+  /** Banner type id from the game's pull settings (character, weapon, standard…). */
+  type: string
+  name: string
+  /** Local date pulling started, YYYY-MM-DD. Orders runs. */
+  startDate: string
+  /** Featured top-rarity units. */
+  featured: string[]
+  /** Featured lower-rarity units (the 4★ rate-ups). */
+  featuredMinor: string[]
+  /** Pity carried in from the previous run of the same pity group. */
+  startPity: number
+  /** The next top-rarity pull is a sure featured one (a 50/50 was lost before this run). */
+  startGuaranteed: boolean
+  /** Counted pulls done on this run so far: the live counter. Free pulls aren't counted. */
+  pulls: number
+  note?: string
+  createdAt: string
+  updatedAt: string
+}
+
+/**
+ * Dupe tag set by hand: 'new' (first copy), a level (e.g. 3 for C3) or 'unknown' (not new,
+ * level unknown: no tag). Later copies count on from it. Absent: worked out from history.
+ * Levels past the max count on (Genshin weapons: 6 = R5+, or for an item whose copies are
+ * tracked, the 2nd copy at R1; 23 = the 5th copy at R3).
+ */
+export type DupeOverride = 'new' | 'unknown' | number
+
+/** One logged pull. Logs can be partial: pull numbers not logged are just gaps. */
+export interface Pull {
+  id: string
+  gameId: GameId
+  bannerId: string
+  /** Pull number in the run (counted pulls). A free pull has the number of counted pulls before it. */
+  n: number
+  /** Free pull: doesn't count toward pity (Endfield's free 10-pull). */
+  free?: boolean
+  name: string
+  rarity: number
+  kind: PullKind
+  dupe?: DupeOverride
+  /** Local date pulled, when known. */
+  date?: string
+  createdAt: string
 }

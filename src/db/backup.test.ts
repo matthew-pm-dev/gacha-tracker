@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import { addData, adoptOrphanItems, createSnapshot, deleteAllData, deleteGameData, exportData, importData, parseBackup, restoreSnapshot } from './backup'
-import type { Purchase } from './types'
+import type { Banner, Pull, Purchase } from './types'
 
 const sample: Purchase = {
   id: 'p1',
@@ -35,7 +35,14 @@ const sample: Purchase = {
 }
 
 beforeEach(async () => {
-  await Promise.all([db.purchases.clear(), db.customItems.clear(), db.settings.clear(), db.snapshots.clear()])
+  await Promise.all([
+    db.purchases.clear(),
+    db.customItems.clear(),
+    db.settings.clear(),
+    db.snapshots.clear(),
+    db.banners.clear(),
+    db.pulls.clear(),
+  ])
 })
 
 describe('backups', () => {
@@ -78,11 +85,50 @@ describe('backups', () => {
       JSON.stringify({ app: 'gacha-tracker', format: 2, kind: 'add', exportedAt: '', purchases, customItems: [], settings: [] })
     // Same purchase under another id (e.g. typed in by hand) is skipped; a new one is added.
     const other = { ...sample, id: 'x2', date: '2026-04-24' }
-    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toEqual({ added: 1, skipped: 1 })
+    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toMatchObject({ added: 1, skipped: 1 })
     expect(await db.purchases.count()).toBe(2)
     // Adding the same file again changes nothing.
-    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toEqual({ added: 0, skipped: 2 })
+    expect(await addData(file([{ ...sample, id: 'x1' }, other]))).toMatchObject({ added: 0, skipped: 2 })
     expect((await db.snapshots.orderBy('createdAt').last())?.reason).toBe('Before adding purchases')
+  })
+
+  it('round-trips banners and pulls, and adds them without doubling up', async () => {
+    const banner: Banner = {
+      id: 'b1',
+      gameId: 'genshin',
+      type: 'character',
+      name: 'Furina',
+      startDate: '2026-01-01',
+      featured: ['Furina'],
+      featuredMinor: ['Noelle'],
+      startPity: 4,
+      startGuaranteed: true,
+      pulls: 160,
+      createdAt: '',
+      updatedAt: '',
+    }
+    const pull: Pull = { id: 'q1', gameId: 'genshin', bannerId: 'b1', n: 78, name: 'Furina', rarity: 5, kind: 'character', dupe: 1, createdAt: '' }
+    await db.banners.put(banner)
+    await db.pulls.put(pull)
+    await importData(await exportData())
+    expect(await db.pulls.get('q1')).toEqual(pull)
+    // The same run under other ids (e.g. the sheet import added twice): the pull already there is
+    // skipped, a new one is added to the run already in the app.
+    const rosaria = { ...pull, id: 'z2', bannerId: 'other', n: 79, name: 'Rosaria', rarity: 4, dupe: undefined }
+    const file = JSON.stringify({
+      app: 'gacha-tracker',
+      format: 4,
+      kind: 'add',
+      exportedAt: '',
+      purchases: [],
+      customItems: [],
+      settings: [],
+      banners: [{ ...banner, id: 'other' }],
+      pulls: [{ ...pull, id: 'z1', bannerId: 'other' }, rosaria],
+    })
+    expect(await addData(file)).toMatchObject({ pullsAdded: 1, pullsSkipped: 1 })
+    expect(await db.banners.count()).toBe(1)
+    expect((await db.pulls.get('z2'))?.bannerId).toBe('b1')
   })
 
   it("deletes one game's data, keeps the others, and can be undone", async () => {
@@ -138,7 +184,7 @@ describe('backups', () => {
     const item = { id: 'extra', gameId: 'hsr' as const, name: 'HSR extra', category: 'bundle' as const, price: 200, grants: { jade: 60 } }
     const p = { ...sample, id: 'h2', gameId: 'hsr' as const, lines: [{ ...sample.lines[0], itemId: 'extra', name: 'HSR extra', grants: { jade: 60 } }] }
     const file = { app: 'gacha-tracker', format: 2, kind: 'add', exportedAt: '2026-12-15T00:00:00Z', purchases: [p], customItems: [item], settings: [] }
-    expect(await addData(JSON.stringify(file))).toEqual({ added: 1, skipped: 0 })
+    expect(await addData(JSON.stringify(file))).toMatchObject({ added: 1, skipped: 0 })
     expect(await db.customItems.get('hsr-extra')).toMatchObject({ gameId: 'hsr', name: 'HSR extra' })
     expect((await db.customItems.get('extra'))?.name).toBe('ZZZ extra')
     expect((await db.purchases.get('h2'))?.lines[0].itemId).toBe('hsr-extra')

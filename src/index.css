@@ -11,6 +11,9 @@
   --good: #5fd38d;
   --bad: #ff7a7a;
   --warn: #f5c451;
+  /* Pull history: top rarity (5★ / S / 6★) and the one below it. */
+  --rarity-top: #f2b544;
+  --rarity-mid: #b996ff;
   --radius: 8px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -361,3 +364,44 @@ section.danger-zone h3 { margin-top: 0; }
 .gives .field-label { font-size: 0.85rem; color: var(--muted); }
 .icon-btn { width: 2rem; padding: 0; text-align: center; }
 .icon-btn-space { width: 2rem; flex-shrink: 0; }
+
+/* ---- Pull history ---- */
+.filters label.check { display: inline-flex; }
+.filters input[type='checkbox'] { width: auto; }
+.filters .jump { margin-left: auto; max-width: 18rem; }
+.chip-btn { font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; margin-right: 0.3rem; }
+.run { margin-top: 1.75rem; scroll-margin-top: 1rem; }
+.run-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+.run-head h2 { margin: 0; }
+.run-stats { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; white-space: nowrap; }
+.run-tops { margin: 0.5rem 0 0.25rem; }
+.run-tops .chip { white-space: nowrap; color: var(--rarity-top); border-color: var(--rarity-top); }
+.run-tops .chip.outcome-win, .run-tops .chip.outcome-guaranteed, .run-tops .chip.outcome-spark { font-weight: 700; }
+.run-tops .chip.outcome-lost { border-style: dashed; }
+.run-tops .chip.outcome-lostLimited { border-style: dashed; }
+table.pulls-table { width: auto; min-width: 560px; }
+table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
+.pull-n { width: 3.5rem; color: var(--muted); }
+.pull-name { min-width: 16rem; white-space: nowrap; }
+.rarity-top { color: var(--rarity-top); }
+.rarity-mid { color: var(--rarity-mid); }
+.rarity-low { color: var(--muted); }
+.pull-name.outcome-win, .pull-name.outcome-guaranteed, .pull-name.outcome-spark { font-weight: 700; }
+.rate-up { font-size: 0.7rem; opacity: 0.7; }
+.pull-tag { width: 6.5rem; white-space: nowrap; }
+.dupe { font-size: 0.8rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--surface-2); color: var(--text); }
+.dupe.new { background: var(--good); color: var(--accent-text); font-weight: 600; }
+.dupe + .dupe { margin-left: 0.3rem; }
+.dupe.copy { background: none; border: 1px solid var(--border); color: var(--muted); }
+.pull-outcome { white-space: nowrap; }
+.pull-outcome .muted { font-size: 0.85rem; margin-right: 0.6rem; }
+.badge { font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+.badge.outcome-win, .badge.outcome-guaranteed, .badge.outcome-spark { color: var(--good); }
+.badge.outcome-lost { color: var(--bad); }
+.badge.outcome-lostLimited { color: var(--warn); }
+.pull-editor { min-width: 420px; }
+.dupe-choice { border: 1px solid var(--border); border-radius: var(--radius); display: flex; flex-direction: column; gap: 0.45rem; padding: 0.6rem 0.9rem; }
+.dupe-choice label { flex-direction: row; gap: 0.45rem; align-items: center; color: var(--text); font-size: 0.9rem; }
+.dupe-choice input[type='radio'], .pull-editor input[type='checkbox'] { width: auto; margin: 0; }
+.dupe-choice select { padding: 0.25rem 0.4rem; }
+.dupe-choice legend { color: var(--muted); font-size: 0.85rem; padding: 0 0.3rem; }

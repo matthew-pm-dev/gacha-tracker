@@ -88,6 +88,64 @@ export interface Channel {
   official?: boolean
 }
 
+/** What a pull gives: a character or a weapon (whatever the game calls them). */
+export type PullKind = 'character' | 'weapon'
+
+/** How copies of the same thing are written: Genshin C0–C6 for characters (first copy C0), R1–R5 for weapons. */
+export interface DupeRule {
+  prefix: string
+  /** Level of the first copy. */
+  start: number
+  /** Highest level; later copies show e.g. "C6+" (or a new copy, for items whose copies are tracked). */
+  max: number
+}
+
+/** A kind of banner and its pity rules. */
+export interface BannerType {
+  id: string
+  name: string
+  /** What its featured top-rarity pulls are. */
+  kind: PullKind
+  /** Banner types with the same group share pity and guarantee (Genshin's two character banners). Default: its own id. */
+  pityGroup?: string
+  /** A top-rarity pull is certain by this pull. */
+  hardPity: number
+  /** Pull from which the top-rarity chance starts rising. */
+  softPity?: number
+  /** Chance a top-rarity pull is a featured one (0.5 = 50/50, 0.75 = 75/25). Absent: nothing is featured (standard banner). */
+  rateUp?: number
+  /** Losing the rate-up makes the next top-rarity pull a featured one. */
+  guarantee?: boolean
+  /** A featured unit is certain by this many pulls on one banner; resets each banner (Endfield's 120). */
+  spark?: number
+  /** Pity carries over to the next banner of the same group. Default true. */
+  carries?: boolean
+  /**
+   * A loss can also be to a past limited unit (Endfield operators): a non-featured pull not in
+   * the game's standardPool counts as "lost to limited" instead of a plain loss.
+   */
+  lossToLimited?: boolean
+}
+
+/** Pull tracking rules for a game. */
+export interface PullConfig {
+  /** Rarities from highest to lowest, e.g. [5, 4, 3]. The first is the "top rarity" that pity counts. */
+  rarities: number[]
+  /** Display names when the game doesn't use stars (ZZZ: 4 = S, 3 = A, 2 = B). Default "5★". */
+  rarityNames?: Record<number, string>
+  kinds: Record<PullKind, { name: string; dupe: DupeRule }>
+  bannerTypes: BannerType[]
+  /** Top-rarity units in the standard pool. Only needed for banner types with lossToLimited. */
+  standardPool?: string[]
+  /**
+   * Items worth more than one maxed copy, tracked as copies by default: past the max a new copy
+   * starts (Favonius weapons: x7 R2 = the 7th lance, at R2). The user can switch any item on or off.
+   */
+  copyItems?: string[]
+  /** Some pulls are free and don't count toward pity (Endfield's free 10-pull per banner). */
+  freePulls?: boolean
+}
+
 export interface GameConfig {
   id: GameId
   name: string
@@ -116,6 +174,8 @@ export interface GameConfig {
   listCurrency?: CurrencyCode
   /** Pull bank: currencies held and how they turn into pulls (limited pulls only). */
   bank?: BankConfig
+  /** Pull tracking rules (the Pull history tab). */
+  pulls?: PullConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

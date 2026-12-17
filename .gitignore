@@ -37,3 +37,6 @@ tmp/
 # Personal Claude Code notes (preferences, local paths)
 CLAUDE.local.md
 .claude/settings.local.json
+
+# Personal reference material (sheets, code excerpts from other projects)
+references/

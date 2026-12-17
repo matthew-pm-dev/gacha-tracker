@@ -44,5 +44,12 @@ export function migrateBackup(raw: unknown): unknown {
   }
   // v2 → v3: optional fields added (paidWith, line.missed, item.paidWith); nothing to change.
   if (b.format === 2) b.format = 3
+  // v3 → v4: banners and pulls added.
+  if (b.format === 3) {
+    const r = b as RawBackup & { banners?: unknown[]; pulls?: unknown[] }
+    r.banners ??= []
+    r.pulls ??= []
+    b.format = 4
+  }
   return raw
 }

@@ -1,4 +1,4 @@
-import { HOYO_CHANNELS, HOYO_PRICE, hoyoTopUps } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 export const genshin: GameConfig = {
@@ -35,6 +35,19 @@ export const genshin: GameConfig = {
         ],
       },
     ],
+  },
+  pulls: {
+    rarities: [5, 4, 3],
+    kinds: {
+      character: { name: 'Character', dupe: { prefix: 'C', start: 0, max: 6 } },
+      weapon: { name: 'Weapon', dupe: { prefix: 'R', start: 1, max: 5 } },
+    },
+    // Universal supports: players want as many as they can get.
+    copyItems: ['Favonius Sword', 'Favonius Greatsword', 'Favonius Lance', 'Favonius Codex', 'Favonius Warbow'],
+    bannerTypes: hoyoBannerTypes({ character: 'Character Event Wish', weapon: 'Weapon Event Wish', standard: 'Standard Wish' }).map(
+      // Weapon soft pity starts a little earlier in Genshin.
+      (b) => (b.id === 'weapon' ? { ...b, softPity: 63 } : b),
+    ),
   },
   pullName: 'Intertwined Fate',
   channels: HOYO_CHANNELS,

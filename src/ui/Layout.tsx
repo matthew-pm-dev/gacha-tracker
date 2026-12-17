@@ -19,6 +19,8 @@ function useAutoBackup() {
       Promise.all([
         db.purchases.toArray(),
         db.customItems.toArray(),
+        db.banners.toArray(),
+        db.pulls.toArray(),
         // All settings except backup bookkeeping (which changes on every backup).
         db.settings.filter((s) => !s.key.startsWith('lastBackup')).toArray(),
       ]),

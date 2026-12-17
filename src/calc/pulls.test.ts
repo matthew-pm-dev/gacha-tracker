@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest'
+import { endfield } from '../games/endfield'
+import { genshin } from '../games/genshin'
+import { zzz } from '../games/zzz'
+import type { Banner, Pull } from '../db/types'
+import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
+
+const G = genshin.pulls!
+const Z = zzz.pulls!
+const E = endfield.pulls!
+
+let seq = 0
+function run(over: Partial<Banner> & Pick<Banner, 'id' | 'name' | 'startDate'>): Banner {
+  return { gameId: 'genshin', type: 'character', featured: [], featuredMinor: [], startPity: 0, startGuaranteed: false, pulls: 0, createdAt: '', updatedAt: '', ...over }
+}
+function pull(bannerId: string, n: number, name: string, rarity: number, over: Partial<Pull> = {}): Pull {
+  seq++
+  return { id: `p${seq}`, gameId: 'genshin', bannerId, n, name, rarity, kind: 'character', createdAt: String(seq).padStart(4, '0'), ...over }
+}
+
+describe('dupe tags', () => {
+  it('counts copies on from the first one, and from a level set by hand', () => {
+    const ps = [
+      pull('a', 1, 'Noelle', 4),
+      pull('a', 2, 'Noelle', 4),
+      pull('a', 3, 'Rosaria', 4, { dupe: 6 }), // user knows Rosaria was already C6
+      pull('a', 4, 'Rosaria', 4),
+      pull('a', 5, 'The Bell', 4, { kind: 'weapon' }),
+      pull('a', 6, 'The Bell', 4, { kind: 'weapon' }),
+    ]
+    const t = dupeTags(G, ps)
+    expect(ps.map((p) => t.get(p.id)!.label)).toEqual(['New', 'C1', 'C6', 'C6+', 'New', 'R2'])
+    expect(t.get(ps[3].id)!.pastMax).toBe(true)
+  })
+
+  it('Favonius weapons keep counting copies past R5 (x7 + R2); other weapons stop at R5+; each item can be switched', () => {
+    const lance = (n: number, over: Partial<Pull> = {}) => pull('a', n, 'Favonius Lance', 4, { kind: 'weapon', ...over })
+    const ps = [lance(1, { dupe: 5 }), lance(2), lance(3, { dupe: joinCopies(G.kinds.weapon.dupe, 7, 2) }), lance(4)]
+    const t = dupeTags(G, ps)
+    expect(ps.map((p) => [t.get(p.id)!.copy, t.get(p.id)!.label])).toEqual([
+      [null, 'R5'],
+      [2, 'R1'],
+      [7, 'R2'],
+      [7, 'R3'],
+    ])
+    expect(t.get(ps[1].id)!.pastMax).toBe(false)
+    expect(splitCopies(G.kinds.weapon.dupe, 32)).toEqual({ copy: 7, level: 2 })
+    // The Bell isn't tracked by default: past R5 it's a maxed dupe.
+    const bell = [pull('a', 5, 'The Bell', 4, { kind: 'weapon', dupe: 5 }), pull('a', 6, 'The Bell', 4, { kind: 'weapon' })]
+    const tb = dupeTags(G, bell)
+    expect(tb.get(bell[1].id)).toMatchObject({ copy: null, label: 'R5+', pastMax: true })
+    // Switched by the user: The Bell on, Favonius Lance off.
+    const switched = copyNames(G, { 'the bell': true, 'favonius lance': false })
+    expect(dupeTags(G, bell, switched).get(bell[1].id)).toMatchObject({ copy: 2, label: 'R1', pastMax: false })
+    expect(dupeTags(G, ps, switched).get(ps[2].id)).toMatchObject({ copy: null, label: 'R5+' })
+  })
+
+  it('"not new, level unknown" hides the tag until a level is set', () => {
+    const ps = [pull('a', 1, 'Bennett', 4, { dupe: 'unknown' }), pull('a', 2, 'Bennett', 4), pull('a', 3, 'Bennett', 4, { dupe: 4 }), pull('a', 4, 'Bennett', 4)]
+    const t = dupeTags(G, ps)
+    expect(ps.map((p) => t.get(p.id)!.label)).toEqual([null, null, 'C4', 'C5'])
+  })
+
+  it('uses each game\'s letters (ZZZ: M for agents, W for W-Engines)', () => {
+    const ps = [pull('a', 1, 'Piper', 3, { dupe: 2 }), pull('a', 2, 'Piper', 3), pull('a', 3, 'The Vault', 3, { kind: 'weapon', dupe: 4 }), pull('a', 4, 'The Vault', 3, { kind: 'weapon' })]
+    const t = dupeTags(Z, ps)
+    expect(ps.map((p) => t.get(p.id)!.label)).toEqual(['M2', 'M3', 'W4', 'W5'])
+  })
+})
+
+describe('pity and outcomes', () => {
+  it('ZZZ Zhu Yuan banner: lost at 74, guaranteed Zhu Yuan at pull 154 = 80 pity', () => {
+    const r = run({ id: 'zy', name: 'Zhu Yuan', startDate: '2024-08-14', featured: ['Zhu Yuan'], featuredMinor: ['Nicole', 'Ben'], pulls: 154 })
+    const ps = [pull('zy', 10, 'Ben', 3, { dupe: 1 }), pull('zy', 74, 'Nekomiya Mana', 4), pull('zy', 154, 'Zhu Yuan', 4)]
+    const rows = pullRows(Z, [r], ps)
+    expect(rows.map((x) => [x.pity, x.outcome])).toEqual([
+      [null, null],
+      [74, 'lost'],
+      [80, 'guaranteed'],
+    ])
+    expect(rows[0].featuredMinor).toBe(true)
+    expect(currentPity(Z, [r], ps).get('character')).toEqual({ pity: 0, guaranteed: false })
+  })
+
+  it('Genshin Furina banner: 4 pity carried in and guaranteed, Furina at pull 78 = 82 pity; 6 pity left over', () => {
+    const r = run({ id: 'fu', name: 'Furina', startDate: '2024-03-13', featured: ['Furina'], startPity: 4, startGuaranteed: true, pulls: 84 })
+    const ps = [pull('fu', 78, 'Furina', 5, { dupe: 1 })]
+    const rows = pullRows(G, [r], ps)
+    expect(rows[0]).toMatchObject({ pity: 82, outcome: 'guaranteed' })
+    expect(startFor(G, 'character', [r], ps)).toEqual({ pity: 6, guaranteed: false })
+    // The weapon banner has its own pity.
+    expect(startFor(G, 'weapon', [r], ps)).toEqual({ pity: 0, guaranteed: false })
+  })
+
+  it('Endfield Gilberta banner: losses to standard 6★s, then Gilberta by the 120 spark (56 pity)', () => {
+    const r = run({ id: 'gi', gameId: 'endfield', name: 'Gilberta', startDate: '2026-02-01', featured: ['Gilberta'], pulls: 120 })
+    const ps = [pull('gi', 26, 'Last Rite', 6), pull('gi', 64, 'Ardelia', 6, { dupe: 1 }), pull('gi', 76, 'Avywenna', 5), pull('gi', 120, 'Gilberta', 6)]
+    const rows = pullRows(E, [r], ps).filter((x) => x.top)
+    expect(rows.map((x) => [x.pity, x.outcome])).toEqual([
+      [26, 'lost'],
+      [38, 'lost'],
+      [56, 'spark'],
+    ])
+  })
+
+  it('Endfield weapons: a non-featured 6★ is a plain 25/75 loss', () => {
+    const r = run({ id: 'w', gameId: 'endfield', type: 'weapon', name: 'Delivery Guaranteed', startDate: '2026-02-07', featured: ['Delivery Guaranteed'], pulls: 80 })
+    const rows = pullRows(E, [r], [pull('w', 39, 'White Night Nova', 6, { kind: 'weapon' }), pull('w', 80, 'Delivery Guaranteed', 6, { kind: 'weapon' })])
+    expect(rows.map((x) => [x.pity, x.outcome])).toEqual([
+      [39, 'lost'],
+      [41, 'spark'],
+    ])
+  })
+
+  it('Endfield: a loss to a past limited is its own kind of loss; free pulls don\'t touch pity', () => {
+    const r = run({ id: 'ro', gameId: 'endfield', name: 'Rossi', startDate: '2026-05-01', featured: ['Rossi'], pulls: 60 })
+    const ps = [pull('ro', 0, 'Gilberta', 6, { free: true }), pull('ro', 20, 'Yvonne', 6), pull('ro', 51, 'Rossi', 6)]
+    const rows = pullRows(E, [r], ps)
+    expect(rows.map((x) => [x.pity, x.outcome])).toEqual([
+      [null, 'lostLimited'],
+      [20, 'lostLimited'],
+      [31, 'win'],
+    ])
+    const stats = bannerStats(E, [r], rows).find((s) => s.type === 'character')!
+    expect(stats).toMatchObject({ pulls: 60, top: 3, featured: 1, losses: 2, lostLimited: 2, rateUpTries: 3, avgPity: 25.5 })
+  })
+
+  it('dupe chain runs across banners in date order', () => {
+    const a = run({ id: 'a', name: 'A', startDate: '2024-01-01', pulls: 10 })
+    const b = run({ id: 'b', name: 'B', startDate: '2024-02-01', pulls: 10 })
+    const rows = pullRows(G, [b, a], [pull('b', 3, 'Xingqiu', 4), pull('a', 5, 'Xingqiu', 4)])
+    expect(rows.map((x) => [x.run.id, x.dupe.label])).toEqual([
+      ['a', 'New'],
+      ['b', 'C1'],
+    ])
+  })
+})
+
+describe('filters', () => {
+  const r = run({ id: 'f', name: 'Furina', startDate: '2024-03-13', featured: ['Furina'], pulls: 100 })
+  const rows = pullRows(G, [r], [
+    pull('f', 1, 'Slingshot', 3, { kind: 'weapon' }),
+    pull('f', 2, 'Eye of Perception', 4, { kind: 'weapon' }),
+    pull('f', 3, 'Noelle', 4, { dupe: 6 }),
+    pull('f', 4, 'Noelle', 4),
+    pull('f', 80, 'Furina', 5),
+  ])
+  const base: PullFilters = { minRarity: 4, hiddenNames: [], hidePastMax: false, search: '' }
+  const shown = (f: Partial<PullFilters>) => rows.filter((x) => pullVisible(x, { ...base, ...f })).map((x) => x.pull.n)
+
+  it('hides low rarity, hidden names and maxed dupes; never the top rarity', () => {
+    expect(shown({})).toEqual([2, 3, 4, 80])
+    expect(shown({ hiddenNames: ['eye of perception', 'Furina'] })).toEqual([3, 4, 80])
+    expect(shown({ hidePastMax: true })).toEqual([2, 3, 80])
+    expect(shown({ minRarity: 3 })).toEqual([1, 2, 3, 4, 80])
+  })
+
+  it('searches names, banner names and tags', () => {
+    expect(shown({ search: 'noel' })).toEqual([3, 4])
+    expect(shown({ search: 'c6+' })).toEqual([4])
+    expect(shown({ search: 'furina' })).toEqual([2, 3, 4, 80])
+  })
+})
