@@ -9,11 +9,12 @@ import { BankView } from './BankView'
 import { HistoryView } from './HistoryView'
 import { usePurchases, useItems } from './hooks'
 import { PricesView } from './PricesView'
+import { PullHistoryView } from './PullHistoryView'
 import { PurchaseForm } from './PurchaseForm'
 import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 
-type Tab = 'summary' | 'pulls' | 'history' | 'prices'
+type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'prices'
 
 export function GamePage() {
   const { gameId, tab = 'summary' } = useParams()
@@ -102,6 +103,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
             Summary
           </NavLink>
           {game.bank && <NavLink to={`${base}/pulls`}>Pulls</NavLink>}
+          {game.pulls && <NavLink to={`${base}/pull-history`}>Pull history</NavLink>}
           <NavLink to={`${base}/history`}>History</NavLink>
           <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
         </nav>
@@ -139,6 +141,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
         />
       )}
       {tab === 'pulls' && game.bank && <BankView game={game} bank={game.bank} purchases={purchases} />}
+      {tab === 'pull-history' && game.pulls && <PullHistoryView game={game} cfg={game.pulls} />}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 

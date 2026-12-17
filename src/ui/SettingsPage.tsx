@@ -72,7 +72,12 @@ export function SettingsPage() {
         if (!ok) return
         await run(async () => {
           const r = await addData(text)
-          setMessage(`Added ${r.added} purchases${r.skipped ? `, skipped ${r.skipped} already in the app` : ''}.`)
+          setMessage(
+            `Added ${r.added} purchases${r.skipped ? `, skipped ${r.skipped} already in the app` : ''}.` +
+              (r.pullsAdded || r.pullsSkipped
+                ? ` Added ${r.pullsAdded} pulls${r.pullsSkipped ? `, skipped ${r.pullsSkipped} already in the app` : ''}.`
+                : ''),
+          )
         }, '')
         return
       }

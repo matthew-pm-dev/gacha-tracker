@@ -51,7 +51,8 @@ describe('channel rename (data format v2)', () => {
         settings: [{ key: 'game.genshin.lastChannel', value: 'official' }],
       }),
     )
-    expect(file.format).toBe(3) // upgraded through every step
+    expect(file.format).toBe(4) // upgraded through every step
+    expect(file.pulls).toEqual([])
     expect(file.settings[0].value).toBe('ingame')
   })
 })

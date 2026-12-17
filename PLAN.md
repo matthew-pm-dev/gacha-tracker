@@ -23,7 +23,7 @@ A web app that replaces hand-maintained spreadsheets for tracking gacha spending
 | Prices | Built-in, user-editable price list per game; it changes, so editing a price offers to update the default |
 | First priority | Spend tracker + all calculations, conversions and discounts |
 | Old data | Purchases imported from the ZZZ/Genshin/Endfield sheets (done, Dec 2026). Pull history comes with phase 4 |
-| Pull tracking | Needs its own design discussion (see Phase 4) |
+| Pull tracking | Designed 2026-12-16 (see "Pull tracker design"). Real-time logging while pulling is the point; history-file import is a later extra for other users |
 | Who codes | Claude does all the coding |
 
 ## Tech stack
@@ -104,7 +104,7 @@ Spreadsheet bugs found (the app should make these impossible):
 
 - **Spend tracker and pull bank are done and in daily use** (the user uses Brave). The user says both are "completely usable". All six games track spending (Arknights is a barebones WIP until the user knows its shop).
 - **Built this session** (details under Open items): HSR and Genshin estimated history files; HI3 B-Chip spending (Spend B-Chips form, B-Chips on hand, weekly/monthly equipment bundles with limit warnings, Monthly Card 3,130 with missed bonuses) and its history file; Overview rework (per-game cards with money + player sections, all-games per day with started-playing / first-purchase toggle, recent rate over 1/3/6/12 months, Share, "Show in" currency); per-game "started playing" date with a Summary toggle; Endfield Pulls extras (Bond Quota, next-banner bundle / Dossier / AIC Quota / 3-day login event).
-- **Next big step: phase 4, pull tracking.** Start with a **design discussion, no code first** (the user asked for this). Bring: the phase 4 row below (input options a–d), the Share snapshot requirement, the per-game pull rules already in `src/games/*` (pity, 50/50, banner types), what the user's old sheets tracked (ZZZ sheet, Genshin `pull tracker` tab; an HI3 pull sheet exists but isn't in the folder; see CLAUDE.local.md), and how it should tie into the Pulls tab (pull bank) and phase 5 stats.
+- **Now: phase 4, pull tracking.** Design agreed 2026-12-16 (see "Pull tracker design" under Open items). Built and pushed 2026-12-16: game rules (4.1), storage v4 + sheet import (4.2), the Pull history tab (4.3). The user will verify it over real pull sessions. The user's 4 sheet pull tabs convert to `tmp/import/gacha-tracker-pulls-import.json` (781 pulls, real banner dates from the wikis; see `tmp/import/README.md`); loaded in the preview pane. **Next: 4.4 live manual logging** (start a banner run from the banner list, pull counter with +1/+10, fill in the slots).
 - **Pending on the user's side**: which HI3 B-Chip bundles they bought and when (then a second HI3 import spends the ~66,900 unallocated B-Chips); the in-game checks under "For the user to check".
 - **Sheet importer and history files** live in the git-ignored `tmp/import/` (see its README). Keep it until the site is mostly finished; it's also realistic test data for the preview pane.
 - **Preview pane**: the user likes to check UI tweaks in the Claude app's browser pane (dev server "dev") before pushing. Its data is throwaway test data, separate from Brave.
@@ -117,7 +117,7 @@ Spreadsheet bugs found (the app should make these impossible):
 | 1 | **Spend tracker** ✅ (ZZZ, Genshin, Endfield) | Game settings for ZZZ/Genshin/Endfield; quick-add purchase form (item dropdown → price prefilled → channel → paid amount → discount and CAD shown live); multi-item orders; exchange-rate fetching; bank adjustment; purchase history with filter/edit/delete; summary totals by category, channel, patch and month; editable price list; first-time double tracker; monthly card / pass reminders; backup layers 1–5 |
 | 2 | **Currency → pulls** ✅ pull bank (Pulls tab: typed-in amounts → limited pulls; Endfield/HI3/Arknights show held + convertible = most possible; Endfield next-banner extras and Bond Quota; HI3 B-Chips counted from purchases). *Later:* forecasting (income, first-time doubles, other Temp HH), screen-scan import; polished version with item icons and a graphic chart of how the currencies convert. User is trying it for real first to see what's missing | Currency stash editor, pulls available, savings history, "can I reach pity by banner X" forecast with income estimates |
 | 3 | **HSR, HI3, Arknights settings** | Spend tracking for the remaining games. HSR ✅ (same structure as Genshin/ZZZ). HI3 ✅: real money buys only Crystals (first-time double) and B-Chips (same price packs, different amounts, no double); passes and bundles are bought with B-Chips in game. B-Chip spending is logged (Spend B-Chips). Arknights: barebones WIP ✅ (Monthly Card only; USD list prices converted to CAD; 1 Originite Prime = 180 Orundum, 600 per pull). The full shop comes once the user knows it |
-| 4 | **Pull tracking** (needs a design discussion first) | Live logging while pulling, automatic pity, banner timeline. **Plus a Share snapshot like the spend one** (read-only link carrying the data, and a picture). Options to test: (a) click rate-up icons + type the pull number, logging only what you care about; (b) screen capture of the game window + image matching / OCR in the browser to log every pull automatically, with display filters; (c) "sync now" from official history for HoYo games, if browser security rules allow it; (d) UIGF file import |
+| 4 | **Pull tracking** (design agreed, building) | Steps in "Pull tracker design": 4.1 game rules ✅, 4.2 storage + sheet import ✅, 4.3 Pull history tab ✅, 4.4 live manual logging, 4.5 first stats + pity on the Pulls tab, 4.6 real-time screen capture, 4.7 history-file import (UIGF, official HoYo history), 4.8 Share snapshot |
 | 4b | **Share snapshot** ✅ (spend) | Share… on a game's Summary: pick sections, copy a read-only link that carries the numbers after the # (nothing uploaded, no expiry, opens without touching the viewer's data) or save a picture. All-games version on the Overview ✅. *Later:* pull tracker version (phase 4); shorter links if they get near Discord's 2,000-character limit (full ZZZ is ~1,800) |
 | 4c | **Delete data** ✅ | Backups & settings: delete everything (type DELETE; restore points included, backup files kept). Each game's Prices & settings: delete that game's purchases, added items and settings (restore point first, so it can be undone) |
 | 5 | **Stats dashboard** | Cost per pull / per limited 5★/6★ / per copy, 50/50 win rate, average pity vs. expected and a luck percentile, paid vs. free, spend over time charts, discount savings over time |
@@ -126,6 +126,44 @@ Spreadsheet bugs found (the app should make these impossible):
 | 8 | **Optional** | Cloud sync (Google Drive app folder or Supabase), budget alerts, public release |
 
 ## Open items
+
+### Pull tracker design (agreed 2026-12-16)
+
+**What the user wants.** Log pulls in real time on a second window while pulling: that's the part they enjoy, and fetching the official history afterwards gets forgotten. So:
+- **Manual live logging is a first-class option, polished and kept** (many players won't allow screen capture on a site, or fear bans).
+- **Real-time screen capture** comes after the log works, as an opt-in extra.
+- **History-file import** (UIGF, official HoYo history, paimon.moe) is for other users later. The user's own paimon.moe history is incomplete; their sheets are the record.
+- The old sheets' layout (two columns, minimal data) isn't copied: the app filters, hides, searches and jumps instead.
+
+**Banner runs.** A run is one banner as the user pulled on it: game, banner type (character / weapon / standard…), name, start date, featured top-rarity units, featured 4★s, pity and guarantee carried in (filled from the previous run of the same pity group, editable), and the **pull counter** (total counted pulls so far).
+
+**Pulls.** Each logged pull stores its pull number in the run, name, rarity, kind (character / weapon), optional dupe override, and whether it was free (Endfield's free 10-pull: doesn't count toward pity). **Logs can be partial**: pulls not logged (3★s, things not cared about) are gaps between pull numbers, like the sheets. Full logs (capture, import) store every pull and filters decide what shows. Pity is always worked out from pull numbers, never typed per pull.
+
+**Live counter** (the sheets' grey "current pull" box, polished): the run shows the current pull count with **+1** and **+10** buttons. Pressing +10 at 12 sets it to 22 and opens slots 13–22 to fill in what came out; empty slots are unlogged pulls. The count can be typed too.
+
+**Dupe tags, as a chain.** Per item, in order across all runs of the game:
+- First copy ever shows **New**. Each later copy is one more than the copy before it (C1, C2…; weapons R2, R3…). Past the max: e.g. **C6+**.
+- Click any pull to override: New, a specific level ("C3"), or **Not new, level unknown** (no tag). Later copies follow the override (unknown stays unknown until a level is set).
+- Letters, starting level and max live in game settings: Genshin C0–6 / R1–5, HSR E0–6 / S1–5, ZZZ M0–6 / W1–5, Endfield P0–5 (both kinds), Arknights Potential 1–6.
+
+**On-banner vs off-banner** comes from the run's featured units, not marking by hand. A top-rarity pull is a **win** (featured; "guaranteed" if the run started guaranteed or the last one was lost), a **loss** (standard unit), or for Endfield a **loss to a past limited** (still a 50/50 loss, but maybe wanted). Wins are highlighted (bold + accent color), losses marked.
+
+**Filters** (display only, never delete): minimum rarity (3★ hidden by default), a per-game hidden-items list (add from any pull's menu, e.g. Eye of Perception), optionally hide 4★ dupes past max. Always a "show hidden (N)" switch. Search, and jump to a banner.
+
+**Game rules in settings** (per banner type): hard pity, soft pity start, rate-up chance (50/50, 75/25), whether a loss guarantees the next, which banner types share pity, Endfield's 120 spark per banner (doesn't carry) and free pulls, standard pool names (for loss types).
+
+**First stats** (what the sheets track): limited top-rarity units pulled, 50/50 and 75/25 losses and loss rate, total pulls and average pulls per featured unit per banner type, Endfield's guarantees hit and losses to limited. **Current pity and guarantee** per banner type also go to the Pulls tab ("enough for a guaranteed featured unit?"). The rest waits for phase 5.
+
+**Real-time capture (4.6), notes for later.** The AK-scanner starter kit (`references/AK-scanner/`, git-ignored) is Python for Windows, so it can't run in the site. Choices: capture in the browser (`getDisplayMedia`, the user picks the game window) with OCR / image matching in JS, or a small Python helper from the kit that writes a file the site reads. Either way, keep its lessons: one reference frame size, two agreeing reads before saving, check every read against known names, never send input to the game.
+
+**Sample data.** The sheets' pull tabs (ZZZ file; Genshin and HSR tabs in the Genshin file, whose `pull tracker_zzz` is an old copy; Endfield) convert to an "add" file via `tmp/import/`, like purchases. Banner dates, featured units and item rarities come from the fan wikis (downloaded through their data API, since the pages refuse automated fetches). Sheet notations the converter reads: "C2"/"M1"/"P3" levels, "(new)", "C6+", "S?", weapon copies "x5-R3" / "4xR2" / "2-S4" / "#2", "M6 | Anton" (owned before the banner), "Stopping Point" and "76 | 76" (where pulling stopped), "free" (Endfield).
+
+**Built so far (2026-12-16):**
+- Extra copies are tracked per item (user feedback 2026-12-16): normally past the max shows "R5+" / "C6+" (a maxed dupe), but for items worth several copies a new copy starts and shows as two tags, "x7" + "R2" (7th copy, at R2). Defaults in game settings (`copyItems`): Genshin's five Favonius weapons, HSR's Dance! Dance! Dance!; nothing for ZZZ or Arknights. The pull editor has a "Keep counting copies past R5" switch per item (`pullCopies` setting).
+- Endfield: "lost to limited" only on Chartered Headhunting (`lossToLimited`); weapons are plain 25/75 losses. Standard 6★s from the wiki. Arsenal rules (6★ by 40, featured by 80, not carried) still to confirm with the user.
+- Pull history tab: banners newest first (featured 4★s, pulls, starting pity/guarantee, a chip per top-rarity pull with pity and outcome), rows with pull number, rarity color, ▲ for rate-ups, dupe tag, pity and outcome badge. Filters saved per game (`pullFilters`: lowest rarity, hidden names, hide maxed dupes), "show hidden (N)", search (names, banners, tags), jump to banner. Click a pull: set its dupe tag or hide its name.
+- Not yet: adding/editing/deleting runs and pulls by hand (4.4), stats beyond the run chips (4.5), a built-in banner list in the app (needed for 4.4; the wiki data is in `tmp/import/banners-wiki.json`).
+
 
 ### For the user to check (in game)
 
@@ -174,6 +212,7 @@ Spreadsheet bugs found (the app should make these impossible):
 - **First-time double resets**: for now the Summary has a "The game just reset them" button. Could later be detected from news posts by the scheduled job.
 
 - **Scheduled job to update game versions**: a GitHub Action that checks the wikis on a schedule and adds new versions to `src/games/versions.ts` (then redeploys), so it isn't a manual step. Always use **global server** dates: CN runs ahead (HI3 global is about a patch behind CN; Arknights global is roughly half a year behind CN). Arknights has no player-facing version numbers (only internal app builds like 32.6.21); if it gets an automatic patch, it would be the current global event or story episode instead.
+- **Scheduled job: new banners** (asked for 2026-12-16): every so often, check whether a new banner is live (or announced) in any game and add it to the pull tracker's banner list (dates, featured units, featured 4★s), so it's ready to pick when users start pulling on it. Sources that work: the fan wikis' data API (see the pull tracker design's sample-data note; Genshin/HSR/ZZZ on fandom, Endfield on wiki.gg).
 
 ### Other
 

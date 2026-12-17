@@ -1,4 +1,4 @@
-import { HOYO_CHANNELS, HOYO_PRICE, hoyoTopUps } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 // Same store structure as Genshin. CAD prices for the passes and bundles confirmed by the user (2026).
@@ -36,6 +36,16 @@ export const hsr: GameConfig = {
         ],
       },
     ],
+  },
+  pulls: {
+    rarities: [5, 4, 3],
+    kinds: {
+      character: { name: 'Character', dupe: { prefix: 'E', start: 0, max: 6 } },
+      weapon: { name: 'Light Cone', dupe: { prefix: 'S', start: 1, max: 5 } },
+    },
+    // Useful on several teams at once.
+    copyItems: ['Dance! Dance! Dance!'],
+    bannerTypes: hoyoBannerTypes({ character: 'Character Event Warp', weapon: 'Light Cone Event Warp', standard: 'Stellar Warp' }),
   },
   pullName: 'Star Rail Special Pass',
   channels: HOYO_CHANNELS,

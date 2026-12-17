@@ -1,4 +1,4 @@
-import { HOYO_CHANNELS, HOYO_PRICE, hoyoTopUps } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 export const zzz: GameConfig = {
@@ -35,6 +35,15 @@ export const zzz: GameConfig = {
         ],
       },
     ],
+  },
+  pulls: {
+    rarities: [4, 3, 2],
+    rarityNames: { 4: 'S', 3: 'A', 2: 'B' },
+    kinds: {
+      character: { name: 'Agent', dupe: { prefix: 'M', start: 0, max: 6 } },
+      weapon: { name: 'W-Engine', dupe: { prefix: 'W', start: 1, max: 5 } },
+    },
+    bannerTypes: hoyoBannerTypes({ character: 'Exclusive Channel', weapon: 'W-Engine Channel', standard: 'Stable Channel' }),
   },
   pullName: 'Master Tape',
   channels: HOYO_CHANNELS,
