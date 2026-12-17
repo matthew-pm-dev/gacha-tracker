@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+import { endfield } from '../games/endfield'
+import { genshin } from '../games/genshin'
+import type { PullData } from '../games/pulldata'
+import type { Banner, Pull } from '../db/types'
+import { pullRows } from './pulls'
+import { bannersNow, fillerPulls, findRun, newRun, openSlots, quickPicks, runNow, searchItems, setPity } from './session'
+
+const G = genshin.pulls!
+const E = endfield.pulls!
+
+// A small slice of the Genshin data (the real file is generated from the wikis).
+const data: PullData = {
+  banners: [
+    ['character', '2026-09-23', '2026-10-14', ['Vesna'], ['Diona', 'Faruzan', 'Chongyun'], 'Ballad of the Snow'],
+    ['weapon', '2026-09-23', '2026-10-14', ['Beyond the Chrysalis', 'Hymn of the Maelstrom'], ['Favonius Lance', 'The Bell'], 'Epitome Invocation'],
+    ['character', '2026-08-12', '2026-09-22', ['Odette'], ['Noelle'], 'Tide'],
+  ],
+  items: {
+    character: { 5: ['Vesna', 'Odette', 'Diluc', 'Jean'], 4: ['Diona', 'Faruzan', 'Chongyun', 'Noelle'] },
+    weapon: { 5: ['Beyond the Chrysalis', 'Hymn of the Maelstrom'], 4: ['Favonius Lance', 'The Bell'], 3: ['Cool Steel', 'Slingshot'] },
+  },
+  standard: { character: ['Diluc', 'Jean'], weapon: [] },
+  filler: { weapon: ['Cool Steel', 'Slingshot'] },
+}
+
+let seq = 0
+function run(over: Partial<Banner> & Pick<Banner, 'id' | 'name' | 'startDate'>): Banner {
+  return { gameId: 'genshin', type: 'character', featured: [], featuredMinor: [], startPity: 0, startGuaranteed: false, pulls: 0, createdAt: '', updatedAt: '', ...over }
+}
+function pull(bannerId: string, n: number, name: string, rarity: number, over: Partial<Pull> = {}): Pull {
+  seq++
+  return { id: `p${seq}`, gameId: 'genshin', bannerId, n, name, rarity, kind: 'character', createdAt: String(seq).padStart(4, '0'), ...over }
+}
+
+describe('picking a banner', () => {
+  it('lists the banners running today, then the standard banner', () => {
+    const now = bannersNow(G, data, '2026-09-30')
+    expect(now.map((b) => b.name)).toEqual(['Vesna', 'Beyond the Chrysalis & Hymn of the Maelstrom', 'Standard Wish'])
+    expect(bannersNow(G, data, '2026-09-22').map((b) => b.name)).toEqual(['Odette', 'Standard Wish'])
+  })
+
+  it('a banner listed without an end date runs until the next one of its type starts', () => {
+    const noEnds: PullData = { ...data, banners: data.banners.map(([t, s, , f, m, n]) => [t, s, '', f, m, n]) }
+    expect(bannersNow(G, noEnds, '2026-09-22').map((b) => [b.name, b.endDate])).toEqual([
+      ['Odette', '2026-09-22'],
+      ['Standard Wish', ''],
+    ])
+    expect(bannersNow(G, noEnds, '2026-12-01').map((b) => b.name)).toEqual(['Vesna', 'Beyond the Chrysalis & Hymn of the Maelstrom', 'Standard Wish'])
+  })
+
+  it('continues a run already logged for the banner, and starts a new one where the history leaves off', () => {
+    const odette = run({ id: 'o', name: 'Odette', startDate: '2026-08-12', featured: ['Odette'], pulls: 60 })
+    const ps = [pull('o', 50, 'Diluc', 5)] // lost at 50: 10 pity, guaranteed
+    const vesna = bannersNow(G, data, '2026-09-30').find((b) => b.name === 'Vesna')!
+    expect(findRun(G, [odette], vesna)).toBeUndefined()
+    expect(newRun(G, vesna, [odette], ps)).toMatchObject({ name: 'Vesna', startPity: 10, startGuaranteed: true, pulls: 0, featuredMinor: ['Diona', 'Faruzan', 'Chongyun'] })
+    const odetteChoice = bannersNow(G, data, '2026-09-01').find((b) => b.name === 'Odette')!
+    expect(findRun(G, [odette], odetteChoice)?.id).toBe('o')
+    // Standard: one ongoing run, whatever its date.
+    const std = run({ id: 's', name: 'Standard Wish', type: 'standard', startDate: '2026-01-05' })
+    expect(findRun(G, [odette, std], bannersNow(G, data, '2026-09-30').at(-1)!)?.id).toBe('s')
+  })
+})
+
+describe('the pull counter', () => {
+  it('+1 and +10 open the next pull numbers', () => {
+    expect(openSlots({ pulls: 12 }, 10)).toEqual([13, 14, 15, 16, 17, 18, 19, 20, 21, 22])
+    expect(openSlots({ pulls: 0 }, 1)).toEqual([1])
+  })
+
+  it('typing the pity seen in game moves the carried-in pity, or the count after a 5★', () => {
+    const r = run({ id: 'r', name: 'Vesna', startDate: '2026-09-23', startPity: 5, pulls: 10 })
+    expect(setPity(G, r, [], 22)).toEqual({ startPity: 12, pulls: 10 })
+    expect(setPity(G, r, [], 4)).toEqual({ startPity: 0, pulls: 4 })
+    const ps = [pull('r', 8, 'Vesna', 5)]
+    expect(setPity(G, r, ps, 7)).toEqual({ startPity: 5, pulls: 15 })
+    expect(runNow(G, { ...r, ...setPity(G, r, ps, 7) }, ps).pity).toBe(7)
+  })
+})
+
+describe('quick picks and search', () => {
+  it('featured first, then recent pulls, then the standard pool', () => {
+    const r = run({ id: 'r', name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Diona', 'Faruzan'] })
+    const hist = [pull('x', 1, 'Noelle', 4), pull('x', 2, 'Cool Steel', 3, { kind: 'weapon' }), pull('x', 3, 'The Bell', 4, { kind: 'weapon' })]
+    expect(quickPicks(G, data, r, hist).map((i) => i.name)).toEqual(['Vesna', 'Diona', 'Faruzan', 'The Bell', 'Noelle', 'Diluc', 'Jean'])
+    expect(quickPicks(G, data, r, hist).find((i) => i.name === 'The Bell')).toEqual({ name: 'The Bell', rarity: 4, kind: 'weapon' })
+    // Another banner's limited 5★ can't drop here; on Endfield's operator banner a loss can go to one.
+    const odette = pull('x', 4, 'Odette', 5)
+    expect(quickPicks(G, data, r, [...hist, odette]).map((i) => i.name)).not.toContain('Odette')
+    const ef = run({ id: 'e', gameId: 'endfield', name: 'Rossi', startDate: '2026-09-01', featured: ['Rossi'] })
+    expect(quickPicks(E, data, ef, [pull('y', 1, 'Gilberta', 6)]).map((i) => i.name)).toContain('Gilberta')
+  })
+
+  it('search puts names that start with the text first', () => {
+    expect(searchItems(data, 'fa').map((i) => i.name)).toEqual(['Faruzan', 'Favonius Lance'])
+    // Then higher rarity first.
+    expect(searchItems(data, 'on').map((i) => i.name)).toEqual(['Beyond the Chrysalis', 'Chongyun', 'Diona', 'Favonius Lance'])
+  })
+})
+
+describe('filler for unlogged pulls', () => {
+  it('fills only the counted pulls nobody logged, the same way every time', () => {
+    const r = run({ id: 'r', name: 'Vesna', startDate: '2026-09-23', pulls: 10 })
+    const logged = [pull('r', 3, 'Diona', 4), pull('r', 7, 'Vesna', 5)]
+    const f = fillerPulls(G, data, r, logged)
+    expect(f.map((p) => p.n)).toEqual([1, 2, 4, 5, 6, 8, 9, 10])
+    expect(f.every((p) => p.rarity === 3 && p.kind === 'weapon' && ['Cool Steel', 'Slingshot'].includes(p.name))).toBe(true)
+    expect(fillerPulls(G, data, r, logged)).toEqual(f)
+    // They don't change pity or outcomes.
+    const rows = pullRows(G, [r], [...logged, ...f])
+    expect(rows.find((x) => x.pull.name === 'Vesna')!.pity).toBe(7)
+  })
+
+  it('Endfield operator banners fill with 4★ operators', () => {
+    const efData: PullData = { ...data, filler: { character: ['Akekuri'], weapon: ['Quencher'] } }
+    const r = run({ id: 'e', gameId: 'endfield', name: 'Gilberta', startDate: '2026-01-01', pulls: 2 })
+    expect(fillerPulls(E, efData, r, []).map((p) => [p.name, p.rarity])).toEqual([
+      ['Akekuri', 4],
+      ['Akekuri', 4],
+    ])
+  })
+})
+
+describe('standard banner pulls in the dupe chain', () => {
+  it('count in date order between the limited runs', () => {
+    const a = run({ id: 'a', name: 'Odette', startDate: '2026-08-12' })
+    const b = run({ id: 'b', name: 'Vesna', startDate: '2026-09-23' })
+    const std = run({ id: 's', name: 'Standard Wish', type: 'standard', startDate: '2026-01-05' })
+    const ps = [
+      pull('a', 5, 'Favonius Lance', 4, { kind: 'weapon' }),
+      pull('s', 3, 'Favonius Lance', 4, { kind: 'weapon', date: '2026-09-01' }),
+      pull('b', 2, 'Favonius Lance', 4, { kind: 'weapon', date: '2026-09-25' }),
+    ]
+    const rows = pullRows(G, [a, b, std], ps)
+    const tag = (id: string) => rows.find((r) => r.pull.id === id)!.dupe.label
+    expect([tag(ps[0].id), tag(ps[1].id), tag(ps[2].id)]).toEqual(['New', 'R2', 'R3'])
+  })
+})

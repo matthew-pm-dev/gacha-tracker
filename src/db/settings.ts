@@ -34,7 +34,8 @@ export interface GameSettings {
   /** Pull bank: currency amounts held (typed in by the user) and when they were last updated. */
   bank: { amounts: Record<string, number>; updatedAt: string | null; planned?: Record<string, boolean | number> }
   /** Pull history display filters: lowest rarity shown (null = the game's second rarity), names hidden, maxed dupes hidden. */
-  pullFilters: { minRarity: number | null; hiddenNames: string[]; hidePastMax: boolean }
+  /** showFiller: fill unlogged pulls with made-up lowest-rarity ones (display only). */
+  pullFilters: { minRarity: number | null; hiddenNames: string[]; hidePastMax: boolean; showFiller?: boolean }
   /** Pull history: items whose extra copies are tracked (true) or not (false), by lower-case name; overrides PullConfig.copyItems. */
   pullCopies: Record<string, boolean>
 }

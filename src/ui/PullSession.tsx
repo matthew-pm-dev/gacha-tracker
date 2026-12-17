@@ -1,0 +1,460 @@
+import { useMemo, useState } from 'react'
+import { bannerType, rarityName, type PullRow } from '../calc/pulls'
+import {
+  allBanners,
+  bannersNow,
+  findRun,
+  newRun,
+  openSlots,
+  quickPicks,
+  runName,
+  runNow,
+  searchItems,
+  setPity,
+  standardChoices,
+  type BannerChoice,
+  type ItemInfo,
+} from '../calc/session'
+import { db } from '../db/db'
+import type { Banner, Pull } from '../db/types'
+import type { PullData } from '../games/pulldata'
+import type { GameConfig, PullConfig } from '../games/types'
+import { formatDate, todayISO } from '../lib/dates'
+import { newId } from '../lib/id'
+import { KindMark } from './KindMark'
+import { startRun, type Session, type Slot } from './pullSessionState'
+import { pullClass } from './pullStyle'
+
+// Live logging: pick a banner, then the pull counter (+1 / +10) opens slots to fill in as you pull.
+
+const slotKey = (s: Slot) => (s.free != null ? `f${s.n}-${s.free}` : `${s.n}`)
+
+/** The logged pull in a slot, if any. Free pulls at the same number are matched in the order they were logged. */
+function pullInSlot(runPulls: Pull[], slot: Slot): Pull | undefined {
+  if (slot.free == null) return runPulls.find((p) => p.n === slot.n && !p.free)
+  const free = runPulls.filter((p) => p.n === slot.n && p.free).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  return free[slot.free]
+}
+
+// ---- Picking a banner ----
+
+export function BannerPicker({
+  game,
+  cfg,
+  data,
+  runs,
+  pulls,
+  onStart,
+  onCancel,
+}: {
+  game: GameConfig
+  cfg: PullConfig
+  data: PullData | null
+  runs: Banner[]
+  pulls: Pull[]
+  onStart: (runId: string) => void
+  onCancel?: () => void
+}) {
+  const today = todayISO()
+  const now = data ? bannersNow(cfg, data, today) : standardChoices(cfg)
+  const older = data ? allBanners(cfg, data).filter((b) => b.startDate <= today && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
+  const [manual, setManual] = useState(false)
+
+  const start = async (c: BannerChoice) => onStart(await startRun(game, cfg, c, runs, pulls))
+
+  return (
+    <div className="session picker">
+      <div className="form-head">
+        <h2>What are you pulling on?</h2>
+        {onCancel && (
+          <button onClick={onCancel} aria-label="Close">
+            ✕
+          </button>
+        )}
+      </div>
+      <div className="banner-choices">
+        {now.map((c) => (
+          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} choice={c} runs={runs} pulls={pulls} onPick={() => void start(c)} />
+        ))}
+      </div>
+      <div className="row">
+        {older.length > 0 && (
+          <select
+            value=""
+            onChange={(e) => {
+              const c = older[Number(e.target.value)]
+              if (c) void start(c)
+            }}
+          >
+            <option value="">An older banner…</option>
+            {older.map((c, i) => (
+              <option key={i} value={i}>
+                {formatDate(c.startDate)} · {c.name} ({bannerType(cfg, c.type)?.name ?? c.type})
+              </option>
+            ))}
+          </select>
+        )}
+        <button className="link subtle" onClick={() => setManual(!manual)}>
+          {manual ? 'Hide' : 'Not listed? Add it by hand'}
+        </button>
+      </div>
+      {manual && <ManualBanner cfg={cfg} onAdd={(c) => void start(c)} />}
+    </div>
+  )
+}
+
+function BannerButton({ cfg, choice, runs, pulls, onPick }: { cfg: PullConfig; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
+  const t = bannerType(cfg, choice.type)
+  const run = findRun(cfg, runs, choice)
+  const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls)
+  const pity = 'pity' in state ? state.pity : state.startPity
+  const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
+  return (
+    <button className="banner-choice" onClick={onPick}>
+      <strong>{choice.name}</strong>
+      <span className="muted small">
+        {t?.name ?? choice.type}
+        {choice.endDate && <> · until {formatDate(choice.endDate)}</>}
+      </span>
+      <span className="small">
+        {run ? `Continue · ${run.pulls} pulls` : 'Start'} · pity {pity}
+        {guaranteed ? ', guaranteed' : ''}
+      </span>
+    </button>
+  )
+}
+
+function ManualBanner({ cfg, onAdd }: { cfg: PullConfig; onAdd: (c: BannerChoice) => void }) {
+  const types = cfg.bannerTypes.filter((t) => t.rateUp != null)
+  const [type, setType] = useState(types[0]?.id ?? '')
+  const [featured, setFeatured] = useState('')
+  const [minor, setMinor] = useState('')
+  const [date, setDate] = useState(todayISO())
+  const list = (s: string) =>
+    s
+      .split(',')
+      .map((x) => x.trim())
+      .filter(Boolean)
+  const f = list(featured)
+  return (
+    <div className="custom-item">
+      <div className="row">
+        <select value={type} onChange={(e) => setType(e.target.value)}>
+          {types.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </select>
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} title="First day of the banner" />
+      </div>
+      <input placeholder={`Featured ${rarityName(cfg, cfg.rarities[0])} (commas between names)`} value={featured} onChange={(e) => setFeatured(e.target.value)} />
+      <input placeholder={`Featured ${rarityName(cfg, cfg.rarities[1] ?? cfg.rarities[0])} (optional)`} value={minor} onChange={(e) => setMinor(e.target.value)} />
+      <div className="actions">
+        <button
+          className="primary"
+          disabled={f.length === 0 || !date}
+          onClick={() => onAdd({ type, name: runName(cfg, { type, featured: f }), startDate: date, endDate: '', featured: f, featuredMinor: list(minor), title: '' })}
+        >
+          Start pulling
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---- The live counter ----
+
+export function PullSessionPanel({
+  game,
+  cfg,
+  data,
+  run,
+  pulls,
+  rows,
+  session,
+  setSession,
+  onEdit,
+  onFinished,
+}: {
+  game: GameConfig
+  cfg: PullConfig
+  data: PullData | null
+  run: Banner
+  pulls: Pull[]
+  rows: PullRow[]
+  session: Session
+  setSession: (s: Session | null) => void
+  onEdit: (r: PullRow) => void
+  /** Pulling on this run is done: check whether later banners need their starting pity updated. */
+  onFinished: (runId: string) => void
+}) {
+  const t = bannerType(cfg, run.type)
+  const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
+  const now = runNow(cfg, run, pulls)
+  const [active, setActive] = useState<string | null>(null)
+  const [pityText, setPityText] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const top = cfg.rarities[0]
+  const mid = cfg.rarities[1] ?? top
+
+  const emptySlots = session.slots.filter((s) => !pullInSlot(runPulls, s))
+  const activeSlot = session.slots.find((s) => slotKey(s) === active) ?? emptySlots[0] ?? null
+  const gotFeatured = rows.some((r) => r.run.id === run.id && (r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark'))
+
+  async function add(count: number, free = false) {
+    if (free) {
+      const used = runPulls.filter((p) => p.n === run.pulls && p.free).length
+      setSession({ ...session, slots: Array.from({ length: count }, (_, i) => ({ n: run.pulls, free: used + i })), added: 0, done: false })
+    } else {
+      const slots = openSlots(run, count).map((n) => ({ n }))
+      await db.banners.update(run.id, { pulls: run.pulls + count, updatedAt: new Date().toISOString() })
+      setSession({ ...session, slots, added: count, done: false })
+    }
+    setActive(null)
+    setSearch('')
+  }
+
+  async function undo() {
+    const logged = session.slots.map((s) => pullInSlot(runPulls, s)).filter((p): p is Pull => !!p)
+    if (logged.length && !confirm(`Undo the last ${session.slots.length > 1 ? `${session.slots.length}-pull` : 'pull'}? Its ${logged.length} logged result(s) are removed too.`)) return
+    await db.pulls.bulkDelete(logged.map((p) => p.id))
+    if (session.added) await db.banners.update(run.id, { pulls: Math.max(0, run.pulls - session.added), updatedAt: new Date().toISOString() })
+    setSession({ ...session, slots: [], added: 0 })
+  }
+
+  async function fill(item: ItemInfo) {
+    if (!activeSlot) return
+    const existing = pullInSlot(runPulls, activeSlot)
+    const pull: Pull = {
+      id: existing?.id ?? newId(),
+      gameId: game.id,
+      bannerId: run.id,
+      n: activeSlot.n,
+      ...(activeSlot.free != null ? { free: true } : {}),
+      name: item.name,
+      rarity: item.rarity,
+      kind: item.kind,
+      date: todayISO(),
+      createdAt: existing?.createdAt ?? new Date().toISOString(),
+    }
+    await db.pulls.put(pull)
+    // On to the next empty slot after this one.
+    const i = session.slots.findIndex((s) => slotKey(s) === slotKey(activeSlot))
+    const next = session.slots.slice(i + 1).find((s) => !pullInSlot(runPulls, s) && slotKey(s) !== slotKey(activeSlot))
+    setActive(next ? slotKey(next) : null)
+    setSearch('')
+  }
+
+  async function clearSlot(slot: Slot) {
+    const p = pullInSlot(runPulls, slot)
+    if (p) await db.pulls.delete(p.id)
+    setActive(slotKey(slot))
+  }
+
+  async function savePity() {
+    if (pityText == null) return
+    const n = Number(pityText)
+    setPityText(null)
+    if (!Number.isFinite(n) || n < 0) return
+    await db.banners.update(run.id, { ...setPity(cfg, run, pulls, n), updatedAt: new Date().toISOString() })
+  }
+
+  const picks = data ? quickPicks(cfg, data, run, pulls) : []
+  const found = data ? searchItems(data, search) : []
+  const custom = search.trim()
+  const kind = t?.kind ?? 'character'
+  const sessionRows = rows.filter((r) => r.pull.createdAt >= session.startedAt && r.pull.date && r.pull.rarity >= mid && !r.filler)
+  const prefixes = [...new Set(Object.values(cfg.kinds).map((k) => k.dupe.prefix))].join('/')
+  const step = t?.pullsOf
+
+  if (session.done) {
+    return (
+      <div className="session done">
+        <div className="form-head">
+          <h2>Before you go: check the dupe tags</h2>
+          <button onClick={() => setSession(null)} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <p>
+          Anything you got from the standard banner, the shop or events since your last copy isn't logged here, so a {prefixes} level below can be one too
+          low. Click a pull to fix it; later copies follow.
+        </p>
+        {sessionRows.length ? (
+          <div className="chips">
+            {sessionRows.map((r) => (
+              <button key={r.pull.id} className={`chip-btn ${pullClass(cfg, r.pull.rarity, r.pull.kind, t?.kind)}`} onClick={() => onEdit(r)}>
+                {r.pull.name}
+                <KindMark kind={r.pull.kind} cfg={cfg} bannerKind={t?.kind} />
+                {r.dupe.copy && <span className="dupe copy">x{r.dupe.copy}</span>}
+                {r.dupe.label && <span className={`dupe ${r.dupe.isNew ? 'new' : ''}`}>{r.dupe.label}</span>}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="muted">Nothing logged this session.</p>
+        )}
+        <div className="actions">
+          <button className="primary" onClick={() => setSession(null)}>
+            All good
+          </button>
+          <button onClick={() => setSession({ ...session, done: false })}>Keep pulling</button>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="session">
+      <div className="form-head">
+        <div>
+          <h2>{run.name}</h2>
+          <div className="muted small">
+            {t?.name ?? run.type}
+            {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
+          </div>
+        </div>
+        <div className="actions">
+          <button onClick={() => setSession(null)} title="Pick another banner">
+            Switch banner
+          </button>
+          <button
+            className="primary"
+            onClick={() => {
+              setSession({ ...session, slots: [], done: true })
+              onFinished(run.id)
+            }}
+          >
+            Done
+          </button>
+        </div>
+      </div>
+
+      <div className="counter">
+        <label className="pity">
+          <span className="muted small">Pity</span>
+          <input
+            type="number"
+            min={0}
+            value={pityText ?? now.pity}
+            onChange={(e) => setPityText(e.target.value)}
+            onBlur={() => void savePity()}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            title="Type the pity the game shows to correct it"
+          />
+        </label>
+        <div className="counter-info small">
+          <span>
+            Pull <b>{run.pulls}</b> on this banner
+          </span>
+          {t?.rateUp != null && <span>Next {rarityName(cfg, top)}: {now.guaranteed ? <b className="good">guaranteed</b> : `a ${Math.round(t.rateUp * 100)}/${100 - Math.round(t.rateUp * 100)}`}</span>}
+          <span className="muted">
+            {rarityName(cfg, top)} by {t?.hardPity ?? '?'} ({Math.max(0, (t?.hardPity ?? 0) - now.pity)} to go)
+          </span>
+          {t?.spark != null && !gotFeatured && (
+            <span className="muted">
+              Featured by pull {t.spark} ({Math.max(0, t.spark - run.pulls)} to go)
+            </span>
+          )}
+        </div>
+        <div className="counter-buttons">
+          {!step && <button onClick={() => void add(1)}>+1</button>}
+          <button className="primary" onClick={() => void add(step ?? 10)}>
+            +{step ?? 10}
+          </button>
+          {t?.freePulls != null && (
+            <button onClick={() => void add(t.freePulls!, true)} title="Doesn't count toward pity">
+              Free {t.freePulls}
+            </button>
+          )}
+          {session.slots.length > 0 && (
+            <button className="link subtle" onClick={() => void undo()}>
+              Undo
+            </button>
+          )}
+        </div>
+      </div>
+
+      {session.slots.length > 0 && (
+        <>
+          <div className="slots">
+            {session.slots.map((s) => {
+              const p = pullInSlot(runPulls, s)
+              const row = p && rows.find((r) => r.pull.id === p.id)
+              const isActive = activeSlot && slotKey(activeSlot) === slotKey(s)
+              return (
+                <div key={slotKey(s)} className={`slot ${isActive ? 'active' : ''} ${p ? 'filled' : ''}`} onClick={() => setActive(slotKey(s))}>
+                  <span className="slot-n">{s.free != null ? `free ${s.free + 1}` : s.n}</span>
+                  {p ? (
+                    <>
+                      <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, t?.kind)}`}>
+                        {p.name}
+                        <KindMark kind={p.kind} cfg={cfg} bannerKind={t?.kind} />
+                      </span>
+                      {row && (row.dupe.label || row.outcome) && (
+                        <span className="slot-tag">
+                          {row.dupe.copy && <span className="dupe copy">x{row.dupe.copy}</span>}
+                          {row.dupe.label && <span className={`dupe ${row.dupe.isNew ? 'new' : ''}`}>{row.dupe.label}</span>}
+                          {row.pity != null && <span className="muted"> {row.pity}</span>}
+                        </span>
+                      )}
+                      <button
+                        className="slot-clear"
+                        title="Clear"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          void clearSlot(s)
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+          {activeSlot ? (
+            <div className="picks">
+              <div className="muted small">
+                {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `Pull ${activeSlot.n}`}: pick what you got. Leave slots you don't care about
+                empty.
+              </div>
+              <div className="pick-list">
+                {picks.map((i) => (
+                  <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, t?.kind)}`} onClick={() => void fill(i)}>
+                    {i.name}
+                    <KindMark kind={i.kind} cfg={cfg} bannerKind={t?.kind} />
+                  </button>
+                ))}
+              </div>
+              <input placeholder="Something else? Type a name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              {custom && (
+                <div className="pick-list">
+                  {found.map((i) => (
+                    <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, t?.kind)}`} onClick={() => void fill(i)}>
+                      {i.name}
+                      <KindMark kind={i.kind} cfg={cfg} bannerKind={t?.kind} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
+                    </button>
+                  ))}
+                  {!found.some((i) => i.name.toLowerCase() === custom.toLowerCase()) &&
+                    cfg.rarities.map((r) => (
+                      <button key={r} className="pick" onClick={() => void fill({ name: custom, rarity: r, kind })}>
+                        Add “{custom}” as {rarityName(cfg, r)} {cfg.kinds[kind].name.toLowerCase()}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="hint">All slots filled. Pull again, or press Done when you're finished.</p>
+          )}
+        </>
+      )}
+      {session.slots.length === 0 && <p className="hint">Press +{step ?? 10} {step ? '' : 'or +1 '}as you pull, then fill in what you got.</p>}
+    </div>
+  )
+}
