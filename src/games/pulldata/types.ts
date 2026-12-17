@@ -1,0 +1,18 @@
+import type { PullKind } from '../types'
+
+/** One banner as the game ran it: [type, start, end, featured, featured lower rarity, banner name]. Dates YYYY-MM-DD (end may be ''). */
+export type DataBanner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string]
+
+/** Built-in pull data for a game (public game info): banners, items, the standard pool and filler items. */
+export interface PullData {
+  banners: DataBanner[]
+  /** Item names by kind, then rarity. */
+  items: Partial<Record<PullKind, Record<number, string[]>>>
+  /** Top-rarity items in the standard pool (what a lost 50/50 gives). */
+  standard: Record<PullKind, string[]>
+  /**
+   * Lowest-rarity items by kind, used to fill unlogged pulls on display (never saved). A banner
+   * uses its own kind's list, else the other one, else a plain "4★ Operator" style label.
+   */
+  filler: Partial<Record<PullKind, string[]>>
+}

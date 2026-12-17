@@ -405,3 +405,48 @@ table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
 .dupe-choice input[type='radio'], .pull-editor input[type='checkbox'] { width: auto; margin: 0; }
 .dupe-choice select { padding: 0.25rem 0.4rem; }
 .dupe-choice legend { color: var(--muted); font-size: 0.85rem; padding: 0 0.3rem; }
+
+/* ---- Live pull logging ---- */
+.session { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.session h2 { margin: 0; }
+.session .form-head { align-items: flex-start; gap: 1rem; }
+.banner-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.6rem; }
+.banner-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.6rem 0.8rem; }
+.banner-choice strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.session .row select { width: auto; }
+.counter { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
+.counter .pity { display: flex; flex-direction: column; align-items: center; gap: 0; }
+.counter .pity input { width: 5.5rem; font-size: 2.2rem; font-weight: 700; text-align: center; padding: 0.1rem 0.25rem; font-variant-numeric: tabular-nums; }
+.counter-info { display: flex; flex-direction: column; gap: 0.15rem; white-space: nowrap; }
+.counter-info .good { color: var(--good); }
+.counter-buttons { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+.counter-buttons button { min-width: 4rem; font-size: 1.1rem; padding: 0.5rem 0.9rem; }
+.counter-buttons button.link { min-width: 0; font-size: 0.85rem; }
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
+.slot { position: relative; display: flex; flex-direction: column; gap: 0.15rem; min-height: 3.6rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); cursor: pointer; font-size: 0.85rem; overflow: hidden; }
+.slot.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.slot .slot-n { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.slot .pull-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot .slot-tag { white-space: nowrap; font-size: 0.75rem; }
+.slot .slot-clear { position: absolute; top: 0.15rem; right: 0.2rem; padding: 0 0.3rem; border: none; background: none; color: var(--muted); font-size: 0.75rem; }
+.slot .slot-clear:hover { color: var(--bad); }
+.picks { display: flex; flex-direction: column; gap: 0.5rem; }
+.pick-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.pick { padding: 0.3rem 0.65rem; font-size: 0.9rem; white-space: nowrap; }
+.pick.rarity-top { color: var(--rarity-top); border-color: var(--rarity-top); font-weight: 600; }
+.pick.rarity-mid { color: var(--rarity-mid); border-color: var(--rarity-mid); }
+.session.done .chip-btn { display: inline-flex; gap: 0.35rem; align-items: center; }
+.session.done .chip-btn.rarity-top { color: var(--rarity-top); }
+.session.done .chip-btn.rarity-mid { color: var(--rarity-mid); }
+.run-actions { display: flex; gap: 0.75rem; }
+table.pulls-table tr.filler td { color: var(--muted); font-style: italic; opacity: 0.7; }
+@media (max-width: 640px) {
+  .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .counter-buttons { margin-left: 0; }
+}
+
+/* Weapon / character: a small grey marker, and the other kind than the banner's muted (rarity color kept). */
+.kind-mark { width: 0.7em; height: 0.7em; margin-left: 0.3em; fill: var(--muted); opacity: 0.6; vertical-align: -0.02em; flex: none; }
+.off-kind { opacity: 0.55; font-weight: 400; }
+.pick.off-kind, .chip-btn.off-kind { border-color: var(--border); }
+.nowrap { white-space: nowrap; }

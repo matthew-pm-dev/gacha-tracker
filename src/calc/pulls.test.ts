@@ -3,7 +3,7 @@ import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
 import { zzz } from '../games/zzz'
 import type { Banner, Pull } from '../db/types'
-import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
+import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, laterStartFixes, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
 
 const G = genshin.pulls!
 const Z = zzz.pulls!
@@ -159,5 +159,36 @@ describe('filters', () => {
     expect(shown({ search: 'noel' })).toEqual([3, 4])
     expect(shown({ search: 'c6+' })).toEqual([4])
     expect(shown({ search: 'furina' })).toEqual([2, 3, 4, 80])
+  })
+})
+
+describe('later banners after a change to an older one', () => {
+  it('lists the later runs of the same pity group whose start no longer matches, carrying the change along', () => {
+    // Genshin character runs: a (50 pulls, nothing logged), b (30 pulls, 5★ at 10), c (20 pulls, nothing logged).
+    const a = run({ id: 'a', name: 'A', startDate: '2026-01-01', featured: ['A'], pulls: 50 })
+    const b = run({ id: 'b', name: 'B', startDate: '2026-02-01', featured: ['B'], pulls: 30, startPity: 50 })
+    const c = run({ id: 'c', name: 'C', startDate: '2026-03-01', featured: ['C'], pulls: 20, startPity: 20 })
+    const w = run({ id: 'w', name: 'W', startDate: '2026-02-01', type: 'weapon', featured: ['W'], pulls: 10, startPity: 3 })
+    const runs = [a, b, c, w]
+    expect(laterStartFixes(G, runs, [pull('b', 10, 'B', 5)], 'a')).toEqual([])
+    // Back-filled: a 5★ lost at pull 45 of A → B starts at 5 pity, guaranteed. B's own 5★ then is at
+    // 15 pity and guaranteed, so C's start (20) is unchanged.
+    const ps = [pull('a', 45, 'Diluc', 5), pull('b', 10, 'B', 5)]
+    expect(laterStartFixes(G, runs, ps, 'a').map((f) => [f.run.id, f.startPity, f.startGuaranteed])).toEqual([['b', 5, true]])
+    // A start the user set differently further on (D) isn't touched once the chain lines up at C.
+    const d = run({ id: 'd', name: 'D', startDate: '2026-04-01', featured: ['D'], startPity: 7 })
+    expect(laterStartFixes(G, [...runs, d], ps, 'a').map((f) => f.run.id)).toEqual(['b'])
+    // No 5★ on B: the change carries on to C.
+    const ps2 = [pull('a', 45, 'Diluc', 5)]
+    expect(laterStartFixes(G, runs, ps2, 'a').map((f) => [f.run.id, f.startPity, f.startGuaranteed])).toEqual([
+      ['b', 5, true],
+      ['c', 35, true],
+    ])
+  })
+
+  it("Endfield's Arsenal pity doesn't carry: later runs start at 0", () => {
+    const x = run({ id: 'x', gameId: 'endfield', name: 'X', type: 'weapon', startDate: '2026-01-01', featured: ['X'], pulls: 30 })
+    const y = run({ id: 'y', gameId: 'endfield', name: 'Y', type: 'weapon', startDate: '2026-02-01', featured: ['Y'], pulls: 10, startPity: 30 })
+    expect(laterStartFixes(E, [x, y], [], 'x').map((f) => [f.run.id, f.startPity])).toEqual([['y', 0]])
   })
 })

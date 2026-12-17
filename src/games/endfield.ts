@@ -116,15 +116,14 @@ export const endfield: GameConfig = {
     },
     bannerTypes: [
       // 6★ by 80 (carries over), the featured operator by 120 on one banner (doesn't carry).
-      { id: 'character', name: 'Chartered Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, lossToLimited: true },
-      // To confirm with the user: 6★ by 40, featured by 80 on one banner, 25% rate-up.
-      { id: 'weapon', name: 'Arsenal Exchange', kind: 'weapon', hardPity: 40, rateUp: 0.25, spark: 80, carries: false },
+      { id: 'character', name: 'Chartered Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, lossToLimited: true, freePulls: 10 },
+      // 6★ by 40, the featured weapon by 80 on one banner (confirmed by the user), 25% rate-up. Only 10 at a time.
+      { id: 'weapon', name: 'Arsenal Exchange', kind: 'weapon', hardPity: 40, rateUp: 0.25, spark: 80, carries: false, pullsOf: 10 },
       { id: 'standard', name: 'Standard Headhunting', kind: 'character', hardPity: 80, softPity: 65 },
     ],
     // Loss pool also has the last banners' limited operators; anything not listed here counts as that.
     // Standard 6★s from the wiki's New Horizons Headhunting (Dec 2026).
     standardPool: ['Ardelia', 'Ember', 'Last Rite', 'Lifeng', 'Pogranichnik'],
-    freePulls: true,
   },
   pullName: 'HH Permit',
   channels: CHANNELS,

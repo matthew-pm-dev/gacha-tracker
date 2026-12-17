@@ -1,0 +1,218 @@
+import type { PullConfig, PullKind } from '../games/types'
+import type { DataBanner, PullData } from '../games/pulldata'
+import type { Banner, Pull } from '../db/types'
+import { addDays } from '../lib/dates'
+import { bannerType, runEnd, startFor, type PityState } from './pulls'
+
+// Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
+// and filler for unlogged pulls (made up on display, never saved).
+
+/** A banner the user can pull on: one from the built-in list, or a standard banner. */
+export interface BannerChoice {
+  type: string
+  name: string
+  startDate: string
+  endDate: string
+  featured: string[]
+  featuredMinor: string[]
+  /** Banner name as the game calls it ("Ballad in Goblets"), for display. */
+  title: string
+}
+
+/** Run name for a banner: its featured units ("Furina", "Splendor of Tranquil Waters & Absolution"), or the type name for standard. */
+export function runName(cfg: PullConfig, b: Pick<BannerChoice, 'type' | 'featured'>): string {
+  return b.featured.length ? b.featured.join(' & ') : (bannerType(cfg, b.type)?.name ?? b.type)
+}
+
+export function choiceFromData(cfg: PullConfig, [type, start, end, featured, featuredMinor, title]: DataBanner): BannerChoice {
+  return { type, name: runName(cfg, { type, featured }), startDate: start, endDate: end, featured, featuredMinor, title }
+}
+
+/**
+ * Every built-in banner with an end date: a banner listed without one runs until the day before
+ * the next banner of its type starts (the newest one has no end yet).
+ */
+export function withEnds(cfg: PullConfig, data: PullData): BannerChoice[] {
+  const list = data.banners.map((b) => choiceFromData(cfg, b))
+  return list.map((b) => {
+    if (b.endDate) return b
+    const next = list.filter((o) => o.type === b.type && o.startDate > b.startDate).map((o) => o.startDate).sort()[0]
+    return next ? { ...b, endDate: addDays(next, -1) } : b
+  })
+}
+
+/** Banners running on `today` (newest first), then the banner types without featured units (standard). */
+export function bannersNow(cfg: PullConfig, data: PullData, today: string): BannerChoice[] {
+  const live = withEnds(cfg, data)
+    .filter((b) => b.startDate <= today && (!b.endDate || today <= b.endDate))
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+  return [...live, ...standardChoices(cfg)]
+}
+
+/** Banner types with no featured units: one ongoing run each, from the start of time. */
+export function standardChoices(cfg: PullConfig): BannerChoice[] {
+  return cfg.bannerTypes
+    .filter((t) => t.rateUp == null)
+    .map((t) => ({ type: t.id, name: t.name, startDate: '2000-01-01', endDate: '', featured: [], featuredMinor: [], title: t.name }))
+}
+
+/** Every built-in banner, newest first (for logging an older one). */
+export function allBanners(cfg: PullConfig, data: PullData): BannerChoice[] {
+  return withEnds(cfg, data).sort((a, b) => b.startDate.localeCompare(a.startDate) || a.type.localeCompare(b.type))
+}
+
+/** The run already logged for this banner, if any (same type and featured units, starting the same day; standard: same type). */
+export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banner | undefined {
+  const standard = bannerType(cfg, b.type)?.rateUp == null
+  return runs.find((r) => r.type === b.type && (standard || (r.startDate === b.startDate && r.name.toLowerCase() === b.name.toLowerCase())))
+}
+
+/** A new run for this banner, starting where the history leaves its pity group. */
+export function newRun(
+  cfg: PullConfig,
+  b: BannerChoice,
+  runs: Banner[],
+  pulls: Pull[],
+): Omit<Banner, 'id' | 'gameId' | 'createdAt' | 'updatedAt'> {
+  // Only runs before this banner count (when logging an older banner after newer ones).
+  const before = runs.filter((r) => r.startDate <= b.startDate)
+  const start = startFor(cfg, b.type, before, pulls)
+  return {
+    type: b.type,
+    name: b.name,
+    startDate: b.startDate,
+    featured: b.featured,
+    featuredMinor: b.featuredMinor,
+    startPity: start.pity,
+    startGuaranteed: start.guaranteed,
+    pulls: 0,
+  }
+}
+
+/** Where the run stands now: pity (pulls since the last top-rarity pull) and whether the next one is guaranteed. */
+export function runNow(cfg: PullConfig, run: Banner, pulls: Pull[]): PityState {
+  return runEnd(cfg, run, pulls)
+}
+
+/**
+ * The user types the pity they see in game. Before any top-rarity pull in the run that moves
+ * the pity carried in; after one, it moves the pull count (pity counts from that pull).
+ */
+export function setPity(cfg: PullConfig, run: Banner, pulls: Pull[], pity: number): Pick<Banner, 'startPity' | 'pulls'> {
+  const top = cfg.rarities[0]
+  const tops = pulls.filter((p) => p.bannerId === run.id && p.rarity === top && !p.free).map((p) => p.n)
+  const p = Math.max(0, Math.round(pity))
+  if (tops.length === 0) {
+    const startPity = p - run.pulls
+    return startPity >= 0 ? { startPity, pulls: run.pulls } : { startPity: 0, pulls: p }
+  }
+  return { startPity: run.startPity, pulls: Math.max(...tops) + p }
+}
+
+/** Pull numbers opened by a +N: the next N after the run's count. */
+export function openSlots(run: Pick<Banner, 'pulls'>, count: number): number[] {
+  return Array.from({ length: count }, (_, i) => run.pulls + i + 1)
+}
+
+// ---- Items ----
+
+export interface ItemInfo {
+  name: string
+  rarity: number
+  kind: PullKind
+}
+
+/** Every item the game data knows, by lower-case name. */
+export function itemIndex(data: PullData): Map<string, ItemInfo> {
+  const out = new Map<string, ItemInfo>()
+  for (const [kind, byRarity] of Object.entries(data.items) as [PullKind, Record<number, string[]>][]) {
+    for (const [rarity, names] of Object.entries(byRarity)) {
+      for (const name of names) out.set(name.toLowerCase(), { name, rarity: Number(rarity), kind })
+    }
+  }
+  return out
+}
+
+/**
+ * Quick picks for a slot, most likely first: the featured top-rarity units, the featured
+ * lower-rarity ones, the lower-rarity things the user pulled lately on this game (and past
+ * limiteds where a loss can go to them), then the standard top-rarity pool.
+ * Names not in the game data (and logged before) keep their logged rarity and kind.
+ */
+export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], limit = 24): ItemInfo[] {
+  const index = itemIndex(data)
+  const kind = bannerType(cfg, run.type)?.kind ?? 'character'
+  const out = new Map<string, ItemInfo>()
+  const add = (info: ItemInfo | undefined) => {
+    if (info && !out.has(info.name.toLowerCase())) out.set(info.name.toLowerCase(), info)
+  }
+  const top = cfg.rarities[0]
+  const mid = cfg.rarities[1]
+  for (const n of run.featured) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
+  for (const n of run.featuredMinor) add(index.get(n.toLowerCase()) ?? { name: n, rarity: mid ?? top, kind })
+  // Recent lower-rarity pulls; top-rarity ones only where a loss can go to a past limited (Endfield).
+  const pastLimited = bannerType(cfg, run.type)?.lossToLimited
+  const recent = [...history]
+    .filter((p) => p.rarity === mid || (pastLimited && p.rarity === top && p.kind === kind))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  for (const p of recent) {
+    if (out.size >= limit) break
+    add(index.get(p.name.toLowerCase()) ?? { name: p.name, rarity: p.rarity, kind: p.kind })
+  }
+  for (const n of data.standard[kind] ?? []) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
+  return [...out.values()]
+}
+
+/** Items whose name contains the text, best matches (name starts with it) first. */
+export function searchItems(data: PullData, text: string, limit = 12): ItemInfo[] {
+  const q = text.trim().toLowerCase()
+  if (!q) return []
+  const all = [...itemIndex(data).values()].filter((i) => i.name.toLowerCase().includes(q))
+  all.sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || b.rarity - a.rarity || a.name.localeCompare(b.name))
+  return all.slice(0, limit)
+}
+
+// ---- Filler ----
+
+/** A small, steady hash: the same run and pull number always get the same filler item. */
+function hash(s: string): number {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+/**
+ * Made-up lowest-rarity pulls for the counted pulls the user didn't log, so a run reads as
+ * complete (e.g. full 10-pulls). Not saved, and they never count for pity or dupes. Ids start
+ * with "filler:".
+ */
+export function fillerPulls(cfg: PullConfig, data: PullData, run: Banner, logged: Pull[]): Pull[] {
+  const kind = bannerType(cfg, run.type)?.kind ?? 'character'
+  const pool = data.filler[kind]?.length ? data.filler[kind]! : (Object.values(data.filler).find((l) => l?.length) ?? [])
+  if (!pool.length) return []
+  const rarity = cfg.rarities[cfg.rarities.length - 1]
+  const itemKind = data.filler[kind]?.length ? kind : (Object.keys(data.filler).find((k) => data.filler[k as PullKind]?.length) as PullKind)
+  const have = new Set(logged.filter((p) => p.bannerId === run.id && !p.free).map((p) => p.n))
+  const out: Pull[] = []
+  for (let n = 1; n <= run.pulls; n++) {
+    if (have.has(n)) continue
+    out.push({
+      id: `filler:${run.id}:${n}`,
+      gameId: run.gameId,
+      bannerId: run.id,
+      n,
+      name: pool[hash(`${run.id}|${n}`) % pool.length],
+      rarity,
+      kind: itemKind,
+      createdAt: run.createdAt,
+    })
+  }
+  return out
+}
+
+export function isFiller(p: Pull): boolean {
+  return p.id.startsWith('filler:')
+}

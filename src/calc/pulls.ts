@@ -42,6 +42,8 @@ export interface PullRow {
   /** Featured lower-rarity unit (a 4★ rate-up). */
   featuredMinor: boolean
   dupe: DupeTag
+  /** Made up to fill an unlogged pull (display only). */
+  filler?: boolean
 }
 
 export function bannerType(cfg: PullConfig, id: string): BannerType | undefined {
@@ -186,9 +188,14 @@ export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies:
   for (const p of pulls) byRun.set(p.bannerId, [...(byRun.get(p.bannerId) ?? []), p])
   const rows: Omit<PullRow, 'dupe'>[] = []
   for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? [])).rows)
+  // Dupes count in the order things were pulled: by date (a pull's own, else its banner's start),
+  // so a standard-banner pull lands between the limited runs around it. Sorting is stable, so
+  // pulls on the same day keep banner and pull order.
+  const chain = rows.map((r) => r.pull).map((p, i) => ({ p, d: p.date ?? rows[i].run.startDate }))
+  chain.sort((a, b) => a.d.localeCompare(b.d))
   const tags = dupeTags(
     cfg,
-    rows.map((r) => r.pull),
+    chain.map((x) => x.p),
     copies,
   )
   return rows.map((r) => ({ ...r, dupe: tags.get(r.pull.id)! }))
@@ -213,6 +220,40 @@ export function currentPity(cfg: PullConfig, runs: Banner[], pulls: Pull[]): Map
     const end = runEnd(cfg, run, pulls)
     const carries = bannerType(cfg, run.type)?.carries ?? true
     out.set(pityGroup(cfg, run.type), carries ? end : { pity: 0, guaranteed: end.guaranteed })
+  }
+  return out
+}
+
+/** A later run whose stored start no longer matches where the run before it ended. */
+export interface StartFix {
+  run: Banner
+  startPity: number
+  startGuaranteed: boolean
+}
+
+/**
+ * After a change to a run (pulls added to an older banner, its count or start edited), the
+ * starts the later runs of its pity group should have, in order: each starts where the one
+ * before it ends (with the corrected start). Stops at the first run that already lines up, so a
+ * start the user set differently further on is left alone. Pull numbers are
+ * counted per run, so they never move; the pity of later top-rarity pulls follows the start.
+ */
+export function laterStartFixes(cfg: PullConfig, runs: Banner[], pulls: Pull[], runId: string): StartFix[] {
+  const changed = runs.find((r) => r.id === runId)
+  if (!changed) return []
+  const group = pityGroup(cfg, changed.type)
+  const chain = sortRuns(runs.filter((r) => pityGroup(cfg, r.type) === group))
+  const out: StartFix[] = []
+  let prev = changed
+  for (const next of chain.slice(chain.findIndex((r) => r.id === runId) + 1)) {
+    const end = runEnd(cfg, prev, pulls)
+    const carries = bannerType(cfg, prev.type)?.carries ?? true
+    const startPity = carries ? end.pity : 0
+    const startGuaranteed = end.guaranteed
+    // Already lines up: the change stops here, and anything later is left as the user has it.
+    if (next.startPity === startPity && next.startGuaranteed === startGuaranteed) break
+    out.push({ run: next, startPity, startGuaranteed })
+    prev = { ...next, startPity, startGuaranteed }
   }
   return out
 }

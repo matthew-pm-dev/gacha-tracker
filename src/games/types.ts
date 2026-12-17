@@ -125,6 +125,10 @@ export interface BannerType {
    * the game's standardPool counts as "lost to limited" instead of a plain loss.
    */
   lossToLimited?: boolean
+  /** Only multi-pulls of this size (Endfield's Arsenal: 10 at a time). Default: single pulls and 10-pulls. */
+  pullsOf?: number
+  /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
+  freePulls?: number
 }
 
 /** Pull tracking rules for a game. */
@@ -142,8 +146,6 @@ export interface PullConfig {
    * starts (Favonius weapons: x7 R2 = the 7th lance, at R2). The user can switch any item on or off.
    */
   copyItems?: string[]
-  /** Some pulls are free and don't count toward pity (Endfield's free 10-pull per banner). */
-  freePulls?: boolean
 }
 
 export interface GameConfig {
