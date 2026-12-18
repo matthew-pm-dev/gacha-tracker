@@ -51,10 +51,18 @@ export function hoyoTopUps(currencyId: string, cadPrices: number[]): CatalogItem
 }
 
 /** Standard HoYo limited banners: 90 pity with a 50/50 and guarantee, 80 pity weapons at 75/25. */
-export function hoyoBannerTypes(names: { character: string; weapon: string; standard: string }): BannerType[] {
+/**
+ * The three HoYo banner types. `mid`: the second rarity's base chance per pull on the character,
+ * weapon and standard banners (official rate details); one is certain every 10 pulls, and half of
+ * them (75% on the weapon banner) are the featured ones.
+ */
+export function hoyoBannerTypes(
+  names: { character: string; weapon: string; standard: string },
+  mid: { character: number; weapon: number; standard: number },
+): BannerType[] {
   return [
-    { id: 'character', name: names.character, kind: 'character', hardPity: 90, softPity: 74, rateUp: 0.5, guarantee: true },
-    { id: 'weapon', name: names.weapon, kind: 'weapon', hardPity: 80, softPity: 65, rateUp: 0.75, guarantee: true },
-    { id: 'standard', name: names.standard, kind: 'character', hardPity: 90, softPity: 74 },
+    { id: 'character', name: names.character, kind: 'character', hardPity: 90, softPity: 74, rateUp: 0.5, guarantee: true, rates: { mid: mid.character, midEvery: 10, midRateUp: 0.5 } },
+    { id: 'weapon', name: names.weapon, kind: 'weapon', hardPity: 80, softPity: 65, rateUp: 0.75, guarantee: true, rates: { mid: mid.weapon, midEvery: 10, midRateUp: 0.75 } },
+    { id: 'standard', name: names.standard, kind: 'character', hardPity: 90, softPity: 74, rates: { mid: mid.standard, midEvery: 10 } },
   ]
 }

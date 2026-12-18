@@ -181,36 +181,121 @@ function hash(s: string): number {
     h ^= s.charCodeAt(i)
     h = Math.imul(h, 16777619)
   }
+  // Mix the bits so nearby keys don't give nearby numbers.
+  h ^= h >>> 16
+  h = Math.imul(h, 2246822507)
+  h ^= h >>> 13
+  h = Math.imul(h, 3266489909)
+  h ^= h >>> 16
   return h >>> 0
 }
 
+/** A steady number from 0 up to (not including) 1. */
+const chance = (key: string) => hash(key) / 4294967296
+
+/** Fewest maxed second-rarity units, per banner, for the made-up ones to look random. */
+export const MIN_FILLER_POOL = 6
+
+/** What the filler may use for a banner's second-rarity pulls: featured and off-rate units known to be maxed. */
+export function fillerPools(cfg: PullConfig, data: PullData, run: Banner, maxed: Set<string>): { featured: ItemInfo[]; offRate: ItemInfo[]; unconfirmed: ItemInfo[]; candidates: ItemInfo[] } {
+  const type = bannerType(cfg, run.type)
+  const mid = cfg.rarities[1]
+  const kinds = type?.rates?.midKinds ?? (Object.keys(cfg.kinds) as PullKind[])
+  const index = itemIndex(data)
+  const featuredNames = new Set(run.featuredMinor.map((n) => n.toLowerCase()))
+  const featuredAll = run.featuredMinor.map((n) => index.get(n.toLowerCase()) ?? { name: n, rarity: mid, kind: type?.kind ?? 'character' })
+  const pool = [...index.values()].filter((i) => i.rarity === mid && kinds.includes(i.kind) && !featuredNames.has(i.name.toLowerCase()))
+  return {
+    featured: featuredAll.filter((i) => maxed.has(i.name.toLowerCase())),
+    unconfirmed: featuredAll.filter((i) => !maxed.has(i.name.toLowerCase())),
+    offRate: pool.filter((i) => maxed.has(i.name.toLowerCase())),
+    candidates: pool.filter((i) => !maxed.has(i.name.toLowerCase())),
+  }
+}
+
 /**
- * Made-up lowest-rarity pulls for the counted pulls the user didn't log, so a run reads as
- * complete (e.g. full 10-pulls). Not saved, and they never count for pity or dupes. Ids start
- * with "filler:".
+ * Made-up pulls for the counted pulls the user didn't log, so a run reads as complete (e.g. full
+ * 10-pulls for a results card). Not saved, and they never count for pity or dupes; ids start
+ * with "filler:". They follow the banner's rules: a second-rarity pull at its base chance and
+ * always within its "every 10" (a logged one or better resets that count), featured ones at the
+ * rate-up chance. Only units in `maxed` are used for those (an unlogged 4★ is most likely a dupe
+ * the user didn't bother logging); the rest are the lowest rarity. Top-rarity pulls are never
+ * made up. The same run and pull number always give the same result.
  */
-export function fillerPulls(cfg: PullConfig, data: PullData, run: Banner, logged: Pull[]): Pull[] {
-  const kind = bannerType(cfg, run.type)?.kind ?? 'character'
-  const pool = data.filler[kind]?.length ? data.filler[kind]! : (Object.values(data.filler).find((l) => l?.length) ?? [])
-  if (!pool.length) return []
-  const rarity = cfg.rarities[cfg.rarities.length - 1]
-  const itemKind = data.filler[kind]?.length ? kind : (Object.keys(data.filler).find((k) => data.filler[k as PullKind]?.length) as PullKind)
-  const have = new Set(logged.filter((p) => p.bannerId === run.id && !p.free).map((p) => p.n))
+export function fillerPulls(cfg: PullConfig, data: PullData, run: Banner, logged: Pull[], maxed: Set<string> = new Set()): Pull[] {
+  const type = bannerType(cfg, run.type)
+  const kind = type?.kind ?? 'character'
+  const lowList = data.filler[kind]?.length ? data.filler[kind]! : (Object.values(data.filler).find((l) => l?.length) ?? [])
+  const lowKind = data.filler[kind]?.length ? kind : ((Object.keys(data.filler) as PullKind[]).find((k) => data.filler[k]?.length) ?? kind)
+  const low = cfg.rarities[cfg.rarities.length - 1]
+  const mid = cfg.rarities[1]
+  const rates = type?.rates
+  const pools = rates && mid != null ? fillerPools(cfg, data, run, maxed) : null
+  const byN = new Map(logged.filter((p) => p.bannerId === run.id && !p.free).map((p) => [p.n, p]))
+  const make = (n: number, name: string, rarity: number, k: PullKind): Pull => ({
+    id: `filler:${run.id}:${n}`,
+    gameId: run.gameId,
+    bannerId: run.id,
+    n,
+    name,
+    rarity,
+    kind: k,
+    createdAt: run.createdAt,
+  })
   const out: Pull[] = []
+  let since = 0 // pulls since the last second-rarity-or-better one
   for (let n = 1; n <= run.pulls; n++) {
-    if (have.has(n)) continue
-    out.push({
-      id: `filler:${run.id}:${n}`,
-      gameId: run.gameId,
-      bannerId: run.id,
-      n,
-      name: pool[hash(`${run.id}|${n}`) % pool.length],
-      rarity,
-      kind: itemKind,
-      createdAt: run.createdAt,
-    })
+    const p = byN.get(n)
+    since++
+    if (p) {
+      if (mid != null && p.rarity >= mid) since = 0
+      continue
+    }
+    if (rates && pools && chance(`${run.id}|${n}|mid`) < (since >= rates.midEvery ? 1 : rates.mid)) {
+      const up = pools.featured.length > 0 && chance(`${run.id}|${n}|up`) < (rates.midRateUp ?? 0)
+      const list = up ? pools.featured : pools.offRate.length ? pools.offRate : pools.featured
+      if (list.length) {
+        const item = list[hash(`${run.id}|${n}|pick`) % list.length]
+        out.push(make(n, item.name, item.rarity, item.kind))
+        since = 0
+        continue
+      }
+    }
+    if (lowList.length) out.push(make(n, lowList[hash(`${run.id}|${n}`) % lowList.length], low, lowKind))
   }
   return out
+}
+
+/** What the filler wants confirmed for a set of banners: unconfirmed featured units, and more maxed units where too few are known. */
+export interface FillerNeeds {
+  /** Featured second-rarity units on banners with unlogged pulls, not known to be maxed. */
+  featured: ItemInfo[]
+  /** Fewest maxed off-rate units any of those banners has (when below MIN_FILLER_POOL). */
+  have: number | null
+  /** Units that could be confirmed to make up the shortfall. */
+  candidates: ItemInfo[]
+  /** How many things to ask about (featured units, plus one for a shortfall). */
+  count: number
+}
+
+export function fillerNeeds(cfg: PullConfig, data: PullData | null, runs: Banner[], pulls: Pull[], maxed: Set<string>): FillerNeeds {
+  const featured = new Map<string, ItemInfo>()
+  const candidates = new Map<string, ItemInfo>()
+  let have: number | null = null
+  if (data) {
+    for (const run of runs) {
+      if (!bannerType(cfg, run.type)?.rates) continue
+      const logged = pulls.filter((p) => p.bannerId === run.id && !p.free).length
+      if (logged >= run.pulls) continue
+      const pools = fillerPools(cfg, data, run, maxed)
+      for (const i of pools.unconfirmed) featured.set(i.name.toLowerCase(), i)
+      if (pools.offRate.length < MIN_FILLER_POOL) {
+        have = Math.min(have ?? Infinity, pools.offRate.length)
+        for (const i of pools.candidates) candidates.set(i.name.toLowerCase(), i)
+      }
+    }
+  }
+  return { featured: [...featured.values()], have, candidates: [...candidates.values()], count: featured.size + (have != null ? 1 : 0) }
 }
 
 export function isFiller(p: Pull): boolean {

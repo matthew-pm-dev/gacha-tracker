@@ -91,7 +91,7 @@ export function dupeTags(cfg: PullConfig, pulls: Pull[], copies: Set<string> = c
   const last = new Map<string, number | 'unknown'>() // `${kind}|${name}` → level of the latest copy
   const out = new Map<string, DupeTag>()
   for (const p of pulls) {
-    const rule = cfg.kinds[p.kind].dupe
+    const rule = kindInfo(cfg, p.kind).dupe
     const name = p.name.toLowerCase()
     const key = `${p.kind}|${name}`
     const prev = last.get(key)
@@ -129,9 +129,20 @@ export function joinCopies(rule: DupeRule, copy: number, level: number): number 
   return (copy - 1) * (rule.max - rule.start + 1) + level
 }
 
-/** "C3", or "C6+" past the max. */
+/** "C3", or "C6+" past the max (or the rule's own names: "SS", "dupe"). */
 export function levelLabel(rule: DupeRule, level: number): string {
-  return level > rule.max ? `${rule.prefix}${rule.max}+` : `${rule.prefix}${level}`
+  if (level > rule.max) return rule.pastMaxLabel ?? `${rule.labels?.[rule.max - rule.start] ?? `${rule.prefix}${rule.max}`}+`
+  return rule.labels?.[level - rule.start] ?? `${rule.prefix}${level}`
+}
+
+/** The game's name and dupe rule for a kind (falls back to the first kind it lists). */
+export function kindInfo(cfg: PullConfig, kind: PullKind): { name: string; dupe: DupeRule } {
+  return cfg.kinds[kind] ?? Object.values(cfg.kinds)[0]!
+}
+
+/** Every kind a banner type is for. */
+export function kindsOf(type: BannerType | undefined): PullKind[] | undefined {
+  return type ? (type.kinds ?? [type.kind]) : undefined
 }
 
 /** Where a pity group stands after a run: pulls since the last top-rarity pull, and whether the next one is guaranteed featured. */
@@ -158,8 +169,9 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
   let gotFeatured = false
   const rows: Omit<PullRow, 'dupe'>[] = []
   for (const p of pulls) {
-    const isTop = p.rarity === top
     const name = p.name.toLowerCase()
+    // HI3 counts pity to the featured item itself; everywhere else to the top rarity.
+    const isTop = type?.featuredPity ? featured.has(name) : p.rarity === top
     let pity: number | null = null
     let outcome: Outcome | null = null
     if (isTop && !p.free) {
@@ -264,6 +276,26 @@ export function startFor(cfg: PullConfig, typeId: string, runs: Banner[], pulls:
   return currentPity(cfg, sameGroup, pulls).get(pityGroup(cfg, typeId)) ?? { pity: 0, guaranteed: false }
 }
 
+/**
+ * Lower-case names of the items at their highest level by the end of the history (C6, R5…),
+ * plus the ones the user confirmed. Items whose copies are tracked never count as maxed.
+ */
+export function maxedNames(cfg: PullConfig, rows: PullRow[], copies: Set<string>, confirmed: string[] = []): Set<string> {
+  const top = new Map<string, number>()
+  for (const r of rows) {
+    if (r.filler || r.dupe.level == null) continue
+    const name = r.pull.name.toLowerCase()
+    top.set(`${r.pull.kind}|${name}`, Math.max(top.get(`${r.pull.kind}|${name}`) ?? -Infinity, r.dupe.level))
+  }
+  const out = new Set(confirmed.map((n) => n.toLowerCase()))
+  for (const [key, level] of top) {
+    const [kind, name] = key.split('|') as [PullKind, string]
+    if (level >= kindInfo(cfg, kind).dupe.max) out.add(name)
+  }
+  for (const n of copies) out.delete(n)
+  return out
+}
+
 // ---- Display filters ----
 
 export interface PullFilters {
@@ -306,6 +338,10 @@ export interface BannerTypeStats {
   pulls: number
   top: number
   featured: number
+  /** Rate-ups won by chance. */
+  wins: number
+  /** Featured because the last one was lost. */
+  guaranteed: number
   /** Rate-up chances lost (lost + lostLimited). */
   losses: number
   lostLimited: number
@@ -335,6 +371,8 @@ export function bannerStats(cfg: PullConfig, runs: Banner[], rows: PullRow[]): B
         pulls,
         top: mine.length,
         featured,
+        wins,
+        guaranteed: mine.filter((r) => r.outcome === 'guaranteed').length,
         losses: lost + lostLimited,
         lostLimited,
         sparks: mine.filter((r) => r.outcome === 'spark').length,

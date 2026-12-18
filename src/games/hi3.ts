@@ -89,6 +89,30 @@ export const hi3: GameConfig = {
     total: { row: 'crystal', label: 'Crystals including cards', values: { crystal: 1, expansion: 280, focused: 280 } },
   },
   pullName: 'Supply pull',
+  // Supply rules from the HI3 wiki (Battlesuit Supply, Supplies). Featured items are guaranteed
+  // within a count that resets only on a featured item and carries to the next banner; there's
+  // no 50/50. Part 1 (before 7.3) logged off-rate equipment too (purple); part 2 logs only hits.
+  pulls: {
+    rarities: [5, 4],
+    rarityNames: { 5: 'Featured', 4: 'Off-rate' },
+    view: 'kinds',
+    kinds: {
+      // Battlesuits rank up S0 to S3 with each copy.
+      character: { name: 'Battlesuit', dupe: { prefix: 'S', start: 0, max: 3 } },
+      // Weapons and stigmata: a second copy is just a dupe.
+      weapon: { name: 'Equipment', dupe: { prefix: '', start: 1, max: 1, pastMaxLabel: 'dupe' } },
+      astralop: { name: 'ELF / AstralOp', dupe: { prefix: '', start: 0, max: 2, labels: ['S', 'SS', 'SSS'] } },
+    },
+    bannerTypes: [
+      { id: 'battlesuit', name: 'Battlesuit Supply', kind: 'character', hardPity: 90, featuredPity: true, bankGroup: 'expansion' },
+      // Featured weapon within 60; its stigmata are listed as featured too but don't reset the count.
+      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, bankGroup: 'focused' },
+      { id: 'astralop', name: 'AstralOp Supply', kind: 'astralop', hardPity: 60, featuredPity: true, bankGroup: 'focused' },
+      // Part 1 supplies (before 7.3).
+      { id: 'expansion', name: 'Expansion Supply (part 1)', kind: 'character', hardPity: 100, featuredPity: true, bankGroup: 'expansion', retired: true },
+      { id: 'elf', name: 'ELF Supply (part 1)', kind: 'astralop', hardPity: 100, featuredPity: true, bankGroup: 'focused', retired: true },
+    ],
+  },
   channels: HOYO_CHANNELS,
   catalog: [
     {

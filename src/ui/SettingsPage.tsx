@@ -63,10 +63,17 @@ export function SettingsPage() {
     const text = await file.text()
     try {
       const parsed = parseBackup(text)
+      // "12 purchases and 781 pulls (on 182 banners)": only what the file has.
+      const what = [
+        parsed.purchases.length || !parsed.pulls.length ? `${parsed.purchases.length} purchases` : '',
+        parsed.pulls.length ? `${parsed.pulls.length} pulls (on ${parsed.banners.length} banners)` : '',
+      ]
+        .filter(Boolean)
+        .join(' and ')
       if (addMode) {
         const ok = confirm(
-          `Add ${parsed.purchases.length} purchases from this file to your current data?\n\n` +
-            `Everything you already have is kept. Purchases already in the app are skipped.\n` +
+          `Add ${what} from this file to your current data?\n\n` +
+            `Everything you already have is kept. Anything already in the app is skipped.\n` +
             `A restore point is taken first, so this can be undone.`,
         )
         if (!ok) return
@@ -83,11 +90,11 @@ export function SettingsPage() {
       }
       const ok = confirm(
         `Replace ALL current data with this backup?\n\n` +
-          `Backup from ${when(parsed.exportedAt)}: ${parsed.purchases.length} purchases.\n\n` +
+          `Backup from ${when(parsed.exportedAt)}: ${what}.\n\n` +
           `A restore point of your current data is taken first, so this can be undone.`,
       )
       if (!ok) return
-      await run(() => importData(text), `Imported ${parsed.purchases.length} purchases.`)
+      await run(() => importData(text), `Imported ${what}.`)
     } catch (e) {
       setMessage(`Error: ${(e as Error).message}`)
     }

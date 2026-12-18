@@ -3,8 +3,8 @@ import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
 import type { PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
-import { pullRows } from './pulls'
-import { bannersNow, fillerPulls, findRun, newRun, openSlots, quickPicks, runNow, searchItems, setPity } from './session'
+import { copyNames, maxedNames, pullRows } from './pulls'
+import { bannersNow, fillerPools, fillerPulls, findRun, newRun, openSlots, quickPicks, runNow, searchItems, setPity } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -135,5 +135,69 @@ describe('standard banner pulls in the dupe chain', () => {
     const rows = pullRows(G, [a, b, std], ps)
     const tag = (id: string) => rows.find((r) => r.pull.id === id)!.dupe.label
     expect([tag(ps[0].id), tag(ps[1].id), tag(ps[2].id)]).toEqual(['New', 'R2', 'R3'])
+  })
+})
+
+describe('realistic filler', () => {
+  const big: PullData = {
+    ...data,
+    items: {
+      character: { 5: ['Vesna', 'Diluc'], 4: ['Diona', 'Faruzan', 'Chongyun', 'Noelle', 'Bennett', 'Xingqiu', 'Sucrose'] },
+      weapon: { 4: ['The Bell', 'Rust', 'Sacrificial Sword'], 3: ['Cool Steel', 'Slingshot'] },
+    },
+  }
+  const maxed = new Set(['diona', 'noelle', 'bennett', 'xingqiu', 'sucrose', 'the bell', 'rust'])
+  const vesna = (pulls: number) => run({ id: `v${pulls}`, name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Diona', 'Faruzan', 'Chongyun'], pulls })
+
+  it('a 4★ in every 10 pulls (a logged one counts), about one in 8 overall, half of them the featured ones', () => {
+    const r = vesna(20000)
+    const f = fillerPulls(G, big, r, [], maxed)
+    const fours = f.filter((p) => p.rarity === 4).map((p) => p.n)
+    let last = 0
+    for (const n of fours) {
+      expect(n - last).toBeLessThanOrEqual(10)
+      last = n
+    }
+    expect(fours.length / 20000).toBeGreaterThan(0.11)
+    expect(fours.length / 20000).toBeLessThan(0.14)
+    // Only Diona is featured and maxed, so the featured share all goes to her.
+    const diona = f.filter((p) => p.name === 'Diona').length / fours.length
+    expect(diona).toBeGreaterThan(0.42)
+    expect(diona).toBeLessThan(0.58)
+    // Unconfirmed units are never made up.
+    expect(f.some((p) => ['Faruzan', 'Chongyun', 'Sacrificial Sword'].includes(p.name))).toBe(false)
+  })
+
+  it('counts from a logged 4★ or 5★ and never makes up a top-rarity pull', () => {
+    const r = vesna(20)
+    const logged = [pull(r.id, 9, 'Faruzan', 4), pull(r.id, 19, 'Vesna', 5)]
+    const f = fillerPulls(G, big, r, logged, maxed)
+    expect(f.some((p) => p.rarity === 5)).toBe(false)
+    expect(f.map((p) => p.n)).not.toContain(9)
+    // Pulls 1–8: a 4★ only by chance; 10–18: within 10 of pull 9 only if the count runs out (it doesn't here).
+    const fours = f.filter((p) => p.rarity === 4).map((p) => p.n)
+    for (const n of fours) expect(n).not.toBe(19)
+  })
+
+  it('lists the featured units not confirmed maxed, and the units that could be confirmed', () => {
+    const p = fillerPools(G, big, vesna(10), maxed)
+    expect(p.unconfirmed.map((i) => i.name)).toEqual(['Faruzan', 'Chongyun'])
+    expect(p.featured.map((i) => i.name)).toEqual(['Diona'])
+    expect(p.offRate.map((i) => i.name).sort()).toEqual(['Bennett', 'Noelle', 'Rust', 'Sucrose', 'The Bell', 'Xingqiu'])
+    expect(p.candidates.map((i) => i.name)).toEqual(['Sacrificial Sword'])
+  })
+})
+
+describe('maxed units', () => {
+  it('maxed by the history (C6, R5), or confirmed; never an item whose copies are tracked', () => {
+    const r = run({ id: 'm', name: 'X', startDate: '2026-01-01', pulls: 10 })
+    const ps = [
+      pull('m', 1, 'Noelle', 4, { dupe: 6 }),
+      pull('m', 2, 'Diona', 4, { dupe: 5 }),
+      pull('m', 3, 'Favonius Lance', 4, { kind: 'weapon', dupe: 5 }),
+      pull('m', 4, 'The Bell', 4, { kind: 'weapon', dupe: 5 }),
+    ]
+    const rows = pullRows(G, [r], ps)
+    expect([...maxedNames(G, rows, copyNames(G), ['Rust'])].sort()).toEqual(['noelle', 'rust', 'the bell'])
   })
 })
