@@ -1,0 +1,46 @@
+# Game information references
+
+A running log of sources that worked for game facts (banners, rates, prices, versions), so later
+work can reuse them instead of searching again. **Add to it whenever a search turns up something
+useful**, with the date and what it was used for. Facts the user confirmed in game are in
+[PLAN.md](../PLAN.md) ("For the user to check") and beat any source here.
+
+Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API answers) and
+`tmp/import/` (the scripts that turn them into data); see `tmp/import/README.md`.
+
+## How to read the wikis
+
+- **Fandom wiki pages refuse automated fetches (402/403), but their MediaWiki API works**:
+  - `https://<wiki>.fandom.com/api.php?action=parse&page=<Page>&prop=text&format=json` (rendered page)
+  - `https://<wiki>.fandom.com/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&titles=A|B|C` (wikitext, up to ~45 titles per request; add `&rvsection=0` for just the infobox/lead, `&redirects=1` to follow redirects)
+  - `...&list=search&srsearch=<words>&srlimit=20` to find page titles.
+  - Wikis: `genshin-impact`, `honkai-star-rail`, `zenless-zone-zero`, `honkaiimpact3`.
+- **Endfield**: endfield.wiki.gg (same MediaWiki API at `/api.php`).
+- Send a generic User-Agent (e.g. `gacha-tracker-import/1.0`); never personal details.
+
+## Banner history (used by the pull tracker's built-in lists and the sheet imports)
+
+| Game | Source | Notes |
+| --- | --- | --- |
+| Genshin | fandom `Wish/List` | Banner titles and dates; each banner page's summary has `{{Wish Item\|...}}`: first = 5★, then the 4★ rate-ups. |
+| HSR | fandom `Character Event Warp`, `Light Cone Event Warp` | Titles; each banner page's infobox has `character_5_F` / `lightcone_5_F` and the `_4_F` rate-ups. |
+| ZZZ | fandom `Exclusive Channel/History`, `W-Engine Channel/History` | Full tables. |
+| Endfield | endfield.wiki.gg `Headhunting/Banners/2026`, `Arsenal_Exchange/Issues/2026` | Weapon rarities from the wiki's weapon list colors (`#FF7000` 6★, `#FFBA03` 5★, `#9451F8` 4★, `#5AC4FA` 3★). The 5★ operator list is hand-written in `gamedata.py` and may be incomplete. |
+| HI3 | fandom `Version_<n>` pages (5.8 to 9.1) | No banner schedule exists on the wiki. Each version page has the NA release date (`debut_NA`) and the battlesuits/AstralOps that debuted; the sheet import dates banners from these. |
+| HI3 | fandom battlesuit pages (`rvsection=0`) | The `character` field maps a battlesuit to its character (e.g. Sugary Starburst = Shigure Kira, Terminal Aide 0017 = Prometheus, Fenghuang of Vicissitude = Fu Hua, "Garuda"). |
+
+## Gacha rules and rates
+
+- **HI3 supplies**: fandom `Battlesuit Supply` and `Supplies` (2026-12). Battlesuit Supply (Expansion Supply before 7.3): featured S-rank within 90 (100 before 7.3), A-rank or better every 10, carries over, no 50/50. Equipment Supply (Focused before): featured weapon within 60. AstralOp Supply: featured within 60. Ranks S / SS / SSS.
+- **HI3 part 2 overview**: https://sportskeeda.com/esports/all-honkai-impact-3rd-part-2-gacha-system-overhaul and https://honkaifaq.vercel.app/faq/74
+- **Endfield** (2026-12): https://game8.co/games/Arknights-Endfield/archives/576231 (6★ 0.8%, 5★ 8%, 4★ 91.2%; soft pity ~65, hard 80, featured by 120), https://www.prydwen.gg/arknights-endfield/guides/gacha-system, https://mobalytics.gg/arknights-endfield/profile/mattjestic-multigaming/guides/gatcha-rates (5★-or-better every 10; Arsenal rates, unverified). The user confirmed: Arsenal 6★ by 40, featured by 80, 10-pulls only.
+- **HoYo games** (from the official in-game rate details, not re-checked online): 4★/A-rank base rate Genshin 5.1% character / 6.0% weapon, HSR 5.1% / 6.6% Light Cone, ZZZ 9.4% / 15% W-Engine; one guaranteed every 10; featured share 50% (75% on weapon banners). Top rarity: 0.6% on character banners in all three; weapon banners Genshin 0.7%, HSR 0.8%, ZZZ 1.0%.
+
+## Versions and dates
+
+- `src/games/versions.ts` lists each game's versions; dates from the game wikis' version pages (global server). HI3 NA dates: fandom `Version_<n>` pages, as above.
+
+## Prices and money
+
+- Exchange rates: Frankfurter API (`https://api.frankfurter.dev/v1`), used by `src/lib/`.
+- Store prices: from the user's sheets and the official top-up pages; see the comments in `src/games/*.ts`.
