@@ -193,14 +193,14 @@ Spreadsheet bugs found (the app should make these impossible):
 - **HI3 Equipment Supply in part 1** (Focused Supply): uses part 2's rule (featured weapon within 60); part 1's number wasn't checked.
 - **HI3 Expansion Supply (part 1)**: featured battlesuit within 100 (wiki: 100 before 7.3, 90 after); fine, but pity across the 7.3 switch starts fresh in the app.
 - **Endfield Arsenal 5★ rate**: 15% per pull is an estimate from a guide (Mobalytics); 6★ ~4% / 25% rate-up there is unverified too. Headhunting rates are official.
-- **Endfield 5★ operator list** (`gamedata.py`, 9 names: Chen Qianyu, Avywenna, Perlica, Arclight, Snowshine, Xaihi, Wulfgard, Alesh, Da Pan): the user thinks it's incomplete. They see a lot of Chen and Perlica in "Fill unlogged pulls" and no Da Pan or Wulfgard. Note both names *are* in the list: filler only uses 5★s known to be maxed (from the history or the confirm dialog), so the repeats likely come from only Chen/Perlica being maxed in their history. Ask for the full 5★ list, regenerate pulldata, and explain the maxed-only rule (the dialog's "Confirm units" link adds more).
+- ~~**Endfield 5★ operator list**~~: resolved 2026-12-18. The list (9 names in `gamedata.py`) wasn't the problem: the user never logged non-meta 5★s in Endfield, so the history only proves Chen and Perlica (and a few more) maxed, and the filler used just those. That led to the "always show the maxed-units link" fix below. Still worth a quick "is this the full 5★ list?" when regenerating pulldata.
 - **HoYo rates used for filler** (from memory of the official rate pages, not re-checked this session): Genshin 4★ 5.1% character / 6.0% weapon; HSR 5.1% / 6.6% Light Cone; ZZZ A-rank 9.4% / 15% W-Engine; one every 10, featured share 50% (75% weapon banners).
 
 ### Next fixes (asked 2026-12-18)
 
 - **"Which are maxed?" dialog: add a Select all button** (per section). Long-time players (especially HSR, ZZZ, Endfield) have every low-rarity unit maxed, and ticking them one by one is too many clicks.
 - **HI3 kind selectors**: restyle the Battlesuit / Equipment / ELF / AstralOp checkboxes to look like the other games' banner type buttons (`.seg` in `index.css`), but each button is an on/off switch rather than picking one, for a consistent look.
-- **Endfield 5★ list**: see the open question above.
+- **Always offer the maxed-units review next to "Fill unlogged pulls"** (found 2026-12-18): today the "Confirm units (N)" link only shows when a featured unit is unconfirmed or fewer than 6 units are known maxed (`fillerNeeds` / `MIN_FILLER_POOL`). In Endfield the history proved a few 5★s maxed, so no link appeared, and the user assumed every 5★'s potential had been read from their sheet. But they never logged non-meta 5★s, so the filler only cycled Chen and Perlica. Fix: when filling is on, always show a link (e.g. "Maxed units: 4 known · review") that opens the dialog with **every** second-rarity unit of the game. Mark the ones the history proves maxed as already ticked (and say "from your history"), make the user's confirmations editable (untick to remove from `pullMaxed`), and include Select all. The "?" text should also say that only units marked maxed are used.
 
 ### For the user to check (in game)
 
