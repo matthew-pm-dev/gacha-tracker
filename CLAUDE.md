@@ -4,6 +4,8 @@ Static web app for tracking gacha spending (discounts, exchange rates), pull cur
 
 **Read [PLAN.md](PLAN.md) first.** It has the goals, decisions made with the user, the data model and the phase list with status. Update the phase status there when a phase or part of one ships.
 
+**Game facts** (banners, rates, versions): check [docs/REFERENCES.md](docs/REFERENCES.md) before searching the web, and add any useful new source to it.
+
 ## Commands
 
 ```
