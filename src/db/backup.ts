@@ -89,7 +89,7 @@ const pullSchema = z.object({
   free: z.boolean().optional(),
   name: z.string(),
   rarity: z.number().int(),
-  kind: z.enum(['character', 'weapon']),
+  kind: z.enum(['character', 'weapon', 'stigmata', 'astralop']),
   dupe: z.union([z.literal('new'), z.literal('unknown'), z.number().int().nonnegative()]).optional(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   createdAt: z.string(),

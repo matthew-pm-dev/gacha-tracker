@@ -45,7 +45,10 @@ export const hsr: GameConfig = {
     },
     // Useful on several teams at once.
     copyItems: ['Dance! Dance! Dance!'],
-    bannerTypes: hoyoBannerTypes({ character: 'Character Event Warp', weapon: 'Light Cone Event Warp', standard: 'Stellar Warp' }),
+    bannerTypes: hoyoBannerTypes(
+      { character: 'Character Event Warp', weapon: 'Light Cone Event Warp', standard: 'Stellar Warp' },
+      { character: 0.051, weapon: 0.066, standard: 0.051 },
+    ),
   },
   pullName: 'Star Rail Special Pass',
   channels: HOYO_CHANNELS,

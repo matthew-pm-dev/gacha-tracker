@@ -89,7 +89,10 @@ export interface Channel {
 }
 
 /** What a pull gives: a character or a weapon (whatever the game calls them). */
-export type PullKind = 'character' | 'weapon'
+/** What a pull gives. HI3 also has stigmata and AstralOps (ELFs in part 1). */
+export type PullKind = 'character' | 'weapon' | 'stigmata' | 'astralop'
+
+export type RarityColor = 'red' | 'gold' | 'purple' | 'blue' | 'green'
 
 /** How copies of the same thing are written: Genshin C0–C6 for characters (first copy C0), R1–R5 for weapons. */
 export interface DupeRule {
@@ -98,14 +101,37 @@ export interface DupeRule {
   start: number
   /** Highest level; later copies show e.g. "C6+" (or a new copy, for items whose copies are tracked). */
   max: number
+  /** Names for the levels from start to max, instead of prefix + number (HI3 AstralOps: S, SS, SSS). */
+  labels?: string[]
+  /** What a copy past the max is called, instead of "C6+" (HI3 equipment: "dupe"). */
+  pastMaxLabel?: string
 }
 
 /** A kind of banner and its pity rules. */
+/** How the second rarity (4★, A-rank, Endfield 5★) drops on a banner. */
+export interface DropRates {
+  /** Chance per pull (Genshin character banner 5.1%). */
+  mid: number
+  /** One of that rarity or better is certain within this many pulls (10). */
+  midEvery: number
+  /** Chance a second-rarity pull is one of the banner's featured ones (0.5; 0.75 on weapon banners). */
+  midRateUp?: number
+  /** Kinds a second-rarity pull can be. Default: every kind the game has. */
+  midKinds?: PullKind[]
+}
+
 export interface BannerType {
   id: string
   name: string
   /** What its featured top-rarity pulls are. */
   kind: PullKind
+  /** Every kind the banner is for, when more than one (HI3 equipment: weapons and stigmata). Default: [kind]. */
+  kinds?: PullKind[]
+  /**
+   * Pity counts to the featured item, not to a rarity (HI3: the featured weapon by 60, while
+   * stigmata of the same rarity don't reset it). Featured pulls are then the "top" ones.
+   */
+  featuredPity?: boolean
   /** Banner types with the same group share pity and guarantee (Genshin's two character banners). Default: its own id. */
   pityGroup?: string
   /** A top-rarity pull is certain by this pull. */
@@ -118,6 +144,8 @@ export interface BannerType {
   guarantee?: boolean
   /** A featured unit is certain by this many pulls on one banner; resets each banner (Endfield's 120). */
   spark?: number
+  /** No longer runs (HI3's part 1 supplies): kept for the history, no Pity card. */
+  retired?: boolean
   /** Pity carries over to the next banner of the same group. Default true. */
   carries?: boolean
   /**
@@ -129,6 +157,10 @@ export interface BannerType {
   pullsOf?: number
   /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
   freePulls?: number
+  /** Pull bank group that pays for it (Pulls tab). Default: the first group. */
+  bankGroup?: string
+  /** Second-rarity drop rules, used to fill unlogged pulls realistically (display only). */
+  rates?: DropRates
 }
 
 /** Pull tracking rules for a game. */
@@ -137,10 +169,18 @@ export interface PullConfig {
   rarities: number[]
   /** Display names when the game doesn't use stars (ZZZ: 4 = S, 3 = A, 2 = B). Default "5★". */
   rarityNames?: Record<number, string>
-  kinds: Record<PullKind, { name: string; dupe: DupeRule }>
+  kinds: Partial<Record<PullKind, { name: string; dupe: DupeRule }>>
+  /**
+   * How the Pull history is split: 'banners' (default) flips between banner types with buttons;
+   * 'kinds' keeps every banner in one list with a checkbox per kind (HI3, where the weapon is
+   * pulled with the battlesuit).
+   */
+  view?: 'banners' | 'kinds'
   bannerTypes: BannerType[]
   /** Top-rarity units in the standard pool. Only needed for banner types with lossToLimited. */
   standardPool?: string[]
+  /** Rarity colors as the game shows them. Default: top gold, then purple, then blue. */
+  rarityColors?: Record<number, RarityColor>
   /**
    * Items worth more than one maxed copy, tracked as copies by default: past the max a new copy
    * starts (Favonius weapons: x7 R2 = the 7th lance, at R2). The user can switch any item on or off.

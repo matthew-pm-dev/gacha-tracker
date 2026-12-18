@@ -12,8 +12,11 @@
   --bad: #ff7a7a;
   --warn: #f5c451;
   /* Pull history: top rarity (5★ / S / 6★) and the one below it. */
-  --rarity-top: #f2b544;
-  --rarity-mid: #b996ff;
+  --rarity-red: #ff6b5e;
+  --rarity-gold: #f2b544;
+  --rarity-purple: #b996ff;
+  --rarity-blue: #6aa8ff;
+  --rarity-green: #7fd18b;
   --radius: 8px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -375,7 +378,7 @@ section.danger-zone h3 { margin-top: 0; }
 .run-head h2 { margin: 0; }
 .run-stats { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; white-space: nowrap; }
 .run-tops { margin: 0.5rem 0 0.25rem; }
-.run-tops .chip { white-space: nowrap; color: var(--rarity-top); border-color: var(--rarity-top); }
+.run-tops .chip { white-space: nowrap; border-color: currentColor; }
 .run-tops .chip.outcome-win, .run-tops .chip.outcome-guaranteed, .run-tops .chip.outcome-spark { font-weight: 700; }
 .run-tops .chip.outcome-lost { border-style: dashed; }
 .run-tops .chip.outcome-lostLimited { border-style: dashed; }
@@ -383,9 +386,11 @@ table.pulls-table { width: auto; min-width: 560px; }
 table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
 .pull-n { width: 3.5rem; color: var(--muted); }
 .pull-name { min-width: 16rem; white-space: nowrap; }
-.rarity-top { color: var(--rarity-top); }
-.rarity-mid { color: var(--rarity-mid); }
-.rarity-low { color: var(--muted); }
+.rarity-red { color: var(--rarity-red); }
+.rarity-gold { color: var(--rarity-gold); }
+.rarity-purple { color: var(--rarity-purple); }
+.rarity-blue { color: var(--rarity-blue); }
+.rarity-green { color: var(--rarity-green); }
 .pull-name.outcome-win, .pull-name.outcome-guaranteed, .pull-name.outcome-spark { font-weight: 700; }
 .rate-up { font-size: 0.7rem; opacity: 0.7; }
 .pull-tag { width: 6.5rem; white-space: nowrap; }
@@ -433,13 +438,14 @@ table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
 .picks { display: flex; flex-direction: column; gap: 0.5rem; }
 .pick-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .pick { padding: 0.3rem 0.65rem; font-size: 0.9rem; white-space: nowrap; }
-.pick.rarity-top { color: var(--rarity-top); border-color: var(--rarity-top); font-weight: 600; }
-.pick.rarity-mid { color: var(--rarity-mid); border-color: var(--rarity-mid); }
+.pick { border-color: currentColor; }
+.pick.top { font-weight: 600; }
 .session.done .chip-btn { display: inline-flex; gap: 0.35rem; align-items: center; }
-.session.done .chip-btn.rarity-top { color: var(--rarity-top); }
-.session.done .chip-btn.rarity-mid { color: var(--rarity-mid); }
 .run-actions { display: flex; gap: 0.75rem; }
-table.pulls-table tr.filler td { color: var(--muted); font-style: italic; opacity: 0.7; }
+/* Made-up pulls: italic and faded, names still in their rarity color. */
+table.pulls-table tr.filler td { font-style: italic; }
+table.pulls-table tr.filler td:not(.pull-name) { color: var(--muted); }
+table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 @media (max-width: 640px) {
   .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .counter-buttons { margin-left: 0; }
@@ -450,3 +456,38 @@ table.pulls-table tr.filler td { color: var(--muted); font-style: italic; opacit
 .off-kind { opacity: 0.55; font-weight: 400; }
 .pick.off-kind, .chip-btn.off-kind { border-color: var(--border); }
 .nowrap { white-space: nowrap; }
+
+/* ---- Pity on the Pulls tab ---- */
+.pity-standing { margin-top: 1.5rem; }
+.pity-standing h3 { margin: 0 0 0.5rem; }
+.pity-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }
+.pity-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.pity-now b { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
+.pity-card .good { color: var(--good); }
+.pity-verdict { margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
+.pity-verdict.good { color: var(--good); }
+.pity-verdict.warn { color: var(--warn); }
+.pity-verdict.bad { color: var(--bad); }
+
+/* ---- Pull stats ---- */
+.pull-stats { margin: 0.75rem 0 0.5rem; }
+.pull-stats summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
+.pull-stats table { width: auto; margin-top: 0.5rem; }
+.pull-stats th { white-space: nowrap; font-weight: 500; color: var(--muted); font-size: 0.8rem; }
+.pull-stats td { white-space: nowrap; }
+
+/* Banner type buttons on Pull history */
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 0.75rem; }
+.seg button { border: none; border-radius: 0; background: none; padding: 0.45rem 1rem; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+
+/* Fill unlogged pulls: help and the confirm-maxed dialog */
+.check-help { display: inline-flex; align-items: center; gap: 0.4rem; position: relative; }
+.help-wrap { position: relative; display: inline-flex; }
+.help-btn { width: 1.3rem; height: 1.3rem; padding: 0; border-radius: 50%; font-size: 0.75rem; line-height: 1; color: var(--muted); }
+.help-pop { position: absolute; top: 1.7rem; left: -6rem; z-index: 5; width: 20rem; padding: 0.6rem 0.8rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); cursor: pointer; }
+.filler-confirm h3 { margin: 0.5rem 0 0; font-size: 1rem; }
+.confirm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.25rem 0.75rem; }
+.confirm-grid.scroll { max-height: 16rem; overflow-y: auto; padding-right: 0.5rem; }
+.confirm-grid label { flex-direction: row; align-items: center; gap: 0.4rem; white-space: nowrap; }

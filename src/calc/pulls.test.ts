@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
+import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { Banner, Pull } from '../db/types'
 import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, laterStartFixes, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
@@ -35,7 +36,7 @@ describe('dupe tags', () => {
 
   it('Favonius weapons keep counting copies past R5 (x7 + R2); other weapons stop at R5+; each item can be switched', () => {
     const lance = (n: number, over: Partial<Pull> = {}) => pull('a', n, 'Favonius Lance', 4, { kind: 'weapon', ...over })
-    const ps = [lance(1, { dupe: 5 }), lance(2), lance(3, { dupe: joinCopies(G.kinds.weapon.dupe, 7, 2) }), lance(4)]
+    const ps = [lance(1, { dupe: 5 }), lance(2), lance(3, { dupe: joinCopies(G.kinds.weapon!.dupe, 7, 2) }), lance(4)]
     const t = dupeTags(G, ps)
     expect(ps.map((p) => [t.get(p.id)!.copy, t.get(p.id)!.label])).toEqual([
       [null, 'R5'],
@@ -44,7 +45,7 @@ describe('dupe tags', () => {
       [7, 'R3'],
     ])
     expect(t.get(ps[1].id)!.pastMax).toBe(false)
-    expect(splitCopies(G.kinds.weapon.dupe, 32)).toEqual({ copy: 7, level: 2 })
+    expect(splitCopies(G.kinds.weapon!.dupe, 32)).toEqual({ copy: 7, level: 2 })
     // The Bell isn't tracked by default: past R5 it's a maxed dupe.
     const bell = [pull('a', 5, 'The Bell', 4, { kind: 'weapon', dupe: 5 }), pull('a', 6, 'The Bell', 4, { kind: 'weapon' })]
     const tb = dupeTags(G, bell)
@@ -122,7 +123,7 @@ describe('pity and outcomes', () => {
       [31, 'win'],
     ])
     const stats = bannerStats(E, [r], rows).find((s) => s.type === 'character')!
-    expect(stats).toMatchObject({ pulls: 60, top: 3, featured: 1, losses: 2, lostLimited: 2, rateUpTries: 3, avgPity: 25.5 })
+    expect(stats).toMatchObject({ pulls: 60, top: 3, featured: 1, wins: 1, guaranteed: 0, losses: 2, lostLimited: 2, rateUpTries: 3, avgPity: 25.5 })
   })
 
   it('dupe chain runs across banners in date order', () => {
@@ -190,5 +191,44 @@ describe('later banners after a change to an older one', () => {
     const x = run({ id: 'x', gameId: 'endfield', name: 'X', type: 'weapon', startDate: '2026-01-01', featured: ['X'], pulls: 30 })
     const y = run({ id: 'y', gameId: 'endfield', name: 'Y', type: 'weapon', startDate: '2026-02-01', featured: ['Y'], pulls: 10, startPity: 30 })
     expect(laterStartFixes(E, [x, y], [], 'x').map((f) => [f.run.id, f.startPity])).toEqual([['y', 0]])
+  })
+})
+
+describe('HI3 (from the old sheet)', () => {
+  const H = hi3.pulls!
+  const hrun = (over: Partial<Banner> & Pick<Banner, 'id' | 'name' | 'startDate'>) => run({ gameId: 'hi3', ...over })
+  const hpull = (bannerId: string, n: number, name: string, rarity: number, over: Partial<Pull> = {}) => pull(bannerId, n, name, rarity, { gameId: 'hi3', ...over })
+
+  it('AstralOps rank S, SS, SSS; equipment copies are just "dupe"; battlesuits S0 to S3', () => {
+    const ps = [
+      hpull('a', 10, 'Songque', 5, { kind: 'astralop', dupe: 0 }),
+      hpull('a', 48, 'Songque', 5, { kind: 'astralop' }),
+      hpull('a', 60, 'Songque', 5, { kind: 'astralop' }),
+      hpull('a', 61, 'Songque', 5, { kind: 'astralop' }),
+      hpull('b', 40, 'Key of Anonymity', 5, { kind: 'weapon' }),
+      hpull('b', 57, 'Key of Anonymity', 5, { kind: 'weapon' }),
+      hpull('b', 67, 'Key of Anonymity', 5, { kind: 'weapon' }),
+      hpull('c', 47, 'Herrscher of Time', 5),
+      hpull('c', 127, 'Herrscher of Time', 5),
+    ]
+    const t = dupeTags(H, ps)
+    expect(ps.map((p) => t.get(p.id)!.label)).toEqual(['S', 'SS', 'SSS', 'SSS+', 'New', 'dupe', 'dupe', 'New', 'S1'])
+  })
+
+  it("pity counts to the featured weapon only: stigmata and off-rate items of the same rarity don't reset it", () => {
+    // Sheet: Terminal Aide 0017 equipment banner, featured Pandora's Box 18th at 46 and 57.
+    const r = hrun({ id: 'e', name: 'Terminal Aide 0017 Equipment', type: 'equipment', startDate: '2023-05-18', featured: ["Pandora's Box 18th"], featuredMinor: ['MEI (M)'], pulls: 67 })
+    const ps = [
+      hpull('e', 20, 'MEI (M)', 5, { kind: 'weapon' }),
+      hpull('e', 33, 'Midnight Eclipse', 4, { kind: 'weapon' }),
+      hpull('e', 46, "Pandora's Box 18th", 5, { kind: 'weapon' }),
+      hpull('e', 57, "Pandora's Box 18th", 5, { kind: 'weapon' }),
+    ]
+    const rows = pullRows(H, [r], ps)
+    expect(rows.filter((x) => x.top).map((x) => [x.pull.n, x.pity])).toEqual([
+      [46, 46],
+      [57, 11],
+    ])
+    expect(currentPity(H, [r], ps).get('equipment')).toMatchObject({ pity: 10 })
   })
 })

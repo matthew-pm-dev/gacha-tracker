@@ -9,7 +9,7 @@ export interface PullData {
   /** Item names by kind, then rarity. */
   items: Partial<Record<PullKind, Record<number, string[]>>>
   /** Top-rarity items in the standard pool (what a lost 50/50 gives). */
-  standard: Record<PullKind, string[]>
+  standard: Partial<Record<PullKind, string[]>>
   /**
    * Lowest-rarity items by kind, used to fill unlogged pulls on display (never saved). A banner
    * uses its own kind's list, else the other one, else a plain "4★ Operator" style label.

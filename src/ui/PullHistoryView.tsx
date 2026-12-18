@@ -3,8 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   bannerType,
   copyNames,
+  kindInfo,
+  kindsOf,
   joinCopies,
   laterStartFixes,
+  levelLabel,
+  maxedNames,
   pullRows,
   pullVisible,
   rarityName,
@@ -15,15 +19,17 @@ import {
   type PullRow,
   type StartFix,
 } from '../calc/pulls'
-import { fillerPulls } from '../calc/session'
+import { fillerNeeds, fillerPulls } from '../calc/session'
+import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import type { Banner, DupeOverride, Pull } from '../db/types'
-import type { GameConfig, PullConfig } from '../games/types'
+import type { GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate } from '../lib/dates'
 import { KindMark } from './KindMark'
 import { BannerPicker, PullSessionPanel } from './PullSession'
-import { pullClass } from './pullStyle'
+import { PullStats } from './PullStats'
+import { pullClass, rarityColor } from './pullStyle'
 import { usePullData, useSession } from './pullSessionState'
 
 interface Props {
@@ -60,44 +66,53 @@ export function PullHistoryView({ game, cfg }: Props) {
   const settings = useGameSettings(game.id)
   const saved = settings.pullFilters
   const [search, setSearch] = useState('')
-  const [type, setType] = useState('')
   const [showHidden, setShowHidden] = useState(false)
   const [editing, setEditing] = useState<PullRow | null>(null)
   const [editingRun, setEditingRun] = useState<Banner | null>(null)
   const [picking, setPicking] = useState(false)
   const [fixes, setFixes] = useState<StartFix[]>([])
+  const [confirming, setConfirming] = useState(false)
   const [session, setSession] = useSession(game.id)
   const data = usePullData(game.id)
 
+  // Banner types flip with buttons; HI3 ('kinds' view) keeps one list with a checkbox per kind.
+  const byKinds = cfg.view === 'kinds'
+  const allKinds = Object.keys(cfg.kinds) as PullKind[]
+  const type = byKinds ? '' : cfg.bannerTypes.some((t) => t.id === saved.tab) ? saved.tab! : cfg.bannerTypes[0].id
   const filters: PullFilters = {
     minRarity: saved.minRarity ?? cfg.rarities[1] ?? cfg.rarities[0],
     hiddenNames: saved.hiddenNames,
     hidePastMax: saved.hidePastMax,
     search: '',
+    kinds: byKinds ? (saved.kinds ?? allKinds) : undefined,
   }
   const saveFilters = (f: Partial<typeof saved>) => void setGameSetting(game.id, 'pullFilters', { ...saved, ...f })
 
   const copies = useMemo(() => copyNames(cfg, settings.pullCopies), [cfg, settings.pullCopies])
   const rows = useMemo(() => (runs && pulls ? pullRows(cfg, runs, pulls, copies) : []), [cfg, runs, pulls, copies])
   const showFiller = !!saved.showFiller && !!data
+  const maxed = useMemo(() => maxedNames(cfg, rows, copies, settings.pullMaxed), [cfg, rows, copies, settings.pullMaxed])
   const byRun = useMemo(() => {
     const m = new Map<string, PullRow[]>()
     for (const r of rows) m.set(r.run.id, [...(m.get(r.run.id) ?? []), r])
     if (showFiller && runs && pulls && data) {
-      // Made-up lowest-rarity pulls for the unlogged ones (display only), in pull order.
+      // Made-up pulls for the unlogged ones (display only), in pull order. Second-rarity ones
+      // are maxed units, so they show as such ("C6+").
       for (const run of runs) {
-        const fill = fillerPulls(cfg, data, run, pulls).map(
-          (p): PullRow => ({
+        const fill = fillerPulls(cfg, data, run, pulls, maxed).map((p): PullRow => {
+          const rule = kindInfo(cfg, p.kind).dupe
+          const isMid = p.rarity === cfg.rarities[1]
+          return {
             pull: p,
             run,
             top: false,
             pity: null,
             outcome: null,
-            featuredMinor: false,
-            dupe: { label: null, copy: null, isNew: false, level: null, pastMax: false },
+            featuredMinor: run.featuredMinor.some((n) => n.toLowerCase() === p.name.toLowerCase()),
+            dupe: { label: isMid ? levelLabel(rule, rule.max + 1) : null, copy: null, isNew: false, level: isMid ? rule.max + 1 : null, pastMax: isMid },
             filler: true,
-          }),
-        )
+          }
+        })
         if (!fill.length) continue
         const list = [...(m.get(run.id) ?? []), ...fill]
         list.sort((a, b) => a.pull.n - b.pull.n || Number(a.pull.free ?? false) - Number(b.pull.free ?? false))
@@ -105,7 +120,7 @@ export function PullHistoryView({ game, cfg }: Props) {
       }
     }
     return m
-  }, [rows, showFiller, runs, pulls, data, cfg])
+  }, [rows, showFiller, runs, pulls, data, cfg, maxed])
 
   // After a change to a banner run: if later runs of its pity group no longer start where it
   // ends, ask whether to update them (reads the saved data fresh, so it sees the change).
@@ -166,10 +181,13 @@ export function PullHistoryView({ game, cfg }: Props) {
   const shownRuns = sortRuns(runs)
     .reverse()
     .filter((r) => !type || r.type === type)
+  // Units the filler would like confirmed maxed, for the banners in view.
+  const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed)
   const sections = shownRuns
     .map((run) => {
       const all = byRun.get(run.id) ?? []
-      const passes = all.map((r) => ({ r, ok: r.filler ? true : pullVisible(r, filters) }))
+      // Made-up pulls follow the filters too, and are simply left out when they don't pass.
+      const passes = all.map((r) => ({ r, ok: pullVisible(r, filters) })).filter((x) => x.ok || !x.r.filler)
       const list = passes
         .filter((x) => x.ok || showHidden)
         .filter((x) => !q || pullVisible(x.r, { ...filters, minRarity: 0, hiddenNames: [], hidePastMax: false, search: q }))
@@ -184,6 +202,16 @@ export function PullHistoryView({ game, cfg }: Props) {
   return (
     <div className="pull-history">
       {live}
+      {!byKinds && (
+        <div className="seg banner-tabs" role="tablist">
+          {cfg.bannerTypes.map((t) => (
+            <button key={t.id} role="tab" aria-selected={t.id === type} className={t.id === type ? 'active' : ''} onClick={() => saveFilters({ tab: t.id })}>
+              {t.name}
+              <span className="muted small"> {runs.filter((r) => r.type === t.id).length}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="filters">
         {!live && (
           <button className="primary" onClick={() => setPicking(true)}>
@@ -191,14 +219,17 @@ export function PullHistoryView({ game, cfg }: Props) {
           </button>
         )}
         <input placeholder="Search names, banners, C2…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <select value={type} onChange={(e) => setType(e.target.value)}>
-          <option value="">All banners</option>
-          {cfg.bannerTypes.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
+        {byKinds &&
+          allKinds.map((k) => (
+            <label key={k} className="check">
+              <input
+                type="checkbox"
+                checked={filters.kinds!.includes(k)}
+                onChange={(e) => saveFilters({ kinds: e.target.checked ? [...filters.kinds!, k] : filters.kinds!.filter((x) => x !== k) })}
+              />
+              {kindInfo(cfg, k).name}
+            </label>
           ))}
-        </select>
         <select value={filters.minRarity} onChange={(e) => saveFilters({ minRarity: Number(e.target.value) })} title="Lower rarities are hidden">
           {[...cfg.rarities].reverse().map((r, i) => (
             <option key={r} value={r}>
@@ -215,10 +246,25 @@ export function PullHistoryView({ game, cfg }: Props) {
           Show hidden ({hiddenCount})
         </label>
         {data && (
-          <label className="check" title="Fill the pulls you didn't log with made-up low-rarity ones, so every 10-pull reads complete. Not saved.">
-            <input type="checkbox" checked={!!saved.showFiller} onChange={(e) => saveFilters({ showFiller: e.target.checked })} />
-            Fill unlogged pulls
-          </label>
+          <span className="check-help">
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={!!saved.showFiller}
+                onChange={(e) => {
+                  saveFilters({ showFiller: e.target.checked })
+                  if (e.target.checked && needs.count > 0) setConfirming(true)
+                }}
+              />
+              Fill unlogged pulls
+            </label>
+            <FillerHelp cfg={cfg} />
+            {saved.showFiller && needs.count > 0 && (
+              <button className="link subtle" onClick={() => setConfirming(true)} title="Some units it would use aren't confirmed maxed">
+                Confirm units ({needs.count})
+              </button>
+            )}
+          </span>
         )}
         <select value="" onChange={(e) => e.target.value && jump(e.target.value)} className="jump">
           <option value="">Jump to banner…</option>
@@ -229,6 +275,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           ))}
         </select>
       </div>
+      <PullStats cfg={cfg} runs={runs} rows={rows} />
       {filters.hiddenNames.length > 0 && (
         <p className="hint">
           Hidden by name:{' '}
@@ -263,6 +310,16 @@ export function PullHistoryView({ game, cfg }: Props) {
         onSaved={(id) => void checkLater(id)}
       />
       <LaterFixes fixes={fixes} cfg={cfg} onClose={() => setFixes([])} />
+      {data && (
+        <FillerConfirm
+          open={confirming}
+          cfg={cfg}
+          needs={needs}
+          pulls={pulls}
+          onSave={(names) => void setGameSetting(game.id, 'pullMaxed', [...new Set([...settings.pullMaxed, ...names.map((n) => n.toLowerCase())])])}
+          onClose={() => setConfirming(false)}
+        />
+      )}
     </div>
   )
 }
@@ -319,7 +376,7 @@ function RunSection({
       {tops.length > 0 && (
         <div className="chips run-tops">
           {tops.map((r) => (
-            <span key={r.pull.id} className={`chip outcome-${r.outcome ?? 'none'}`}>
+            <span key={r.pull.id} className={`chip rarity-${rarityColor(cfg, r.pull.rarity)} outcome-${r.outcome ?? 'none'}`}>
               {r.pull.name}
               {r.pity != null && <> · {r.pity}</>}
               {r.outcome && <> · {outcomeText(r.outcome, run, cfg)}</>}
@@ -338,9 +395,9 @@ function RunSection({
                 title={r.filler ? 'Not logged: made up to fill the gap' : undefined}
               >
                 <td className="n pull-n">{r.pull.free ? 'free' : r.pull.n}</td>
-                <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, t?.kind)} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
+                <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
                   {r.pull.name}
-                  <KindMark kind={r.pull.kind} cfg={cfg} bannerKind={t?.kind} />
+                  <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                   {r.featuredMinor && <span className="rate-up" title="Featured on this banner"> ▲</span>}
                 </td>
                 <td className="pull-tag">
@@ -396,7 +453,7 @@ function PullEditor({ row, ...props }: EditorProps & { row: PullRow | null }) {
 
 function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, onClose, onDeleted }: EditorProps & { row: PullRow }) {
   const p = row.pull
-  const rule = cfg.kinds[p.kind].dupe
+  const rule = kindInfo(cfg, p.kind).dupe
   const initial = p.dupe
   const [choice, setChoice] = useState<DupeChoice>(initial === undefined ? 'auto' : typeof initial === 'number' ? 'level' : initial)
   // The level pickers start at what the pull shows now (x7-R2), or the first level when unknown.
@@ -437,7 +494,7 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
         </button>
       </div>
       <p className="muted small">
-        {rarityName(cfg, p.rarity)} {cfg.kinds[p.kind].name.toLowerCase()} · {row.run.name} · {p.free ? 'free pull' : `pull ${p.n}`}
+        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {row.run.name} · {p.free ? 'free pull' : `pull ${p.n}`}
       </p>
       <fieldset className="dupe-choice">
         <legend>Copies</legend>

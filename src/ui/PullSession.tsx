@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { bannerType, rarityName, type PullRow } from '../calc/pulls'
+import { bannerType, kindInfo, kindsOf, rarityName, type PullRow } from '../calc/pulls'
 import {
   allBanners,
   bannersNow,
@@ -284,9 +284,9 @@ export function PullSessionPanel({
         {sessionRows.length ? (
           <div className="chips">
             {sessionRows.map((r) => (
-              <button key={r.pull.id} className={`chip-btn ${pullClass(cfg, r.pull.rarity, r.pull.kind, t?.kind)}`} onClick={() => onEdit(r)}>
+              <button key={r.pull.id} className={`chip-btn ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))}`} onClick={() => onEdit(r)}>
                 {r.pull.name}
-                <KindMark kind={r.pull.kind} cfg={cfg} bannerKind={t?.kind} />
+                <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                 {r.dupe.copy && <span className="dupe copy">x{r.dupe.copy}</span>}
                 {r.dupe.label && <span className={`dupe ${r.dupe.isNew ? 'new' : ''}`}>{r.dupe.label}</span>}
               </button>
@@ -388,9 +388,9 @@ export function PullSessionPanel({
                   <span className="slot-n">{s.free != null ? `free ${s.free + 1}` : s.n}</span>
                   {p ? (
                     <>
-                      <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, t?.kind)}`}>
+                      <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, kindsOf(t))}`}>
                         {p.name}
-                        <KindMark kind={p.kind} cfg={cfg} bannerKind={t?.kind} />
+                        <KindMark kind={p.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                       </span>
                       {row && (row.dupe.label || row.outcome) && (
                         <span className="slot-tag">
@@ -425,9 +425,9 @@ export function PullSessionPanel({
               </div>
               <div className="pick-list">
                 {picks.map((i) => (
-                  <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, t?.kind)}`} onClick={() => void fill(i)}>
+                  <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
                     {i.name}
-                    <KindMark kind={i.kind} cfg={cfg} bannerKind={t?.kind} />
+                    <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                   </button>
                 ))}
               </div>
@@ -435,15 +435,15 @@ export function PullSessionPanel({
               {custom && (
                 <div className="pick-list">
                   {found.map((i) => (
-                    <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, t?.kind)}`} onClick={() => void fill(i)}>
+                    <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
                       {i.name}
-                      <KindMark kind={i.kind} cfg={cfg} bannerKind={t?.kind} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
+                      <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
                     </button>
                   ))}
                   {!found.some((i) => i.name.toLowerCase() === custom.toLowerCase()) &&
                     cfg.rarities.map((r) => (
                       <button key={r} className="pick" onClick={() => void fill({ name: custom, rarity: r, kind })}>
-                        Add “{custom}” as {rarityName(cfg, r)} {cfg.kinds[kind].name.toLowerCase()}
+                        Add “{custom}” as {rarityName(cfg, r)} {kindInfo(cfg, kind).name.toLowerCase()}
                       </button>
                     ))}
                 </div>

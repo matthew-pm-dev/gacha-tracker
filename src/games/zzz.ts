@@ -43,7 +43,10 @@ export const zzz: GameConfig = {
       character: { name: 'Agent', dupe: { prefix: 'M', start: 0, max: 6 } },
       weapon: { name: 'W-Engine', dupe: { prefix: 'W', start: 1, max: 5 } },
     },
-    bannerTypes: hoyoBannerTypes({ character: 'Exclusive Channel', weapon: 'W-Engine Channel', standard: 'Stable Channel' }),
+    bannerTypes: hoyoBannerTypes(
+      { character: 'Exclusive Channel', weapon: 'W-Engine Channel', standard: 'Stable Channel' },
+      { character: 0.094, weapon: 0.15, standard: 0.094 },
+    ),
   },
   pullName: 'Master Tape',
   channels: HOYO_CHANNELS,

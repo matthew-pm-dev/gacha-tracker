@@ -44,7 +44,10 @@ export const genshin: GameConfig = {
     },
     // Universal supports: players want as many as they can get.
     copyItems: ['Favonius Sword', 'Favonius Greatsword', 'Favonius Lance', 'Favonius Codex', 'Favonius Warbow'],
-    bannerTypes: hoyoBannerTypes({ character: 'Character Event Wish', weapon: 'Weapon Event Wish', standard: 'Standard Wish' }).map(
+    bannerTypes: hoyoBannerTypes(
+      { character: 'Character Event Wish', weapon: 'Weapon Event Wish', standard: 'Standard Wish' },
+      { character: 0.051, weapon: 0.06, standard: 0.051 },
+    ).map(
       // Weapon soft pity starts a little earlier in Genshin.
       (b) => (b.id === 'weapon' ? { ...b, softPity: 63 } : b),
     ),

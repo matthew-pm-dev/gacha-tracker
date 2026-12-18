@@ -2,7 +2,7 @@ import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { getGame } from '../games'
-import type { GameId } from '../games/types'
+import type { GameId, PullKind } from '../games/types'
 import type { CustomChannel } from '../calc/channels'
 import type { CurrencyCode } from '../lib/money'
 import { db } from './db'
@@ -35,9 +35,19 @@ export interface GameSettings {
   bank: { amounts: Record<string, number>; updatedAt: string | null; planned?: Record<string, boolean | number> }
   /** Pull history display filters: lowest rarity shown (null = the game's second rarity), names hidden, maxed dupes hidden. */
   /** showFiller: fill unlogged pulls with made-up lowest-rarity ones (display only). */
-  pullFilters: { minRarity: number | null; hiddenNames: string[]; hidePastMax: boolean; showFiller?: boolean }
+  /** tab: the banner type shown; kinds: kinds shown (games with view 'kinds', HI3). */
+  pullFilters: {
+    minRarity: number | null
+    hiddenNames: string[]
+    hidePastMax: boolean
+    showFiller?: boolean
+    tab?: string
+    kinds?: PullKind[]
+  }
   /** Pull history: items whose extra copies are tracked (true) or not (false), by lower-case name; overrides PullConfig.copyItems. */
   pullCopies: Record<string, boolean>
+  /** Pull history: names the user confirmed are maxed (lower case), for the made-up filler pulls. */
+  pullMaxed: string[]
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -55,6 +65,7 @@ export const GAME_DEFAULTS: GameSettings = {
   bank: { amounts: {}, updatedAt: null },
   pullFilters: { minRarity: null, hiddenNames: [], hidePastMax: false },
   pullCopies: {},
+  pullMaxed: [],
 }
 
 export interface GlobalSettings {

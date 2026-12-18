@@ -1,0 +1,100 @@
+import { bannerStats, bannerType, rarityName, type PullRow } from '../calc/pulls'
+import type { Banner } from '../db/types'
+import type { PullConfig } from '../games/types'
+
+const one = (n: number | null) => (n == null ? '–' : n.toFixed(1))
+const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '–')
+
+/** First stats per banner type, from the logged pulls (what the old sheets tracked). */
+export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]; rows: PullRow[] }) {
+  const stats = bannerStats(cfg, runs, rows)
+  if (!stats.length) return null
+  const top = rarityName(cfg, cfg.rarities[0])
+  const anyLimited = cfg.bannerTypes.some((t) => t.lossToLimited)
+  const anySpark = cfg.bannerTypes.some((t) => t.spark != null)
+  // Games without rate-up odds (HI3: pity counts to the featured item) skip the win/loss columns.
+  const odds = cfg.bannerTypes.some((t) => t.rateUp != null)
+  return (
+    <details className="pull-stats" open>
+      <summary>Stats</summary>
+      <table className="data">
+        <thead>
+          <tr>
+            <th />
+            <th className="n">Pulls</th>
+            <th className="n">{top}</th>
+            {odds && (
+              <th className="n" title="Featured units pulled (rate-up won, guaranteed or spark)">
+                Featured
+              </th>
+            )}
+            <th className="n" title={`Average pity of a ${top}`}>
+              Avg pity
+            </th>
+            <th className="n" title="Pulls spent per featured unit">
+              Pulls / featured
+            </th>
+            {odds && (
+              <>
+                <th className="n" title="Rate-ups won by chance">
+                  Won
+                </th>
+                <th className="n" title="Rate-ups lost">
+                  Lost
+                </th>
+                <th className="n" title="Share of the rate-ups left to chance that were lost">
+                  Loss rate
+                </th>
+                <th className="n" title="Featured because the last one was lost">
+                  Guaranteed
+                </th>
+              </>
+            )}
+            {anySpark && (
+              <th className="n" title="Featured from the spark count">
+                Spark
+              </th>
+            )}
+            {anyLimited && (
+              <th className="n" title="Losses that went to a past limited unit / to the standard pool">
+                Lost to limited / standard
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {stats.map((s) => {
+            const t = bannerType(cfg, s.type)
+            const rateUp = t?.rateUp != null
+            return (
+              <tr key={s.type}>
+                <td>
+                  {t?.name ?? s.type}{' '}
+                  <span className="muted small">
+                    ({s.runs} banner{s.runs === 1 ? '' : 's'})
+                  </span>
+                </td>
+                <td className="n">{s.pulls.toLocaleString('en-CA')}</td>
+                <td className="n">{s.top}</td>
+                {odds && <td className="n">{rateUp ? s.featured : '–'}</td>}
+                <td className="n">{one(s.avgPity)}</td>
+                <td className="n">{rateUp ? one(s.pullsPerFeatured) : t?.featuredPity && s.top ? one(s.pulls / s.top) : '–'}</td>
+                {odds && (
+                  <>
+                    <td className="n">{rateUp ? s.wins : '–'}</td>
+                    <td className="n">{rateUp ? s.losses : '–'}</td>
+                    <td className="n">{rateUp ? pct(s.losses, s.rateUpTries) : '–'}</td>
+                    <td className="n">{rateUp && t?.guarantee ? s.guaranteed : '–'}</td>
+                  </>
+                )}
+                {anySpark && <td className="n">{t?.spark != null ? s.sparks : '–'}</td>}
+                {anyLimited && <td className="n">{t?.lossToLimited ? `${s.lostLimited} / ${s.losses - s.lostLimited}` : '–'}</td>}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p className="hint">Counts only what's logged here; pity counts from pull numbers, so unlogged low-rarity pulls don't matter.</p>
+    </details>
+  )
+}

@@ -5,6 +5,7 @@ import { currencyBalance } from '../calc/purchase'
 import type { Purchase } from '../db/types'
 import type { GameConfig } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
+import { PityStanding } from './PityStanding'
 
 const num = (n: number) => n.toLocaleString('en-CA')
 
@@ -166,6 +167,15 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
           )
         })}
       </div>
+
+      {game.pulls && (
+        <PityStanding
+          game={game}
+          cfg={game.pulls}
+          held={Object.fromEntries(results.map((r) => [r.group.id, r.rawPulls + (planned[r.group.id] ?? 0)]))}
+          most={Object.fromEntries(results.filter((r) => r.extraUnits > 0).map((r) => [r.group.id, r.maxPulls + (planned[r.group.id] ?? 0)]))}
+        />
+      )}
 
       {hasExtra && bank.extraNote && (
         <p className="hint bank-note">

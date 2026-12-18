@@ -1,0 +1,47 @@
+import type { BannerType, PullConfig } from '../games/types'
+import type { Banner, Pull } from '../db/types'
+import { pullRows, runEnd, startFor } from './pulls'
+
+// Where each banner type stands now, for the Pulls tab: pity, guarantee, and how many pulls
+// at most until a featured top-rarity unit is certain.
+
+export interface Standing {
+  type: BannerType
+  /** Pulls since the last top-rarity pull. */
+  pity: number
+  /** Next top-rarity pull is the featured one (lost the last rate-up). */
+  guaranteed: boolean
+  /** The run on the banner running now, if the user has pulled on it. */
+  current: Banner | null
+  /** Pulls left to a certain top-rarity pull. */
+  toHardPity: number
+  /** Pulls at most until a featured unit is certain (by pity + guarantee, or spark); null if nothing guarantees one. */
+  toFeatured: number | null
+  /** Spark pulls left on the current banner (null when there's no spark, or it already gave a featured unit). */
+  toSpark: number | null
+}
+
+/**
+ * Where a banner type stands. `current` is the user's run on the banner running now (null if they
+ * haven't pulled on it yet: pity then comes from the history, as a new run would start).
+ */
+export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pulls: Pull[], current: Banner | null): Standing {
+  const state = current ? runEnd(cfg, current, pulls) : startFor(cfg, type.id, runs, pulls)
+  const toHardPity = Math.max(0, type.hardPity - state.pity)
+  let toFeatured: number | null = null
+  if (type.featuredPity) toFeatured = toHardPity
+  else if (type.rateUp != null && type.guarantee) toFeatured = state.guaranteed ? toHardPity : toHardPity + type.hardPity
+  let toSpark: number | null = null
+  if (type.spark != null) {
+    const got =
+      current != null &&
+      pullRows(cfg, [current], pulls.filter((p) => p.bannerId === current.id)).some(
+        (r) => r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark',
+      )
+    if (!got) {
+      toSpark = Math.max(0, type.spark - (current?.pulls ?? 0))
+      toFeatured = toFeatured == null ? toSpark : Math.min(toFeatured, toSpark)
+    }
+  }
+  return { type, pity: state.pity, guaranteed: state.guaranteed, current, toHardPity, toFeatured, toSpark }
+}
