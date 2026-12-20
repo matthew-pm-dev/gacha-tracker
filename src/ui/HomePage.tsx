@@ -5,7 +5,7 @@ import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
 import { purchaseAmounts } from '../calc/purchase'
-import { lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
+import { daysLeftText, lastOfCategory, passLevel, subscriptionStatus, summarize } from '../calc/summary'
 import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
 import { setGlobalSetting, useGlobalSetting } from '../db/settings'
@@ -14,6 +14,7 @@ import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
+import { useToday } from './hooks'
 import { OverviewSnapshot } from './OverviewSnapshot'
 import { ShareWindow } from './ShareDialog'
 
@@ -23,7 +24,9 @@ const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pull
 
 
 export function HomePage() {
+  const today = useToday()
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
+  const customItems = useLiveQuery(() => db.customItems.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
   const useStarted = useGlobalSetting('overallUseStarted')
   const rateDays = useGlobalSetting('overallRateDays')
@@ -55,9 +58,8 @@ export function HomePage() {
     }
     return out
   }, [])
-  if (!purchases || !gameSettings) return null
+  if (!purchases || !customItems || !gameSettings) return null
 
-  const today = todayISO()
   const stats = GAMES.filter((g) => g.available).map((game) => {
     const ps = purchases.filter((p) => p.gameId === game.id)
     const gs = gameSettings[game.id] ?? {}
@@ -66,8 +68,9 @@ export function HomePage() {
     const t = summarize(game, ps, { startDate: useStart ? startDate : null, today }).totals
     const first = ps.reduce<string | null>((d, p) => (!d || p.date < d ? p.date : d), null)
     const last = ps.filter((p) => !p.paidWith).reduce<string | null>((d, p) => (!d || p.date > d ? p.date : d), null)
-    const hasPass = game.catalog.some((c) => c.durationDays)
-    const pass = hasPass && ps.length ? subscriptionStatus(ps, game.catalog, today) : null
+    const items = [...game.catalog, ...customItems.filter((i) => i.gameId === game.id)]
+    const hasPass = items.some((c) => c.durationDays)
+    const pass = hasPass && ps.length ? subscriptionStatus(ps, items, today) : null
     // Battle pass: the last one bought and the patch the app thinks is current.
     const bp = game.catalog.some((c) => c.category === 'battlepass') && ps.length ? lastOfCategory(ps, 'battlepass') : null
     const livePatch = patchOn(VERSIONS[game.id], today)
@@ -228,8 +231,8 @@ export function HomePage() {
                   {pass && pass.expiresOn && (
                     <>
                       <dt>Monthly pass</dt>
-                      <dd className={pass.daysLeft <= 5 ? 'warn' : ''}>
-                        {pass.daysLeft > 0 ? `${pass.daysLeft} days left` : 'ran out'}
+                      <dd className={`pass ${passLevel(pass.daysLeft)}`}>
+                        {pass.daysLeft > 0 ? daysLeftText(pass.daysLeft) : 'ran out'}
                       </dd>
                     </>
                   )}

@@ -50,6 +50,8 @@ export interface GameSettings {
   pullMaxed: string[]
   /** The maxed-units dialog was shown once for this game (it opens by itself the first time filling is turned on). */
   pullMaxedAsked: boolean
+  /** Expiry date of the last monthly pass whose "ran out" notice was closed (it shows once per expiry). */
+  passNoticeSeen: string | null
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -69,6 +71,7 @@ export const GAME_DEFAULTS: GameSettings = {
   pullCopies: {},
   pullMaxed: [],
   pullMaxedAsked: false,
+  passNoticeSeen: null,
 }
 
 export interface GlobalSettings {

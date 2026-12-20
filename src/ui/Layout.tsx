@@ -6,6 +6,7 @@ import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/back
 import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
+import { PassNotice } from './PassNotice'
 
 const STALE_BACKUP_DAYS = 7
 
@@ -84,6 +85,7 @@ export function Layout() {
       <main>
         <Outlet />
       </main>
+      <PassNotice />
     </div>
   )
 }

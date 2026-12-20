@@ -56,7 +56,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/lib/`**: money, dates, exchange rates, ids.
 
 **`src/ui/`**: React components.
-- `Layout.tsx`: sidebar and frame · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
+- `Layout.tsx`: sidebar and frame · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pulls, with `PityStanding`), `PullHistoryView`, `HistoryView`, `PricesView`
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: Pull history's dialogs

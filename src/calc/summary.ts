@@ -271,6 +271,26 @@ export function subscriptionStatus(
   return { lastDate, expiresOn, daysLeft: expiresOn ? Math.max(0, daysBetween(today, expiresOn)) : 0 }
 }
 
+/** How urgent a monthly pass is: 'low' from 5 days left, 'soon' from 3, 'out' from 1 (and once it ran out). */
+export function passLevel(daysLeft: number): '' | 'low' | 'soon' | 'out' {
+  if (daysLeft <= 1) return 'out'
+  if (daysLeft <= 3) return 'soon'
+  return daysLeft <= 5 ? 'low' : ''
+}
+
+/** "1 day left", "12 days left". */
+export const daysLeftText = (n: number) => `${n} day${n === 1 ? '' : 's'} left`
+
+/** The "pass ran out" notice only covers passes that ran out this recently: older ones were dropped on purpose. */
+export const PASS_NOTICE_DAYS = 14
+
+/** Whether to tell the user a pass ran out. `seen`: the expiry date of the last notice they closed. */
+export function passNoticeDue(status: SubscriptionStatus, seen: string | null | undefined, today: string): boolean {
+  const { expiresOn } = status
+  if (!expiresOn || expiresOn > today || expiresOn === seen) return false
+  return daysBetween(expiresOn, today) <= PASS_NOTICE_DAYS
+}
+
 export interface LastPurchase {
   date: string
   patch: string

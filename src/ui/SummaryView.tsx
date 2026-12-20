@@ -5,12 +5,13 @@ import { patchOn } from '../calc/patches'
 import { ALL_SECTIONS, buildShare } from '../calc/share'
 import { VERSIONS } from '../games/versions'
 import { grantsValue, purchaseAmounts, taxedPrice } from '../calc/purchase'
-import { doubleStatus, lastOfCategory, subscriptionStatus, summarize } from '../calc/summary'
+import { daysLeftText, doubleStatus, lastOfCategory, passLevel, subscriptionStatus, summarize } from '../calc/summary'
 import { perDayStart, setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Purchase } from '../db/types'
 import type { GameConfig } from '../games/types'
-import { formatDate, todayISO } from '../lib/dates'
+import { formatDate } from '../lib/dates'
 import { formatMoney } from '../lib/money'
+import { useToday } from './hooks'
 import { ShareDialog } from './ShareDialog'
 import { ReportKpis, ReportTables } from './SummaryReport'
 
@@ -30,7 +31,7 @@ const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, onShareClose }: Props) {
   const customChannels = useGlobalSetting('customChannels')
   const settings = useGameSettings(game.id)
-  const today = todayISO()
+  const today = useToday()
   const [fixingDoubles, setFixingDoubles] = useState(false)
   const s = useMemo(
     () => summarize(game, purchases, { startDate: perDayStart(settings), today }),
@@ -70,11 +71,15 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
 
       <div className="reminders">
         {subItem && sub.expiresOn && (
-          <div className={`reminder ${sub.daysLeft <= 5 ? 'warn' : ''}`}>
-            <b>{subItem.name}</b>
-            {sub.daysLeft > 0
-              ? ` · ${sub.daysLeft} days left (runs out ${formatDate(sub.expiresOn)})`
-              : ` · ran out ${formatDate(sub.expiresOn)}`}
+          <div className={`reminder pass ${passLevel(sub.daysLeft)}`}>
+            <b>{subItem.name}</b> ·{' '}
+            {sub.daysLeft > 0 ? (
+              <>
+                <span className="left">{daysLeftText(sub.daysLeft)}</span> (runs out {formatDate(sub.expiresOn)})
+              </>
+            ) : (
+              <span className="left">ran out {formatDate(sub.expiresOn)}</span>
+            )}
           </div>
         )}
         {bp && (
@@ -212,6 +217,7 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
 /** Where per-day averages count from: when the user started playing, or their first purchase. */
 function StartDateChoice({ game, purchases }: { game: GameConfig; purchases: Purchase[] }) {
   const settings = useGameSettings(game.id)
+  const today = useToday()
   const [editing, setEditing] = useState(false)
   const first = purchases.reduce<string | null>((d, p) => (!d || p.date < d ? p.date : d), null)
   const set = (key: 'startDate' | 'useStartDate', v: string | null | boolean) => void setGameSetting(game.id, key, v as never)
@@ -220,7 +226,7 @@ function StartDateChoice({ game, purchases }: { game: GameConfig; purchases: Pur
       type="date"
       aria-label="Started playing"
       defaultValue={settings.startDate ?? ''}
-      max={todayISO()}
+      max={today}
       autoFocus
       onBlur={(e) => {
         if (e.target.value) {

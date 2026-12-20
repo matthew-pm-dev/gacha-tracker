@@ -11,6 +11,7 @@
   --good: #5fd38d;
   --bad: #ff7a7a;
   --warn: #f5c451;
+  --urgent: #ff9a4d; /* between --warn and --bad */
   /* Pull history: top rarity (5★ / S / 6★) and the one below it. */
   --rarity-red: #ff6b5e;
   --rarity-gold: #f2b544;
@@ -143,7 +144,23 @@ table.data tr.dim td { opacity: 0.5; }
 .kpi.good b { color: var(--good); }
 .reminders { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
 .reminder { background: var(--surface); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
-.reminder.warn { border-left-color: var(--warn); }
+/* Monthly pass running out: yellow, orange, red (passLevel in calc/summary.ts). */
+.pass.low { --pass: var(--warn); }
+.pass.soon { --pass: var(--urgent); }
+.pass.out { --pass: var(--bad); }
+dd.pass, .reminder.pass .left { color: var(--pass, inherit); }
+.reminder.pass { border-left-color: var(--pass, var(--accent)); }
+.pass-notice {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 20;
+  width: max-content; max-width: min(24rem, calc(100vw - 2rem));
+  display: flex; flex-direction: column; gap: 0.6rem;
+  padding: 0.9rem 1.1rem;
+  background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--bad); border-radius: var(--radius);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.pass-notice ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.pass-notice li { display: flex; flex-direction: column; }
+.pass-notice button { align-self: flex-end; }
 .chips { display: flex; gap: 0.35rem; margin-top: 0.4rem; flex-wrap: wrap; }
 .chip { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); }
 .chip.open { border-color: var(--good); color: var(--good); }

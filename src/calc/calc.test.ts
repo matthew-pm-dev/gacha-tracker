@@ -7,7 +7,7 @@ import type { CatalogItem } from '../games/types'
 import { currencyBalance, grantsValue, lineAmounts, lineGrants, purchaseAmounts, taxedPrice } from './purchase'
 import { eachTimeName, eachTimePart, limitReached } from './items'
 import { weekStart } from '../lib/dates'
-import { doubleStatus, lastOfCategory, recentPatches, splitSpend, subscriptionStatus, summarize } from './summary'
+import { daysLeftText, passLevel, passNoticeDue, doubleStatus, lastOfCategory, recentPatches, splitSpend, subscriptionStatus, summarize } from './summary'
 
 const item = (id: string): CatalogItem => {
   const i = zzz.catalog.find((x) => x.id === id)
@@ -172,6 +172,27 @@ describe('subscriptionStatus', () => {
       purchase({ date: '2026-03-01', lines: [line('membership')] }),
     ]
     expect(subscriptionStatus(ps, zzz.catalog, '2026-03-05').expiresOn).toBe('2026-03-31')
+  })
+})
+
+describe('monthly pass warnings', () => {
+  it('yellow from 5 days left, orange from 3, red from 1', () => {
+    expect([30, 6, 5, 4, 3, 2, 1, 0].map(passLevel)).toEqual(['', '', 'low', 'low', 'soon', 'soon', 'out', 'out'])
+    expect([daysLeftText(1), daysLeftText(2)]).toEqual(['1 day left', '2 days left'])
+  })
+
+  it('the notice shows from the day it runs out until closed, once per expiry, not for old ones', () => {
+    const ps = [purchase({ date: '2026-01-01', lines: [line('membership')] })] // runs out Jan 31
+    const due = (today: string, seen: string | null = null, list = ps) => passNoticeDue(subscriptionStatus(list, zzz.catalog, today), seen, today)
+    expect(due('2026-01-30')).toBe(false)
+    expect(due('2026-01-31')).toBe(true)
+    expect(due('2026-02-05', '2026-01-31')).toBe(false) // closed
+    expect(due('2026-02-14')).toBe(true)
+    expect(due('2026-02-15')).toBe(false) // ran out over two weeks ago
+    const renewed = [...ps, purchase({ date: '2026-02-02', lines: [line('membership')] })] // now Mar 4
+    expect(due('2026-02-05', null, renewed)).toBe(false)
+    expect(due('2026-03-04', '2026-01-31', renewed)).toBe(true)
+    expect(due('2026-02-05', null, [])).toBe(false)
   })
 })
 
