@@ -4,7 +4,7 @@ import { genshin } from '../games/genshin'
 import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { Banner, Pull } from '../db/types'
-import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, laterStartFixes, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
+import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, knownLevels, laterStartFixes, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
 
 const G = genshin.pulls!
 const Z = zzz.pulls!
@@ -160,6 +160,24 @@ describe('dupe chain on the same day', () => {
   it('a pull without a date counts from its banner start; a level set by hand leaves earlier copies alone', () => {
     expect(labels([bell('w', 3, '10:00'), bell('c', 8, '11:00', { date: undefined })])).toEqual(['R2', 'New'])
     expect(labels([bell('c', 1, '10:00'), bell('w', 3, '10:05', { dupe: 5 }), bell('c', 2, '10:10')])).toEqual(['New', 'R5', 'R5+'])
+  })
+})
+
+describe('known levels', () => {
+  it('gives the level of the latest copy, across banners; not once it is marked unknown', () => {
+    const a = run({ id: 'a', name: 'A', startDate: '2026-01-01' })
+    const b = run({ id: 'b', name: 'B', startDate: '2026-02-01' })
+    const ps = [
+      pull('b', 4, 'Noelle', 4),
+      pull('a', 2, 'Noelle', 4, { dupe: 2 }),
+      pull('a', 3, 'Diona', 4),
+      pull('a', 5, 'Mika', 4, { dupe: 3 }),
+      pull('b', 6, 'Mika', 4, { dupe: 'unknown' }),
+    ]
+    expect([...knownLevels(pullRows(G, [b, a], ps))].sort()).toEqual([
+      ['diona', 0],
+      ['noelle', 3],
+    ])
   })
 })
 

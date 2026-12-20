@@ -48,6 +48,8 @@ export interface GameSettings {
   pullCopies: Record<string, boolean>
   /** Pull history: names the user confirmed are maxed (lower case), for the made-up filler pulls. */
   pullMaxed: string[]
+  /** The maxed-units dialog was shown once for this game (it opens by itself the first time filling is turned on). */
+  pullMaxedAsked: boolean
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -66,6 +68,7 @@ export const GAME_DEFAULTS: GameSettings = {
   pullFilters: { minRarity: null, hiddenNames: [], hidePastMax: false },
   pullCopies: {},
   pullMaxed: [],
+  pullMaxedAsked: false,
 }
 
 export interface GlobalSettings {

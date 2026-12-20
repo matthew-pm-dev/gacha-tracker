@@ -1,11 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   bannerType,
   copyNames,
   kindInfo,
   kindsOf,
-  joinCopies,
+  knownLevels,
   laterStartFixes,
   levelLabel,
   maxedNames,
@@ -13,24 +13,26 @@ import {
   pullVisible,
   rarityName,
   sortRuns,
-  splitCopies,
   type Outcome,
   type PullFilters,
   type PullRow,
   type StartFix,
 } from '../calc/pulls'
-import { fillerNeeds, fillerPulls } from '../calc/session'
+import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
 import { setGameSetting, useGameSettings } from '../db/settings'
-import type { Banner, DupeOverride, Pull } from '../db/types'
+import type { Banner } from '../db/types'
 import type { GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate } from '../lib/dates'
 import { KindMark } from './KindMark'
+import { LaterFixes } from './LaterFixes'
+import { PullEditor } from './PullEditor'
 import { BannerPicker, PullSessionPanel } from './PullSession'
 import { PullStats } from './PullStats'
 import { pullClass, rarityColor } from './pullStyle'
 import { usePullData, useSession } from './pullSessionState'
+import { RunEditor } from './RunEditor'
 
 interface Props {
   game: GameConfig
@@ -92,6 +94,20 @@ export function PullHistoryView({ game, cfg }: Props) {
   const rows = useMemo(() => (runs && pulls ? pullRows(cfg, runs, pulls, copies) : []), [cfg, runs, pulls, copies])
   const showFiller = !!saved.showFiller && !!data
   const maxed = useMemo(() => maxedNames(cfg, rows, copies, settings.pullMaxed), [cfg, rows, copies, settings.pullMaxed])
+  // For the maxed-units dialog: the ones the history alone proves maxed, the ones there's nothing to
+  // ask about (the history knows a lower level, or copies are tracked), and every other unit the
+  // filler could use. The user's own ticks win over the history: logs can be missing copies.
+  const proven = useMemo(() => maxedNames(cfg, rows, copies), [cfg, rows, copies])
+  const settled = useMemo(() => {
+    const below = [...knownLevels(rows).keys()].filter((n) => !proven.has(n) && !settings.pullMaxed.includes(n))
+    return new Set([...copies, ...below])
+  }, [rows, proven, copies, settings.pullMaxed])
+  const units = useMemo(() => (data && runs ? maxedChoices(cfg, data, runs, settled) : []), [cfg, data, runs, settled])
+  const knownCount = units.filter((i) => maxed.has(i.name.toLowerCase())).length
+  const reviewMaxed = () => {
+    setConfirming(true)
+    if (!settings.pullMaxedAsked) void setGameSetting(game.id, 'pullMaxedAsked', true)
+  }
   const byRun = useMemo(() => {
     const m = new Map<string, PullRow[]>()
     for (const r of rows) m.set(r.run.id, [...(m.get(r.run.id) ?? []), r])
@@ -182,7 +198,7 @@ export function PullHistoryView({ game, cfg }: Props) {
     .reverse()
     .filter((r) => !type || r.type === type)
   // Units the filler would like confirmed maxed, for the banners in view.
-  const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed)
+  const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed, settled)
   const sections = shownRuns
     .map((run) => {
       const all = byRun.get(run.id) ?? []
@@ -253,15 +269,17 @@ export function PullHistoryView({ game, cfg }: Props) {
                 checked={!!saved.showFiller}
                 onChange={(e) => {
                   saveFilters({ showFiller: e.target.checked })
-                  if (e.target.checked && needs.count > 0) setConfirming(true)
+                  // Ask once per game; after that only when too few maxed units are known for a natural mix.
+                  const asked = settings.pullMaxedAsked || settings.pullMaxed.length > 0
+                  if (e.target.checked && (needs.have != null || (!asked && knownCount < units.length))) reviewMaxed()
                 }}
               />
               Fill unlogged pulls
             </label>
             <FillerHelp cfg={cfg} />
-            {saved.showFiller && needs.count > 0 && (
-              <button className="link subtle" onClick={() => setConfirming(true)} title="Some units it would use aren't confirmed maxed">
-                Confirm units ({needs.count})
+            {saved.showFiller && (
+              <button className="link subtle nowrap" onClick={reviewMaxed} title="Choose which units the made-up pulls may use">
+                Maxed units: {knownCount} known · review{needs.have != null ? ' (more needed)' : ''}
               </button>
             )}
           </span>
@@ -315,8 +333,11 @@ export function PullHistoryView({ game, cfg }: Props) {
           open={confirming}
           cfg={cfg}
           needs={needs}
+          units={units}
+          proven={proven}
+          confirmed={settings.pullMaxed}
           pulls={pulls}
-          onSave={(names) => void setGameSetting(game.id, 'pullMaxed', [...new Set([...settings.pullMaxed, ...names.map((n) => n.toLowerCase())])])}
+          onSave={(names) => void setGameSetting(game.id, 'pullMaxed', names)}
           onClose={() => setConfirming(false)}
         />
       )}
@@ -420,337 +441,5 @@ function RunSection({
         <p className="hint">{logged ? 'All pulls on this banner are hidden by the filters.' : 'No pulls logged.'}</p>
       )}
     </section>
-  )
-}
-
-type DupeChoice = 'auto' | 'new' | 'level' | 'unknown'
-
-interface EditorProps {
-  cfg: PullConfig
-  hiddenNames: string[]
-  /** Lower-case names whose extra copies are tracked. */
-  copies: Set<string>
-  onTrackCopies: (name: string, on: boolean) => void
-  onHide: (name: string, hide: boolean) => void
-  onClose: () => void
-  /** A pull was deleted from this run. */
-  onDeleted: (runId: string) => void
-}
-
-function PullEditor({ row, ...props }: EditorProps & { row: PullRow | null }) {
-  const { onClose } = props
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (row) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [row])
-  return (
-    <dialog ref={dialog} onClose={onClose} onCancel={onClose}>
-      {row && <PullEditorBody key={row.pull.id} row={row} {...props} />}
-    </dialog>
-  )
-}
-
-function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, onClose, onDeleted }: EditorProps & { row: PullRow }) {
-  const p = row.pull
-  const rule = kindInfo(cfg, p.kind).dupe
-  const initial = p.dupe
-  const [choice, setChoice] = useState<DupeChoice>(initial === undefined ? 'auto' : typeof initial === 'number' ? 'level' : initial)
-  // The level pickers start at what the pull shows now (x7-R2), or the first level when unknown.
-  const shown = typeof initial === 'number' ? initial : row.dupe.level
-  const tracked = copies.has(p.name.toLowerCase())
-  const start = shown != null ? splitCopies(rule, shown, tracked) : { copy: 1, level: rule.start }
-  const [copy, setCopy] = useState(start.copy)
-  const [level, setLevel] = useState(start.level)
-  const isHidden = hiddenNames.some((n) => n.toLowerCase() === p.name.toLowerCase())
-  const levels: number[] = []
-  for (let l = rule.start; l <= rule.max + (tracked ? 0 : 1); l++) levels.push(l)
-
-  async function save() {
-    let dupe: DupeOverride | undefined
-    if (choice === 'new') dupe = 'new'
-    else if (choice === 'unknown') dupe = 'unknown'
-    else if (choice === 'level') dupe = tracked ? joinCopies(rule, copy, level) : level
-    const next: Pull = { ...p }
-    if (dupe === undefined) delete next.dupe
-    else next.dupe = dupe
-    await db.pulls.put(next)
-    onClose()
-  }
-
-  async function remove() {
-    if (!confirm(`Delete ${p.name} (${p.free ? 'free pull' : `pull ${p.n}`}) from the log?`)) return
-    await db.pulls.delete(p.id)
-    onClose()
-    onDeleted(p.bannerId)
-  }
-
-  return (
-    <div className="purchase-form pull-editor">
-      <div className="form-head">
-        <h2>{p.name}</h2>
-        <button onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-      </div>
-      <p className="muted small">
-        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {row.run.name} · {p.free ? 'free pull' : `pull ${p.n}`}
-      </p>
-      <fieldset className="dupe-choice">
-        <legend>Copies</legend>
-        <label>
-          <input type="radio" checked={choice === 'auto'} onChange={() => setChoice('auto')} />
-          Work it out from history
-          {choice === 'auto' && row.dupe.label ? ` (${row.dupe.copy ? `x${row.dupe.copy} ` : ''}${row.dupe.label})` : ''}
-        </label>
-        <label>
-          <input type="radio" checked={choice === 'new'} onChange={() => setChoice('new')} />
-          New (first copy)
-        </label>
-        <label className="level-choice">
-          <input type="radio" checked={choice === 'level'} onChange={() => setChoice('level')} />
-          Is now
-          {tracked && (
-            <select
-              value={copy}
-              onChange={(e) => {
-                setCopy(Number(e.target.value))
-                setChoice('level')
-              }}
-              title="Which copy, when you keep more than one"
-            >
-              {Array.from({ length: Math.max(8, start.copy + 2) }, (_, i) => i + 1).map((c) => (
-                <option key={c} value={c}>
-                  {c === 1 ? '1st copy' : `copy ${c}`}
-                </option>
-              ))}
-            </select>
-          )}
-          <select
-            value={level}
-            onChange={(e) => {
-              setLevel(Number(e.target.value))
-              setChoice('level')
-            }}
-          >
-            {levels.map((l) => (
-              <option key={l} value={l}>
-                {l > rule.max ? `${rule.prefix}${rule.max}+` : `${rule.prefix}${l}`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <input type="radio" checked={choice === 'unknown'} onChange={() => setChoice('unknown')} />
-          Not new, level unknown (no tag)
-        </label>
-        <p className="hint">Later copies count on from here.</p>
-        <label className="check">
-          <input type="checkbox" checked={tracked} onChange={(e) => onTrackCopies(p.name, e.target.checked)} />
-          Keep counting copies past {rule.prefix}
-          {rule.max} (for things you want several of)
-        </label>
-      </fieldset>
-      {!row.top && (
-        <label className="check">
-          <input type="checkbox" checked={isHidden} onChange={(e) => onHide(p.name, e.target.checked)} />
-          Hide {p.name} from the list (it stays in the data)
-        </label>
-      )}
-      <div className="actions">
-        <button className="primary" onClick={() => void save()}>
-          Save
-        </button>
-        <button onClick={onClose}>Cancel</button>
-        <span className="spacer" />
-        <button className="link subtle" onClick={() => void remove()}>
-          Delete pull
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ---- Editing a banner run ----
-
-function RunEditor({
-  run,
-  cfg,
-  count,
-  onClose,
-  onDeleted,
-  onSaved,
-}: {
-  run: Banner | null
-  cfg: PullConfig
-  count: number
-  onClose: () => void
-  onDeleted: (id: string) => void
-  onSaved: (id: string) => void
-}) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (run) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [run])
-  return (
-    <dialog ref={dialog} onClose={onClose} onCancel={onClose}>
-      {run && <RunEditorBody key={run.id} run={run} cfg={cfg} count={count} onClose={onClose} onDeleted={onDeleted} onSaved={onSaved} />}
-    </dialog>
-  )
-}
-
-function RunEditorBody({
-  run,
-  cfg,
-  count,
-  onClose,
-  onDeleted,
-  onSaved,
-}: {
-  run: Banner
-  cfg: PullConfig
-  count: number
-  onClose: () => void
-  onDeleted: (id: string) => void
-  onSaved: (id: string) => void
-}) {
-  const t = bannerType(cfg, run.type)
-  const [startDate, setStartDate] = useState(run.startDate)
-  const [startPity, setStartPity] = useState(String(run.startPity))
-  const [guaranteed, setGuaranteed] = useState(run.startGuaranteed)
-  const [total, setTotal] = useState(String(run.pulls))
-  const [note, setNote] = useState(run.note ?? '')
-  const num = (s: string) => Math.max(0, Math.round(Number(s) || 0))
-
-  async function save() {
-    await db.banners.update(run.id, {
-      startDate,
-      startPity: num(startPity),
-      startGuaranteed: guaranteed,
-      pulls: num(total),
-      note: note.trim() || undefined,
-      updatedAt: new Date().toISOString(),
-    })
-    onClose()
-    onSaved(run.id)
-  }
-
-  async function remove() {
-    if (!confirm(`Delete ${run.name} (${t?.name ?? run.type}) and its ${count} logged pull${count === 1 ? '' : 's'}? A backup or restore point can bring it back.`)) return
-    await db.transaction('rw', db.banners, db.pulls, async () => {
-      await db.pulls.where('bannerId').equals(run.id).delete()
-      await db.banners.delete(run.id)
-    })
-    onDeleted(run.id)
-    onClose()
-  }
-
-  return (
-    <div className="purchase-form pull-editor">
-      <div className="form-head">
-        <h2>{run.name}</h2>
-        <button onClick={onClose} aria-label="Close">
-          ✕
-        </button>
-      </div>
-      <p className="muted small">{t?.name ?? run.type}</p>
-      <div className="row">
-        <label>
-          First day
-          <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-        </label>
-        <label>
-          Pulls on this banner
-          <input type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} />
-        </label>
-      </div>
-      <div className="row">
-        <label>
-          Pity carried in
-          <input type="number" min={0} value={startPity} onChange={(e) => setStartPity(e.target.value)} />
-        </label>
-        {t?.guarantee && (
-          <label className="check">
-            <input type="checkbox" checked={guaranteed} onChange={(e) => setGuaranteed(e.target.checked)} />
-            Started guaranteed
-          </label>
-        )}
-      </div>
-      <label>
-        Note
-        <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <div className="actions">
-        <button className="primary" onClick={() => void save()}>
-          Save
-        </button>
-        <button onClick={onClose}>Cancel</button>
-        <span className="spacer" />
-        <button className="link subtle" onClick={() => void remove()}>
-          Delete banner
-        </button>
-      </div>
-    </div>
-  )
-}
-
-// ---- Later banners after a change ----
-
-/** Asks whether later banners should start where the changed one now ends (they can be left as they are on purpose). */
-function LaterFixes({ fixes, cfg, onClose }: { fixes: StartFix[]; cfg: PullConfig; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (fixes.length) dialog.current?.showModal()
-    else dialog.current?.close()
-  }, [fixes])
-
-  async function apply() {
-    const now = new Date().toISOString()
-    await db.transaction('rw', db.banners, async () => {
-      for (const f of fixes) await db.banners.update(f.run.id, { startPity: f.startPity, startGuaranteed: f.startGuaranteed, updatedAt: now })
-    })
-    onClose()
-  }
-
-  const start = (pity: number, g: boolean) => `${pity} pity${g ? ', guaranteed' : ''}`
-  return (
-    <dialog ref={dialog} onClose={onClose} onCancel={onClose}>
-      {fixes.length > 0 && (
-        <div className="purchase-form">
-          <div className="form-head">
-            <h2>Update later banners?</h2>
-            <button onClick={onClose} aria-label="Close">
-              ✕
-            </button>
-          </div>
-          <p>
-            That banner now ends at a different pity, so {fixes.length === 1 ? 'this later banner no longer starts' : `these ${fixes.length} later banners no longer start`}{' '}
-            where it left off. Update them to match? Pity and 50/50 results on them follow.
-          </p>
-          <table className="data">
-            <tbody>
-              {fixes.map((f) => (
-                <tr key={f.run.id}>
-                  <td className="muted">{formatDate(f.run.startDate)}</td>
-                  <td>
-                    {f.run.name} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
-                  </td>
-                  <td className="nowrap">
-                    <span className="muted">{start(f.run.startPity, f.run.startGuaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="actions">
-            <button className="primary" onClick={() => void apply()}>
-              Update them
-            </button>
-            <button onClick={onClose}>Leave them as they are</button>
-          </div>
-        </div>
-      )}
-    </dialog>
   )
 }

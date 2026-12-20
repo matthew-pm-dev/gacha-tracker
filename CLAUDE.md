@@ -59,6 +59,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `Layout.tsx`: sidebar and frame · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pulls, with `PityStanding`), `PullHistoryView`, `HistoryView`, `PricesView`
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
+- `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: Pull history's dialogs
 - `PullSession.tsx`: live logger · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 

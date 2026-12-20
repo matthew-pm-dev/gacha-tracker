@@ -491,6 +491,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .help-btn { width: 1.3rem; height: 1.3rem; padding: 0; border-radius: 50%; font-size: 0.75rem; line-height: 1; color: var(--muted); }
 .help-pop { position: absolute; top: 1.7rem; left: -6rem; z-index: 5; width: 20rem; padding: 0.6rem 0.8rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); font-size: 0.85rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); cursor: pointer; }
 .filler-confirm h3 { margin: 0.5rem 0 0; font-size: 1rem; }
-.confirm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.25rem 0.75rem; }
-.confirm-grid.scroll { max-height: 16rem; overflow-y: auto; padding-right: 0.5rem; }
-.confirm-grid label { flex-direction: row; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.confirm-head { display: flex; align-items: baseline; gap: 0.75rem; }
+.filler-confirm { width: min(52rem, calc(100vw - 2rem)); max-width: none; }
+.confirm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 0.75rem; }
+.confirm-grid label { flex-direction: row; align-items: center; gap: 0.4rem; min-width: 0; white-space: normal; }
+.confirm-grid input { flex: none; }
+.confirm-actions { position: sticky; bottom: 0; padding: 0.75rem 0; background: var(--surface); }

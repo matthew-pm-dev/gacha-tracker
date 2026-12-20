@@ -173,6 +173,15 @@ const data: PullData = {
   },
   standard: { character: ["Alexandrina Sebastiane", "Grace Howard", "Koleda Belobog", "Nekomiya Mana", "Soldier 11", "Von Lycaon"], weapon: ["Fusion Compiler", "Hellfire Gears", "Steel Cushion", "The Brimstone", "The Restrained", "Weeping Cradle"] },
   filler: { weapon: ["[Cinder] Cobalt", "[Identity] Base", "[Identity] Inflection", "[Lunar] Decrescent", "[Lunar] Noviluna", "[Lunar] Pleniluna", "[Magnetic Storm] Alpha", "[Magnetic Storm] Bravo", "[Magnetic Storm] Charlie", "[Reverb] Mark I", "[Reverb] Mark II", "[Reverb] Mark III", "[Vortex] Arrow", "[Vortex] Hatchet", "[Vortex] Revolver"] },
+  midPool: {
+    '': ["Anby Demara", "Anton Ivanov", "Bashful Demon", "Ben Bigger", "Big Cylinder", "Billy Kid", "Bunny Band", "Corin Wickes", "Demara Battery Mark II", "Drill Rig - Red Axis", "Housekeeper", "Kaboom the Cannon", "Luciana de Montefio", "Nicole Demara", "Original Transmorpher", "Piper Wheel", "Precious Fossilized Core", "Rainforest Gourmet", "Roaring Ride", "Slice of Time", "Soukaku", "Starlight Engine", "Starlight Engine Replica", "Steam Oven", "Street Superstar", "The Vault", "Weeping Gemini"],
+    '2024-09-25': ["Peacekeeper - Specialized", "Seth Lowell"],
+    '2025-04-23': ["Box Cutter", "Pulchra Fellini"],
+    '2025-06-06': ["Puzzle Sphere"],
+    '2025-07-16': ["Pan Yinhu", "Tremor Trigram Vessel"],
+    '2025-11-26': ["Grill O'Wisp", "Komano Manato"],
+    '2026-09-09': ["Catty Luck"],
+  },
 }
 
 export default data

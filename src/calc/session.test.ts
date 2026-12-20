@@ -4,7 +4,7 @@ import { genshin } from '../games/genshin'
 import type { PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
-import { bannersNow, correctedRuns, fillerPools, fillerPulls, findRun, newRun, openSlots, pullDate, quickPicks, runNow, searchItems, setPity } from './session'
+import { bannersNow, correctedRuns, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, runNow, searchItems, setPity } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -149,34 +149,86 @@ describe('realistic filler', () => {
   const maxed = new Set(['diona', 'noelle', 'bennett', 'xingqiu', 'sucrose', 'the bell', 'rust'])
   const vesna = (pulls: number) => run({ id: `v${pulls}`, name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Diona', 'Faruzan', 'Chongyun'], pulls })
 
-  it('a 4★ in every 10 pulls (a logged one counts), about one in 8 overall, half of them the featured ones', () => {
-    const r = vesna(20000)
-    const f = fillerPulls(G, big, r, [], maxed)
-    const fours = f.filter((p) => p.rarity === 4).map((p) => p.n)
-    let last = 0
-    for (const n of fours) {
-      expect(n - last).toBeLessThanOrEqual(10)
-      last = n
+  /** Longest stretch without a 4★ or better, logged and made-up together. */
+  const longestGap = (r: Banner, logged: Pull[], f: Pull[]) => {
+    const at = [0, ...[...logged, ...f].filter((p) => p.rarity >= 4).map((p) => p.n).sort((x, y) => x - y), r.pulls + 1]
+    return Math.max(...at.slice(1).map((n, i) => n - at[i]))
+  }
+  const fours = (f: Pull[]) => f.filter((p) => p.rarity === 4)
+
+  it('makes up no 4★ when the logged ones already fit "one every 10"', () => {
+    const r = vesna(40)
+    // A first 4★ at 10 is fine, 10 apart is fine, and so are 9 pulls after the last one.
+    const logged = [10, 20, 30, 31].map((n) => pull(r.id, n, 'Noelle', 4))
+    const f = fillerPulls(G, big, r, logged, maxed)
+    expect(f.length).toBe(36)
+    expect(fours(f)).toEqual([])
+  })
+
+  it('a 5★ that pushes the sure 4★ back is not a broken rule', () => {
+    const r = vesna(22)
+    const logged = [pull(r.id, 1, 'Noelle', 4), pull(r.id, 11, 'Vesna', 5), pull(r.id, 12, 'Noelle', 4), pull(r.id, 22, 'Diluc', 5)]
+    expect(missingMids(G, r, logged)).toEqual([])
+  })
+
+  it('closes a gap that breaks the rule with as few 4★s as possible', () => {
+    const r = vesna(60)
+    const logged = [pull(r.id, 5, 'Noelle', 4), pull(r.id, 16, 'Noelle', 4), pull(r.id, 41, 'Vesna', 5), pull(r.id, 51, 'Noelle', 4)]
+    const at = missingMids(G, r, logged)
+    // 5→16 is one too long: 1 needed. 16→41 is 25: 2 needed. The rest fits.
+    expect(at.length).toBe(3)
+    expect(at[0]).toBeGreaterThan(5)
+    expect(at[0]).toBeLessThan(16)
+    const f = fillerPulls(G, big, r, logged, maxed)
+    expect(fours(f).map((p) => p.n)).toEqual(at)
+    expect(longestGap(r, logged, f)).toBeLessThanOrEqual(10)
+    expect(fillerPulls(G, big, r, logged, maxed)).toEqual(f)
+  })
+
+  it('with nothing logged: the fewest the rule allows, half of them the featured ones, for any length', () => {
+    for (let n = 0; n <= 95; n++) {
+      const r = vesna(n)
+      const f = fillerPulls(G, big, r, [], maxed)
+      expect(fours(f).length).toBe(Math.floor(n / 10))
+      expect(longestGap(r, [], f)).toBeLessThanOrEqual(10)
     }
-    expect(fours.length / 20000).toBeGreaterThan(0.11)
-    expect(fours.length / 20000).toBeLessThan(0.14)
+    const f = fours(fillerPulls(G, big, vesna(20000), [], maxed))
     // Only Diona is featured and maxed, so the featured share all goes to her.
-    const diona = f.filter((p) => p.name === 'Diona').length / fours.length
-    expect(diona).toBeGreaterThan(0.42)
-    expect(diona).toBeLessThan(0.58)
-    // Unconfirmed units are never made up.
+    const diona = f.filter((p) => p.name === 'Diona').length / f.length
+    expect(diona).toBeGreaterThan(0.44)
+    expect(diona).toBeLessThan(0.56)
     expect(f.some((p) => ['Faruzan', 'Chongyun', 'Sacrificial Sword'].includes(p.name))).toBe(false)
   })
 
-  it('counts from a logged 4★ or 5★ and never makes up a top-rarity pull', () => {
+  it('never overwrites logged 3★s, even when the log itself breaks the rule', () => {
+    const r = vesna(12)
+    const threes = (ns: number[]) => ns.map((n) => pull(r.id, n, 'Cool Steel', 3, { kind: 'weapon' }))
+    expect(missingMids(G, r, threes([1, 2, 3, 4, 6, 7, 8, 9, 10]))).toEqual([5])
+    expect(missingMids(G, r, threes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]))).toEqual([])
+  })
+
+  it('only uses 4★s the banner can give: in the random pool by then, or its own rate-ups', () => {
+    const pooled: PullData = { ...big, midPool: { '': ['Noelle', 'Bennett', 'The Bell'], '2026-10-01': ['Xingqiu'] }, midStandard: ['Sucrose'] }
+    const names = (r: Banner) => fillerPools(G, pooled, r, maxed).offRate.map((i) => i.name)
+    expect(names(vesna(10))).toEqual(['Noelle', 'Bennett', 'The Bell'])
+    expect(names({ ...vesna(10), startDate: '2026-10-01' })).toContain('Xingqiu')
+    expect(names(run({ id: 's', name: 'Standard Wish', type: 'standard', startDate: '2026-09-23' }))).toContain('Sucrose')
+    expect(fillerPools(G, pooled, vesna(10), maxed).featured.map((i) => i.name)).toEqual(['Diona']) // not in the pool, but rated up
+    const used = new Set(fours(fillerPulls(G, pooled, vesna(2000), [], maxed)).map((p) => p.name))
+    expect([...used].sort()).toEqual(['Bennett', 'Diona', 'Noelle', 'The Bell'])
+    // The dialog offers the pool and the rate-ups of the user's banners, except items whose copies are tracked.
+    expect(maxedChoices(G, pooled, [vesna(10)], new Set(['the bell'])).map((i) => i.name).sort()).toEqual(['Bennett', 'Chongyun', 'Diona', 'Faruzan', 'Noelle', 'Sucrose', 'Xingqiu'])
+  })
+
+  it('asks about maxed units only when a 4★ has to be made up', () => {
     const r = vesna(20)
-    const logged = [pull(r.id, 9, 'Faruzan', 4), pull(r.id, 19, 'Vesna', 5)]
-    const f = fillerPulls(G, big, r, logged, maxed)
-    expect(f.some((p) => p.rarity === 5)).toBe(false)
-    expect(f.map((p) => p.n)).not.toContain(9)
-    // Pulls 1–8: a 4★ only by chance; 10–18: within 10 of pull 9 only if the count runs out (it doesn't here).
-    const fours = f.filter((p) => p.rarity === 4).map((p) => p.n)
-    for (const n of fours) expect(n).not.toBe(19)
+    const fits = [pull(r.id, 9, 'Noelle', 4), pull(r.id, 19, 'Noelle', 4)]
+    expect(fillerNeeds(G, big, [r], fits, new Set())).toEqual({ featured: [], have: null })
+    const needs = fillerNeeds(G, big, [r], [], new Set(['diona']), new Set(['faruzan']))
+    expect(needs.featured.map((i) => i.name)).toEqual(['Chongyun']) // Faruzan is settled: nothing to ask
+    expect(needs.have).toBe(0)
+    // Enough maxed ones: an unconfirmed featured unit alone doesn't count as running short.
+    expect(fillerNeeds(G, big, [r], [], maxed)).toMatchObject({ have: null })
   })
 
   it('lists the featured units not confirmed maxed, and the units that could be confirmed', () => {

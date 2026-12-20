@@ -194,17 +194,14 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
   return { rows, end: { pity: Math.max(0, run.pulls - lastTop), guaranteed } }
 }
 
-/** Every logged pull of a game with its pity, outcome and dupe tag, oldest first. */
-export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies: Set<string> = copyNames(cfg)): PullRow[] {
-  const byRun = new Map<string, Pull[]>()
-  for (const p of pulls) byRun.set(p.bannerId, [...(byRun.get(p.bannerId) ?? []), p])
-  const rows: Omit<PullRow, 'dupe'>[] = []
-  for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? [])).rows)
-  // Dupes count in the order things were pulled: by date (a pull's own, else its banner's start),
-  // so a standard-banner pull lands between the limited runs around it. On the same day, by when
-  // they were logged, but never against the pull order within a banner: slots can be filled in
-  // any order, so a pull counts as logged no later than the ones after it.
-  const chain = rows.map((r) => ({ p: r.pull, d: r.pull.date ?? r.run.startDate, at: r.pull.createdAt }))
+/**
+ * Dupes count in the order things were pulled: by date (a pull's own, else its banner's start),
+ * so a standard-banner pull lands between the limited runs around it. On the same day, by when
+ * they were logged, but never against the pull order within a banner: slots can be filled in
+ * any order, so a pull counts as logged no later than the ones after it.
+ */
+function inPullOrder<T extends Pick<PullRow, 'pull' | 'run'>>(rows: T[]): T[] {
+  const chain = rows.map((r) => ({ r, p: r.pull, d: r.pull.date ?? r.run.startDate, at: r.pull.createdAt }))
   const earliest = new Map<string, string>() // banner and day → earliest log time of the pulls after
   for (const x of [...chain].reverse()) {
     const key = `${x.p.bannerId}|${x.d}`
@@ -214,9 +211,18 @@ export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies:
   }
   // Sorting is stable, so full ties keep banner and pull order.
   chain.sort((a, b) => a.d.localeCompare(b.d) || a.at.localeCompare(b.at))
+  return chain.map((x) => x.r)
+}
+
+/** Every logged pull of a game with its pity, outcome and dupe tag, oldest first. */
+export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies: Set<string> = copyNames(cfg)): PullRow[] {
+  const byRun = new Map<string, Pull[]>()
+  for (const p of pulls) byRun.set(p.bannerId, [...(byRun.get(p.bannerId) ?? []), p])
+  const rows: Omit<PullRow, 'dupe'>[] = []
+  for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? [])).rows)
   const tags = dupeTags(
     cfg,
-    chain.map((x) => x.p),
+    inPullOrder(rows).map((r) => r.pull),
     copies,
   )
   return rows.map((r) => ({ ...r, dupe: tags.get(r.pull.id)! }))
@@ -283,6 +289,17 @@ export function laterStartFixes(cfg: PullConfig, runs: Banner[], pulls: Pull[], 
 export function startFor(cfg: PullConfig, typeId: string, runs: Banner[], pulls: Pull[]): PityState {
   const sameGroup = runs.filter((r) => pityGroup(cfg, r.type) === pityGroup(cfg, typeId))
   return currentPity(cfg, sameGroup, pulls).get(pityGroup(cfg, typeId)) ?? { pity: 0, guaranteed: false }
+}
+
+/** Items whose level the history knows (C0, R3…), by lower-case name: the level of the latest copy. */
+export function knownLevels(rows: PullRow[]): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const r of inPullOrder(rows.filter((x) => !x.filler))) {
+    const name = r.pull.name.toLowerCase()
+    if (r.dupe.level == null) out.delete(name)
+    else out.set(name, r.dupe.level)
+  }
+  return out
 }
 
 /**

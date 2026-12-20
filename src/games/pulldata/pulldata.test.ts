@@ -19,4 +19,12 @@ describe('built-in banner lists', () => {
     const data = (await loadPullData('genshin'))!
     expect(data.banners.filter((b) => b[0] === 'weapon' && (b[3].length !== 2 || b[4].length !== 5))).toEqual([])
   })
+
+  it('random 4★s: newcomers only after their first banner, special weapons never', async () => {
+    const pool = (await loadPullData('genshin'))!.midPool!
+    const since = (name: string) => Object.entries(pool).find(([, names]) => names.includes(name))?.[0]
+    expect(since('Noelle')).toBe('')
+    expect(since('Kachina')).toBe('2024-10-09') // rate-up only from 2024-08-28
+    for (const name of ["Xiphos' Moonlight", 'Breezeborne Refrain', 'Amber']) expect(since(name)).toBeUndefined()
+  })
 })

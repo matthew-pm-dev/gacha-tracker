@@ -15,4 +15,12 @@ export interface PullData {
    * uses its own kind's list, else the other one, else a plain "4★ Operator" style label.
    */
   filler: Partial<Record<PullKind, string[]>>
+  /**
+   * Second-rarity items any banner can give at random, by the first day they could ('' = from the
+   * start of the lists). Items that only ever come as a rate-up aren't in it. The same for every
+   * banner type. Absent: not known, so any second-rarity item goes.
+   */
+  midPool?: Record<string, string[]>
+  /** Second-rarity items only the standard banner gives, on top of midPool. */
+  midStandard?: string[]
 }

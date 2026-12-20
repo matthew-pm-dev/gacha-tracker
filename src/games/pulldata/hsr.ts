@@ -201,6 +201,17 @@ const data: PullData = {
   },
   standard: { character: ["Argenti", "Asta", "Bailu", "Blade", "Bronya", "Clara", "Fu Xuan", "Gepard", "Himeko", "Seele", "Silver Wolf", "Welt", "Yanqing", "Yunli"], weapon: ["But the Battle Isn't Over", "In the Name of the World", "Moment of Victory", "Night on the Milky Way", "Sleep Like the Dead", "Something Irreplaceable", "Time Waits for No One"] },
   filler: { weapon: ["Adversarial", "Amber (Light Cone)", "Arrows", "Chorus", "Collapsing Sky", "Cornucopia", "Darting Arrow", "Data Bank (Light Cone)", "Defense", "Fine Fruit", "Hidden Shadow", "Lingering Tear", "Loop", "Mediation", "Meshing Cogs", "Multiplication", "Mutual Demise", "Passkey", "Pioneering", "Reminiscence", "Sagacity", "Shadowburn", "Shattered Home", "Sneering", "Void"] },
+  midPool: {
+    '': ["A Secret Vow", "Arlan", "Asta", "Dan Heng", "Dance! Dance! Dance!", "Day One of My New Life", "Eyes of the Prey", "Gallagher", "Geniuses' Repose", "Good Night and Sleep Well", "Guinaifen", "Hanya", "Herta", "Hook", "Indelible Promise", "Landau's Choice", "Luka", "Lynx", "Make the World Clamor", "March 7th (Preservation)", "Memories of the Past", "Misha", "Natasha", "Only Silence Remains", "Pela", "Perfect Timing", "Planetary Rendezvous", "Post-Op Conversation", "Qingque", "Resolution Shines As Pearls of Sweat", "Sampo", "Serval", "Shared Feeling", "Subscribe for More!", "Sushang", "Swordplay", "The Birth of the Self", "The Moles Welcome You", "Tingyun", "Trend of the Universal Market", "Under the Blue Sky", "Xueyi", "Yukong"],
+    '2024-05-08': ["Concert for Two"],
+    '2024-06-19': ["Boundless Choreo"],
+    '2024-07-31': ["After the Charmony Fall"],
+    '2024-10-23': ["Moze", "Poised to Bloom", "Shadowed by Night"],
+    '2024-12-04': ["Dream's Montage"],
+    '2025-02-26': ["Geniuses' Greetings"],
+    '2025-08-13': ["The Story's Next Page"],
+    '2026-08-26': ["A Little Getaway"],
+  },
 }
 
 export default data

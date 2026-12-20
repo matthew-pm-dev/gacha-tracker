@@ -166,6 +166,23 @@ const data: PullData = {
   },
   standard: { character: ["Dehya", "Diluc", "Jean", "Keqing", "Mona", "Qiqi", "Tighnari", "Yumemizuki Mizuki"], weapon: ["Amos' Bow", "Aquila Favonia", "Lost Prayer to the Sacred Winds", "Primordial Jade Winged-Spear", "Skyward Atlas", "Skyward Blade", "Skyward Harp", "Skyward Pride", "Skyward Spine", "Wolf's Gravestone"] },
   filler: { weapon: ["Black Tassel", "Bloodtainted Greatsword", "Cool Steel", "Debate Club", "Emerald Orb", "Ferrous Shadow", "Harbinger of Dawn", "Magic Guide", "Raven Bow", "Sharpshooter's Oath", "Skyrider Sword", "Slingshot", "Thrilling Tales of Dragon Slayers"] },
+  midPool: {
+    '': ["Barbara", "Beidou", "Bennett", "Candace", "Charlotte", "Chevreuse", "Chongyun", "Collei", "Diona", "Dori", "Dragon's Bane", "Eye of Perception", "Faruzan", "Favonius Codex", "Favonius Greatsword", "Favonius Lance", "Favonius Sword", "Favonius Warbow", "Fischl", "Freminet", "Gaming", "Gorou", "Kaveh", "Kirara", "Kujou Sara", "Kuki Shinobu", "Layla", "Lion's Roar", "Lynette", "Mika", "Ningguang", "Noelle", "Rainslasher", "Razor", "Rosaria", "Rust", "Sacrificial Bow", "Sacrificial Fragments", "Sacrificial Greatsword", "Sacrificial Sword", "Sayu", "Shikanoin Heizou", "Sucrose", "The Bell", "The Flute", "The Stringless", "The Widsith", "Thoma", "Xiangling", "Xingqiu", "Xinyan", "Yanfei", "Yaoyao", "Yun Jin"],
+    '2024-07-17': ["Sethos"],
+    '2024-10-09': ["Kachina"],
+    '2025-01-01': ["Ororon"],
+    '2025-02-12': ["Lan Yan"],
+    '2025-05-07': ["Iansan"],
+    '2025-06-18': ["Ifa"],
+    '2025-07-30': ["Dahlia"],
+    '2025-10-22': ["Aino"],
+    '2026-01-14': ["Jahoda"],
+    '2026-02-25': ["Illuga"],
+    '2026-06-09': ["Prune"],
+    '2026-09-23': ["Alyosha"],
+    '2026-12-16': ["Valeriy"],
+  },
+  midStandard: ["Amber", "Kaeya", "Lisa"],
 }
 
 export default data
