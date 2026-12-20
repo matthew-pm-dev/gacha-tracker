@@ -66,6 +66,10 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 ## Conventions
 
+- **What "4★" means depends on what the user is talking about.** In code, use `cfg.rarities[1]` ("second rarity", `mid`), never a hard-coded 4.
+  - *All games, or several at once:* "4★" is shorthand for the rarity one below the top. For Arknights and Endfield, where the top is 6★, that's 5★.
+  - *Only Arknights or Endfield:* take star numbers literally. 4★ means 4★.
+  - `TODO.md` and the docs follow the same rule. If it's unclear which one applies, ask.
 - **Money is integer minor units plus a currency code** (cents for CAD/USD, yen for JPY). Never store or sum floats. Use `lib/money.ts` (`parseAmount`, `formatMoney`, `convert`, `allocate`).
 - **Dates are local `YYYY-MM-DD` strings**, never timestamps (`lib/dates.ts`).
 - **Home currency is CAD.** Discount = official CAD list price (tax included) − what was actually paid in CAD.
