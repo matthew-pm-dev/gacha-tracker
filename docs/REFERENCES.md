@@ -22,9 +22,9 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
 
 | Game | Source | Notes |
 | --- | --- | --- |
-| Genshin | fandom `Wish/List` | Banner titles and dates; each banner page's summary has `{{Wish Item\|...}}`: first = 5★, then the 4★ rate-ups. |
+| Genshin | fandom `Wish/List` | Banner titles and dates; each banner page's item pool has `weapon_5_F` / `character_5_F` and the `_4_F` rate-ups. Don't read the summary text: it words some banners differently. |
 | HSR | fandom `Character Event Warp`, `Light Cone Event Warp` | Titles; each banner page's infobox has `character_5_F` / `lightcone_5_F` and the `_4_F` rate-ups. |
-| ZZZ | fandom `Exclusive Channel/History`, `W-Engine Channel/History` | Full tables. |
+| ZZZ | fandom `Exclusive Channel/History`, `W-Engine Channel/History` | Full tables, but `Exclusive Rescreening/2026-01-21` is missing. `Exclusive Rescreening` and `W-Engine Reverberation` feature three S-ranks and no A-ranks. |
 | Endfield | endfield.wiki.gg `Headhunting/Banners/2026`, `Arsenal_Exchange/Issues/2026` | Weapon rarities from the wiki's weapon list colors (`#FF7000` 6★, `#FFBA03` 5★, `#9451F8` 4★, `#5AC4FA` 3★). The 5★ operator list is hand-written in `gamedata.py` and may be incomplete. |
 | HI3 | fandom `Version_<n>` pages (5.8 to 9.1) | No banner schedule exists on the wiki. Each version page has the NA release date (`debut_NA`) and the battlesuits/AstralOps that debuted; the sheet import dates banners from these. |
 | HI3 | fandom battlesuit pages (`rvsection=0`) | The `character` field maps a battlesuit to its character (e.g. Sugary Starburst = Shigure Kira, Terminal Aide 0017 = Prometheus, Fenghuang of Vicissitude = Fu Hua, "Garuda"). |

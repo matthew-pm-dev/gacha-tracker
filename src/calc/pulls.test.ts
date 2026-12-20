@@ -137,6 +137,32 @@ describe('pity and outcomes', () => {
   })
 })
 
+describe('dupe chain on the same day', () => {
+  const day = '2026-05-10'
+  const weapon = run({ id: 'w', name: 'Weapon', type: 'weapon', startDate: '2026-05-01', createdAt: 'b' })
+  const character = run({ id: 'c', name: 'Character', startDate: '2026-05-01', createdAt: 'a' }) // added first
+  const bell = (bannerId: string, n: number, at: string, over: Partial<Pull> = {}) => pull(bannerId, n, 'The Bell', 4, { kind: 'weapon', date: day, createdAt: at, ...over })
+  const labels = (ps: Pull[]) => {
+    const rows = pullRows(G, [character, weapon], ps)
+    return ps.map((p) => rows.find((r) => r.pull.id === p.id)!.dupe.label)
+  }
+
+  it('counts by when pulls were logged, not by which banner was added first', () => {
+    expect(labels([bell('w', 3, '10:00', { dupe: 6 }), bell('c', 8, '10:05')])).toEqual(['R5+', 'R5+'])
+    expect(labels([bell('w', 3, '10:00'), bell('c', 8, '10:05'), bell('w', 4, '10:10')])).toEqual(['New', 'R2', 'R3'])
+  })
+
+  it('keeps pull order within a banner when slots were filled out of order', () => {
+    // Pull 3 was filled in after pull 9, and after the other banner's copy.
+    expect(labels([bell('w', 3, '10:20'), bell('w', 9, '10:00'), bell('c', 1, '10:10')])).toEqual(['New', 'R2', 'R3'])
+  })
+
+  it('a pull without a date counts from its banner start; a level set by hand leaves earlier copies alone', () => {
+    expect(labels([bell('w', 3, '10:00'), bell('c', 8, '11:00', { date: undefined })])).toEqual(['R2', 'New'])
+    expect(labels([bell('c', 1, '10:00'), bell('w', 3, '10:05', { dupe: 5 }), bell('c', 2, '10:10')])).toEqual(['New', 'R5', 'R5+'])
+  })
+})
+
 describe('filters', () => {
   const r = run({ id: 'f', name: 'Furina', startDate: '2024-03-13', featured: ['Furina'], pulls: 100 })
   const rows = pullRows(G, [r], [

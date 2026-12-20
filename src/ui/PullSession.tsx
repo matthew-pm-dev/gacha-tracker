@@ -6,6 +6,7 @@ import {
   findRun,
   newRun,
   openSlots,
+  pullDate,
   quickPicks,
   runName,
   runNow,
@@ -18,7 +19,7 @@ import {
 import { db } from '../db/db'
 import type { Banner, Pull } from '../db/types'
 import type { PullData } from '../games/pulldata'
-import type { GameConfig, PullConfig } from '../games/types'
+import type { GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { KindMark } from './KindMark'
@@ -226,6 +227,7 @@ export function PullSessionPanel({
   async function fill(item: ItemInfo) {
     if (!activeSlot) return
     const existing = pullInSlot(runPulls, activeSlot)
+    const date = existing?.date ?? pullDate(cfg, data, run, pulls, activeSlot.n, todayISO())
     const pull: Pull = {
       id: existing?.id ?? newId(),
       gameId: game.id,
@@ -235,7 +237,7 @@ export function PullSessionPanel({
       name: item.name,
       rarity: item.rarity,
       kind: item.kind,
-      date: todayISO(),
+      ...(date ? { date } : {}),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     }
     await db.pulls.put(pull)
@@ -263,8 +265,9 @@ export function PullSessionPanel({
   const picks = data ? quickPicks(cfg, data, run, pulls) : []
   const found = data ? searchItems(data, search) : []
   const custom = search.trim()
-  const kind = t?.kind ?? 'character'
-  const sessionRows = rows.filter((r) => r.pull.createdAt >= session.startedAt && r.pull.date && r.pull.rarity >= mid && !r.filler)
+  // Added by hand: the banner's own kinds first, then the rest.
+  const customKinds = [...new Set([...(kindsOf(t) ?? []), ...(Object.keys(cfg.kinds) as PullKind[])])]
+  const sessionRows = rows.filter((r) => r.pull.createdAt >= session.startedAt && r.pull.rarity >= mid && !r.filler)
   const prefixes = [...new Set(Object.values(cfg.kinds).map((k) => k.dupe.prefix))].join('/')
   const step = t?.pullsOf
 
@@ -441,11 +444,13 @@ export function PullSessionPanel({
                     </button>
                   ))}
                   {!found.some((i) => i.name.toLowerCase() === custom.toLowerCase()) &&
-                    cfg.rarities.map((r) => (
-                      <button key={r} className="pick" onClick={() => void fill({ name: custom, rarity: r, kind })}>
-                        Add “{custom}” as {rarityName(cfg, r)} {kindInfo(cfg, kind).name.toLowerCase()}
-                      </button>
-                    ))}
+                    customKinds.flatMap((kind) =>
+                      cfg.rarities.map((r) => (
+                        <button key={`${kind}|${r}`} className="pick" onClick={() => void fill({ name: custom, rarity: r, kind })}>
+                          Add “{custom}” as {rarityName(cfg, r)} {kindInfo(cfg, kind).name.toLowerCase()}
+                        </button>
+                      )),
+                    )}
                 </div>
               )}
             </div>

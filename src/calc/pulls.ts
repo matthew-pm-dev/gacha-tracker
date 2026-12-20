@@ -201,10 +201,19 @@ export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies:
   const rows: Omit<PullRow, 'dupe'>[] = []
   for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? [])).rows)
   // Dupes count in the order things were pulled: by date (a pull's own, else its banner's start),
-  // so a standard-banner pull lands between the limited runs around it. Sorting is stable, so
-  // pulls on the same day keep banner and pull order.
-  const chain = rows.map((r) => r.pull).map((p, i) => ({ p, d: p.date ?? rows[i].run.startDate }))
-  chain.sort((a, b) => a.d.localeCompare(b.d))
+  // so a standard-banner pull lands between the limited runs around it. On the same day, by when
+  // they were logged, but never against the pull order within a banner: slots can be filled in
+  // any order, so a pull counts as logged no later than the ones after it.
+  const chain = rows.map((r) => ({ p: r.pull, d: r.pull.date ?? r.run.startDate, at: r.pull.createdAt }))
+  const earliest = new Map<string, string>() // banner and day → earliest log time of the pulls after
+  for (const x of [...chain].reverse()) {
+    const key = `${x.p.bannerId}|${x.d}`
+    const later = earliest.get(key)
+    if (later !== undefined && later < x.at) x.at = later
+    earliest.set(key, x.at)
+  }
+  // Sorting is stable, so full ties keep banner and pull order.
+  chain.sort((a, b) => a.d.localeCompare(b.d) || a.at.localeCompare(b.at))
   const tags = dupeTags(
     cfg,
     chain.map((x) => x.p),

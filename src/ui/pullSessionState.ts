@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { bannerType } from '../calc/pulls'
-import { findRun, newRun, type BannerChoice } from '../calc/session'
+import { correctedRuns, findRun, newRun, type BannerChoice } from '../calc/session'
+import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import type { Banner, Pull } from '../db/types'
+import { getGame } from '../games'
 import { loadPullData, type PullData } from '../games/pulldata'
 import type { GameConfig, GameId, PullConfig } from '../games/types'
 import { todayISO } from '../lib/dates'
@@ -10,12 +12,38 @@ import { newId } from '../lib/id'
 
 // State for live pull logging: the game's built-in lists, the open session, starting a run.
 
+/** Brings saved runs in line with the built-in banner lists, after a mistake in those was corrected. */
+function correctSavedRuns(gameId: GameId, data: PullData): Promise<void> {
+  // Two views can ask at once: share one go, so there's only one restore point.
+  const running = correcting.get(gameId) ?? applyCorrections(gameId, data).finally(() => correcting.delete(gameId))
+  correcting.set(gameId, running)
+  return running
+}
+const correcting = new Map<GameId, Promise<void>>()
+
+async function applyCorrections(gameId: GameId, data: PullData) {
+  const cfg = getGame(gameId)?.pulls
+  if (!cfg) return
+  const load = () =>
+    Promise.all([db.banners.where('gameId').equals(gameId).toArray(), db.pulls.where('gameId').equals(gameId).toArray()]).then(([runs, pulls]) =>
+      correctedRuns(cfg, data, runs, pulls),
+    )
+  if (!(await load()).length) return
+  await createSnapshot('Before correcting banner lists')
+  // Read again inside the transaction, so a change made meanwhile isn't overwritten.
+  await db.transaction('rw', db.banners, db.pulls, async () => {
+    const updatedAt = new Date().toISOString()
+    await db.banners.bulkPut((await load()).map((r) => ({ ...r, updatedAt })))
+  })
+}
+
 /** The game's built-in banner and item lists (loaded on demand; null if the game has none). */
 export function usePullData(gameId: GameId): PullData | null | undefined {
   const [data, setData] = useState<{ id: GameId; data: PullData | null } | null>(null)
   useEffect(() => {
     let live = true
-    void loadPullData(gameId).then((d) => {
+    void loadPullData(gameId).then(async (d) => {
+      if (d) await correctSavedRuns(gameId, d).catch((e) => console.error('Could not correct saved banners', e))
       if (live) setData({ id: gameId, data: d })
     })
     return () => {

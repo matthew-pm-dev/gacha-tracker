@@ -2,7 +2,7 @@ import type { PullConfig, PullKind } from '../games/types'
 import type { DataBanner, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
-import { bannerType, runEnd, startFor, type PityState } from './pulls'
+import { bannerType, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
 
 // Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
 // and filler for unlogged pulls (made up on display, never saved).
@@ -87,6 +87,76 @@ export function newRun(
     startGuaranteed: start.guaranteed,
     pulls: 0,
   }
+}
+
+const sameNames = (a: string[], b: string[]) => {
+  const names = new Set(a.map((n) => n.toLowerCase()))
+  return names.size === new Set(b.map((n) => n.toLowerCase())).size && b.every((n) => names.has(n.toLowerCase()))
+}
+
+/**
+ * The built-in banner a run was pulled on: same type and first day, and the same featured units.
+ * If none matches exactly, one that features all of the run's units and more (an older built-in
+ * list was missing some).
+ */
+export function builtInBanner(list: BannerChoice[], run: Banner): BannerChoice | undefined {
+  if (!run.featured.length) return undefined
+  const sameDay = list.filter((b) => b.type === run.type && b.startDate === run.startDate)
+  return (
+    sameDay.find((b) => sameNames(b.featured, run.featured)) ??
+    sameDay.find((b) => run.featured.every((n) => b.featured.some((x) => x.toLowerCase() === n.toLowerCase())))
+  )
+}
+
+/**
+ * Saved runs whose featured units differ from the (since corrected) built-in list, corrected.
+ * A pull that was tagged a loss can turn into a win, so a later run that started where the
+ * wrong one ended moves along; one the user set differently is left alone.
+ */
+export function correctedRuns(cfg: PullConfig, data: PullData, runs: Banner[], pulls: Pull[]): Banner[] {
+  const list = withEnds(cfg, data)
+  const fixed = new Map<string, Banner>()
+  for (const run of runs) {
+    const b = builtInBanner(list, run)
+    if (!b) continue
+    const featuredOk = sameNames(b.featured, run.featured)
+    // An empty built-in list just means the lower-rarity ones aren't known, unless the list was wrong.
+    const minorOk = sameNames(b.featuredMinor, run.featuredMinor) || (featuredOk && !b.featuredMinor.length)
+    if (featuredOk && minorOk) continue
+    fixed.set(run.id, {
+      ...run,
+      name: !featuredOk && run.name === runName(cfg, run) ? b.name : run.name,
+      featured: featuredOk ? run.featured : b.featured,
+      featuredMinor: minorOk ? run.featuredMinor : b.featuredMinor,
+    })
+  }
+  const last = new Map<string, Banner>() // pity group → the run before, as saved
+  for (const run of sortRuns(runs)) {
+    const group = pityGroup(cfg, run.type)
+    const prev = last.get(group)
+    last.set(group, run)
+    const prevFixed = prev && fixed.get(prev.id)
+    if (!prev || !prevFixed) continue
+    const was = runEnd(cfg, prev, pulls).guaranteed
+    const now = runEnd(cfg, prevFixed, pulls).guaranteed
+    if (was !== now && run.startGuaranteed === was) fixed.set(run.id, { ...(fixed.get(run.id) ?? run), startGuaranteed: now })
+  }
+  return [...fixed.values()]
+}
+
+/**
+ * The date to save with a pull logged today. A banner that's over wasn't pulled on today: such a
+ * pull gets the date of the last dated pull before it on the banner, or none (it then counts
+ * from the banner's first day).
+ */
+export function pullDate(cfg: PullConfig, data: PullData | null, run: Banner, pulls: Pull[], n: number, today: string): string | undefined {
+  const end = data ? builtInBanner(withEnds(cfg, data), run)?.endDate : undefined
+  if (!end || today <= end) return today
+  return pulls
+    .filter((p) => p.bannerId === run.id && p.date && p.n <= n)
+    .map((p) => p.date!)
+    .sort()
+    .at(-1)
 }
 
 /** Where the run stands now: pity (pulls since the last top-rarity pull) and whether the next one is guaranteed. */

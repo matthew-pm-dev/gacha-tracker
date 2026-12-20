@@ -4,7 +4,7 @@ import { genshin } from '../games/genshin'
 import type { PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
-import { bannersNow, fillerPools, fillerPulls, findRun, newRun, openSlots, quickPicks, runNow, searchItems, setPity } from './session'
+import { bannersNow, correctedRuns, fillerPools, fillerPulls, findRun, newRun, openSlots, pullDate, quickPicks, runNow, searchItems, setPity } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -199,5 +199,42 @@ describe('maxed units', () => {
     ]
     const rows = pullRows(G, [r], ps)
     expect([...maxedNames(G, rows, copyNames(G), ['Rust'])].sort()).toEqual(['noelle', 'rust', 'the bell'])
+  })
+})
+
+describe('saved banners after a built-in list was corrected', () => {
+  const wrong = run({ id: 'w1', type: 'weapon', name: 'Beyond the Chrysalis', startDate: '2026-09-23', featured: ['Beyond the Chrysalis'], featuredMinor: ['Hymn of the Maelstrom'], pulls: 50 })
+  const next = run({ id: 'w2', type: 'weapon', name: 'Later', startDate: '2026-11-01', featured: ['Later'], startPity: 10, startGuaranteed: true })
+  const hymn = pull('w1', 40, 'Hymn of the Maelstrom', 5, { kind: 'weapon' })
+
+  it('fixes the lists and name, and the guarantee that came from the wrong loss', () => {
+    const out = correctedRuns(G, data, [wrong, next], [hymn])
+    expect(out.map((r) => [r.id, r.name, r.featured, r.featuredMinor, r.startGuaranteed])).toEqual([
+      ['w1', 'Beyond the Chrysalis & Hymn of the Maelstrom', ['Beyond the Chrysalis', 'Hymn of the Maelstrom'], ['Favonius Lance', 'The Bell'], false],
+      ['w2', 'Later', ['Later'], [], false],
+    ])
+    expect(pullRows(G, out, [hymn])[0].outcome).toBe('win')
+    expect(correctedRuns(G, data, out, [hymn])).toEqual([]) // nothing left to do
+  })
+
+  it('leaves right banners, unknown banners, own names and own guarantees alone', () => {
+    const right = run({ id: 'v', name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Chongyun', 'Diona', 'Faruzan'] })
+    const unknown = run({ id: 'x', name: 'Someone', startDate: '2026-09-23', featured: ['Someone'] })
+    expect(correctedRuns(G, data, [right, unknown], [])).toEqual([])
+    const out = correctedRuns(G, data, [{ ...wrong, name: 'My banner' }, { ...next, startGuaranteed: false }], [hymn])
+    expect(out.map((r) => [r.id, r.name])).toEqual([['w1', 'My banner']])
+  })
+})
+
+describe('date of a pull logged now', () => {
+  const vesna = run({ id: 'v', name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'] })
+  it("is today while the banner runs, and never today's date once it's over", () => {
+    expect(pullDate(G, data, vesna, [], 5, '2026-10-01')).toBe('2026-10-01')
+    expect(pullDate(G, data, vesna, [], 5, '2026-12-01')).toBeUndefined()
+    const earlier = [pull('v', 3, 'Diona', 4, { date: '2026-10-02' }), pull('v', 9, 'Diona', 4, { date: '2026-10-05' })]
+    expect(pullDate(G, data, vesna, earlier, 5, '2026-12-01')).toBe('2026-10-02')
+    // Standard banners and ones not in the list: no end known.
+    expect(pullDate(G, data, run({ id: 's', name: 'Standard Wish', type: 'standard', startDate: '2026-01-01' }), [], 5, '2026-12-01')).toBe('2026-12-01')
+    expect(pullDate(G, null, vesna, [], 5, '2026-12-01')).toBe('2026-12-01')
   })
 })
