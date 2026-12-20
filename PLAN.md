@@ -1,0 +1,79 @@
+# Gacha Tracker: project plan
+
+A web app that replaces hand-maintained spreadsheets for tracking gacha spending, pull currency and pull results across several games. Hosted on GitHub Pages; all data stays in the user's own browser.
+
+This file is the goals, decisions, status and what's agreed for later. Keep it short: design details go in `docs/`, fixes in [TODO.md](TODO.md), anything personal in `private/NOTES.md` (git-ignored).
+
+## Status (the only place it's kept)
+
+- **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pulls tab), Overview, sharing, backups, delete data.
+- **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
+- **Next:** the entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
+
+## Goals
+
+1. **Fast, low-friction entry.** If logging a purchase takes more than a few seconds, it gets put off and forgotten. Dropdowns, smart defaults, remembered prices.
+2. **Every calculation automated and correct.** Discounts, currency conversion, totals, pulls available, pity. Unit tests on all of the maths.
+3. **Data never gets lost.** Local storage plus layered backups.
+4. **One page per game**, each with its own rules: Zenless Zone Zero, Genshin Impact, Honkai: Star Rail, Honkai Impact 3rd, Arknights: Endfield, Arknights.
+5. **Generic UI first, per-game themes later.** Styling uses CSS variables, so a theme is mostly a token swap.
+6. **Shareable later.** Nothing personal in the repo; anyone can use the hosted app with their own local data.
+
+## Decisions made
+
+| Topic | Decision |
+|---|---|
+| Hosting | GitHub Pages (public repo, static site, no server). Hash routing (`/#/game/zzz`) so reloads work |
+| Stack | Vite, React, TypeScript, Dexie (IndexedDB), Zod (checks imports and backups), Vitest |
+| Storage | Device-local, no cloud sync for now. All reads and writes go through `src/db/`, so sync could be added later |
+| Home currency | CAD. Other payment currencies per channel |
+| Tax | Per game and channel. Endfield adds sales tax on top; HoYo prices and JPY prices include it |
+| Exchange rates | Frankfurter (European Central Bank rates), fetched for the purchase date and cached. Optional per-entry bank charge |
+| Prices | Built-in, editable price list per game |
+| One payment, several items | Split across them by list price |
+| Gifts and free promos | Gift: currency counts, spend doesn't. Free promo: a 100% discount |
+| Pull tracking | Logging live while pulling is the point; history-file import is a later extra |
+
+**Backup layers:** (1) persistent storage request, (2) automatic dated backups to a folder (File System Access API; Brave has it off by default, under brave://flags), (3) manual export/import with a "last backup" warning, (4) restore points before risky actions, (5) versioned data format with upgrade steps.
+
+## Phases
+
+| # | Phase | Status |
+|---|---|---|
+| 0 | Setup | ✅ |
+| 1 | Spend tracker | ✅ |
+| 2 | Currency → pulls (pull bank) | ✅ Later: forecasting with income estimates, savings history, screen-scan import, polished version with icons |
+| 3 | HSR, HI3, Arknights spending | ✅ Arknights' full shop comes once it's known |
+| 4 | Pull tracking ([design](docs/PULL-TRACKER.md)) | 4.1 game rules ✅, 4.2 storage ✅, 4.3 history tab ✅, 4.4 live logging ✅, 4.5 pity and first stats ✅, 4.6 real-time screen capture, 4.7 history-file import, 4.8 share snapshot |
+| 4b | Share snapshot (spend) | ✅ Game and Overview. Links carry the numbers after the #, nothing uploaded. Later: shorter links if near Discord's 2,000 characters |
+| 4c | Delete data | ✅ |
+| 5 | Stats dashboard | Cost per pull / limited unit / copy, 50/50 win rate, pity vs. expected and a luck percentile, paid vs. free, charts of spend and savings over time |
+| 6 | Import old data | ✅ One-off scripts, not in the repo |
+| 7 | Game themes | Colors, fonts, layout touches (no official logos or art) |
+| 8 | Optional | Cloud sync, budget alerts, public release |
+
+## Later (agreed, not a priority)
+
+**Spending**
+- Exact CAD charge for added-tax stores: the real charge differs from list + tax by a few cents. Find a formula that matches.
+- First-time double resets detected automatically (today: a "The game just reset them" button).
+- Any home currency: a setting instead of fixed CAD, with price columns for the home currency plus one chosen other. `HOME_CURRENCY` in `lib/money.ts` is where CAD is fixed.
+- Date range for the Summary (last 30/90 days, this year, current patch, custom), and the same on the Overview.
+- The purchase form's quick "+ New item" has one "gives" line; the form in Prices & settings has several.
+
+**Pulls**
+- Endfield forecasting: other Temp HH permits, expected income.
+
+**Overview and stats**
+- Card ideas: spending this month and year, a small spending-by-month chart, days until the next patch, a reminder when a first-time double has reset, B-Chips on hand for HI3.
+- Hide games with no purchases; turn a game off entirely (data stays).
+- Separate stats page: running total per game over time; games lined up by days since started. Not wanted: spend per "game-day".
+- More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
+
+**Automation**
+- Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates. Arknights has no player-facing versions.
+- Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
+
+**App**
+- Installable app (PWA) with offline support.
+- "?" help tooltips for game terms if the app goes public (no subtitles for things players already know).

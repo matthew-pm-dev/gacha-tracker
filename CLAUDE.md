@@ -2,9 +2,28 @@
 
 Static web app for tracking gacha spending (discounts, exchange rates), pull currency and pull results across Genshin Impact, Honkai: Star Rail, Zenless Zone Zero, Honkai Impact 3rd, Arknights and Arknights: Endfield. Hosted on GitHub Pages (https://matthew-pm-dev.github.io/gacha-tracker/). All user data lives in the browser (IndexedDB); there is no server.
 
-**Read [PLAN.md](PLAN.md) first.** It has the goals, decisions made with the user, the data model and the phase list with status. Update the phase status there when a phase or part of one ships.
+## Where things are written down
 
-**Game facts** (banners, rates, versions): check [docs/REFERENCES.md](docs/REFERENCES.md) before searching the web, and add any useful new source to it.
+Read only what the task needs.
+
+- [PLAN.md](PLAN.md): goals, decisions, status and what's next. Read it first. Its Status section is the only place status is kept; update it when something ships.
+- [TODO.md](TODO.md): the running log of fixes and changes to make later. The user adds to it when they notice something but aren't working on the app. Asked to note something for later: write it there and don't build it yet. At the start of a work session, or when asked what's next: offer the open entries. When an entry ships: remove it in the same commit. Don't start other to-do lists.
+- [docs/PULL-TRACKER.md](docs/PULL-TRACKER.md): pull tracker design. Read before changing pull history, live logging or pity.
+- [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
+- [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
+- `private/NOTES.md` (git-ignored, only on the user's PC): personal details, open questions for the user, import status.
+
+## Privacy: ask before publishing anything about the user
+
+The repo is public, and deleting something later doesn't remove it from the history. **Ask the user before any of these goes into a commit**: file contents, comments, test data and commit messages all count.
+
+- What they spent, when or where; totals, balances, bank charges, purchase patterns, pass expiry dates
+- Their account or pull history, and counts or results taken from it
+- Where they live, how they buy (regions, VPN, sellers they use), their devices and accounts
+- Quotes or summaries of conversations with them, their personal habits or plans
+- Anything from `private/`, `references/`, backups or exports
+
+Put it in `private/NOTES.md` instead, or make it generic: "asked for by the user" is fine, why in personal terms isn't. Use made-up numbers in tests; public list prices are fine. When unsure, ask. Read the full diff for this before every commit.
 
 ## Commands
 
@@ -15,16 +34,35 @@ npm run lint      # oxlint
 npm run build     # tsc -b + vite build into dist/
 ```
 
-Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then deploy to Pages. A failing check blocks the deploy.
+Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then deploy to Pages. A failing check blocks the deploy. Pushes that only change docs (`*.md`, `docs/`, `.claude/`) don't deploy.
 
 ## Layout
 
-- `src/games/`: per-game settings (`GameConfig`): currencies and their value in the primary currency, store items with CAD list prices, payment channels. `hoyo.ts` holds what the HoYoverse games share. Adding a game should mostly mean adding a settings file and registering it in `games/index.ts`. `versions.ts` lists each game's versions and launch dates; append new versions there as they launch. `pulldata/` holds the built-in banner and item lists for the pull tracker (generated from the wikis, loaded on demand).
-- `src/calc/`: pure calculation functions (purchase amounts, splitting a payment across items, summaries, subscription expiry, first-time doubles, channels, patches, pull bank `bank.ts` (incl. next-banner planned pulls), share-link packing `share.ts` (game and Overview snapshots, currency conversion), all-games per day / recent rate `overall.ts`, pull history: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats `pulls.ts`, live logging: banners now, pull counter, quick picks, realistic filler `session.ts`, pity standing for the Pulls tab `standing.ts`, items incl. rebuilding unlisted items `orphanItems`). No React, no database. Each has tests next to it (`*.test.ts`).
-- `src/db/`: Dexie schema (`db.ts`), stored types (`types.ts`), typed settings (`settings.ts`), backups/import (replace or add)/restore points/delete data/`adoptOrphanItems` (`backup.ts`).
-- `src/lib/`: money, dates, exchange rates (Frankfurter API), ids.
-- `src/ui/`: React components. `PurchaseForm.tsx` is the quick-add form; `SpendForm.tsx` records things bought in game with a game currency (HI3 B-Chips, purchases with `paidWith`); `HomePage.tsx` is the Overview (`OverviewSnapshot.tsx` draws its shared version); `SummaryView`, `BankView` (Pulls), `PullHistoryView` (Pull history, with the live logger `PullSession.tsx`, `PullStats.tsx` and the filler's confirm-maxed dialog `FillerConfirm.tsx`; `PityStanding.tsx` is on the Pulls tab), `HistoryView`, `PricesView` are the game page tabs. `SummaryReport.tsx` draws the summary numbers/tables for both the Summary tab and shared links (`SharedPage.tsx`, route `#/shared/<code>`, outside `Layout` so it never touches the viewer's data); `ShareDialog.tsx` makes the link/picture (`ShareWindow` is shared by game and Overview shares).
-- `src/index.css`: all styling. Colors are CSS variables in `:root` so per-game themes can override them later. Don't hard-code colors in components.
+**`src/games/`**: per-game settings (`GameConfig`). Adding a game should mostly mean a settings file registered in `index.ts`.
+- `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
+- `versions.ts`: versions and launch dates; append new ones as they launch
+- `pulldata/`: built-in banner and item lists, generated and loaded on demand (large; don't read whole)
+
+**`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
+- `purchase.ts`: amounts, splitting a payment · `summary.ts`: totals, pass expiry, first-time doubles
+- `items.ts`: price list, rebuilding unlisted items · `channels.ts` · `patches.ts`
+- `bank.ts`: pull bank, next-banner pulls · `overall.ts`: all games per day, recent rate
+- `share.ts`: packing share links, currency conversion
+- `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
+- `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
+
+**`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
+
+**`src/lib/`**: money, dates, exchange rates, ids.
+
+**`src/ui/`**: React components.
+- `Layout.tsx`: sidebar and frame · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
+- `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pulls, with `PityStanding`), `PullHistoryView`, `HistoryView`, `PricesView`
+- `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
+- `PullSession.tsx`: live logger · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
+- `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
+
+**`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 
 ## Conventions
 
@@ -33,12 +71,12 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Home currency is CAD.** Discount = official CAD list price (tax included) − what was actually paid in CAD.
 - **A purchase stores its own list price per line** (`unitPrice`), so later price changes never rewrite old discounts. Editing an old purchase keeps its original price unless the item changes.
 - **Game rules belong in game settings, not code.** No game-specific constants in components or calculations.
-- **Every calculation gets a unit test**, ideally checked against a real row from the user's old sheets. Wrong spreadsheet formulas are a big part of why this app exists.
+- **Every calculation gets a unit test**, with made-up purchases (see Privacy). Wrong spreadsheet formulas are a big part of why this app exists.
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.
 - Keep entry fast: smart defaults, remembered values, as few clicks as possible. That's the top UX priority.
 
 ## Repo hygiene
 
-- **The repo is public.** Never commit the user's spreadsheets (`*.ods`), backups, exports or any personal data. `.gitignore` covers the known ones; check `git status` before committing.
-- **Temporary files go in `tmp/`** at the project root (git-ignored), not the system temp folder or the session scratchpad. Delete them when no longer needed.
+- **Never commit spreadsheets, backups or exports.** `.gitignore` covers the known ones; check `git status` before committing.
+- **Temporary files go in `tmp/`** at the project root (git-ignored), not the system temp folder or the session scratchpad. Delete them when no longer needed. Personal files worth keeping go in `private/`.
 - Commits use the repo-local git identity already set up (GitHub noreply email). Don't change it.

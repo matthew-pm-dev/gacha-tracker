@@ -40,3 +40,9 @@ CLAUDE.local.md
 
 # Personal reference material (sheets, code excerpts from other projects)
 references/
+
+# Private notes, importers and personal data files (see CLAUDE.md "Privacy")
+private/
+
+# Backups and import files made by the app
+gacha-tracker-*.json

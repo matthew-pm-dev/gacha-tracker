@@ -3,10 +3,10 @@
 A running log of sources that worked for game facts (banners, rates, prices, versions), so later
 work can reuse them instead of searching again. **Add to it whenever a search turns up something
 useful**, with the date and what it was used for. Facts the user confirmed in game are in
-[PLAN.md](../PLAN.md) ("For the user to check") and beat any source here.
+[GAME-RULES.md](GAME-RULES.md) or noted as confirmed below, and beat any source here.
 
 Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API answers) and
-`tmp/import/` (the scripts that turn them into data); see `tmp/import/README.md`.
+`private/import/` (the scripts that turn them into data); see `private/import/README.md`.
 
 ## How to read the wikis
 
@@ -43,4 +43,4 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
 ## Prices and money
 
 - Exchange rates: Frankfurter API (`https://api.frankfurter.dev/v1`), used by `src/lib/`.
-- Store prices: from the user's sheets and the official top-up pages; see the comments in `src/games/*.ts`.
+- Store prices: from the official top-up pages and real purchases; see the comments in `src/games/*.ts`.
