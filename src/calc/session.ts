@@ -2,7 +2,8 @@ import type { PullConfig, PullKind } from '../games/types'
 import type { DataBanner, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
-import { bannerType, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
+import type { VersionList } from './patches'
+import { bannerType, isStandard, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
 
 // Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
 // and filler for unlogged pulls (made up on display, never saved).
@@ -52,8 +53,23 @@ export function bannersNow(cfg: PullConfig, data: PullData, today: string): Bann
 /** Banner types with no featured units: one ongoing run each, from the start of time. */
 export function standardChoices(cfg: PullConfig): BannerChoice[] {
   return cfg.bannerTypes
-    .filter((t) => t.rateUp == null)
+    .filter(isStandard)
     .map((t) => ({ type: t.id, name: t.name, startDate: '2000-01-01', endDate: '', featured: [], featuredMinor: [], title: t.name }))
+}
+
+/**
+ * For games without a built-in banner list: the user's limited banners that can still be running,
+ * newest first. That's the newest of each type, if it started in the version live today.
+ */
+export function recentRuns(cfg: PullConfig, runs: Banner[], versions: VersionList | undefined, today: string): BannerChoice[] {
+  const since = versions?.filter(([, start]) => start <= today).at(-1)?.[1]
+  if (!since) return []
+  return cfg.bannerTypes
+    .filter((t) => !isStandard(t) && !t.retired)
+    .flatMap((t) => sortRuns(runs.filter((r) => r.type === t.id && r.startDate <= today)).slice(-1))
+    .filter((r) => r.startDate >= since)
+    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+    .map((r) => ({ type: r.type, name: r.name, startDate: r.startDate, endDate: '', featured: r.featured, featuredMinor: r.featuredMinor, title: '' }))
 }
 
 /** Every built-in banner, newest first (for logging an older one). */
@@ -63,7 +79,7 @@ export function allBanners(cfg: PullConfig, data: PullData): BannerChoice[] {
 
 /** The run already logged for this banner, if any (same type and featured units, starting the same day; standard: same type). */
 export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banner | undefined {
-  const standard = bannerType(cfg, b.type)?.rateUp == null
+  const standard = isStandard(bannerType(cfg, b.type))
   return runs.find((r) => r.type === b.type && (standard || (r.startDate === b.startDate && r.name.toLowerCase() === b.name.toLowerCase())))
 }
 
@@ -270,7 +286,7 @@ export const MIN_FILLER_POOL = 6
 function randomMids(cfg: PullConfig, data: PullData, run: Banner): Set<string> | null {
   if (!data.midPool) return null
   const names = Object.entries(data.midPool).flatMap(([since, list]) => (since <= run.startDate ? list : []))
-  const standard = bannerType(cfg, run.type)?.rateUp == null
+  const standard = isStandard(bannerType(cfg, run.type))
   return new Set([...names, ...(standard ? (data.midStandard ?? []) : [])].map((n) => n.toLowerCase()))
 }
 

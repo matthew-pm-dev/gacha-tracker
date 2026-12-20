@@ -35,6 +35,8 @@ export interface PullRow {
   run: Banner
   /** Top rarity (5★, S, 6★…). */
   top: boolean
+  /** The number shown for it: pity at that pull, or its place on the banner (see BannerType.numberBy). */
+  number: number
   /** Pulls it took (top rarity only, free pulls excluded). */
   pity: number | null
   /** Top-rarity pulls on banners with featured units only. */
@@ -48,6 +50,14 @@ export interface PullRow {
 
 export function bannerType(cfg: PullConfig, id: string): BannerType | undefined {
   return cfg.bannerTypes.find((b) => b.id === id)
+}
+
+/**
+ * A standard banner: nothing on it is featured, and it always runs, so it's logged as one ongoing
+ * run. HI3's supplies have no 50/50 odds either, but they are limited banners.
+ */
+export function isStandard(type: BannerType | undefined): boolean {
+  return type?.rateUp == null && !type?.featuredPity && !type?.retired
 }
 
 export function pityGroup(cfg: PullConfig, typeId: string): string {
@@ -151,6 +161,40 @@ export interface PityState {
   guaranteed: boolean
 }
 
+/** The pity of counted pull `n`, given the pull numbers of the run's counted top-rarity pulls. */
+function pityAt(run: Banner, tops: number[], n: number): number {
+  const before = tops.filter((t) => t < n)
+  return n - (before.length ? Math.max(...before) : -run.startPity)
+}
+
+/** The number shown for counted pull `n` of a run. `rows`: the run's logged pulls. */
+export function pullNumber(cfg: PullConfig, run: Banner, rows: PullRow[], n: number): number {
+  if (bannerType(cfg, run.type)?.numberBy === 'banner') return n
+  const tops = rows.filter((r) => r.run.id === run.id && r.top && !r.pull.free).map((r) => r.pull.n)
+  return pityAt(run, tops, n)
+}
+
+/** "pity 25", or "pull 25" where pulls are numbered by their place on the banner; "free pull". */
+export function pullLabel(cfg: PullConfig, row: Pick<PullRow, 'pull' | 'run' | 'number'>): string {
+  if (row.pull.free) return 'free pull'
+  return `${bannerType(cfg, row.run.type)?.numberBy === 'banner' ? 'pull' : 'pity'} ${row.number}`
+}
+
+/**
+ * Pity the banner's rules don't allow, so something was logged wrong: the pity of each
+ * top-rarity pull past the hard pity, and the pity the run ends at if a top-rarity pull should
+ * have come by then (`pull` null). Empty when all is well.
+ */
+export function impossiblePity(cfg: PullConfig, run: Banner, pulls: Pull[]): { pull: Pull | null; pity: number }[] {
+  const hard = bannerType(cfg, run.type)?.hardPity
+  if (hard == null) return []
+  const { rows, end } = walkRun(cfg, run, sortPulls(pulls.filter((p) => p.bannerId === run.id)))
+  const out: { pull: Pull | null; pity: number }[] = rows.flatMap((r) => (r.pity != null && r.pity > hard ? [{ pull: r.pull, pity: r.pity }] : []))
+  // The pull at hard pity itself is a sure one, so ending there means it's missing too.
+  if (run.pulls > 0 && end.pity >= hard) out.push({ pull: null, pity: end.pity })
+  return out
+}
+
 interface RunResult {
   rows: Omit<PullRow, 'dupe'>[]
   end: PityState
@@ -172,6 +216,7 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
     const name = p.name.toLowerCase()
     // HI3 counts pity to the featured item itself; everywhere else to the top rarity.
     const isTop = type?.featuredPity ? featured.has(name) : p.rarity === top
+    const number = type?.numberBy === 'banner' ? p.n : p.n - lastTop
     let pity: number | null = null
     let outcome: Outcome | null = null
     if (isTop && !p.free) {
@@ -189,7 +234,7 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
         if (type.guarantee) guaranteed = true
       }
     }
-    rows.push({ pull: p, run, top: isTop, pity, outcome, featuredMinor: !isTop && minor.has(name) })
+    rows.push({ pull: p, run, number, top: isTop, pity, outcome, featuredMinor: !isTop && minor.has(name) })
   }
   return { rows, end: { pity: Math.max(0, run.pulls - lastTop), guaranteed } }
 }

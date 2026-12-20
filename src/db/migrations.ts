@@ -27,6 +27,12 @@ export function migrateSettingV2(row: { key: string; value: unknown }): { key: s
   return row
 }
 
+/** v4 → v5: HI3's equipment banners before 7.3 (part 1) got their own type: the pity rules were different. */
+export function migrateBannerV5<T extends { gameId?: string; type?: string; startDate?: string }>(b: T): T {
+  const part1 = b.gameId === 'hi3' && b.type === 'equipment' && !!b.startDate && b.startDate < '2024-02-29'
+  return part1 ? { ...b, type: 'focused' } : b
+}
+
 interface RawBackup {
   format?: number
   purchases?: { channelId?: string }[]
@@ -50,6 +56,11 @@ export function migrateBackup(raw: unknown): unknown {
     r.banners ??= []
     r.pulls ??= []
     b.format = 4
+  }
+  if (b.format === 4) {
+    const r = b as RawBackup & { banners?: Parameters<typeof migrateBannerV5>[0][] }
+    r.banners = (r.banners ?? []).map(migrateBannerV5)
+    b.format = 5
   }
   return raw
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { joinCopies, kindInfo, rarityName, splitCopies, type PullRow } from '../calc/pulls'
+import { joinCopies, kindInfo, pullLabel, rarityName, splitCopies, type PullRow } from '../calc/pulls'
 import { db } from '../db/db'
 import type { DupeOverride, Pull } from '../db/types'
 import type { PullConfig } from '../games/types'
@@ -36,6 +36,7 @@ export function PullEditor({ row, ...props }: EditorProps & { row: PullRow | nul
 
 function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, onClose, onDeleted }: EditorProps & { row: PullRow }) {
   const p = row.pull
+  const label = pullLabel(cfg, row)
   const rule = kindInfo(cfg, p.kind).dupe
   const initial = p.dupe
   const [choice, setChoice] = useState<DupeChoice>(initial === undefined ? 'auto' : typeof initial === 'number' ? 'level' : initial)
@@ -62,7 +63,7 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
   }
 
   async function remove() {
-    if (!confirm(`Delete ${p.name} (${p.free ? 'free pull' : `pull ${p.n}`}) from the log?`)) return
+    if (!confirm(`Delete ${p.name} (${label}) from the log?`)) return
     await db.pulls.delete(p.id)
     onClose()
     onDeleted(p.bannerId)
@@ -77,7 +78,8 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
         </button>
       </div>
       <p className="muted small">
-        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {row.run.name} · {p.free ? 'free pull' : `pull ${p.n}`}
+        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {row.run.name} · {label}
+        {!p.free && row.number !== p.n && ` (pull ${p.n} on this banner)`}
       </p>
       <fieldset className="dupe-choice">
         <legend>Copies</legend>

@@ -106,10 +106,14 @@ export const hi3: GameConfig = {
     bannerTypes: [
       { id: 'battlesuit', name: 'Battlesuit Supply', kind: 'character', hardPity: 90, featuredPity: true, bankGroup: 'expansion' },
       // Featured weapon within 60; its stigmata are listed as featured too but don't reset the count.
-      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, bankGroup: 'focused' },
+      // Numbered by total pulls: players pull until the weapon comes, and stigmata are common.
+      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, numberBy: 'banner', bankGroup: 'focused' },
       { id: 'astralop', name: 'AstralOp Supply', kind: 'astralop', hardPity: 60, featuredPity: true, bankGroup: 'focused' },
       // Part 1 supplies (before 7.3).
       { id: 'expansion', name: 'Expansion Supply (part 1)', kind: 'character', hardPity: 100, featuredPity: true, bankGroup: 'expansion', retired: true },
+      // An on-banner item (weapon or stigma, any of them) within 50, and each one resets the count. The 50
+      // is from memory; the wiki doesn't list it.
+      { id: 'focused', name: 'Focused Supply (part 1)', kind: 'weapon', hardPity: 50, carries: false, bankGroup: 'focused', retired: true },
       { id: 'elf', name: 'ELF Supply (part 1)', kind: 'astralop', hardPity: 100, featuredPity: true, bankGroup: 'focused', retired: true },
     ],
   },

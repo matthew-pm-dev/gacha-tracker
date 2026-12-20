@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { bannerType } from '../calc/pulls'
+import { bannerType, isStandard } from '../calc/pulls'
 import { correctedRuns, findRun, newRun, type BannerChoice } from '../calc/session'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
@@ -93,7 +93,7 @@ export async function startRun(game: GameConfig, cfg: PullConfig, choice: Banner
   const existing = findRun(cfg, runs, choice)
   if (existing) return existing.id
   const now = new Date().toISOString()
-  const standard = bannerType(cfg, choice.type)?.rateUp == null
+  const standard = isStandard(bannerType(cfg, choice.type))
   const run: Banner = {
     ...newRun(cfg, choice, runs, pulls),
     ...(standard ? { startDate: todayISO() } : {}),

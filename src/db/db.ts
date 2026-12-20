@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import { migrateChannelId, migrateSettingV2 } from './migrations'
+import { migrateBannerV5, migrateChannelId, migrateSettingV2 } from './migrations'
 import type { Banner, CustomItem, FxRateRow, Pull, Purchase, SettingRow, SnapshotRow } from './types'
 
 export class TrackerDB extends Dexie {
@@ -39,7 +39,15 @@ export class TrackerDB extends Dexie {
     // so existing data needs no change.
     this.version(3).stores(stores)
     // v4: pull tracking (banner runs and pulls). New tables only.
-    this.version(4).stores({ ...stores, banners: 'id, gameId, startDate', pulls: 'id, gameId, bannerId' })
+    const withPulls = { ...stores, banners: 'id, gameId, startDate', pulls: 'id, gameId, bannerId' }
+    this.version(4).stores(withPulls)
+    // v5: HI3's part 1 equipment banners have their own type.
+    this.version(5)
+      .stores(withPulls)
+      .upgrade(async (tx) => {
+        const banners = await tx.table<Banner>('banners').toArray()
+        await tx.table<Banner>('banners').bulkPut(banners.map(migrateBannerV5))
+      })
   }
 }
 

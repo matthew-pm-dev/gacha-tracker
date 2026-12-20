@@ -4,7 +4,7 @@ import { genshin } from '../games/genshin'
 import { hi3 } from '../games/hi3'
 import { zzz } from '../games/zzz'
 import type { Banner, Pull } from '../db/types'
-import { bannerStats, copyNames, currentPity, dupeTags, joinCopies, knownLevels, laterStartFixes, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
+import { bannerStats, copyNames, currentPity, dupeTags, impossiblePity, joinCopies, knownLevels, laterStartFixes, pullLabel, pullNumber, pullRows, pullVisible, splitCopies, startFor, type PullFilters } from './pulls'
 
 const G = genshin.pulls!
 const Z = zzz.pulls!
@@ -163,6 +163,45 @@ describe('dupe chain on the same day', () => {
   })
 })
 
+describe('pull numbers', () => {
+  const numbers = (cfg: typeof G, r: Banner, ps: Pull[]) => pullRows(cfg, [r], ps).map((x) => x.number)
+
+  it('count pity: from the pity carried in, and from 1 again after a 5★', () => {
+    const r = run({ id: 'a', name: 'A', startDate: '2026-01-01', startPity: 20, pulls: 40 })
+    const ps = [pull('a', 5, 'Noelle', 4), pull('a', 30, 'Diluc', 5), pull('a', 31, 'Mika', 4), pull('a', 40, 'Mika', 4)]
+    expect(numbers(G, r, ps)).toEqual([25, 50, 1, 10])
+    const rows = pullRows(G, [r], ps)
+    expect(rows[0].pull.n).toBe(5) // the stored number stays the place on the banner
+    expect(pullLabel(G, rows[0])).toBe('pity 25')
+    // Pulls nobody logged get the same numbers.
+    expect([1, 29, 30, 32].map((n) => pullNumber(G, r, rows, n))).toEqual([21, 49, 50, 2])
+  })
+
+  it('Endfield counts pulls on the banner; free pulls have no number', () => {
+    const r = run({ id: 'e', gameId: 'endfield', name: 'E', startDate: '2026-01-01', startPity: 20, pulls: 60 })
+    const ps = [pull('e', 30, 'Ember', 6), pull('e', 30, 'Perlica', 5, { free: true }), pull('e', 41, 'Perlica', 5)]
+    const rows = pullRows(E, [r], ps)
+    expect([rows[0].number, rows[2].number]).toEqual([30, 41])
+    expect(rows.map((x) => pullLabel(E, x))).toEqual(['pull 30', 'free pull', 'pull 41'])
+    expect(pullNumber(E, r, rows, 45)).toBe(45)
+  })
+})
+
+describe('impossible pity', () => {
+  const r = (over: Partial<Banner>) => run({ id: 'i', name: 'I', startDate: '2026-01-01', ...over })
+  it('is fine up to the hard pity, and reported past it', () => {
+    expect(impossiblePity(G, r({ startPity: 10, pulls: 80 }), [pull('i', 80, 'Diluc', 5)])).toEqual([])
+    const late = pull('i', 81, 'Diluc', 5)
+    expect(impossiblePity(G, r({ startPity: 10, pulls: 81 }), [late])).toEqual([{ pull: late, pity: 91 }])
+  })
+  it('also when the banner ends past it with no 5★ logged; not for a banner nothing was pulled on', () => {
+    expect(impossiblePity(G, r({ startPity: 9, pulls: 80 }), [])).toEqual([])
+    expect(impossiblePity(G, r({ startPity: 10, pulls: 80 }), [])).toEqual([{ pull: null, pity: 90 }])
+    expect(impossiblePity(G, r({ startPity: 90, pulls: 0 }), [])).toEqual([])
+    expect(impossiblePity(G, r({ type: 'weapon', pulls: 100 }), [pull('i', 81, 'X', 5)])).toMatchObject([{ pity: 81 }])
+  })
+})
+
 describe('known levels', () => {
   it('gives the level of the latest copy, across banners; not once it is marked unknown', () => {
     const a = run({ id: 'a', name: 'A', startDate: '2026-01-01' })
@@ -260,8 +299,7 @@ describe('HI3', () => {
   })
 
   it("pity counts to the featured weapon only: stigmata and off-rate items of the same rarity don't reset it", () => {
-    // Terminal Aide 0017 equipment banner, featured Pandora's Box 18th at 46 and 57.
-    const r = hrun({ id: 'e', name: 'Terminal Aide 0017 Equipment', type: 'equipment', startDate: '2023-05-18', featured: ["Pandora's Box 18th"], featuredMinor: ['MEI (M)'], pulls: 67 })
+    const r = hrun({ id: 'e', name: 'Equipment', type: 'equipment', startDate: '2024-05-18', featured: ["Pandora's Box 18th"], featuredMinor: ['MEI (M)'], pulls: 67 })
     const ps = [
       hpull('e', 20, 'MEI (M)', 5, { kind: 'weapon' }),
       hpull('e', 33, 'Midnight Eclipse', 4, { kind: 'weapon' }),
@@ -274,5 +312,17 @@ describe('HI3', () => {
       [57, 11],
     ])
     expect(currentPity(H, [r], ps).get('equipment')).toMatchObject({ pity: 10 })
+    expect(rows.map((x) => x.number)).toEqual([20, 33, 46, 57]) // total pulls, also after the weapon
+  })
+
+  it('part 1 equipment: any on-banner item resets the count, within 50', () => {
+    const r = hrun({ id: 'f', name: 'Focused', type: 'focused', startDate: '2023-05-18', featured: ['Test Cannon'], pulls: 100 })
+    const item = (n: number, name: string, rarity: number) => hpull('f', n, name, rarity, { kind: 'weapon' })
+    const ps = [item(10, 'Off (T)', 4), item(20, 'Test Set (M)', 5), item(60, 'Test Cannon', 5), item(65, 'Off (B)', 4), item(100, 'Test Set (M)', 5)]
+    const rows = pullRows(H, [r], ps)
+    expect(rows.map((x) => x.number)).toEqual([10, 20, 40, 5, 40])
+    expect(rows.map((x) => x.pity)).toEqual([null, 20, 40, null, 40])
+    expect(impossiblePity(H, r, ps)).toEqual([])
+    expect(impossiblePity(H, r, ps.filter((p) => p.n !== 60))).toMatchObject([{ pity: 80 }])
   })
 })

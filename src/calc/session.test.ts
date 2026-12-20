@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
+import { hi3 } from '../games/hi3'
 import type { PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
-import { bannersNow, correctedRuns, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, runNow, searchItems, setPity } from './session'
+import { bannersNow, correctedRuns, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -60,6 +61,33 @@ describe('picking a banner', () => {
     // Standard: one ongoing run, whatever its date.
     const std = run({ id: 's', name: 'Standard Wish', type: 'standard', startDate: '2026-01-05' })
     expect(findRun(G, [odette, std], bannersNow(G, data, '2026-09-30').at(-1)!)?.id).toBe('s')
+  })
+})
+
+describe('picking a banner without a built-in list (HI3)', () => {
+  const H = hi3.pulls!
+  const versions: [string, string][] = [['1.0', '2026-01-01'], ['1.1', '2026-02-12'], ['1.2', '2026-03-26']]
+  const runs = [
+    run({ id: 'old', type: 'battlesuit', name: 'Old Suit', startDate: '2026-01-01', featured: ['Old Suit'] }),
+    run({ id: 'new', type: 'battlesuit', name: 'New Suit', startDate: '2026-02-12', featured: ['New Suit'] }),
+    run({ id: 'gear', type: 'equipment', name: 'Old Gear', startDate: '2026-01-01', featured: ['Old Gear'] }),
+    run({ id: 'elf', type: 'elf', name: 'Elf', startDate: '2026-02-12', featured: ['Elf'] }),
+  ]
+
+  it("limited supplies aren't standard banners", () => {
+    expect(standardChoices(H)).toEqual([])
+    expect(standardChoices(G).map((c) => c.type)).toEqual(['standard'])
+  })
+
+  it("offers this version's newest run of each type, never a retired type", () => {
+    const now = recentRuns(H, runs, versions, '2026-03-01')
+    expect(now.map((c) => c.name)).toEqual(['New Suit'])
+    expect(findRun(H, runs, now[0])?.id).toBe('new')
+    expect(recentRuns(H, runs, versions, '2026-04-01')).toEqual([])
+  })
+
+  it('a new banner of the same type gets its own run', () => {
+    expect(findRun(H, runs, { type: 'battlesuit', name: 'Next Suit', startDate: '2026-03-26', endDate: '', featured: ['Next Suit'], featuredMinor: [], title: '' })).toBeUndefined()
   })
 })
 

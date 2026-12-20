@@ -51,9 +51,42 @@ describe('channel rename (data format v2)', () => {
         settings: [{ key: 'game.genshin.lastChannel', value: 'official' }],
       }),
     )
-    expect(file.format).toBe(4) // upgraded through every step
+    expect(file.format).toBe(5) // upgraded through every step
     expect(file.pulls).toEqual([])
     expect(file.settings[0].value).toBe('ingame')
+  })
+})
+
+describe('HI3 part 1 equipment banners (data format v5)', () => {
+  const banner = (id: string, gameId: string, type: string, startDate: string) => ({
+    id, gameId, type, startDate, name: id, featured: [], featuredMinor: [], startPity: 0, startGuaranteed: false, pulls: 0, createdAt: '', updatedAt: '',
+  })
+  const banners = [
+    banner('old', 'hi3', 'equipment', '2023-05-18'),
+    banner('new', 'hi3', 'equipment', '2024-02-29'),
+    banner('suit', 'hi3', 'expansion', '2023-05-18'),
+    banner('other', 'zzz', 'weapon', '2023-05-18'),
+  ]
+  const types = (list: { id: string; type: string }[]) => Object.fromEntries(list.map((b) => [b.id, b.type]))
+  const want = { old: 'focused', new: 'equipment', suit: 'expansion', other: 'weapon' }
+
+  it('get their own type in the browser', async () => {
+    const name = 'upgrade-test-v5'
+    const old = new Dexie(name)
+    old.version(4).stores({
+      purchases: 'id, gameId, date, [gameId+date]', customItems: 'id, gameId', settings: 'key', fxRates: 'key', snapshots: 'id, createdAt',
+      banners: 'id, gameId, startDate', pulls: 'id, gameId, bannerId',
+    })
+    await old.table('banners').bulkPut(banners)
+    old.close()
+    const db = new TrackerDB(name)
+    expect(types(await db.banners.toArray())).toEqual(want)
+    db.close()
+  })
+
+  it('and in older backup files', () => {
+    const file = parseBackup(JSON.stringify({ app: 'gacha-tracker', format: 4, exportedAt: '', purchases: [], customItems: [], settings: [], banners, pulls: [] }))
+    expect(types(file.banners)).toEqual(want)
   })
 })
 

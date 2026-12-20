@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { bannerType, kindInfo, kindsOf, rarityName, type PullRow } from '../calc/pulls'
+import { bannerType, isStandard, kindInfo, kindsOf, pullNumber, rarityName, type PullRow } from '../calc/pulls'
 import {
   allBanners,
   bannersNow,
@@ -8,6 +8,7 @@ import {
   openSlots,
   pullDate,
   quickPicks,
+  recentRuns,
   runName,
   runNow,
   searchItems,
@@ -19,6 +20,7 @@ import {
 import { db } from '../db/db'
 import type { Banner, Pull } from '../db/types'
 import type { PullData } from '../games/pulldata'
+import { VERSIONS } from '../games/versions'
 import type { GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
@@ -57,9 +59,9 @@ export function BannerPicker({
   onCancel?: () => void
 }) {
   const today = todayISO()
-  const now = data ? bannersNow(cfg, data, today) : standardChoices(cfg)
+  const now = data ? bannersNow(cfg, data, today) : [...recentRuns(cfg, runs, VERSIONS[game.id], today), ...standardChoices(cfg)]
   const older = data ? allBanners(cfg, data).filter((b) => b.startDate <= today && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
-  const [manual, setManual] = useState(false)
+  const [manual, setManual] = useState(now.length === 0)
 
   const start = async (c: BannerChoice) => onStart(await startRun(game, cfg, c, runs, pulls))
 
@@ -115,7 +117,7 @@ function BannerButton({ cfg, choice, runs, pulls, onPick }: { cfg: PullConfig; c
       <strong>{choice.name}</strong>
       <span className="muted small">
         {t?.name ?? choice.type}
-        {choice.endDate && <> · until {formatDate(choice.endDate)}</>}
+        {choice.endDate ? <> · until {formatDate(choice.endDate)}</> : run && choice.featured.length > 0 && <> · from {formatDate(choice.startDate)}</>}
       </span>
       <span className="small">
         {run ? `Continue · ${run.pulls} pulls` : 'Start'} · pity {pity}
@@ -126,7 +128,7 @@ function BannerButton({ cfg, choice, runs, pulls, onPick }: { cfg: PullConfig; c
 }
 
 function ManualBanner({ cfg, onAdd }: { cfg: PullConfig; onAdd: (c: BannerChoice) => void }) {
-  const types = cfg.bannerTypes.filter((t) => t.rateUp != null)
+  const types = cfg.bannerTypes.filter((t) => !isStandard(t) && !t.retired)
   const [type, setType] = useState(types[0]?.id ?? '')
   const [featured, setFeatured] = useState('')
   const [minor, setMinor] = useState('')
@@ -137,6 +139,10 @@ function ManualBanner({ cfg, onAdd }: { cfg: PullConfig; onAdd: (c: BannerChoice
       .map((x) => x.trim())
       .filter(Boolean)
   const f = list(featured)
+  // Where pity counts to the featured item, the rarity names say "Featured" already: name the kind.
+  const picked = bannerType(cfg, type)
+  const what = picked?.featuredPity ? kindInfo(cfg, picked.kind).name : rarityName(cfg, cfg.rarities[0])
+  const other = picked?.featuredPity ? 'Other featured items' : `Featured ${rarityName(cfg, cfg.rarities[1] ?? cfg.rarities[0])}`
   return (
     <div className="custom-item">
       <div className="row">
@@ -149,8 +155,8 @@ function ManualBanner({ cfg, onAdd }: { cfg: PullConfig; onAdd: (c: BannerChoice
         </select>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} title="First day of the banner" />
       </div>
-      <input placeholder={`Featured ${rarityName(cfg, cfg.rarities[0])} (commas between names)`} value={featured} onChange={(e) => setFeatured(e.target.value)} />
-      <input placeholder={`Featured ${rarityName(cfg, cfg.rarities[1] ?? cfg.rarities[0])} (optional)`} value={minor} onChange={(e) => setMinor(e.target.value)} />
+      <input placeholder={`Featured ${what} (commas between names)`} value={featured} onChange={(e) => setFeatured(e.target.value)} />
+      <input placeholder={`${other} (optional)`} value={minor} onChange={(e) => setMinor(e.target.value)} />
       <div className="actions">
         <button
           className="primary"
@@ -388,7 +394,7 @@ export function PullSessionPanel({
               const isActive = activeSlot && slotKey(activeSlot) === slotKey(s)
               return (
                 <div key={slotKey(s)} className={`slot ${isActive ? 'active' : ''} ${p ? 'filled' : ''}`} onClick={() => setActive(slotKey(s))}>
-                  <span className="slot-n">{s.free != null ? `free ${s.free + 1}` : s.n}</span>
+                  <span className="slot-n">{s.free != null ? `free ${s.free + 1}` : pullNumber(cfg, run, rows, s.n)}</span>
                   {p ? (
                     <>
                       <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, kindsOf(t))}`}>
@@ -423,7 +429,7 @@ export function PullSessionPanel({
           {activeSlot ? (
             <div className="picks">
               <div className="muted small">
-                {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `Pull ${activeSlot.n}`}: pick what you got. Leave slots you don't care about
+                {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `${t?.numberBy === 'banner' ? 'Pull' : 'Pity'} ${pullNumber(cfg, run, rows, activeSlot.n)}`}: pick what you got. Leave slots you don't care about
                 empty.
               </div>
               <div className="pick-list">

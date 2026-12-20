@@ -6,6 +6,8 @@ import {
   kindInfo,
   kindsOf,
   knownLevels,
+  impossiblePity,
+  pullNumber,
   laterStartFixes,
   levelLabel,
   maxedNames,
@@ -121,6 +123,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           return {
             pull: p,
             run,
+            number: pullNumber(cfg, run, m.get(run.id) ?? [], p.n),
             top: false,
             pity: null,
             outcome: null,
@@ -310,6 +313,8 @@ export function PullHistoryView({ game, cfg }: Props) {
           key={run.id}
           run={run}
           all={all}
+          // While pulling live, a batch goes past hard pity until its 5★ is filled in.
+          wrong={run.id === sessionRun?.id && !session?.done ? [] : impossiblePity(cfg, run, pulls)}
           list={list}
           cfg={cfg}
           hidden={(r) => !r.filler && !pullVisible(r, filters)}
@@ -348,6 +353,7 @@ export function PullHistoryView({ game, cfg }: Props) {
 function RunSection({
   run,
   all,
+  wrong,
   list,
   cfg,
   hidden,
@@ -357,6 +363,7 @@ function RunSection({
 }: {
   run: Banner
   all: PullRow[]
+  wrong: ReturnType<typeof impossiblePity>
   list: PullRow[]
   cfg: PullConfig
   hidden: (r: PullRow) => boolean
@@ -394,6 +401,12 @@ function RunSection({
           </span>
         </div>
       </header>
+      {wrong.length > 0 && t && (
+        <p className="run-warning">
+          ⚠ {wrong.map((w) => (w.pull ? `${w.pull.name} at ${w.pity} pity` : `${w.pity} pity with no ${t.featuredPity ? 'featured item' : rarityName(cfg, cfg.rarities[0])}`)).join(', ')}:
+          this banner gives one within {t.hardPity}. Check the pull numbers, the pull count and the pity carried in, or whether one wasn’t logged.
+        </p>
+      )}
       {tops.length > 0 && (
         <div className="chips run-tops">
           {tops.map((r) => (
@@ -415,7 +428,7 @@ function RunSection({
                 onClick={r.filler ? undefined : () => onEdit(r)}
                 title={r.filler ? 'Not logged: made up to fill the gap' : undefined}
               >
-                <td className="n pull-n">{r.pull.free ? 'free' : r.pull.n}</td>
+                <td className="n pull-n" title={r.pull.free ? undefined : t?.numberBy === 'banner' ? 'Pulls on this banner' : `Pity (pull ${r.pull.n} on this banner)`}>{r.pull.free ? 'free' : r.number}</td>
                 <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
                   {r.pull.name}
                   <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />

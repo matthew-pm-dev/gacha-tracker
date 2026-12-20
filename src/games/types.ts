@@ -144,6 +144,12 @@ export interface BannerType {
   guarantee?: boolean
   /** A featured unit is certain by this many pulls on one banner; resets each banner (Endfield's 120). */
   spark?: number
+  /**
+   * What a pull's number on the history means: 'pity' (default, pulls since the last top-rarity
+   * one, with the pity carried in) or 'banner' (its place on the banner, where the total is what
+   * players go by: Endfield's 120 spark, HI3 equipment pulled until the weapon comes).
+   */
+  numberBy?: 'pity' | 'banner'
   /** No longer runs (HI3's part 1 supplies): kept for the history, no Pity card. */
   retired?: boolean
   /** Pity carries over to the next banner of the same group. Default true. */

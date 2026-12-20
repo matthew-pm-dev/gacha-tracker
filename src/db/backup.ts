@@ -11,7 +11,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 4
+export const BACKUP_FORMAT = 5
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
