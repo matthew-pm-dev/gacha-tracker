@@ -378,6 +378,8 @@ export interface PullFilters {
   hidePastMax: boolean
   /** Search text: matches the name, the banner name or the dupe tag. */
   search: string
+  /** How a name is shown, when not as stored (titles), so searching finds that too. */
+  shown?: (name: string) => string
   /** Only these kinds (empty = all). */
   kinds?: PullKind[]
 }
@@ -394,7 +396,8 @@ export function pullVisible(row: PullRow, f: PullFilters): boolean {
   }
   const q = f.search.trim().toLowerCase()
   const tag = `${row.dupe.copy ? `x${row.dupe.copy} ` : ''}${row.dupe.label ?? ''}`.toLowerCase()
-  if (q && !p.name.toLowerCase().includes(q) && !row.run.name.toLowerCase().includes(q) && !tag.includes(q)) {
+  const names = [p.name, row.run.name].flatMap((n) => (f.shown ? [n, f.shown(n)] : [n]))
+  if (q && !names.some((n) => n.toLowerCase().includes(q)) && !tag.includes(q)) {
     return false
   }
   return true

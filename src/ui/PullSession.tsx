@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { bannerType, isStandard, kindInfo, kindsOf, pullNumber, rarityName, type PullRow } from '../calc/pulls'
+import { ownersText, shownName } from '../calc/names'
 import {
   allBanners,
   bannersNow,
@@ -77,7 +78,7 @@ export function BannerPicker({
       </div>
       <div className="banner-choices">
         {now.map((c) => (
-          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} choice={c} runs={runs} pulls={pulls} onPick={() => void start(c)} />
+          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => void start(c)} />
         ))}
       </div>
       <div className="row">
@@ -92,7 +93,7 @@ export function BannerPicker({
             <option value="">An older banner…</option>
             {older.map((c, i) => (
               <option key={i} value={i}>
-                {formatDate(c.startDate)} · {c.name} ({bannerType(cfg, c.type)?.name ?? c.type})
+                {formatDate(c.startDate)} · {shownName(cfg, c.name)} ({ownersText(cfg, data, c.featured) || (bannerType(cfg, c.type)?.name ?? c.type)})
               </option>
             ))}
           </select>
@@ -106,15 +107,17 @@ export function BannerPicker({
   )
 }
 
-function BannerButton({ cfg, choice, runs, pulls, onPick }: { cfg: PullConfig; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
+function BannerButton({ cfg, data, choice, runs, pulls, onPick }: { cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
   const t = bannerType(cfg, choice.type)
+  const owners = ownersText(cfg, data, choice.featured)
   const run = findRun(cfg, runs, choice)
   const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls)
   const pity = 'pity' in state ? state.pity : state.startPity
   const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
   return (
     <button className="banner-choice" onClick={onPick}>
-      <strong>{choice.name}</strong>
+      <strong>{shownName(cfg, choice.name)}</strong>
+      {owners && <span className="owners small">{owners}</span>}
       <span className="muted small">
         {t?.name ?? choice.type}
         {choice.endDate ? <> · until {formatDate(choice.endDate)}</> : run && choice.featured.length > 0 && <> · from {formatDate(choice.startDate)}</>}
@@ -197,6 +200,7 @@ export function PullSessionPanel({
   onFinished: (runId: string) => void
 }) {
   const t = bannerType(cfg, run.type)
+  const owners = ownersText(cfg, data, run.featured)
   const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
   const now = runNow(cfg, run, pulls)
   const [active, setActive] = useState<string | null>(null)
@@ -269,7 +273,7 @@ export function PullSessionPanel({
   }
 
   const picks = data ? quickPicks(cfg, data, run, pulls) : []
-  const found = data ? searchItems(data, search) : []
+  const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n)) : []
   const custom = search.trim()
   // Added by hand: the banner's own kinds first, then the rest.
   const customKinds = [...new Set([...(kindsOf(t) ?? []), ...(Object.keys(cfg.kinds) as PullKind[])])]
@@ -294,7 +298,7 @@ export function PullSessionPanel({
           <div className="chips">
             {sessionRows.map((r) => (
               <button key={r.pull.id} className={`chip-btn ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))}`} onClick={() => onEdit(r)}>
-                {r.pull.name}
+                {shownName(cfg, r.pull.name)}
                 <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                 {r.dupe.copy && <span className="dupe copy">x{r.dupe.copy}</span>}
                 {r.dupe.label && <span className={`dupe ${r.dupe.isNew ? 'new' : ''}`}>{r.dupe.label}</span>}
@@ -318,7 +322,8 @@ export function PullSessionPanel({
     <div className="session">
       <div className="form-head">
         <div>
-          <h2>{run.name}</h2>
+          <h2>{shownName(cfg, run.name)}</h2>
+          {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
             {t?.name ?? run.type}
             {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
@@ -398,7 +403,7 @@ export function PullSessionPanel({
                   {p ? (
                     <>
                       <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, kindsOf(t))}`}>
-                        {p.name}
+                        {shownName(cfg, p.name)}
                         <KindMark kind={p.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                       </span>
                       {row && (row.dupe.label || row.outcome) && (
@@ -435,7 +440,7 @@ export function PullSessionPanel({
               <div className="pick-list">
                 {picks.map((i) => (
                   <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
-                    {i.name}
+                    {shownName(cfg, i.name)}
                     <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                   </button>
                 ))}
@@ -445,7 +450,7 @@ export function PullSessionPanel({
                 <div className="pick-list">
                   {found.map((i) => (
                     <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
-                      {i.name}
+                      {shownName(cfg, i.name)}
                       <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
                     </button>
                   ))}

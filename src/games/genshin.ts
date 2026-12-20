@@ -42,6 +42,7 @@ export const genshin: GameConfig = {
       character: { name: 'Character', dupe: { prefix: 'C', start: 0, max: 6 } },
       weapon: { name: 'Weapon', dupe: { prefix: 'R', start: 1, max: 5 } },
     },
+    displayNames: { Anastasya: 'Tsaritsa Anastasya' },
     // Universal supports: players want as many as they can get.
     copyItems: ['Favonius Sword', 'Favonius Greatsword', 'Favonius Lance', 'Favonius Codex', 'Favonius Warbow'],
     bannerTypes: hoyoBannerTypes(

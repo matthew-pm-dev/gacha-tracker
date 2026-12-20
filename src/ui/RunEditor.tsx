@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { shownName } from '../calc/names'
 import { bannerType } from '../calc/pulls'
 import { db } from '../db/db'
 import type { Banner } from '../db/types'
@@ -70,7 +71,7 @@ function RunEditorBody({
   }
 
   async function remove() {
-    if (!confirm(`Delete ${run.name} (${t?.name ?? run.type}) and its ${count} logged pull${count === 1 ? '' : 's'}? A backup or restore point can bring it back.`)) return
+    if (!confirm(`Delete ${shownName(cfg, run.name)} (${t?.name ?? run.type}) and its ${count} logged pull${count === 1 ? '' : 's'}? A backup or restore point can bring it back.`)) return
     await db.transaction('rw', db.banners, db.pulls, async () => {
       await db.pulls.where('bannerId').equals(run.id).delete()
       await db.banners.delete(run.id)
@@ -82,7 +83,7 @@ function RunEditorBody({
   return (
     <div className="purchase-form pull-editor">
       <div className="form-head">
-        <h2>{run.name}</h2>
+        <h2>{shownName(cfg, run.name)}</h2>
         <button onClick={onClose} aria-label="Close">
           ✕
         </button>

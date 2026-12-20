@@ -178,11 +178,13 @@ export interface PullConfig {
   kinds: Partial<Record<PullKind, { name: string; dupe: DupeRule }>>
   /**
    * How the Pull history is split: 'banners' (default) flips between banner types with buttons;
-   * 'kinds' keeps every banner in one list with a checkbox per kind (HI3, where the weapon is
+   * 'kinds' keeps every banner in one list with an on/off button per kind (HI3, where the weapon is
    * pulled with the battlesuit).
    */
   view?: 'banners' | 'kinds'
   bannerTypes: BannerType[]
+  /** Names shown with a title (Anastasya → Tsaritsa Anastasya). Display only: the data keeps the plain name. */
+  displayNames?: Record<string, string>
   /** Top-rarity units in the standard pool. Only needed for banner types with lossToLimited. */
   standardPool?: string[]
   /** Rarity colors as the game shows them. Default: top gold, then purple, then blue. */

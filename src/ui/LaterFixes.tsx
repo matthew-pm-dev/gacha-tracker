@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { shownName } from '../calc/names'
 import { bannerType, type StartFix } from '../calc/pulls'
 import { db } from '../db/db'
 import type { PullConfig } from '../games/types'
@@ -43,7 +44,7 @@ export function LaterFixes({ fixes, cfg, onClose }: { fixes: StartFix[]; cfg: Pu
                 <tr key={f.run.id}>
                   <td className="muted">{formatDate(f.run.startDate)}</td>
                   <td>
-                    {f.run.name} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
+                    {shownName(cfg, f.run.name)} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
                   </td>
                   <td className="nowrap">
                     <span className="muted">{start(f.run.startPity, f.run.startGuaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>

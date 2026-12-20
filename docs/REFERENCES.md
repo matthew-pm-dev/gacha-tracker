@@ -15,7 +15,7 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
   - `https://<wiki>.fandom.com/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&titles=A|B|C` (wikitext, up to ~45 titles per request; add `&rvsection=0` for just the infobox/lead, `&redirects=1` to follow redirects)
   - `...&list=search&srsearch=<words>&srlimit=20` to find page titles.
   - Wikis: `genshin-impact`, `honkai-star-rail`, `zenless-zone-zero`, `honkaiimpact3`.
-- **Endfield**: endfield.wiki.gg (same MediaWiki API at `/api.php`).
+- **Endfield**: endfield.wiki.gg (same MediaWiki API at `/api.php`; refused automated requests on 2026-12-20).
 - Send a generic User-Agent (e.g. `gacha-tracker-import/1.0`); never personal details.
 
 ## Banner history (used by the pull tracker's built-in lists and the sheet imports)
@@ -31,6 +31,7 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
 
 ## Gacha rules and rates
 
+- **Whose signature weapon it is**: HSR Light Cone pages have a `characters` field (the owner comes first); ZZZ W-Engine pages say "[[X]]'s [[Exclusive W-Engine]]"; Genshin weapon pages don't say, but weapon and character infoboxes both give the weapon type.
 - **HI3 supplies**: fandom `Battlesuit Supply` and `Supplies` (2026-12). Battlesuit Supply (Expansion Supply before 7.3): featured S-rank within 90 (100 before 7.3), A-rank or better every 10, carries over, no 50/50. Equipment Supply: featured weapon within 60. Its part 1 version (Focused Supply, before 7.3) only has the every-10 rule on the wiki; the app's 50 per on-banner item is unverified. AstralOp Supply: featured within 60. Ranks S / SS / SSS.
 - **HI3 part 2 overview**: https://sportskeeda.com/esports/all-honkai-impact-3rd-part-2-gacha-system-overhaul and https://honkaifaq.vercel.app/faq/74
 - **Endfield** (2026-12): https://game8.co/games/Arknights-Endfield/archives/576231 (6★ 0.8%, 5★ 8%, 4★ 91.2%; soft pity ~65, hard 80, featured by 120), https://www.prydwen.gg/arknights-endfield/guides/gacha-system, https://mobalytics.gg/arknights-endfield/profile/mattjestic-multigaming/guides/gatcha-rates (5★-or-better every 10; Arsenal rates, unverified). The user confirmed: Arsenal 6★ by 40, featured by 80, 10-pulls only.

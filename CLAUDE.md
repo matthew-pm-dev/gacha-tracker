@@ -49,7 +49,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `bank.ts`: pull bank, next-banner pulls · `overall.ts`: all games per day, recent rate
 - `share.ts`: packing share links, currency conversion
 - `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
-- `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
+- `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
 **`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 

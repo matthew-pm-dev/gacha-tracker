@@ -16,15 +16,8 @@ app, and the list gets worked through in a later work session.
 
 ## Open
 
-- **HI3 kind selectors**: restyle the Battlesuit / Equipment / ELF / AstralOp checkboxes to look like the other games' banner type buttons (`.seg` in `index.css`), but each button is an on/off switch rather than picking one, for a consistent look. *(added 2026-12-18)*
 - **Split up `PurchaseForm.tsx` when next working on it** *(added 2026-12-19)*. 883 lines, nearly one function. (`PullHistoryView.tsx` is done.)
   - Notes: not a project of its own; do it alongside a change there.
-- **Weapon banners: say whose weapons they are; title before Anastasya's name** *(added 2026-12-20)*. Most players don't know weapon names by heart, so put a subtitle on the weapon banner naming the character each featured weapon belongs to. Example: "Silverdawn & Torrents of Spring" should note they're Tsaritsa Anastasya's and Danica's weapons. Do the same for the other games' weapon banners (Light Cones, W-Engines). On the character banner too, show "Tsaritsa Anastasya", not just "Anastasya".
-  - How to match them (the user's idea): weapon banners run alongside the character they're for, so match by banner dates. Where two run at once, reruns rule out the known pairs, and the never-before-seen weapon goes with the new character.
-  - Tried 2026-12-20 on the built-in banners, keeping only characters who were there every time the weapon ran, then crossing off pairs already found: HSR 54 of 54 matched, ZZZ 43 of 45, Genshin 47 of 53. The leftovers are pairs that have only ever run together: in Genshin Silverdawn / Torrents of Spring, Beyond the Chrysalis / Hymn of the Maelstrom and Tulaytullah's Remembrance / Jadefall's Splendor; in ZZZ Dragonfire Mirage / Iridescent Starsong.
-  - Split those by weapon type: the character's and the weapon's wiki infoboxes both list it (Anastasya and Silverdawn: Bow; Danica and Torrents of Spring: Claymore). If the types are the same too, look it up, or show nothing until it's known.
-  - Notes: work it out in `private/import/gamedata.py` and store the pairs in `pulldata`, with room for corrections by hand. Have the user glance over the finished list, since a character can have two (Venti gets both Elegy for the End and The Daybreak Chronicles). Show owners in the history, the live logger's banner picker and the pity card. The title is a display name only; the stored name stays "Anastasya", because dupe levels and wins match on it.
-  - To confirm with the user when building: any other characters who should show a title?
 - **Genshin weapon banner: use its real rules (Epitomized Path)** *(added 2026-12-20)*. It's more than a 75/25. Let the user say which weapon they've charted a course for, and change or cancel it partway through a banner. Make the "Won 75/25" type tags say what really happened: got a standard weapon, got a limited one without a Fate Point, or got the charted one for certain.
   - Rules, confirmed on the wiki 2026-12-20 (`Weapon Event Wish`):
     - A 5★ is one of the two limited weapons 75% of the time, split evenly between them (the even split is from community data).

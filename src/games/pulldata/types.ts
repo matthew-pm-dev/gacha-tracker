@@ -23,4 +23,6 @@ export interface PullData {
   midPool?: Record<string, string[]>
   /** Second-rarity items only the standard banner gives, on top of midPool. */
   midStandard?: string[]
+  /** The character each featured weapon is the signature weapon of. Missing: not known. */
+  owners?: Record<string, string>
 }

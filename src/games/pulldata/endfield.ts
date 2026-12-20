@@ -49,6 +49,22 @@ const data: PullData = {
   },
   standard: { character: ["Ardelia", "Ember", "Last Rite", "Lifeng", "Pogranichnik"], weapon: [] },
   filler: { character: ["Akekuri", "Antal", "Catcher", "Estella", "Fluorite"], weapon: ["Aggeloslayer", "Fluorescent Roc", "Howling Guard", "Hypernova Auto", "Industry 0.1", "Long Road", "Pathfinder's Beacon", "Prominent Edge", "Quencher", "Wave Tide"] },
+  owners: {
+    "Amaranthine Tassel": "Mi Fu",
+    "Artzy Tyrannical": "Yvonne",
+    "Bedazzling Night Debut": "Liino",
+    "Blessing of Lustrous Carmine": "Camille",
+    "Brigand's Calling": "Tangtang",
+    "Delivery Guaranteed": "Gilberta",
+    "Forgeborn Scathe": "Laevatain",
+    "Jade Vessel": "Si",
+    "Lone Barge": "Zhuang Fangyi",
+    "Lunar Calling": "Argent Flow",
+    "Lupine Scarlet": "Rossi",
+    "Sweet Deal": "Kay",
+    "Type 42: Solemn Phalanx": "Arcane",
+    "Umbra of Frigid Eventide": "Typhoeus",
+  },
 }
 
 export default data

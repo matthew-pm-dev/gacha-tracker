@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { ownersText, shownName } from '../calc/names'
 import { rarityName } from '../calc/pulls'
 import { bannersNow, findRun } from '../calc/session'
 import { standing } from '../calc/standing'
@@ -52,7 +53,8 @@ export function PityStanding({
               .filter((r): r is Banner => !!r)
               .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
           const hasRuns = runs.some((r) => r.type === type.id)
-          const runningNow = live.some((b) => b.type === type.id && b.featured.length > 0)
+          const running = live.filter((b) => b.type === type.id && b.featured.length > 0)
+          const runningNow = running.length > 0
           if (type.retired || (type.rateUp == null && !hasRuns)) return null
           const s = standing(cfg, type, runs, pulls, current)
           const group = type.bankGroup ?? firstGroup
@@ -61,6 +63,15 @@ export function PityStanding({
           return (
             <section key={type.id} className="pity-card">
               <div className="muted small">{type.name}</div>
+              {running.map((b) => {
+                const owners = ownersText(cfg, data, b.featured)
+                return (
+                  <div key={`${b.startDate}|${b.name}`} className="small">
+                    {shownName(cfg, b.name)}
+                    {owners && <div className="owners">{owners}</div>}
+                  </div>
+                )
+              })}
               <div className="pity-now">
                 <b>{s.pity}</b> <span className="muted">pity</span>
               </div>

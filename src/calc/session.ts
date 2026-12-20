@@ -250,10 +250,10 @@ export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history
 }
 
 /** Items whose name contains the text, best matches (name starts with it) first. */
-export function searchItems(data: PullData, text: string, limit = 12): ItemInfo[] {
+export function searchItems(data: PullData, text: string, limit = 12, shown: (name: string) => string = (n) => n): ItemInfo[] {
   const q = text.trim().toLowerCase()
   if (!q) return []
-  const all = [...itemIndex(data).values()].filter((i) => i.name.toLowerCase().includes(q))
+  const all = [...itemIndex(data).values()].filter((i) => i.name.toLowerCase().includes(q) || shown(i.name).toLowerCase().includes(q))
   all.sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || b.rarity - a.rarity || a.name.localeCompare(b.name))
   return all.slice(0, limit)
 }

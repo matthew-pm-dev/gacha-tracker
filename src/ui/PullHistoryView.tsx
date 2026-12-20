@@ -21,6 +21,7 @@ import {
   type StartFix,
 } from '../calc/pulls'
 import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
+import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
 import { setGameSetting, useGameSettings } from '../db/settings'
@@ -79,7 +80,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   const [session, setSession] = useSession(game.id)
   const data = usePullData(game.id)
 
-  // Banner types flip with buttons; HI3 ('kinds' view) keeps one list with a checkbox per kind.
+  // Banner types flip with buttons; HI3 ('kinds' view) keeps one list with an on/off button per kind.
   const byKinds = cfg.view === 'kinds'
   const allKinds = Object.keys(cfg.kinds) as PullKind[]
   const type = byKinds ? '' : cfg.bannerTypes.some((t) => t.id === saved.tab) ? saved.tab! : cfg.bannerTypes[0].id
@@ -88,6 +89,7 @@ export function PullHistoryView({ game, cfg }: Props) {
     hiddenNames: saved.hiddenNames,
     hidePastMax: saved.hidePastMax,
     search: '',
+    shown: (n) => shownName(cfg, n),
     kinds: byKinds ? (saved.kinds ?? allKinds) : undefined,
   }
   const saveFilters = (f: Partial<typeof saved>) => void setGameSetting(game.id, 'pullFilters', { ...saved, ...f })
@@ -200,6 +202,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   const shownRuns = sortRuns(runs)
     .reverse()
     .filter((r) => !type || r.type === type)
+    .filter((r) => !byKinds || (kindsOf(bannerType(cfg, r.type)) ?? allKinds).some((k) => filters.kinds!.includes(k)))
   // Units the filler would like confirmed maxed, for the banners in view.
   const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed, settled)
   const sections = shownRuns
@@ -231,6 +234,25 @@ export function PullHistoryView({ game, cfg }: Props) {
           ))}
         </div>
       )}
+      {byKinds && (
+        <div className="seg banner-tabs" role="group" aria-label="Shown">
+          {allKinds.map((k) => {
+            const on = filters.kinds!.includes(k)
+            return (
+              <button
+                key={k}
+                aria-pressed={on}
+                className={on ? 'active' : ''}
+                title={on ? 'Click to hide' : 'Click to show'}
+                onClick={() => saveFilters({ kinds: on ? filters.kinds!.filter((x) => x !== k) : [...filters.kinds!, k] })}
+              >
+                {kindInfo(cfg, k).name}
+                <span className="muted small"> {runs.filter((r) => kindsOf(bannerType(cfg, r.type))?.includes(k)).length}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
       <div className="filters">
         {!live && (
           <button className="primary" onClick={() => setPicking(true)}>
@@ -238,17 +260,6 @@ export function PullHistoryView({ game, cfg }: Props) {
           </button>
         )}
         <input placeholder="Search names, banners, C2…" value={search} onChange={(e) => setSearch(e.target.value)} />
-        {byKinds &&
-          allKinds.map((k) => (
-            <label key={k} className="check">
-              <input
-                type="checkbox"
-                checked={filters.kinds!.includes(k)}
-                onChange={(e) => saveFilters({ kinds: e.target.checked ? [...filters.kinds!, k] : filters.kinds!.filter((x) => x !== k) })}
-              />
-              {kindInfo(cfg, k).name}
-            </label>
-          ))}
         <select value={filters.minRarity} onChange={(e) => saveFilters({ minRarity: Number(e.target.value) })} title="Lower rarities are hidden">
           {[...cfg.rarities].reverse().map((r, i) => (
             <option key={r} value={r}>
@@ -291,7 +302,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           <option value="">Jump to banner…</option>
           {shownRuns.map((r) => (
             <option key={r.id} value={r.id}>
-              {formatDate(r.startDate)} · {r.name}
+              {formatDate(r.startDate)} · {shownName(cfg, r.name)}
             </option>
           ))}
         </select>
@@ -302,7 +313,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           Hidden by name:{' '}
           {filters.hiddenNames.map((n) => (
             <button key={n} className="chip-btn" title="Show it again" onClick={() => saveFilters({ hiddenNames: filters.hiddenNames.filter((x) => x !== n) })}>
-              {n} ✕
+              {shownName(cfg, n)} ✕
             </button>
           ))}
         </p>
@@ -317,6 +328,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           wrong={run.id === sessionRun?.id && !session?.done ? [] : impossiblePity(cfg, run, pulls)}
           list={list}
           cfg={cfg}
+          owners={ownersText(cfg, data, run.featured)}
           hidden={(r) => !r.filler && !pullVisible(r, filters)}
           onEdit={setEditing}
           onEditRun={() => setEditingRun(run)}
@@ -356,6 +368,7 @@ function RunSection({
   wrong,
   list,
   cfg,
+  owners,
   hidden,
   onEdit,
   onEditRun,
@@ -366,6 +379,8 @@ function RunSection({
   wrong: ReturnType<typeof impossiblePity>
   list: PullRow[]
   cfg: PullConfig
+  /** Whose weapons the banner features (empty when it features none). */
+  owners: string
   hidden: (r: PullRow) => boolean
   onEdit: (r: PullRow) => void
   onEditRun: () => void
@@ -378,7 +393,8 @@ function RunSection({
     <section className="run" id={`run-${run.id}`}>
       <header className="run-head">
         <div>
-          <h2>{run.name}</h2>
+          <h2>{shownName(cfg, run.name)}</h2>
+          {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
             {t?.name ?? run.type} · {formatDate(run.startDate)}
             {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
@@ -403,7 +419,7 @@ function RunSection({
       </header>
       {wrong.length > 0 && t && (
         <p className="run-warning">
-          ⚠ {wrong.map((w) => (w.pull ? `${w.pull.name} at ${w.pity} pity` : `${w.pity} pity with no ${t.featuredPity ? 'featured item' : rarityName(cfg, cfg.rarities[0])}`)).join(', ')}:
+          ⚠ {wrong.map((w) => (w.pull ? `${shownName(cfg, w.pull.name)} at ${w.pity} pity` : `${w.pity} pity with no ${t.featuredPity ? 'featured item' : rarityName(cfg, cfg.rarities[0])}`)).join(', ')}:
           this banner gives one within {t.hardPity}. Check the pull numbers, the pull count and the pity carried in, or whether one wasn’t logged.
         </p>
       )}
@@ -411,7 +427,7 @@ function RunSection({
         <div className="chips run-tops">
           {tops.map((r) => (
             <span key={r.pull.id} className={`chip rarity-${rarityColor(cfg, r.pull.rarity)} outcome-${r.outcome ?? 'none'}`}>
-              {r.pull.name}
+              {shownName(cfg, r.pull.name)}
               {r.pity != null && <> · {r.pity}</>}
               {r.outcome && <> · {outcomeText(r.outcome, run, cfg)}</>}
             </span>
@@ -430,7 +446,7 @@ function RunSection({
               >
                 <td className="n pull-n" title={r.pull.free ? undefined : t?.numberBy === 'banner' ? 'Pulls on this banner' : `Pity (pull ${r.pull.n} on this banner)`}>{r.pull.free ? 'free' : r.number}</td>
                 <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
-                  {r.pull.name}
+                  {shownName(cfg, r.pull.name)}
                   <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                   {r.featuredMinor && <span className="rate-up" title="Featured on this banner"> ▲</span>}
                 </td>
