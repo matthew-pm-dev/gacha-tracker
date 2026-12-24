@@ -96,7 +96,9 @@ export function PullHistoryView({ game, cfg }: Props) {
 
   const copies = useMemo(() => copyNames(cfg, settings.pullCopies), [cfg, settings.pullCopies])
   const rows = useMemo(() => (runs && pulls ? pullRows(cfg, runs, pulls, copies) : []), [cfg, runs, pulls, copies])
-  const showFiller = !!saved.showFiller && !!data
+  // Nothing to fill with where the game has no filler list (HI3 logs only what matters).
+  const canFill = !!data && Object.keys(data.filler).length > 0
+  const showFiller = !!saved.showFiller && canFill
   const maxed = useMemo(() => maxedNames(cfg, rows, copies, settings.pullMaxed), [cfg, rows, copies, settings.pullMaxed])
   // For the maxed-units dialog: the ones the history alone proves maxed, the ones there's nothing to
   // ask about (the history knows a lower level, or copies are tracked), and every other unit the
@@ -275,7 +277,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
           Show hidden ({hiddenCount})
         </label>
-        {data && (
+        {canFill && (
           <span className="check-help">
             <label className="check">
               <input
@@ -345,7 +347,7 @@ export function PullHistoryView({ game, cfg }: Props) {
         onSaved={(id) => void checkLater(id)}
       />
       <LaterFixes fixes={fixes} cfg={cfg} onClose={() => setFixes([])} />
-      {data && (
+      {canFill && (
         <FillerConfirm
           open={confirming}
           cfg={cfg}

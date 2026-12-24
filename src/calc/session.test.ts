@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
 import { hi3 } from '../games/hi3'
-import type { PullData } from '../games/pulldata'
+import { loadPullData, type PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
 import { bannersNow, correctedRuns, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices } from './session'
@@ -64,7 +64,7 @@ describe('picking a banner', () => {
   })
 })
 
-describe('picking a banner without a built-in list (HI3)', () => {
+describe('picking a banner without a built-in list', () => {
   const H = hi3.pulls!
   const versions: [string, string][] = [['1.0', '2026-01-01'], ['1.1', '2026-02-12'], ['1.2', '2026-03-26']]
   const runs = [
@@ -88,6 +88,58 @@ describe('picking a banner without a built-in list (HI3)', () => {
 
   it('a new banner of the same type gets its own run', () => {
     expect(findRun(H, runs, { type: 'battlesuit', name: 'Next Suit', startDate: '2026-03-26', endDate: '', featured: ['Next Suit'], featuredMinor: [], title: '' })).toBeUndefined()
+  })
+})
+
+describe('the HI3 banner list', () => {
+  const H = hi3.pulls!
+
+  it('banners change partway through a patch: Herrscher of Time left before 9.1 ended', async () => {
+    const list = (await loadPullData('hi3'))!
+    const on = (day: string) => bannersNow(H, list, day).map((b) => `${b.type}: ${b.name}`)
+    expect(on('2026-11-25')).toContain('battlesuit: Herrscher of Time')
+    expect(on('2026-12-10')).not.toContain('battlesuit: Herrscher of Time')
+    expect(on('2026-12-10')).toContain('ascension: Behold! Fate-Defying Dragon')
+    expect(on('2026-12-24')).toEqual(expect.arrayContaining(['equipment: Feather-Decked Terminal', 'astralop: Vita', 'ascension: Lone Planetfarer']))
+    expect(on('2026-12-24').some((n) => n.includes('Herrscher of Time'))).toBe(false)
+  })
+
+  it('a new Divine Key comes before the reruns, also ones that start later', async () => {
+    const list = (await loadPullData('hi3'))!
+    expect(bannersNow(H, list, '2026-12-24').map((b) => b.name).slice(0, 3)).toEqual(['Feather-Decked Terminal', 'Behold! Fate-Defying Dragon', 'Draconic Sky-Scorching Fury'])
+    expect(bannersNow(H, list, '2026-11-05').map((b) => b.name).slice(0, 2)).toEqual(['Herrscher of Time', 'Key of Mirroring'])
+  })
+
+  it('quick picks: only what the banner gives, whatever was pulled before', async () => {
+    const list = (await loadPullData('hi3'))!
+    const old = pull('x', 1, 'Off-rate Gear', 4, { kind: 'weapon' })
+    const picks = (name: string, type: string) => {
+      const b = bannersNow(H, list, '2026-12-24').find((c) => c.name === name && c.type === type)!
+      return quickPicks(H, list, run({ ...b, id: 'n' }), [old]).map((i) => i.name)
+    }
+    expect(picks('Feather-Decked Terminal', 'equipment')).toHaveLength(4)
+    expect(picks('Behold! Fate-Defying Dragon', 'battlesuit')).toEqual(['Behold! Fate-Defying Dragon'])
+    expect(picks('Vita', 'astralop')).toEqual(['Vita', "Einstein's Torus x30"])
+  })
+
+  it('materials never get a dupe tag', () => {
+    const r = run({ id: 'v', type: 'astralop', name: 'Vita', startDate: '2026-12-24', featured: ['Vita'], pulls: 9 })
+    const torus = (n: number) => pull('v', n, "Einstein's Torus x30", 4, { kind: 'astralop' })
+    expect(pullRows(H, [r], [torus(2), torus(5), pull('v', 9, 'Vita', 5, { kind: 'astralop' })]).map((x) => x.dupe.label)).toEqual([null, null, 'New'])
+  })
+
+  it('finds a run saved under another name by what it features, and leaves its stigmata alone', () => {
+    const list: PullData = { ...data, banners: [['equipment', '2026-03-26', '2026-05-07', ["Knight's Key"], ['Sage (T)', 'Sage (M)', 'Sage (B)'], '']] }
+    const saved = run({ id: 'k', type: 'equipment', name: 'New Suit Equipment', startDate: '2026-03-26', featured: ['Knight’s Key'], featuredMinor: ['Sage (T)'] })
+    expect(findRun(H, [saved], bannersNow(H, list, '2026-04-01')[0])?.id).toBe('k')
+    expect(correctedRuns(H, list, [saved], [])).toEqual([])
+  })
+
+  it('Ascension Supply pity starts over on the next one; Battlesuit Supply pity carries', () => {
+    const next = (type: string) =>
+      newRun(H, { type, name: 'B', startDate: '2026-04-01', endDate: '', featured: ['B'], featuredMinor: [], title: '' }, [run({ id: 'a', type, name: 'A', startDate: '2026-03-01', featured: ['A'], pulls: 40 })], []).startPity
+    expect(next('ascension')).toBe(0)
+    expect(next('battlesuit')).toBe(40)
   })
 })
 

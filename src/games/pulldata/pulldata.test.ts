@@ -11,7 +11,8 @@ describe('built-in banner lists', () => {
       const tops = new Set(Object.values(data.items).flatMap((byRarity) => byRarity[top] ?? []))
       const name = (b: (typeof data.banners)[number]) => `${b[1]} ${b[5]}`
       expect(data.banners.filter((b) => !b[3].length || b[3].some((n) => !tops.has(n))).map(name)).toEqual([])
-      expect(data.banners.filter((b) => b[4].some((n) => tops.has(n))).map(name)).toEqual([])
+      // HI3's lower ones are stigmata, as rare as the weapon.
+      if (game.id !== 'hi3') expect(data.banners.filter((b) => b[4].some((n) => tops.has(n))).map(name)).toEqual([])
     })
   }
 

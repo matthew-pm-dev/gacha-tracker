@@ -165,9 +165,11 @@ export const VERSIONS: Partial<Record<GameId, [version: string, start: string][]
     ['8.5', '2025-10-23'],
     ['8.6', '2025-12-31'],
     ['8.7', '2026-03-05'],
+    ['8.8', '2026-04-30'],
     ['8.9', '2026-06-25'],
     ['9.0', '2026-08-20'],
     ['9.1', '2026-10-22'],
+    ['9.2', '2026-12-24'],
   ],
   // Arknights: Endfield (endfield.wiki.gg)
   endfield: [

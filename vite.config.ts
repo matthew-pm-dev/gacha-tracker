@@ -7,5 +7,5 @@ export default defineConfig({
   // Relative asset paths so the build works under GitHub Pages' /<repo>/ path.
   base: './',
   // Only the app's own tests, not scripts in git-ignored folders.
-  test: { include: ['src/**/*.test.{ts,tsx}'] },
+  test: { include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'] },
 })

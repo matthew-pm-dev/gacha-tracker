@@ -64,6 +64,11 @@ export function pityGroup(cfg: PullConfig, typeId: string): string {
   return bannerType(cfg, typeId)?.pityGroup ?? typeId
 }
 
+/** A name for comparing: capitals and curly or straight apostrophes make no difference. */
+export function nameKey(name: string): string {
+  return name.replace(/[’‘]/g, "'").toLowerCase()
+}
+
 /** Runs oldest first. */
 export function sortRuns(runs: Banner[]): Banner[] {
   return [...runs].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
@@ -100,10 +105,15 @@ export function copyNames(cfg: PullConfig, switches: Record<string, boolean> = {
 export function dupeTags(cfg: PullConfig, pulls: Pull[], copies: Set<string> = copyNames(cfg)): Map<string, DupeTag> {
   const last = new Map<string, number | 'unknown'>() // `${kind}|${name}` → level of the latest copy
   const out = new Map<string, DupeTag>()
+  const materials = new Set((cfg.materials ?? []).map(nameKey))
   for (const p of pulls) {
+    if (materials.has(nameKey(p.name))) {
+      out.set(p.id, { label: null, copy: null, isNew: false, level: null, pastMax: false })
+      continue
+    }
     const rule = kindInfo(cfg, p.kind).dupe
     const name = p.name.toLowerCase()
-    const key = `${p.kind}|${name}`
+    const key = `${p.kind}|${nameKey(p.name)}`
     const prev = last.get(key)
     let level: number | 'unknown'
     let isNew = false

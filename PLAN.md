@@ -71,6 +71,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
 **Automation**
+- HI3 has a daily job for versions and banners (`scripts/hi3/`). The other games still need one, below.
 - Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates. Arknights has no player-facing versions.
 - Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
 

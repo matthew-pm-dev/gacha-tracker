@@ -163,8 +163,14 @@ export interface BannerType {
   pullsOf?: number
   /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
   freePulls?: number
-  /** Pull bank group that pays for it (Pulls tab). Default: the first group. */
+  /** Pull bank group that pays for it (Pulls tab). Default: the first group. One that doesn't exist ('none'): the bank can't tell. */
   bankGroup?: string
+  /** Nothing of note drops but the banner's own items (HI3 part 2), so the quick picks offer only those. */
+  onlyFeatured?: boolean
+  /** Other drops worth logging, offered after the featured ones (HI3 AstralOp: Einstein's Torus x30). */
+  extraPicks?: { name: string; rarity: number; kind: PullKind }[]
+  /** Something featured for the first time is listed before the reruns (HI3: a new Divine Key comes before them). */
+  newFirst?: boolean
   /** Second-rarity drop rules, used to fill unlogged pulls realistically (display only). */
   rates?: DropRates
 }
@@ -185,6 +191,8 @@ export interface PullConfig {
   bannerTypes: BannerType[]
   /** Names shown with a title (Anastasya → Tsaritsa Anastasya). Display only: the data keeps the plain name. */
   displayNames?: Record<string, string>
+  /** Things banners give that aren't units or gear (upgrade materials): copies mean nothing, so no dupe tag. */
+  materials?: string[]
   /** Top-rarity units in the standard pool. Only needed for banner types with lossToLimited. */
   standardPool?: string[]
   /** Rarity colors as the game shows them. Default: top gold, then purple, then blue. */

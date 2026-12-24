@@ -3,7 +3,7 @@ import type { DataBanner, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
 import type { VersionList } from './patches'
-import { bannerType, isStandard, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
+import { bannerType, isStandard, nameKey, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
 
 // Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
 // and filler for unlogged pulls (made up on display, never saved).
@@ -42,11 +42,17 @@ export function withEnds(cfg: PullConfig, data: PullData): BannerChoice[] {
   })
 }
 
-/** Banners running on `today` (newest first), then the banner types without featured units (standard). */
+/**
+ * Banners running on `today`, then the banner types without featured units (standard). Newest
+ * first, after any never-featured-before ones where the type asks for that (see BannerType.newFirst).
+ */
 export function bannersNow(cfg: PullConfig, data: PullData, today: string): BannerChoice[] {
-  const live = withEnds(cfg, data)
+  const list = withEnds(cfg, data)
+  const isNew = (b: BannerChoice) =>
+    !!bannerType(cfg, b.type)?.newFirst && !list.some((o) => o.startDate < b.startDate && o.featured.some((n) => b.featured.includes(n)))
+  const live = list
     .filter((b) => b.startDate <= today && (!b.endDate || today <= b.endDate))
-    .sort((a, b) => b.startDate.localeCompare(a.startDate))
+    .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || b.startDate.localeCompare(a.startDate))
   return [...live, ...standardChoices(cfg)]
 }
 
@@ -77,10 +83,13 @@ export function allBanners(cfg: PullConfig, data: PullData): BannerChoice[] {
   return withEnds(cfg, data).sort((a, b) => b.startDate.localeCompare(a.startDate) || a.type.localeCompare(b.type))
 }
 
-/** The run already logged for this banner, if any (same type and featured units, starting the same day; standard: same type). */
+/**
+ * The run already logged for this banner, if any (same type and featured units, starting the same
+ * day; standard: same type). The run's own name can be anything ("Herrscher of Time Equipment").
+ */
 export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banner | undefined {
   const standard = isStandard(bannerType(cfg, b.type))
-  return runs.find((r) => r.type === b.type && (standard || (r.startDate === b.startDate && r.name.toLowerCase() === b.name.toLowerCase())))
+  return runs.find((r) => r.type === b.type && (standard || (r.startDate === b.startDate && (nameKey(r.name) === nameKey(b.name) || (b.featured.length > 0 && sameNames(r.featured, b.featured))))))
 }
 
 /** A new run for this banner, starting where the history leaves its pity group. */
@@ -106,8 +115,8 @@ export function newRun(
 }
 
 const sameNames = (a: string[], b: string[]) => {
-  const names = new Set(a.map((n) => n.toLowerCase()))
-  return names.size === new Set(b.map((n) => n.toLowerCase())).size && b.every((n) => names.has(n.toLowerCase()))
+  const names = new Set(a.map(nameKey))
+  return names.size === new Set(b.map(nameKey)).size && b.every((n) => names.has(nameKey(n)))
 }
 
 /**
@@ -137,7 +146,8 @@ export function correctedRuns(cfg: PullConfig, data: PullData, runs: Banner[], p
     if (!b) continue
     const featuredOk = sameNames(b.featured, run.featured)
     // An empty built-in list just means the lower-rarity ones aren't known, unless the list was wrong.
-    const minorOk = sameNames(b.featuredMinor, run.featuredMinor) || (featuredOk && !b.featuredMinor.length)
+    // HI3's are the stigmata, and a saved run may list only the ones that came: leave those.
+    const minorOk = bannerType(cfg, run.type)?.featuredPity || sameNames(b.featuredMinor, run.featuredMinor) || (featuredOk && !b.featuredMinor.length)
     if (featuredOk && minorOk) continue
     fixed.set(run.id, {
       ...run,
@@ -223,7 +233,8 @@ export function itemIndex(data: PullData): Map<string, ItemInfo> {
  * Quick picks for a slot, most likely first: the featured top-rarity units, the featured
  * lower-rarity ones, the lower-rarity things the user pulled lately on this game (and past
  * limiteds where a loss can go to them), then the standard top-rarity pool.
- * Names not in the game data (and logged before) keep their logged rarity and kind.
+ * Names not in the game data (and logged before) keep their logged rarity and kind. Where nothing
+ * else of note drops (BannerType.onlyFeatured), just the banner's own items and its extra picks.
  */
 export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], limit = 24): ItemInfo[] {
   const index = itemIndex(data)
@@ -236,6 +247,9 @@ export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history
   const mid = cfg.rarities[1]
   for (const n of run.featured) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
   for (const n of run.featuredMinor) add(index.get(n.toLowerCase()) ?? { name: n, rarity: mid ?? top, kind })
+  const type = bannerType(cfg, run.type)
+  for (const i of type?.extraPicks ?? []) add(i)
+  if (type?.onlyFeatured) return [...out.values()]
   // Recent lower-rarity pulls; top-rarity ones only where a loss can go to a past limited (Endfield).
   const pastLimited = bannerType(cfg, run.type)?.lossToLimited
   const recent = [...history]

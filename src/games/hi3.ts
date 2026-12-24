@@ -37,6 +37,8 @@ const BCHIPS: [number, Price][] = [
   [6600, PRICE.p100],
 ]
 
+const TORUS = "Einstein's Torus x30"
+
 const fmt = (n: number) => n.toLocaleString('en-CA')
 
 export const hi3: GameConfig = {
@@ -103,12 +105,29 @@ export const hi3: GameConfig = {
       weapon: { name: 'Equipment', dupe: { prefix: '', start: 1, max: 1, pastMaxLabel: 'dupe' } },
       astralop: { name: 'ELF / AstralOp', dupe: { prefix: '', start: 0, max: 2, labels: ['S', 'SS', 'SSS'] } },
     },
+    materials: [TORUS],
+    // Part 2 supplies give the featured items, A-rank battlesuits (Battlesuit Supply) or materials: no off-rate gear.
     bannerTypes: [
-      { id: 'battlesuit', name: 'Battlesuit Supply', kind: 'character', hardPity: 90, featuredPity: true, bankGroup: 'expansion' },
+      { id: 'battlesuit', name: 'Battlesuit Supply', kind: 'character', hardPity: 90, featuredPity: true, onlyFeatured: true, newFirst: true, bankGroup: 'expansion' },
       // Featured weapon within 60; its stigmata are listed as featured too but don't reset the count.
       // Numbered by total pulls: players pull until the weapon comes, and stigmata are common.
-      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, numberBy: 'banner', bankGroup: 'focused' },
-      { id: 'astralop', name: 'AstralOp Supply', kind: 'astralop', hardPity: 60, featuredPity: true, bankGroup: 'focused' },
+      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, onlyFeatured: true, newFirst: true, numberBy: 'banner', bankGroup: 'focused' },
+      {
+        id: 'astralop',
+        name: 'AstralOp Supply',
+        kind: 'astralop',
+        hardPity: 60,
+        featuredPity: true,
+        onlyFeatured: true,
+        // Valuable to newer accounts (PRI-ARMs), so some players count them.
+        extraPicks: [{ name: TORUS, rarity: 4, kind: 'astralop' }],
+        bankGroup: 'focused',
+      },
+      // Rank-up supplies for part 2 battlesuits and their weapon (since 8.2). Unlike the ones above, the
+      // count doesn't carry over to the next one. Ascension takes its own cards, which the bank
+      // doesn't track, so it has no bank group; Armament takes Equipment Supply Cards.
+      { id: 'ascension', name: 'Ascension Supply', kind: 'character', hardPity: 90, featuredPity: true, onlyFeatured: true, carries: false, bankGroup: 'none' },
+      { id: 'armament', name: 'Armament Ascension', kind: 'weapon', hardPity: 60, featuredPity: true, onlyFeatured: true, carries: false, numberBy: 'banner', bankGroup: 'focused' },
       // Part 1 supplies (before 7.3).
       { id: 'expansion', name: 'Expansion Supply (part 1)', kind: 'character', hardPity: 100, featuredPity: true, bankGroup: 'expansion', retired: true },
       // An on-banner item (weapon or stigma, any of them) within 50, and each one resets the count. The 50
