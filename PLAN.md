@@ -70,6 +70,11 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - Separate stats page: running total per game over time; games lined up by days since started. Not wanted: spend per "game-day".
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
+**Events and end game** (asked for 2026-12-24; needs a design discussion first)
+- Overview view selector: main view (as it is now), events view, end game view, and so on. The extra views show the time left until in-game events end and end game modes expire or reset. They're toggles so the home screen stays easy to skim instead of holding too much at once.
+- Needed first: a way to source the start and end dates of each game's events and end game modes.
+- If that works out, a more detailed events tracker on each game's page: mark events as completed, set reminders, and so on.
+
 **Automation**
 - Nice to have for now; until then, updates are done on request.
 - HI3 has an updater for versions and banners (`scripts/hi3/`), run by hand. Its daily GitHub job is turned off, because the calendar site refuses GitHub's servers (403, 2026-12-24). It works from a PC. The other games have no updater yet, below.
