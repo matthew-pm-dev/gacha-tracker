@@ -3,7 +3,7 @@
 import type { PullData } from './types'
 
 const data: PullData = {
-  // [type, start, end, featured, featured lower rarity, banner name]
+  // [type, start, end, featured, featured lower rarity, banner name, end date note]
   banners: [
     ["character", "2024-07-04", "2024-07-24", ["Ellen Joe"], ["Anton Ivanov", "Soukaku"], "Mellow Waveride"],
     ["weapon", "2024-07-04", "2024-07-24", ["Deep Sea Visitor"], ["Bashful Demon", "Drill Rig - Red Axis"], "Dissonant Sonata"],

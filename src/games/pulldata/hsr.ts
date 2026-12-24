@@ -3,7 +3,7 @@
 import type { PullData } from './types'
 
 const data: PullData = {
-  // [type, start, end, featured, featured lower rarity, banner name]
+  // [type, start, end, featured, featured lower rarity, banner name, end date note]
   banners: [
     ["character", "2024-03-27", "2024-04-17", ["Luocha"], ["Gallagher", "Pela", "Dan Heng"], "Laic Pursuit"],
     ["character", "2024-03-27", "2024-04-17", ["Acheron"], ["Gallagher", "Pela", "Dan Heng"], "Words of Yore"],
@@ -184,9 +184,11 @@ const data: PullData = {
     ["character", "2026-12-23", "2027-02-01", ["Ellen"], ["Natasha", "Pela", "Hanya"], "Let Sleeping Sharks Lie"],
     ["character", "2026-12-23", "2027-01-13", ["Robin • Summeretto"], ["Natasha", "Pela", "Hanya"], "Summer Chorus"],
     ["character", "2026-12-23", "2027-02-01", ["Astra Yao"], ["Natasha", "Pela", "Hanya"], "The Greatest Glow"],
+    ["weapon", "2026-12-23", "2027-02-01", ["No Shifts on Rainy Days"], ["Make the World Clamor", "Resolution Shines As Pearls of Sweat", "Concert for Two"], "Brilliant Fixation"],
+    ["weapon", "2026-12-23", "2027-02-01", ["Shine Bright Like Her"], ["Make the World Clamor", "Resolution Shines As Pearls of Sweat", "Concert for Two"], "Brilliant Fixation"],
     ["weapon", "2026-12-23", "2027-01-13", ["Rise and Sing"], ["Make the World Clamor", "Resolution Shines As Pearls of Sweat", "Concert for Two"], "Bygone Reminiscence"],
-    ["character", "2027-01-12", "2027-02-01", ["Aventurine • Waveflair"], ["Natasha", "Pela", "Hanya"], "Over the Gilded Tides"],
-    ["weapon", "2027-01-12", "2027-02-01", ["Summer Rides the Surf"], ["Make the World Clamor", "Resolution Shines As Pearls of Sweat", "Concert for Two"], "Bygone Reminiscence"],
+    ["character", "2027-01-13", "2027-02-01", ["Aventurine • Waveflair"], ["Natasha", "Pela", "Hanya"], "Over the Gilded Tides"],
+    ["weapon", "2027-01-13", "2027-02-01", ["Summer Rides the Surf"], ["Make the World Clamor", "Resolution Shines As Pearls of Sweat", "Concert for Two"], "Bygone Reminiscence"],
   ],
   items: {
     character: {
@@ -194,7 +196,7 @@ const data: PullData = {
       4: ["Arlan", "Asta", "Dan Heng", "Gallagher", "Guinaifen", "Hanya", "Herta", "Hook", "Luka", "Lynx", "March 7th (Preservation)", "Misha", "Moze", "Natasha", "Pela", "Qingque", "Sampo", "Serval", "Sushang", "Tingyun", "Xueyi", "Yukong"],
     },
     weapon: {
-      5: ["A Grounded Ascent", "A Star That Lights the Night", "Along the Passing Shore", "An Instant Before A Gaze", "Baptism of Pure Thought", "Before Dawn", "Brighter Than the Sun", "But the Battle Isn't Over", "Colors for Tomorrow", "Dance at Sunset", "Dazzled by a Flowery World", "Earthly Escapade", "Echoes of the Coffin", "Epoch Etched in Golden Blood", "Flame of Blood, Blaze My Path", "Flowing Nightglow", "I Shall Be My Own Sword", "I Venture Forth to Hunt", "If Time Were a Flower", "In the Name of the World", "Incessant Rain", "Inherently Unjust Destiny", "Into the Unreachable Veil", "Lies Dance on the Breeze", "Life Should Be Cast to Flames", "Long May Rainbows Adorn the Sky", "Long Road Leads Home", "Make Farewells More Beautiful", "Moment of Victory", "Never Forget Her Flame", "Night of Fright", "Night on the Milky Way", "Ninjutsu Inscription: Dazzling Evilbreaker", "Past Self in Mirror", "Patience Is All You Need", "Reforged Remembrance", "Reforged in Hellfire", "Rise and Sing", "Sailing Towards a Second Life", "Scent Alone Stays True", "She Already Shut Her Eyes", "Sleep Like the Dead", "Something Irreplaceable", "Summer Rides the Surf", "The Finale of a Lie", "The Unreachable Side", "This Love, Forever", "Those Many Springs", "Though Worlds Apart", "Thus Burns the Dawn", "Time Waits for No One", "Time Woven Into Gold", "To Evernight's Stars", "Until the Flowers Bloom Again", "Upon the First Echo of \"Aha\"", "Welcome to the Cosmic City", "When She Decided to See", "Whereabouts Should Dreams Rest", "Why Does the Ocean Sing", "Worrisome, Blissful", "Yet Hope Is Priceless"],
+      5: ["A Grounded Ascent", "A Star That Lights the Night", "Along the Passing Shore", "An Instant Before A Gaze", "Baptism of Pure Thought", "Before Dawn", "Brighter Than the Sun", "But the Battle Isn't Over", "Colors for Tomorrow", "Dance at Sunset", "Dazzled by a Flowery World", "Earthly Escapade", "Echoes of the Coffin", "Epoch Etched in Golden Blood", "Flame of Blood, Blaze My Path", "Flowing Nightglow", "I Shall Be My Own Sword", "I Venture Forth to Hunt", "If Time Were a Flower", "In the Name of the World", "Incessant Rain", "Inherently Unjust Destiny", "Into the Unreachable Veil", "Lies Dance on the Breeze", "Life Should Be Cast to Flames", "Long May Rainbows Adorn the Sky", "Long Road Leads Home", "Make Farewells More Beautiful", "Moment of Victory", "Never Forget Her Flame", "Night of Fright", "Night on the Milky Way", "Ninjutsu Inscription: Dazzling Evilbreaker", "No Shifts on Rainy Days", "Past Self in Mirror", "Patience Is All You Need", "Reforged Remembrance", "Reforged in Hellfire", "Rise and Sing", "Sailing Towards a Second Life", "Scent Alone Stays True", "She Already Shut Her Eyes", "Shine Bright Like Her", "Sleep Like the Dead", "Something Irreplaceable", "Summer Rides the Surf", "The Finale of a Lie", "The Unreachable Side", "This Love, Forever", "Those Many Springs", "Though Worlds Apart", "Thus Burns the Dawn", "Time Waits for No One", "Time Woven Into Gold", "To Evernight's Stars", "Until the Flowers Bloom Again", "Upon the First Echo of \"Aha\"", "Welcome to the Cosmic City", "When She Decided to See", "Whereabouts Should Dreams Rest", "Why Does the Ocean Sing", "Worrisome, Blissful", "Yet Hope Is Priceless"],
       4: ["A Little Getaway", "A Secret Vow", "After the Charmony Fall", "Boundless Choreo", "Concert for Two", "Dance! Dance! Dance!", "Day One of My New Life", "Dream's Montage", "Eyes of the Prey", "Geniuses' Greetings", "Geniuses' Repose", "Good Night and Sleep Well", "Indelible Promise", "Landau's Choice", "Make the World Clamor", "Memories of the Past", "Only Silence Remains", "Perfect Timing", "Planetary Rendezvous", "Poised to Bloom", "Post-Op Conversation", "Resolution Shines As Pearls of Sweat", "Shadowed by Night", "Shared Feeling", "Subscribe for More!", "Swordplay", "The Birth of the Self", "The Moles Welcome You", "The Story's Next Page", "Trend of the Universal Market", "Under the Blue Sky"],
       3: ["Adversarial", "Amber (Light Cone)", "Arrows", "Chorus", "Collapsing Sky", "Cornucopia", "Darting Arrow", "Data Bank (Light Cone)", "Defense", "Fine Fruit", "Hidden Shadow", "Lingering Tear", "Loop", "Mediation", "Meshing Cogs", "Multiplication", "Mutual Demise", "Passkey", "Pioneering", "Reminiscence", "Sagacity", "Shadowburn", "Shattered Home", "Sneering", "Void"],
     },
@@ -242,6 +244,7 @@ const data: PullData = {
     "Never Forget Her Flame": "The Dahlia",
     "Night of Fright": "Huohuo",
     "Ninjutsu Inscription: Dazzling Evilbreaker": "Rappa",
+    "No Shifts on Rainy Days": "Ellen",
     "Past Self in Mirror": "Ruan Mei",
     "Patience Is All You Need": "Kafka",
     "Reforged Remembrance": "Black Swan",
@@ -250,6 +253,7 @@ const data: PullData = {
     "Sailing Towards a Second Life": "Boothill",
     "Scent Alone Stays True": "Lingsha",
     "She Already Shut Her Eyes": "Fu Xuan",
+    "Shine Bright Like Her": "Astra Yao",
     "Summer Rides the Surf": "Aventurine • Waveflair",
     "The Finale of a Lie": "Ashveil",
     "The Unreachable Side": "Blade",

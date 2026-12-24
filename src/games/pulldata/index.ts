@@ -15,4 +15,4 @@ export async function loadPullData(gameId: GameId): Promise<PullData | null> {
   return load ? (await load()).default : null
 }
 
-export type { DataBanner, PullData } from './types'
+export type { DataBanner, EndNote, PullData } from './types'

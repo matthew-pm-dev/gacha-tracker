@@ -78,7 +78,8 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 **Automation**
 - Nice to have for now; until then, updates are done on request.
 - HI3 has an updater for versions and banners (`scripts/hi3/`), run by hand. Its daily GitHub job is turned off, because the calendar site refuses GitHub's servers (403, 2026-12-24). It works from a PC. The other games have no updater yet, below.
-- Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates. Arknights has no player-facing versions.
+- Goal (decided 2026-12-24): fully automatic on a GitHub schedule, falling back only where GitHub can't fetch something. Researched sources and decisions: the auto-updates entry in [TODO.md](TODO.md).
+- Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates, America where servers differ. Arknights has no player-facing versions.
 - Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
 
 **App**

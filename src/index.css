@@ -116,6 +116,7 @@ label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(
 .bad { color: var(--bad); }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0.4rem 0; }
 .error { color: var(--bad); }
+.estimate { color: var(--warn); white-space: nowrap; } /* a date that isn't confirmed */
 .notice { color: var(--good); }
 .lead { font-size: 1.1rem; }
 .tag { display: inline-block; font-size: 0.7rem; padding: 0.05rem 0.4rem; margin-left: 0.4rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); vertical-align: middle; }

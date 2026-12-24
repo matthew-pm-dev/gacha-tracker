@@ -50,6 +50,38 @@ describe('picking a banner', () => {
     expect(bannersNow(G, noEnds, '2026-12-01').map((b) => b.name)).toEqual(['Vesna', 'Beyond the Chrysalis & Hymn of the Maelstrom', 'Standard Wish'])
   })
 
+  it('marks end dates that are estimates, and keeps a banner with an unknown end running past the next one', () => {
+    const list: PullData = {
+      ...data,
+      banners: [
+        ['weapon', '2026-01-01', '', ['Beyond the Chrysalis'], [], 'First', 'unknown'],
+        ['weapon', '2026-02-01', '2026-02-20', ['Hymn of the Maelstrom'], [], 'Second', 'estimate'],
+      ],
+    }
+    expect(bannersNow(G, list, '2026-02-10').map((b) => [b.name, b.endDate, b.endNote]).slice(0, 2)).toEqual([
+      ['Hymn of the Maelstrom', '2026-02-20', 'estimate'],
+      ['Beyond the Chrysalis', '', 'unknown'],
+    ])
+    expect(bannersNow(G, list, '2026-02-21')[0].name).toBe('Beyond the Chrysalis')
+  })
+
+  it("Endfield reruns don't share pity with the normal banners", async () => {
+    const list = (await loadPullData('endfield'))!
+    const now = bannersNow(E, list, '2026-12-20')
+    expect(now.filter((b) => b.type !== 'standard').map((b) => `${b.type}: ${b.name}`)).toEqual([
+      'rerun: Rossi',
+      'weapon: Lupine Scarlet',
+      'weapon: Sweet Deal',
+      'character: Kay',
+      'weapon: Lunar Calling',
+      'weapon: Jade Vessel',
+    ])
+    const kay = run({ id: 'kay', name: 'Kay', startDate: '2026-11-24', featured: ['Kay'], pulls: 30 })
+    expect(newRun(E, now[0], [kay], []).startPity).toBe(0)
+    const rossi = run({ id: 'rossi', name: 'Rossi', type: 'rerun', startDate: '2026-12-16', featured: ['Rossi'], pulls: 50 })
+    expect(newRun(E, { ...now[3], name: 'Next', featured: ['Next'], startDate: '2027-01-06' }, [kay, rossi], []).startPity).toBe(30)
+  })
+
   it('continues a run already logged for the banner, and starts a new one where the history leaves off', () => {
     const odette = run({ id: 'o', name: 'Odette', startDate: '2026-08-12', featured: ['Odette'], pulls: 60 })
     const ps = [pull('o', 50, 'Diluc', 5)] // lost at 50: 10 pity, guaranteed

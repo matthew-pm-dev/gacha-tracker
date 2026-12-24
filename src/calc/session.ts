@@ -1,5 +1,5 @@
 import type { PullConfig, PullKind } from '../games/types'
-import type { DataBanner, PullData } from '../games/pulldata'
+import type { DataBanner, EndNote, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
 import type { VersionList } from './patches'
@@ -14,6 +14,8 @@ export interface BannerChoice {
   name: string
   startDate: string
   endDate: string
+  /** The end date is an estimate, or not known yet. */
+  endNote?: EndNote
   featured: string[]
   featuredMinor: string[]
   /** Banner name as the game calls it ("Ballad in Goblets"), for display. */
@@ -25,18 +27,18 @@ export function runName(cfg: PullConfig, b: Pick<BannerChoice, 'type' | 'feature
   return b.featured.length ? b.featured.join(' & ') : (bannerType(cfg, b.type)?.name ?? b.type)
 }
 
-export function choiceFromData(cfg: PullConfig, [type, start, end, featured, featuredMinor, title]: DataBanner): BannerChoice {
-  return { type, name: runName(cfg, { type, featured }), startDate: start, endDate: end, featured, featuredMinor, title }
+export function choiceFromData(cfg: PullConfig, [type, start, end, featured, featuredMinor, title, endNote]: DataBanner): BannerChoice {
+  return { type, name: runName(cfg, { type, featured }), startDate: start, endDate: end, featured, featuredMinor, title, ...(endNote ? { endNote } : {}) }
 }
 
 /**
  * Every built-in banner with an end date: a banner listed without one runs until the day before
- * the next banner of its type starts (the newest one has no end yet).
+ * the next banner of its type starts (the newest one has no end yet), unless its end is marked unknown.
  */
 export function withEnds(cfg: PullConfig, data: PullData): BannerChoice[] {
   const list = data.banners.map((b) => choiceFromData(cfg, b))
   return list.map((b) => {
-    if (b.endDate) return b
+    if (b.endDate || b.endNote === 'unknown') return b
     const next = list.filter((o) => o.type === b.type && o.startDate > b.startDate).map((o) => o.startDate).sort()[0]
     return next ? { ...b, endDate: addDays(next, -1) } : b
   })

@@ -1,7 +1,13 @@
 import type { PullKind } from '../types'
 
-/** One banner as the game ran it: [type, start, end, featured, featured lower rarity, banner name]. Dates YYYY-MM-DD (end may be ''). */
-export type DataBanner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string]
+/**
+ * How sure an end date is, when it isn't announced as a date. 'estimate': worked out (e.g. "until the
+ * version update"). 'unknown': still running, with no way to tell yet (the end is '').
+ */
+export type EndNote = 'estimate' | 'unknown'
+
+/** One banner as the game ran it: [type, start, end, featured, featured lower rarity, banner name, end date note]. Dates YYYY-MM-DD (end may be ''). */
+export type DataBanner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string, endNote?: EndNote]
 
 /** Built-in pull data for a game (public game info): banners, items, the standard pool and filler items. */
 export interface PullData {

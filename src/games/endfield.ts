@@ -118,6 +118,9 @@ export const endfield: GameConfig = {
     bannerTypes: [
       // 6★ by 80 (carries over), the featured operator by 120 on one banner (doesn't carry).
       { id: 'character', name: 'Chartered Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, lossToLimited: true, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
+      // Reruns (since 2026-09): pity is its own, never shared with Chartered Headhunting, and losses are standard ones only.
+      // Simplified: on a later rerun of the same operator the game carries pity and the 120 over; here each starts at 0.
+      { id: 'rerun', name: 'RE-Factor Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, carries: false, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
       // 6★ by 40, the featured weapon by 80 on one banner (confirmed by the user), 25% rate-up. Only 10 at a time.
       // Drop rates: 6★ 0.8% / 5★ 8% (5★ or better every 10) on Headhunting are official; the Arsenal's 5★ 15% is an estimate.
       { id: 'weapon', name: 'Arsenal Exchange', kind: 'weapon', hardPity: 40, rateUp: 0.25, spark: 80, carries: false, numberBy: 'banner', pullsOf: 10, bankGroup: 'arsenal', rates: { mid: 0.15, midEvery: 10, midKinds: ['weapon'] } },

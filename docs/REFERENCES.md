@@ -15,7 +15,7 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
   - `https://<wiki>.fandom.com/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&titles=A|B|C` (wikitext, up to ~45 titles per request; add `&rvsection=0` for just the infobox/lead, `&redirects=1` to follow redirects)
   - `...&list=search&srsearch=<words>&srlimit=20` to find page titles.
   - Wikis: `genshin-impact`, `honkai-star-rail`, `zenless-zone-zero`, `honkaiimpact3`.
-- **Endfield**: endfield.wiki.gg (same MediaWiki API at `/api.php`; refused automated requests on 2026-12-20).
+- **Endfield**: endfield.wiki.gg (same MediaWiki API at `/api.php`; refused automated requests on 2026-12-20, worked again on 2026-12-24); arknights.wiki.gg works the same way.
 - Send a generic User-Agent (e.g. `gacha-tracker-import/1.0`); never personal details.
 
 ## Banner history (used by the pull tracker's built-in lists and the sheet imports)
@@ -33,6 +33,61 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
 | HI3 | https://hoyobuild.com/en/hi3/banners | Checked 2026-12-24. Battlesuit supplies since 7.3 with dates; no equipment or AstralOps, and 9.2 wasn't in yet on launch day. Refuses automated requests, so for reading by hand only. Not usable: honkaihelpers.com (its 9.2 page still showed 8.7 supplies). |
 | HI3 | fandom weapon and stigmata pages (linked from `Version_<n>`) | Checked 2026-12-24. Each has its version, piece names, and the battlesuit it's for ("[[X]] equip bonus"). Pages for new gear can come days after the patch. |
 | HI3 | fandom battlesuit pages (`rvsection=0`) | The `character` field maps a battlesuit to its character (e.g. Sugary Starburst = Shigure Kira, Terminal Aide 0017 = Prometheus, Fenghuang of Vicissitude = Fu Hua, "Garuda"). |
+
+## Keeping versions and banners up to date (researched 2026-12-24)
+
+What an updater could read for each game. "Tested" means a plain request from a PC with a generic
+User-Agent returned the data on 2026-12-24. **None of it has been tried from GitHub's servers**, which
+some sites refuse. Decisions and things to check are in [TODO.md](../TODO.md).
+
+| Game | Best source for dates | Second source / names | Verdict |
+| --- | --- | --- | --- |
+| Genshin | In-game notices (official) | fandom wiki | Good |
+| HSR | In-game notices (official) | fandom wiki | Good |
+| ZZZ | In-game notices (official) | fandom wiki | Good |
+| HI3 | Marisa's calendar (fan site) | HoYoLAB posts | Works, has an updater; no official full list |
+| Endfield | Official news site | endfield.wiki.gg | Good, but some end dates aren't given as dates |
+| Arknights | Game data on GitHub (fan-run extract) | arknights.wiki.gg | Good for dates; the wiki is needed for names |
+
+**Genshin, HSR, ZZZ: the in-game notice board.** Tested. Official, no login. JSON, two calls each:
+`getAnnList` (titles, start, end) and `getAnnContent` (full text), same parameters:
+- Genshin: `https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/getAnnList?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1`
+- HSR: `https://sg-hkrpg-api.hoyoverse.com/common/hkrpg_global/...`, `game=hkrpg`, `hkrpg_global`, `region=prod_official_usa`
+- ZZZ: `https://sg-announcement-static.hoyoverse.com/common/nap_global/...`, `game=nap`, `nap_global`, `region=prod_gf_us`
+- The `uid` is a made-up placeholder; never use a real one.
+- The list has `list` and `pic_list`; HSR's and ZZZ's banner notices are in `pic_list`.
+- **A notice's `start_time` is when the notice went up, not when the banner starts** (Genshin's 7.3 wishes: Dec 14, two days before the patch). The real start is in the text, usually as "After the Version 7.3 update", so it needs the patch date. The `end_time` matched the banner's end on Genshin and ZZZ, but HSR puts several banners with different ends in one notice (4.8: Jan 13 and Feb 1): read the text there.
+- The "Update Details" notice ends when the version does, which gives the **next patch's expected date** about 6 weeks ahead: Genshin Jan 27, HSR Feb 1 (its text says so too), ZZZ Jan 13. It doesn't give the next version's number.
+- Only shows what's running or about to. The next phase's banners appear a day or so before they start.
+- Also lists events with end dates, which the planned events view needs.
+
+**Same games, other sources**
+- HoYoLAB official posts: `https://bbs-api-os.hoyolab.com/community/post/wapi/getNewsList?gids=<2 Genshin, 6 HSR, 8 ZZZ>&page_size=30&type=1`, then `getPostFull?post_id=<id>`. Tested. Same text as the notices, and older posts stay up, so good for catching up on missed patches. `content` is sometimes just "en-us": the text is then in `structured_content`. Filter on the official accounts (1015537, 172534910, 219270333): others post there too.
+- Fandom wikis (see the top of this page). Tested. Give names, 4★s and titles in the form the app uses, and had the next phase's banners for HSR and ZZZ weeks early. `Version/<n>` pages have the release date, but the next version's page was missing (HSR, ZZZ) or had no date (Genshin 7.4).
+- `https://api.ennead.cc/mihoyo/<genshin|starrail|zenless>/calendar`: unofficial, one person's service. Tested. Neat: banners with real start and end times, 4★s and the next phase. **Its ZZZ W-Engine names were wrong** (e.g. "Scorching Breath" where HoYo says "Dragonfire Mirage") and one coming agent had no name. Its times look like one server's (not America's), so use it only to cross-check.
+- https://www.prydwen.gg (`/star-rail/banners`, `/zenless/banners`, `/arknights-endfield/banners`): pages load and are current. For checking by eye.
+
+**HI3.** Sources and updater as in the table above. Its in-game notice board couldn't be read (the address pattern of the other games gives errors). No 9.3 date found anywhere. The wiki's `Version 9.2` page has the CN date (Nov 26), four weeks before global (Dec 24), which hints at the next patch early.
+
+**Endfield**
+- Official news: `https://endfield.gryphline.com/en-us/news` (list, embedded as JSON), `/en-us/news/<cid>` (text). Tested. One notice per banner and weapon issue, posted a day before, and "Version Update Notes" with maintenance times for both server groups.
+- Ends can be words: "Before version update and maintenance" (Rossi's rerun), or "ends after 3 Chartered Headhunting banners" (weapon issues). The first means the next patch day (the version's end on the wiki), so it's an estimate until the patch is announced. The second can't become a date until the later banners are known.
+- endfield.wiki.gg `Headhunting/Banners/2026`, `Arsenal_Exchange/Issues/2026` (`action=parse&prop=wikitext`), and `action=cargoquery&tables=Versions&fields=Version,StartTime,EndTime`. Tested (it refused requests on 2026-12-20, so it may again). Dates for both server groups. Its editors mark some weapon ends "not final". Cargo times are UTC. A `2027` page will be needed from January.
+- The current version ends Jan 7 (Asia) / Jan 6 (America, Europe) according to the wiki. No 1.8 date or banners found from any official source.
+- Reruns (`RE-Factor Headhunting` on the wiki, 2026-12-24): pity is shared only between reruns of the same operator, never with Chartered banners; 120 for the featured one; losses are standard 6★s only. The rerun weapon issue has the same dates as the operator, unlike first runs (3 Chartered banners).
+- No public game data or notice-board address was found.
+
+**Arknights**
+- `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/gacha_table.json`: `gachaPoolClient` has each banner's `openTime` / `endTime` (Unix time). Tested, updated the same day. Extracted from the global game's own files, so it includes banners up to about two weeks ahead (to Jan 15). `activity_table.json` next to it has the events. The older, better known `Kengxxiao/ArknightsGameData_YoStar` **stopped in November 2025**: don't use it.
+- That file doesn't name the featured operators on standard banners (`DOUBLE_...`), only on kernel ones. Names come from arknights.wiki.gg: `Headhunting/Banners` (`action=parse&prop=text`, current and coming banners with global dates) and `Headhunting/Banners/2026`. Tested. The dates matched the game data for the four banners compared.
+- `Headhunting/Banners/Upcoming` lists CN banners not yet dated for global, roughly 5 months ahead: useful for order, not dates.
+- The official site (arknights.global/news) is built by script, and no readable feed was found.
+- No version numbers players would know: events take that role.
+
+**No suitable source found for**
+- The next version's number and confirmed date, more than about 2 weeks ahead, for any game (only the end of the current version, above).
+- An official full HI3 supply list with dates as text.
+- A real end date for Endfield weapon issues and "until the update" banners when they start.
 
 ## Gacha rules and rates
 

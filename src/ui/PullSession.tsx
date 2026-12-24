@@ -124,7 +124,7 @@ function BannerButton({ cfg, data, choice, runs, pulls, onPick }: { cfg: PullCon
       {owners && <span className="owners small">{owners}</span>}
       <span className="muted small">
         {t?.name ?? choice.type}
-        {choice.endDate ? <> · until {formatDate(choice.endDate)}</> : run && choice.featured.length > 0 && <> · from {formatDate(choice.startDate)}</>}
+        {choice.endDate ? <> · <span className="nowrap">until {formatDate(choice.endDate)}{choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}</span></> : choice.endNote === 'unknown' ? <> · <span className="estimate">end date not known yet</span></> : run && choice.featured.length > 0 && <> · from {formatDate(choice.startDate)}</>}
       </span>
       <span className="small">
         {run ? `Continue · ${run.pulls} pulls` : 'Start'} · pity {pity}
