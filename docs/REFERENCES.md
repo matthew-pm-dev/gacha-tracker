@@ -83,11 +83,35 @@ some sites refuse. Decisions and things to check are in [TODO.md](../TODO.md).
 - `Headhunting/Banners/Upcoming` lists CN banners not yet dated for global, roughly 5 months ahead: useful for order, not dates.
 - The official site (arknights.global/news) is built by script, and no readable feed was found.
 - No version numbers players would know: events take that role.
+- Kernel banners list their featured operators as ids (`dynMeta`: two 6★, three 5★); `character_table.json` in the same folder turns ids into names and rarities. Standard ones need the wiki. Both rotate every two weeks.
+- **https://www.arkpedia.net/gacha-simulator: for understanding how Arknights banners work**, when something is hard to find elsewhere. Open it in the browser and click around. Banner history by type, global dates (real, datamined, or estimated from CN months ahead), rates, rate-ups, which banners overlap; "How does this work?" explains each type's rules. Fan site. **Not for the updater**: its robots.txt asks automated readers to stay off its data feed and AI crawlers to stay off the site, and the sources above cover the same.
 
 **No suitable source found for**
 - The next version's number and confirmed date, more than about 2 weeks ahead, for any game (only the end of the current version, above).
 - An official full HI3 supply list with dates as text.
 - A real end date for Endfield weapon issues and "until the update" banners when they start.
+
+## Banner art (researched 2026-12-24)
+
+Used by `scripts/art/banner-art.py`, which saves shrunken copies in the app (640x360 WebP, about 30 kB
+each), so opening the site never fetches art from anywhere else.
+
+| Game | Source | Size | Notes |
+| --- | --- | --- | --- |
+| Genshin | HoYoLAB wish notice (`image_list`), or the notice board's `banner` field | 1200x675, 1080x533 | One picture per banner |
+| HSR | fandom `Splash Screen <banner name>.png` (characters), `<banner name> <start date>.png` (Light Cones; `_1`, `_2` when there are several). HoYoLAB and the notice board only have a combined picture and strips | 2560x1440; 1408x798 | Named after the banner, so easy to match |
+| ZZZ | HoYoLAB channel notice | 1920x1080 | One per banner, but which is which has to be looked at |
+| HI3 | HoYoLAB debut posts for battlesuits and gear, reruns too: search for the first one (below). Battlesuit pictures without a background: fandom `<battlesuit>.png` | 1200x675, 800x400; 960x660 | The last picture of a debut post shows the weapon and stigmata |
+| Endfield | Official news notices (`web-static.hg-cdn.com`) | 1600x900 | One notice per banner; big files (2 MB) |
+| Arknights | arknights.wiki.gg `EN_<banner name>_banner.png`, `EN_Standard_Pool_<n>_banner.png`, `EN_Kernel_<n>_banner.png` | 1200x655 | Has standard and kernel ones; found through the `Headhunting/Banners` page's image list |
+| Arknights | GitHub `ArknightsAssets/ArknightsAssets2`, branch `en`: `assets/dyn/[[en]]/arts/ui/homebanners/gacha/pic<banner id, lower case>.png` | 467x239 | From the game files; the id is the one in `gacha_table.json`. No kernel ones seen. Its `ui/gacha/<id>/` folder has the large backgrounds |
+
+- Fandom and endfield.wiki.gg have banner pictures too (1200 to 1600 wide), good for old banners. Fandom gives other sites a small replacement unless the image has `referrerpolicy="no-referrer"`, and the wiki.gg sites refused some requests that came from another site: don't link to them directly.
+- Standard banners: fandom `Stellar Warp`, `Wanderlust Invocation 2020-11-11`, `Star-Studded Cast`; endfield.wiki.gg `Basic Headhunting banner`. Endfield weapon issues: `<name> issue`.
+- HoYoLAB search, for older posts: `https://bbs-api-os.hoyolab.com/community/search/wapi/search/post?keyword=<words>&game_id=<1 HI3, 2 Genshin, 6 HSR, 8 ZZZ>&page_size=20` (only `game_id=1` tested). Keep to official accounts (HI3: 147839994).
+- Fandom's picture server failed Python's certificate check on 2026-12-24 (the certificate itself is valid), so the script downloads with curl.
+- Arkpedia serves its own stored copies (`assets.arkpedia.net`, file names like the wiki's banner names). Where it got them isn't shown.
+- Using official art and logos was decided on 2026-12-24. The publishers' fan content rules haven't been read.
 
 ## Gacha rules and rates
 

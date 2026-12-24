@@ -20,10 +20,29 @@ How each game's shop and currencies work, where it isn't obvious from `src/games
 
 - Origeometry converts to 75 Oroberyl or 25 Arsenal Tickets; 500 Oroberyl or 198 tickets per pull. Headhunting and Arsenal are shown separately.
 - Bond Quota: 25 per Chartered HH Permit, shown on its own.
-- Next-banner extras on the Pulls tab: the 10-pull bundle, HH Dossier (10 pulls locked to the next banner), 5 banner pulls in the AIC Quota Exchange, and the 3-day login event (2 / 4 / 5 by days waited).
+- Next-banner extras on the Pull savings tab: the 10-pull bundle, HH Dossier (10 pulls locked to the next banner), 5 banner pulls in the AIC Quota Exchange, and the 3-day login event (2 / 4 / 5 by days waited).
 - The per-banner 10-pull bundle is one item whose name is typed each time.
 - Protocol Flow Bundle: 10 Temp HH Permits + 1,980 Arsenal Tickets.
 
 ## Arknights
 
 - 1 Originite Prime = 180 Orundum, 600 per pull. Store prices are USD, converted at the day's rate.
+
+**Headhunting** (from Arkpedia's simulator, 2026-12-24; not checked against the in-game details yet, and not built)
+- Base rates 6★ 2%, 5★ 8%, 4★ 50%, 3★ 40%. After 50 pulls without a 6★, each pull adds 2 points, so 6★ by pull 99. A 5★ or better within the first 10 pulls of each banner.
+- Usually 3 to 5 banners run at once: one standard and one kernel always (each changes every two weeks, on different days), plus event banners.
+
+| Banner | Featured | Guarantee on that banner | 6★ pity |
+| --- | --- | --- | --- |
+| Standard | two 6★ (25% each of 6★s), three 5★ (half of 5★s) | from the kernel tutorial, probably the same: after 150 pulls the next 6★ is a featured one, after 300 the other | shared (A) |
+| Featured (one new or rerun operator) | one 6★ (50%), 5★s share half | after 150 without it, the next 6★ is the featured one; once | shared (A) |
+| Joint Operation | four 6★ and six 5★, nothing else of those rarities | none | shared (A) |
+| Orienteering | six 6★ candidates; details not confirmed (no tutorial opened) | not confirmed | shared (A) |
+| The Front That Was | three 6★, no others | none | shared (A) |
+| Kernel | two 6★ (25% each), three 5★ (half) | after 150 the next 6★ is one of the two, after 300 the other | shared (B) |
+| Kernel Locating | the player picks two of twelve 6★ and three of twenty-four 5★ | not stated | shared (B) |
+| Limited | two 6★ (35% each), one of them limited; returning limited ones can have 5x weight | the limited 6★ is given at 300 pulls, once, without touching pity | its own, never carried |
+| Crossover (collab) | not looked at | 120 pulls | its own |
+| Celebration | pool of listed 6★s | the first 6★ is one the player doesn't own | its own |
+
+- Pity is shared inside group A and inside group B, never between them.

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { bannerType, isStandard, kindInfo, kindsOf, pullNumber, rarityName, type PullRow } from '../calc/pulls'
 import { ownersText, shownName } from '../calc/names'
 import {
@@ -21,11 +21,13 @@ import {
 import { db } from '../db/db'
 import { dropEmptyRun, saveRun } from '../db/runs'
 import type { Banner, Pull } from '../db/types'
+import { bannerArt } from '../games/bannerart'
 import type { PullData } from '../games/pulldata'
 import { VERSIONS } from '../games/versions'
 import type { GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
+import { FoldedCards } from './FoldedCards'
 import { KindMark } from './KindMark'
 import { startRun, type Session, type Slot } from './pullSessionState'
 import { pullClass } from './pullStyle'
@@ -50,7 +52,6 @@ export function BannerPicker({
   runs,
   pulls,
   onStart,
-  onCancel,
 }: {
   game: GameConfig
   cfg: PullConfig
@@ -58,7 +59,6 @@ export function BannerPicker({
   runs: Banner[]
   pulls: Pull[]
   onStart: (run: Banner, isNew: boolean) => void
-  onCancel?: () => void
 }) {
   const today = todayISO()
   const now = data ? bannersNow(cfg, data, today) : [...recentRuns(cfg, runs, VERSIONS[game.id], today), ...standardChoices(cfg)]
@@ -72,19 +72,14 @@ export function BannerPicker({
 
   return (
     <div className="session picker">
-      <div className="form-head">
-        <h2>What are you pulling on?</h2>
-        {onCancel && (
-          <button onClick={onCancel} aria-label="Close">
-            ✕
-          </button>
-        )}
-      </div>
-      <div className="banner-choices">
-        {now.map((c) => (
-          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
+      <h2>What are you pulling on?</h2>
+      <FoldedCards
+        className="banner-choices"
+        noun="banners"
+        cards={now.map((c) => (
+          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} art={bannerArt(game.id, c)} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
         ))}
-      </div>
+      />
       <div className="row">
         {older.length > 0 && (
           <select
@@ -111,7 +106,7 @@ export function BannerPicker({
   )
 }
 
-function BannerButton({ cfg, data, choice, runs, pulls, onPick }: { cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
+function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: string; cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
   const t = bannerType(cfg, choice.type)
   const owners = ownersText(cfg, data, choice.featured)
   const run = findRun(cfg, runs, choice)
@@ -119,13 +114,21 @@ function BannerButton({ cfg, data, choice, runs, pulls, onPick }: { cfg: PullCon
   const pity = 'pity' in state ? state.pity : state.startPity
   const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
   return (
-    <button className="banner-choice" onClick={onPick}>
+    <button className={art ? 'banner-choice art' : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
       <strong>{shownName(cfg, choice.name)}</strong>
       {owners && <span className="owners small">{owners}</span>}
-      <span className="muted small">
-        {t?.name ?? choice.type}
-        {choice.endDate ? <> · <span className="nowrap">until {formatDate(choice.endDate)}{choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}</span></> : choice.endNote === 'unknown' ? <> · <span className="estimate">end date not known yet</span></> : run && choice.featured.length > 0 && <> · from {formatDate(choice.startDate)}</>}
-      </span>
+      <span className="muted small">{t?.name ?? choice.type}</span>
+      {/* On its own line, so it stays on the dark side of the art. */}
+      {choice.endDate ? (
+        <span className="muted small nowrap">
+          until {formatDate(choice.endDate)}
+          {choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}
+        </span>
+      ) : choice.endNote === 'unknown' ? (
+        <span className="estimate small">end date not known yet</span>
+      ) : (
+        run && choice.featured.length > 0 && <span className="muted small nowrap">from {formatDate(choice.startDate)}</span>
+      )}
       <span className="small">
         {run ? `Continue · ${run.pulls} pulls` : 'Start'} · pity {pity}
         {guaranteed ? ', guaranteed' : ''}

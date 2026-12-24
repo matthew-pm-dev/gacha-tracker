@@ -441,8 +441,23 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .session h2 { margin: 0; }
 .session .form-head { align-items: flex-start; gap: 1rem; }
 .banner-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.6rem; }
+.fold { overflow: hidden; }
+.fold-card { display: grid; min-width: 0; }
+.fold-toggle { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 0 0.2rem; border: none; border-radius: 0; background: none; font-size: 0.85rem; }
+/* Folded: it covers the peeking card too, fading it out, so a tap there opens the list. */
+.fold-toggle.folded { background: linear-gradient(transparent 0.6rem, var(--surface) 1.6rem); }
 .banner-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.6rem 0.8rem; }
 .banner-choice strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+/* Official art behind the text (scripts/art/banner-art.py). It's only a backdrop: the shade over it is
+   strongest where the text starts, and all text is light with a dark edge. Changing the size of these
+   cards? Check the size the art is saved at (see "Banner art" in docs/REFERENCES.md). */
+.banner-choice.art {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 88%, transparent) 40%, color-mix(in srgb, var(--bg) 35%, transparent)),
+    var(--art) right 25% / cover no-repeat var(--surface-2);
+  text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
+}
+.banner-choice.art .muted, .banner-choice.art .owners { color: var(--text); }
 .session .row select { width: auto; }
 .counter { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }
 .counter .pity { display: flex; flex-direction: column; align-items: center; gap: 0; }
@@ -482,7 +497,7 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .pick.off-kind, .chip-btn.off-kind { border-color: var(--border); }
 .nowrap { white-space: nowrap; }
 
-/* ---- Pity on the Pulls tab ---- */
+/* ---- Pity on the Pull savings tab ---- */
 .pity-standing { margin-top: 1.5rem; }
 .pity-standing h3 { margin: 0 0 0.5rem; }
 .pity-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; }

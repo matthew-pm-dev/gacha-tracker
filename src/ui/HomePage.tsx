@@ -74,7 +74,7 @@ export function HomePage() {
     // Battle pass: the last one bought and the patch the app thinks is current.
     const bp = game.catalog.some((c) => c.category === 'battlepass') && ps.length ? lastOfCategory(ps, 'battlepass') : null
     const livePatch = patchOn(VERSIONS[game.id], today)
-    // Pulls on hand, from what was typed in on the Pulls page.
+    // Pulls on hand, from what was typed in on the Pull savings tab.
     const bank = gs.bank as { amounts: BankAmounts; updatedAt: string | null; planned?: Record<string, boolean> } | undefined
     const groups = game.bank && bank?.updatedAt ? game.bank.groups.map((g) => groupPulls(g, bank.amounts)) : null
     // Convertible currency (HI3 Crystals, Origeometry) can go to any one group: shown once, as "up to".

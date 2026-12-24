@@ -79,7 +79,7 @@ export const endfield: GameConfig = {
       },
     ],
     extraLabel: 'from Origeometry',
-    // Pulls the player will have on the next banner but can't hold yet (ticked on the Pulls page).
+    // Pulls the player will have on the next banner but can't hold yet (ticked on the Pull savings tab).
     planned: [
       { id: 'next-bundle', group: 'headhunting', after: 'chartered', pulls: 10, label: 'Buying the next banner’s 10-pull bundle' },
       {

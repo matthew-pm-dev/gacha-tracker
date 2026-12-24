@@ -163,7 +163,7 @@ export interface BannerType {
   pullsOf?: number
   /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
   freePulls?: number
-  /** Pull bank group that pays for it (Pulls tab). Default: the first group. One that doesn't exist ('none'): the bank can't tell. */
+  /** Pull bank group that pays for it (Pull savings tab). Default: the first group. One that doesn't exist ('none'): the bank can't tell. */
   bankGroup?: string
   /** Nothing of note drops but the banner's own items (HI3 part 2), so the quick picks offer only those. */
   onlyFeatured?: boolean
@@ -183,7 +183,7 @@ export interface PullConfig {
   rarityNames?: Record<number, string>
   kinds: Partial<Record<PullKind, { name: string; dupe: DupeRule }>>
   /**
-   * How the Pull history is split: 'banners' (default) flips between banner types with buttons;
+   * How the Pull tracker is split: 'banners' (default) flips between banner types with buttons;
    * 'kinds' keeps every banner in one list with an on/off button per kind (HI3, where the weapon is
    * pulled with the battlesuit).
    */
@@ -232,7 +232,7 @@ export interface GameConfig {
   listCurrency?: CurrencyCode
   /** Pull bank: currencies held and how they turn into pulls (limited pulls only). */
   bank?: BankConfig
-  /** Pull tracking rules (the Pull history tab). */
+  /** Pull tracking rules (the Pull tracker tab). */
   pulls?: PullConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number

@@ -6,7 +6,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 ## Status (the only place it's kept)
 
-- **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pulls tab), Overview, monthly pass warnings, sharing, backups, delete data.
+- **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview, monthly pass warnings, sharing, backups, delete data.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
@@ -49,7 +49,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 | 4c | Delete data | ✅ |
 | 5 | Stats dashboard | Cost per pull / limited unit / copy, 50/50 win rate, pity vs. expected and a luck percentile, paid vs. free, charts of spend and savings over time |
 | 6 | Import old data | ✅ One-off scripts, not in the repo |
-| 7 | Game themes | Colors, fonts, layout touches (no official logos or art) |
+| 7 | Game themes | Colors, fonts, layout touches, and official art, logos, icons and portraits (allowed since 2026-12-24). Started: banner art behind the cards of the banner picker. Art sources: [docs/REFERENCES.md](docs/REFERENCES.md) |
 | 8 | Optional | Cloud sync, budget alerts, public release |
 
 ## Later (agreed, not a priority)

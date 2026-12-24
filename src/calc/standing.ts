@@ -2,7 +2,7 @@ import type { BannerType, PullConfig } from '../games/types'
 import type { Banner, Pull } from '../db/types'
 import { pullRows, runEnd, startFor } from './pulls'
 
-// Where each banner type stands now, for the Pulls tab: pity, guarantee, and how many pulls
+// Where each banner type stands now, for the Pull savings tab: pity, guarantee, and how many pulls
 // at most until a featured top-rarity unit is certain.
 
 export interface Standing {

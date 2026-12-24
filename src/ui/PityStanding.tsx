@@ -11,7 +11,7 @@ import { todayISO } from '../lib/dates'
 import { usePullData } from './pullSessionState'
 
 /**
- * Pulls tab: where each banner type's pity stands (from the pull history) and whether the pulls
+ * Pull savings tab: where each banner type's pity stands (from the pull history) and whether the pulls
  * held are enough for a certain featured unit. `pullsFor`: pulls per bank group (see pullsToCompare).
  */
 export function PityStanding({
@@ -28,7 +28,7 @@ export function PityStanding({
   const data = usePullData(game.id)
   if (!runs || !pulls || data === undefined) return null
   if (runs.length === 0) {
-    return <p className="hint">Log your pulls on the Pull history tab to see your pity here.</p>
+    return <p className="hint">Log your pulls on the Pull tracker tab to see your pity here.</p>
   }
 
   const today = todayISO()

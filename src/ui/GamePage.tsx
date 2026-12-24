@@ -14,6 +14,7 @@ import { PurchaseForm } from './PurchaseForm'
 import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 
+// The addresses keep the tabs' old names (Pull savings, Pull tracker, Purchases), so bookmarks still work.
 type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'prices'
 
 export function GamePage() {
@@ -102,9 +103,9 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           <NavLink to={base} end>
             Summary
           </NavLink>
-          {game.bank && <NavLink to={`${base}/pulls`}>Pulls</NavLink>}
-          {game.pulls && <NavLink to={`${base}/pull-history`}>Pull history</NavLink>}
-          <NavLink to={`${base}/history`}>History</NavLink>
+          {game.bank && <NavLink to={`${base}/pulls`}>Pull savings</NavLink>}
+          {game.pulls && <NavLink to={`${base}/pull-history`}>Pull tracker</NavLink>}
+          <NavLink to={`${base}/history`}>Purchases</NavLink>
           <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
         </nav>
         <div className="head-actions">

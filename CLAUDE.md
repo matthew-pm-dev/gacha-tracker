@@ -57,13 +57,15 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar and frame · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
-- `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pulls, with `PityStanding`), `PullHistoryView`, `HistoryView`, `PricesView`
+- `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
-- `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: Pull history's dialogs
-- `PullSession.tsx`: live logger · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
+- `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
+- `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
 **`scripts/hi3/`**: updater for HI3's banners and versions, run by hand when asked: `node scripts/hi3/update.ts`, read what it lists as needing a look, then test and check the diff. It writes `src/games/pulldata/hi3.json`; don't edit that by hand. The daily GitHub job (`hi3-banners.yml`) is turned off: Marisa's site refuses GitHub's servers.
+
+**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. Add new banners to `banner-art.json`, then run `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 
@@ -80,6 +82,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Game rules belong in game settings, not code.** No game-specific constants in components or calculations.
 - **Every calculation gets a unit test**, with made-up purchases (see Privacy). Wrong spreadsheet formulas are a big part of why this app exists.
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.
+- **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all`.
 - Keep entry fast: smart defaults, remembered values, as few clicks as possible. That's the top UX priority.
 
 ## Repo hygiene

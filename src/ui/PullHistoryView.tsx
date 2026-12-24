@@ -74,7 +74,6 @@ export function PullHistoryView({ game, cfg }: Props) {
   const [showHidden, setShowHidden] = useState(false)
   const [editing, setEditing] = useState<PullRow | null>(null)
   const [editingRun, setEditingRun] = useState<Banner | null>(null)
-  const [picking, setPicking] = useState(false)
   const [fixes, setFixes] = useState<StartFix[]>([])
   const [confirming, setConfirming] = useState(false)
   const [session, setSession] = useSession(game.id)
@@ -155,10 +154,10 @@ export function PullHistoryView({ game, cfg }: Props) {
   if (!runs || !pulls || data === undefined) return null
   const sessionRun = session ? (runs.find((r) => r.id === session.runId) ?? session.draft) : undefined
   const startSession = (run: Banner, isNew = false) => {
-    setPicking(false)
     setSession({ runId: run.id, ...(isNew ? { draft: run } : {}), slots: [], added: 0, startedAt: new Date().toISOString() })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  // Always at the top: the live logger while pulling, otherwise the banners to pull on.
   const live =
     session && sessionRun ? (
       <PullSessionPanel
@@ -173,9 +172,9 @@ export function PullHistoryView({ game, cfg }: Props) {
         onEdit={setEditing}
         onFinished={(id) => void checkLater(id)}
       />
-    ) : picking || runs.length === 0 ? (
-      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onCancel={runs.length ? () => setPicking(false) : undefined} />
-    ) : null
+    ) : (
+      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} />
+    )
   const editor = (
     <PullEditor
       row={editing}
@@ -256,11 +255,6 @@ export function PullHistoryView({ game, cfg }: Props) {
         </div>
       )}
       <div className="filters">
-        {!live && (
-          <button className="primary" onClick={() => setPicking(true)}>
-            Start pulling
-          </button>
-        )}
         <input placeholder="Search names, banners, C2…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={filters.minRarity} onChange={(e) => saveFilters({ minRarity: Number(e.target.value) })} title="Lower rarities are hidden">
           {[...cfg.rarities].reverse().map((r, i) => (
