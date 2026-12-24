@@ -63,7 +63,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `PullSession.tsx`: live logger · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
-**`scripts/hi3/`**: daily updater for HI3's banners and versions, run by `.github/workflows/hi3-banners.yml`. It writes `src/games/pulldata/hi3.json`; don't edit that by hand.
+**`scripts/hi3/`**: updater for HI3's banners and versions, run by hand when asked: `node scripts/hi3/update.ts`, read what it lists as needing a look, then test and check the diff. It writes `src/games/pulldata/hi3.json`; don't edit that by hand. The daily GitHub job (`hi3-banners.yml`) is turned off: Marisa's site refuses GitHub's servers.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 

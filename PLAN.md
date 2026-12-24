@@ -71,7 +71,8 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
 **Automation**
-- HI3 has a daily job for versions and banners (`scripts/hi3/`). The other games still need one, below.
+- Nice to have for now; until then, updates are done on request.
+- HI3 has an updater for versions and banners (`scripts/hi3/`), run by hand. Its daily GitHub job is turned off, because the calendar site refuses GitHub's servers (403, 2026-12-24). It works from a PC. The other games have no updater yet, below.
 - Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates. Arknights has no player-facing versions.
 - Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
 
