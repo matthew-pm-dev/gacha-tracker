@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { NavLink, useParams } from 'react-router-dom'
 import { purchaseAmounts } from '../calc/purchase'
 import { db } from '../db/db'
@@ -13,6 +14,7 @@ import { PullHistoryView } from './PullHistoryView'
 import { PurchaseForm } from './PurchaseForm'
 import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
+import { TabBar } from './TabBar'
 
 // The addresses keep the tabs' old names (Pull savings, Pull tracker, Purchases), so bookmarks still work.
 type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'prices'
@@ -99,7 +101,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
     <section>
       <header className="page-head">
         <h1>{game.name}</h1>
-        <nav className="tabs">
+        <TabBar current={tab} role="navigation">
           <NavLink to={base} end>
             Summary
           </NavLink>
@@ -107,7 +109,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           {game.pulls && <NavLink to={`${base}/pull-history`}>Pull tracker</NavLink>}
           <NavLink to={`${base}/history`}>Purchases</NavLink>
           <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
-        </nav>
+        </TabBar>
         <div className="head-actions">
           {tab === 'summary' && purchases.length > 0 && (
             <button onClick={() => setSharing(true)} title="Share a read-only snapshot of this summary">
@@ -116,11 +118,11 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           )}
           {spendCurrency && (
             <button onClick={() => setEditing('spend')} title={`Record something bought in game with ${spendName}s`}>
-              Spend {spendName}s
+              Spend<span className="wide-only"> {spendName}s</span>
             </button>
           )}
           <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
-            + Add purchase
+            + Add<span className="wide-only"> purchase</span>
           </button>
         </div>
       </header>
@@ -186,32 +188,35 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
         )}
       </dialog>
 
-      {last && (
-        <div className="toast" role="status">
-          <span>
-            {last.kind === 'added' ? 'Added' : last.kind === 'edited' ? 'Saved changes to' : 'Deleted'}:{' '}
-            <b>{describe(last.purchase)}</b>
-          </span>
-          {last.kind !== 'deleted' && (
-            <button
-              className="link"
-              onClick={() => {
-                const current = purchases.find((p) => p.id === last.purchase.id) ?? last.purchase
-                setLast(null)
-                setEditing(current)
-              }}
-            >
-              Edit
+      {/* Outside the page, so it always sticks to the window. */}
+      {last &&
+        createPortal(
+          <div className="toast" role="status">
+            <span>
+              {last.kind === 'added' ? 'Added' : last.kind === 'edited' ? 'Saved changes to' : 'Deleted'}:{' '}
+              <b>{describe(last.purchase)}</b>
+            </span>
+            {last.kind !== 'deleted' && (
+              <button
+                className="link"
+                onClick={() => {
+                  const current = purchases.find((p) => p.id === last.purchase.id) ?? last.purchase
+                  setLast(null)
+                  setEditing(current)
+                }}
+              >
+                Edit
+              </button>
+            )}
+            <button className="link" onClick={undo}>
+              Undo
             </button>
-          )}
-          <button className="link" onClick={undo}>
-            Undo
-          </button>
-          <button className="icon" onClick={() => setLast(null)} aria-label="Dismiss">
-            ✕
-          </button>
-        </div>
-      )}
+            <button className="icon" onClick={() => setLast(null)} aria-label="Dismiss">
+              ✕
+            </button>
+          </div>,
+          document.body,
+        )}
     </section>
   )
 }

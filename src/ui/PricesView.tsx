@@ -287,40 +287,42 @@ export function PricesView({ game, items }: Props) {
         The currency each channel starts in when you add a purchase. Set the Top-Up Center to JPY if you always buy there
         through a VPN.
       </p>
-      <table className="data channels">
-        <tbody>
-          {channelList(game, customChannels).map((c) => (
-            <tr key={c.id}>
-              <td>{c.name}</td>
-              <td>
-                <select
-                  value={settings.channelCurrency[c.id] ?? c.defaultCurrency}
-                  onChange={(e) => setChannelCurrency(c.id, e.target.value as CurrencyCode)}
-                  aria-label={`Default currency for ${c.name}`}
-                >
-                  {CURRENCIES.map((cur) => (
-                    <option key={cur}>{cur}</option>
-                  ))}
-                </select>
-              </td>
-              <td className="muted small">
-                {c.official
-                  ? 'Official prices, amount paid filled in'
-                  : c.id === OTHER
-                    ? 'Asks where you bought it, and can add it to this list'
-                    : 'Prices vary, enter what you paid'}
-              </td>
-              <td>
-                {isCustomChannel(c.id) && (
-                  <button className="link danger" onClick={() => removeChannel(c.id, c.name)}>
-                    Remove
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="wide">
+        <table className="data channels">
+          <tbody>
+            {channelList(game, customChannels).map((c) => (
+              <tr key={c.id}>
+                <td>{c.name}</td>
+                <td>
+                  <select
+                    value={settings.channelCurrency[c.id] ?? c.defaultCurrency}
+                    onChange={(e) => setChannelCurrency(c.id, e.target.value as CurrencyCode)}
+                    aria-label={`Default currency for ${c.name}`}
+                  >
+                    {CURRENCIES.map((cur) => (
+                      <option key={cur}>{cur}</option>
+                    ))}
+                  </select>
+                </td>
+                <td className="muted small">
+                  {c.official
+                    ? 'Official prices, amount paid filled in'
+                    : c.id === OTHER
+                      ? 'Asks where you bought it, and can add it to this list'
+                      : 'Prices vary, enter what you paid'}
+                </td>
+                <td>
+                  {isCustomChannel(c.id) && (
+                    <button className="link danger" onClick={() => removeChannel(c.id, c.name)}>
+                      Remove
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <div className="section-head">
         <h3>Items and official prices</h3>
@@ -337,69 +339,71 @@ export function PricesView({ game, items }: Props) {
         what you paid last time. Changing a price only affects new purchases. Changed prices are highlighted (hover to
         see the built-in one).
       </p>
-      <table className="data">
-        <thead>
-          <tr>
-            <th>Item</th>
-            <th className="n">{primary.name}</th>
-            {CURRENCIES.map((c) => (
-              <th key={c}>{c}</th>
-            ))}
-            <th>Show</th>
-            <th />
-          </tr>
-        </thead>
-        {CATEGORY_ORDER.map((cat) => {
-          const rows = items.filter((i) => i.category === cat && !i.paidWith)
-          if (!rows.length) return null
-          return (
-            <tbody key={cat}>
-              <tr className="group">
-                <td colSpan={4 + CURRENCIES.length}>{CATEGORY_LABELS[cat]}</td>
-              </tr>
-              {rows.map((i) => (
-                <tr key={i.id} className={i.hidden ? 'dim' : ''}>
-                  <td className="indent">
-                    {i.name}
-                    {i.custom && <span className="tag">custom</span>}
-                    {i.retired && <span className="tag" title="Sold once; hidden from the purchase form unless you tick it">one-off</span>}
-                  </td>
-                  <td className="n">
-                    {grantsValue(game, i.grants) > 0 || Object.keys(i.grants).length === 0
-                      ? grantsValue(game, i.grants).toLocaleString('en-CA')
-                      : Object.entries(i.grants)
-                          .map(([id, n]) => `${n.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === id)?.name ?? id}`)
-                          .join(', ')}
-                    {i.firstTimeGrants && (
-                      <span className="muted small"> / {grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')} first</span>
-                    )}
-                  </td>
-                  {CURRENCIES.map((c) => (
-                    <td key={c}>
-                      <PriceInput key={`${c}:${officialPrice(i, c) ?? ''}`} game={game} item={i} currency={c} />
-                    </td>
-                  ))}
-                  <td>
-                    <input
-                      type="checkbox"
-                      checked={!i.hidden}
-                      onChange={(e) => toggleHidden(i, !e.target.checked)}
-                      aria-label={`Show ${i.name} in the dropdown`}
-                    />
-                  </td>
-                  <td>
-                    {i.custom && (
-                      <button className="link danger" onClick={() => removeCustom(i)}>
-                        Remove
-                      </button>
-                    )}
-                  </td>
-                </tr>
+      <div className="wide">
+        <table className="data">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th className="n">{primary.name}</th>
+              {CURRENCIES.map((c) => (
+                <th key={c}>{c}</th>
               ))}
-            </tbody>
-          )
-        })}
-      </table>
+              <th>Show</th>
+              <th />
+            </tr>
+          </thead>
+          {CATEGORY_ORDER.map((cat) => {
+            const rows = items.filter((i) => i.category === cat && !i.paidWith)
+            if (!rows.length) return null
+            return (
+              <tbody key={cat}>
+                <tr className="group">
+                  <td colSpan={4 + CURRENCIES.length}>{CATEGORY_LABELS[cat]}</td>
+                </tr>
+                {rows.map((i) => (
+                  <tr key={i.id} className={i.hidden ? 'dim' : ''}>
+                    <td className="indent">
+                      {i.name}
+                      {i.custom && <span className="tag">custom</span>}
+                      {i.retired && <span className="tag" title="Sold once; hidden from the purchase form unless you tick it">one-off</span>}
+                    </td>
+                    <td className="n">
+                      {grantsValue(game, i.grants) > 0 || Object.keys(i.grants).length === 0
+                        ? grantsValue(game, i.grants).toLocaleString('en-CA')
+                        : Object.entries(i.grants)
+                            .map(([id, n]) => `${n.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === id)?.name ?? id}`)
+                            .join(', ')}
+                      {i.firstTimeGrants && (
+                        <span className="muted small"> / {grantsValue(game, i.firstTimeGrants).toLocaleString('en-CA')} first</span>
+                      )}
+                    </td>
+                    {CURRENCIES.map((c) => (
+                      <td key={c}>
+                        <PriceInput key={`${c}:${officialPrice(i, c) ?? ''}`} game={game} item={i} currency={c} />
+                      </td>
+                    ))}
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={!i.hidden}
+                        onChange={(e) => toggleHidden(i, !e.target.checked)}
+                        aria-label={`Show ${i.name} in the dropdown`}
+                      />
+                    </td>
+                    <td>
+                      {i.custom && (
+                        <button className="link danger" onClick={() => removeCustom(i)}>
+                          Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            )
+          })}
+        </table>
+      </div>
 
       {[...new Set(items.filter((i) => i.paidWith).map((i) => i.paidWith!))].map((cur) => {
         const name = game.currencies.find((c) => c.id === cur)?.name ?? cur
@@ -407,46 +411,48 @@ export function PricesView({ game, items }: Props) {
           <section key={cur}>
             <h3>Bought with {name}s</h3>
             <p className="hint">Bought in game with {name}s, using the "Spend {name}s" button. Costs are in {name}s.</p>
-            <table className="data">
-              <thead>
-                <tr>
-                  <th>Item</th>
-                  <th className="n">{name}s</th>
-                  <th className="n">{primary.name}</th>
-                  <th>Show</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {items
-                  .filter((i) => i.paidWith === cur)
-                  .map((i) => (
-                    <tr key={i.id} className={i.hidden ? 'dim' : ''}>
-                      <td>
-                        {i.name}
-                        {i.custom && <span className="tag">custom</span>}
-                      </td>
-                      <td className="n">{i.price.toLocaleString('en-CA')}</td>
-                      <td className="n">{Object.keys(i.grants).length ? grantsValue(game, i.grants).toLocaleString('en-CA') : 'not set yet'}</td>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={!i.hidden}
-                          onChange={(e) => toggleHidden(i, !e.target.checked)}
-                          aria-label={`Show ${i.name} in the list`}
-                        />
-                      </td>
-                      <td>
-                        {i.custom && (
-                          <button className="link danger" onClick={() => removeCustom(i)}>
-                            Remove
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
+            <div className="wide">
+              <table className="data">
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th className="n">{name}s</th>
+                    <th className="n">{primary.name}</th>
+                    <th>Show</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {items
+                    .filter((i) => i.paidWith === cur)
+                    .map((i) => (
+                      <tr key={i.id} className={i.hidden ? 'dim' : ''}>
+                        <td>
+                          {i.name}
+                          {i.custom && <span className="tag">custom</span>}
+                        </td>
+                        <td className="n">{i.price.toLocaleString('en-CA')}</td>
+                        <td className="n">{Object.keys(i.grants).length ? grantsValue(game, i.grants).toLocaleString('en-CA') : 'not set yet'}</td>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={!i.hidden}
+                            onChange={(e) => toggleHidden(i, !e.target.checked)}
+                            aria-label={`Show ${i.name} in the list`}
+                          />
+                        </td>
+                        <td>
+                          {i.custom && (
+                            <button className="link danger" onClick={() => removeCustom(i)}>
+                              Remove
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
           </section>
         )
       })}

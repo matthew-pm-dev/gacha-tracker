@@ -1,7 +1,7 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
@@ -57,6 +57,25 @@ function BackupStatus() {
   )
 }
 
+/** The games as a dropdown, for narrow windows where the sidebar becomes a bar at the top. */
+function GamePicker() {
+  const navigate = useNavigate()
+  const current = useLocation().pathname.match(/^\/game\/([^/]+)/)?.[1] ?? ''
+  return (
+    <select className="game-picker" aria-label="Game" value={current} onChange={(e) => navigate(`/game/${e.target.value}`)}>
+      <option value="" disabled hidden>
+        Choose a game…
+      </option>
+      {GAMES.map((g) => (
+        <option key={g.id} value={g.id}>
+          {g.name}
+          {!g.available ? ' (soon)' : g.wip ? ' (WIP)' : ''}
+        </option>
+      ))}
+    </select>
+  )
+}
+
 export function Layout() {
   useAutoBackup()
   useEffect(() => {
@@ -70,17 +89,21 @@ export function Layout() {
         <NavLink to="/" end className="brand">
           Gacha Tracker
         </NavLink>
-        <div className="nav-section">Games</div>
-        {GAMES.map((g) => (
-          <NavLink key={g.id} to={`/game/${g.id}`} className={g.available ? '' : 'soon'}>
-            {g.name}
-            {!g.available && <span className="tag">soon</span>}
-            {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
-          </NavLink>
-        ))}
-        <div className="spacer" />
-        <BackupStatus />
-        <NavLink to="/settings">Backups &amp; settings</NavLink>
+        <GamePicker />
+        <div className="game-links">
+          <div className="nav-section">Games</div>
+          {GAMES.map((g) => (
+            <NavLink key={g.id} to={`/game/${g.id}`} className={g.available ? '' : 'soon'}>
+              {g.name}
+              {!g.available && <span className="tag">soon</span>}
+              {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
+            </NavLink>
+          ))}
+        </div>
+        <div className="side-foot">
+          <BackupStatus />
+          <NavLink to="/settings">Backups &amp; settings</NavLink>
+        </div>
       </nav>
       <main>
         <Outlet />

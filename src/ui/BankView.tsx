@@ -40,85 +40,87 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
         {updatedAt ? `Last updated ${formatDate(updatedAt)}.` : 'Not filled in yet.'}
       </p>
 
-      <table className="data bank-table">
-        <tbody>
-          {bank.currencies.map((c) => {
-            const amount = amounts[c.id] ?? 0
-            const all = bank.groups.map((g) => ({ g, n: rowPulls(g, c.id, amount) })).filter((x) => x.n != null)
-            const isExtra = (x: (typeof all)[number]) => !!x.g.sources.find((s) => s.id === c.id)?.extra
-            const worth = all.filter((x) => !isExtra(x))
-            // Convertible currency (Origeometry): what it could become in the main kind of pull
-            // (the first group, e.g. Headhunting); the boxes below show the rest. HI3's Crystals pay for any kind.
-            const could = worth.length ? [] : all.filter(isExtra).slice(0, 1)
-            const low = c.keepAtLeast != null && amount < c.keepAtLeast
-            const options = (bank.planned ?? []).filter((p) => p.after === c.id)
-            return (
-              <Fragment key={c.id}>
-              <tr>
-                <td>{c.name}</td>
-                <td className="n">
-                  <EditableAmount value={amount} label={c.name} onSave={(v) => save(c.id, v)} />
-                </td>
-                <td className="muted small">
-                  {!c.hideWorth && worth.map(({ g, n }) => `= ${num(n!)} ${groupName(g.id)}`).join(', ')}
-                  {could.length > 0 &&
-                    `= ${num(could[0].n!)} ${bank.extraIsMain ? 'pulls' : groupName(could[0].g.id)}`}
-                  {c.keepAtLeast != null && (
-                    <span className={low ? 'warn' : ''}>
-                      {c.keepNote ?? `Keep at least ${c.keepAtLeast}`}
-                      {low ? ` (${c.keepAtLeast - amount} short)` : ' ✓'}
-                    </span>
-                  )}
-                </td>
-              </tr>
-              {options.map((o) => {
-                const n = plannedAmount(o, ticked)
-                return (
-                  <tr key={o.id} className="planned-row">
-                    <td colSpan={2}>
-                      {o.choices ? (
-                        // A choice of how many (always at least the first): no checkbox.
-                        <label className="check choice">
-                          <span>{o.label}</span>
-                          <select className="inline-select" value={n} onChange={(e) => void tick(o.id, Number(e.target.value))}>
-                            {o.choices.map((ch) => (
-                              <option key={ch.pulls} value={ch.pulls}>
-                                {ch.label}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ) : (
-                        <label className="check">
-                          <input type="checkbox" checked={!!ticked[o.id]} onChange={(e) => void tick(o.id, e.target.checked)} />
-                          <span>
-                            {o.label}
-                            {o.hint && <small className="muted">{o.hint}</small>}
-                          </span>
-                        </label>
-                      )}
-                    </td>
-                    <td className="muted small">{`= ${num(n || o.pulls)} ${groupName(o.group)}`}</td>
-                  </tr>
-                )
-              })}
-              </Fragment>
-            )
-          })}
-          {counted.map((c) => {
-            const held = currencyBalance(purchases, c.id)
-            return (
-              <tr key={c.id}>
-                <td>{c.name}</td>
-                <td className={`n ${held < 0 ? 'warn' : ''}`}>
-                  <span className="amount">{num(held)}</span>
-                </td>
-                <td className="muted small">from your purchases minus what you spent</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <div className="wide">
+        <table className="data bank-table">
+          <tbody>
+            {bank.currencies.map((c) => {
+              const amount = amounts[c.id] ?? 0
+              const all = bank.groups.map((g) => ({ g, n: rowPulls(g, c.id, amount) })).filter((x) => x.n != null)
+              const isExtra = (x: (typeof all)[number]) => !!x.g.sources.find((s) => s.id === c.id)?.extra
+              const worth = all.filter((x) => !isExtra(x))
+              // Convertible currency (Origeometry): what it could become in the main kind of pull
+              // (the first group, e.g. Headhunting); the boxes below show the rest. HI3's Crystals pay for any kind.
+              const could = worth.length ? [] : all.filter(isExtra).slice(0, 1)
+              const low = c.keepAtLeast != null && amount < c.keepAtLeast
+              const options = (bank.planned ?? []).filter((p) => p.after === c.id)
+              return (
+                <Fragment key={c.id}>
+                <tr>
+                  <td>{c.name}</td>
+                  <td className="n">
+                    <EditableAmount value={amount} label={c.name} onSave={(v) => save(c.id, v)} />
+                  </td>
+                  <td className="muted small">
+                    {!c.hideWorth && worth.map(({ g, n }) => `= ${num(n!)} ${groupName(g.id)}`).join(', ')}
+                    {could.length > 0 &&
+                      `= ${num(could[0].n!)} ${bank.extraIsMain ? 'pulls' : groupName(could[0].g.id)}`}
+                    {c.keepAtLeast != null && (
+                      <span className={low ? 'warn' : ''}>
+                        {c.keepNote ?? `Keep at least ${c.keepAtLeast}`}
+                        {low ? ` (${c.keepAtLeast - amount} short)` : ' ✓'}
+                      </span>
+                    )}
+                  </td>
+                </tr>
+                {options.map((o) => {
+                  const n = plannedAmount(o, ticked)
+                  return (
+                    <tr key={o.id} className="planned-row">
+                      <td colSpan={2}>
+                        {o.choices ? (
+                          // A choice of how many (always at least the first): no checkbox.
+                          <label className="check choice">
+                            <span>{o.label}</span>
+                            <select className="inline-select" value={n} onChange={(e) => void tick(o.id, Number(e.target.value))}>
+                              {o.choices.map((ch) => (
+                                <option key={ch.pulls} value={ch.pulls}>
+                                  {ch.label}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        ) : (
+                          <label className="check">
+                            <input type="checkbox" checked={!!ticked[o.id]} onChange={(e) => void tick(o.id, e.target.checked)} />
+                            <span>
+                              {o.label}
+                              {o.hint && <small className="muted">{o.hint}</small>}
+                            </span>
+                          </label>
+                        )}
+                      </td>
+                      <td className="muted small">{`= ${num(n || o.pulls)} ${groupName(o.group)}`}</td>
+                    </tr>
+                  )
+                })}
+                </Fragment>
+              )
+            })}
+            {counted.map((c) => {
+              const held = currencyBalance(purchases, c.id)
+              return (
+                <tr key={c.id}>
+                  <td>{c.name}</td>
+                  <td className={`n ${held < 0 ? 'warn' : ''}`}>
+                    <span className="amount">{num(held)}</span>
+                  </td>
+                  <td className="muted small">from your purchases minus what you spent</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <div className="pull-groups">
         {results.map((r) => {

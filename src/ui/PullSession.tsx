@@ -115,8 +115,9 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
   const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
   return (
     <button className={art ? 'banner-choice art' : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
-      <strong>{shownName(cfg, choice.name)}</strong>
-      {owners && <span className="owners small">{owners}</span>}
+      {/* Cut off with … on a narrow card; pointing at it shows the whole name. */}
+      <strong title={shownName(cfg, choice.name)}>{shownName(cfg, choice.name)}</strong>
+      {owners && <span className="owners small" title={owners}>{owners}</span>}
       <span className="muted small">{t?.name ?? choice.type}</span>
       {/* On its own line, so it stays on the dark side of the art. */}
       {choice.endDate ? (

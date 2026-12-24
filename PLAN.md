@@ -8,7 +8,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview, monthly pass warnings, sharing, backups, delete data.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
-- **Next:** the entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
+- **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
 ## Goals
 

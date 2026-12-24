@@ -1,5 +1,6 @@
 /* Design tokens. Per-game themes will override these variables later. */
 :root {
+  --bottom-bar: 0px; /* height of the bar at the bottom of narrow windows */
   --bg: #14161a;
   --surface: #1d2026;
   --surface-2: #252932;
@@ -26,6 +27,7 @@
   color-scheme: dark;
 }
 
+html { scrollbar-gutter: stable; } /* pages with and without a scrollbar are equally wide */
 * { box-sizing: border-box; }
 body { margin: 0; }
 h1 { font-size: 1.5rem; margin: 0 0 1rem; }
@@ -53,24 +55,62 @@ a { color: var(--accent); }
 .sidebar a.brand { color: var(--text); font-weight: 700; font-size: 1.1rem; margin-bottom: 0.75rem; }
 .sidebar a.soon { opacity: 0.6; }
 .sidebar .nav-section { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.6rem 0.25rem; letter-spacing: 0.05em; }
-.sidebar .spacer { flex: 1; }
+.game-links, .side-foot { display: flex; flex-direction: column; gap: 0.15rem; }
+.game-links { flex: 1; }
+.game-picker { display: none; }
 .backup-status { font-size: 0.85rem; }
 .sidebar a.backup-status.warn { color: var(--warn); }
 .sidebar a.backup-status.ok { color: var(--good); }
-/* Never narrower than the game page header (longest name + tabs + buttons): narrower windows scroll sideways instead of wrapping it. */
-main { flex: 1; min-width: 910px; padding: 1.5rem 2rem 4rem; max-width: 1200px; }
+main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; container: page / inline-size; }
 
-.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; }
-.page-head > * { flex-shrink: 0; }
-.page-head h1 { margin: 0; }
-.page-head .primary { margin-left: auto; }
-.page-head .head-actions { margin-left: auto; display: flex; gap: 0.5rem; }
-.page-head .head-actions .primary { margin-left: 0; }
+/* Title, tabs and buttons on one row where they fit; otherwise the tabs get their own row below, and
+   the buttons stay top right. Widths are the page's own (container), not the window's. */
+.page-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title tabs actions'; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1.25rem; }
+.page-head h1 { grid-area: title; margin: 0; line-height: 1.2; }
+.page-head .head-actions { grid-area: actions; display: flex; gap: 0.5rem; white-space: nowrap; }
 .page-head .show-in { flex-direction: row; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .page-head .show-in .inline-select { width: auto; padding: 0.25rem 0.4rem; }
-.tabs { display: flex; gap: 0.25rem; }
-.tabs a { color: var(--muted); text-decoration: none; padding: 0.4rem 0.8rem; border-radius: var(--radius); }
+.page-head .scroll-wrap { grid-area: tabs; }
+.tabs { display: flex; gap: 0.25em; }
+.tabs a { flex: none; display: flex; align-items: center; white-space: nowrap; color: var(--muted); text-decoration: none; padding: 0.4em 0.8em; border-radius: var(--radius); }
 .tabs a.active { color: var(--text); background: var(--surface-2); }
+.tabs a:focus-visible { outline-offset: -2px; }
+/* A row that scrolls sideways when it does not fit, fading out where it is cut off (TabBar.tsx).
+   With a mouse there's an arrow on that side, and the row is fully hidden behind it (--arrow). */
+.scroll-wrap { position: relative; display: flex; min-width: 0; --fade: 2.5rem; --arrow: 0px; }
+.scroll-row { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.scroll-arrow { display: none; position: absolute; top: 0; bottom: 0; width: 1.8rem; padding: 0; align-items: center; justify-content: center; border: none; background: none; color: var(--muted); }
+.scroll-arrow:hover { color: var(--text); }
+.scroll-arrow.left { left: 0; }
+.scroll-arrow.right { right: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .scroll-wrap { --arrow: 1.6rem; }
+  .more-left > .scroll-arrow.left, .more-right > .scroll-arrow.right { display: flex; }
+}
+.scroll-row > * { flex: none; white-space: nowrap; }
+.more-right > .scroll-row { mask-image: linear-gradient(90deg, #000 calc(100% - var(--arrow) - var(--fade)), transparent calc(100% - var(--arrow))); }
+.more-left > .scroll-row { mask-image: linear-gradient(270deg, #000 calc(100% - var(--arrow) - var(--fade)), transparent calc(100% - var(--arrow))); }
+.more-left.more-right > .scroll-row { mask-image: linear-gradient(90deg, transparent var(--arrow), #000 calc(var(--arrow) + var(--fade)), #000 calc(100% - var(--arrow) - var(--fade)), transparent calc(100% - var(--arrow))); }
+@container page (max-width: 1040px) {
+  .page-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title actions' 'tabs tabs'; column-gap: 0.75rem; }
+}
+/* Three buttons (HI3's summary) need more room. */
+@container page (max-width: 1130px) {
+  .page-head:has(.head-actions > :nth-child(3)) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title actions' 'tabs tabs'; column-gap: 0.75rem; }
+}
+@container page (max-width: 640px) {
+  .page-head:has(.head-actions > :nth-child(3)) .wide-only { display: none; }
+}
+/* Narrower still: the tabs shrink to fit, down to a size that's still easy to read and tap, then scroll. */
+@container page (max-width: 540px) {
+  .tabs { font-size: clamp(13px, 2.85cqi, 1rem); }
+  .tabs a { padding: 0.5em 0.65em; }
+  .page-head h1 { font-size: 1.2rem; }
+  .page-head .head-actions { gap: 0.35rem; }
+  .page-head .head-actions button { font-size: 0.87rem; padding: 0.4rem 0.6rem; }
+  .page-head .wide-only { display: none; }
+}
+@media (pointer: coarse) { .tabs a { min-height: 40px; } }
 
 /* ---- Controls ---- */
 button {
@@ -122,6 +162,9 @@ label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(
 .tag { display: inline-block; font-size: 0.7rem; padding: 0.05rem 0.4rem; margin-left: 0.4rem; border-radius: 999px; background: var(--surface-2); color: var(--muted); vertical-align: middle; }
 
 /* ---- Tables ---- */
+/* Around every table: too wide for the window, it scrolls in its own box instead of moving the page. */
+.wide { overflow-x: auto; max-width: 100%; }
+.share-capture .wide { overflow: visible; }
 table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 table.data th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.8rem; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--border); }
 table.data td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -153,7 +196,7 @@ table.data tr.dim td { opacity: 0.5; }
 dd.pass, .reminder.pass .left { color: var(--pass, inherit); }
 .reminder.pass { border-left-color: var(--pass, var(--accent)); }
 .pass-notice {
-  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 20;
+  position: fixed; bottom: calc(var(--bottom-bar) + 1.5rem); right: 1.5rem; z-index: 20;
   width: max-content; max-width: min(24rem, calc(100vw - 2rem));
   display: flex; flex-direction: column; gap: 0.6rem;
   padding: 0.9rem 1.1rem;
@@ -172,6 +215,7 @@ button.chip { background: none; font: inherit; font-size: 0.75rem; cursor: point
 button.chip.used { color: var(--muted); }
 button.chip:hover { background: var(--surface-2); }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+.two-col > * { min-width: 0; }
 @media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
 .empty { padding: 3rem 0; text-align: center; }
 
@@ -289,11 +333,16 @@ button.help {
 
 @media (max-width: 700px) {
   .layout { flex-direction: column; }
-  .sidebar { position: static; height: auto; width: auto; flex-direction: row; flex-wrap: wrap; }
-  .sidebar .nav-section, .sidebar .spacer { display: none; }
-  /* Phones: let the header wrap rather than forcing a desktop-wide page. */
-  main { padding: 1rem; min-width: 0; }
-  .page-head { flex-wrap: wrap; }
+  /* The sidebar becomes a bar at the top (name and a dropdown of games) and one at the bottom (backups and settings). */
+  :root { --bottom-bar: 2.9rem; }
+  .sidebar { position: static; height: auto; width: auto; flex-direction: row; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-right: none; border-bottom: 1px solid var(--border); }
+  .sidebar a.brand { margin: 0; padding-left: 0; white-space: nowrap; }
+  .sidebar a.brand:hover, .sidebar a.brand.active { background: none; }
+  .game-links { display: none; }
+  .game-picker { display: block; flex: 1; min-width: 0; max-width: 18rem; margin-left: auto; }
+  .side-foot { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9; height: var(--bottom-bar); flex-direction: row; align-items: center; justify-content: space-between; padding: 0 0.6rem; background: var(--surface); border-top: 1px solid var(--border); white-space: nowrap; }
+  .side-foot > :only-child { margin-left: auto; }
+  main { padding: 1rem 1rem calc(var(--bottom-bar) + 2rem); }
 }
 
 /* ---- "Already in the list" warning ---- */
@@ -303,7 +352,7 @@ button.help {
 /* ---- Undo bar ---- */
 .toast {
   position: fixed;
-  bottom: 1.5rem;
+  bottom: calc(var(--bottom-bar) + 1.5rem);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -372,7 +421,7 @@ dialog.share-dialog { width: min(980px, calc(100vw - 2rem)); }
 .share-actions { display: flex; gap: 0.5rem; }
 .share-actions input { flex: 1; min-width: 0; }
 .share-preview { border: 1px solid var(--border); border-radius: var(--radius); max-height: 55vh; overflow: auto; }
-.share-capture { background: var(--bg); padding: 1rem 1.25rem; }
+.share-capture { background: var(--bg); padding: 1rem 1.25rem; min-width: 700px; } /* the picture is never cut off or squeezed in a narrow window */
 .shared-page { max-width: 980px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
 .shared-head { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .shared-head h1 { margin: 0; }
@@ -440,14 +489,16 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .session { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .session h2 { margin: 0; }
 .session .form-head { align-items: flex-start; gap: 1rem; }
-.banner-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.6rem; }
+/* auto-fit: a row with room to spare widens its cards instead of keeping an empty spot for one more. */
+.banner-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
 .fold { overflow: hidden; }
-.fold-card { display: grid; min-width: 0; }
+.fold-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; } /* long names never widen a card */
+.banner-choices > .fold-card { max-width: 30rem; } /* the art is saved for cards up to about this wide */
 .fold-toggle { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.5rem 0 0.2rem; border: none; border-radius: 0; background: none; font-size: 0.85rem; }
 /* Folded: it covers the peeking card too, fading it out, so a tap there opens the list. */
 .fold-toggle.folded { background: linear-gradient(transparent 0.6rem, var(--surface) 1.6rem); }
 .banner-choice { display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; text-align: left; padding: 0.6rem 0.8rem; }
-.banner-choice strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.banner-choice strong, .banner-choice .owners { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 /* Official art behind the text (scripts/art/banner-art.py). It's only a backdrop: the shade over it is
    strongest where the text starts, and all text is light with a dark edge. Changing the size of these
    cards? Check the size the art is saved at (see "Banner art" in docs/REFERENCES.md). */
@@ -520,7 +571,10 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .owners { color: var(--muted); }
 
 /* Banner type buttons on Pull history (HI3: each kind switches on and off) */
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 0.75rem; }
+.seg { display: inline-flex; max-width: 100%; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 0.75rem; }
+.scroll-wrap:has(> .seg) { margin-bottom: 0.75rem; }
+.scroll-wrap > .seg { margin-bottom: 0; }
+.seg.scroll-row { overflow-x: auto; }
 .seg button { border: none; border-radius: 0; background: none; padding: 0.45rem 1rem; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button.active { background: var(--surface-2); color: var(--text); font-weight: 600; }

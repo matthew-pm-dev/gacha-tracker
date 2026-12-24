@@ -16,6 +16,8 @@ app, and the list gets worked through in a later work session.
 
 ## Open
 
+- **High priority: get the Arknights tracker implemented** *(added 2026-12-24)*.
+  - Notes: Arknights has no banner types, pity rules, item list or banner list in the app yet, and its shop is only the Monthly Card. The banner rules are in [docs/GAME-RULES.md](docs/GAME-RULES.md) and sources in [docs/REFERENCES.md](docs/REFERENCES.md). What was asked for on its banners is in the auto-updates entry below. Read [docs/PULL-TRACKER.md](docs/PULL-TRACKER.md) and discuss the design first.
 - **Split up `PurchaseForm.tsx` when next working on it** *(added 2026-12-19)*. 883 lines, nearly one function. (`PullHistoryView.tsx` is done.)
   - Notes: not a project of its own; do it alongside a change there.
 - **Genshin weapon banner: use its real rules (Epitomized Path)** *(added 2026-12-20)*. It's more than a 75/25. Let the user say which weapon they've charted a course for, and change or cancel it partway through a banner. Make the "Won 75/25" type tags say what really happened: got a standard weapon, got a limited one without a Fate Point, or got the charted one for certain.

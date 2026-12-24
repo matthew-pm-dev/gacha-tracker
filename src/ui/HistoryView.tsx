@@ -70,71 +70,73 @@ export function HistoryView({ game, purchases, onEdit }: Props) {
           {rows.length} shown · click a purchase to edit or delete it · {formatMoney(totals.spent)} spent · {formatMoney(totals.discount)} saved
         </span>
       </div>
-      <table className="data history">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Items</th>
-            <th>Channel</th>
-            <th>Patch</th>
-            <th className="n">Paid</th>
-            <th className="n">Cost ({HOME_CURRENCY})</th>
-            <th className="n">List</th>
-            <th className="n">Saved</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(({ p, a }) => (
-            <tr key={p.id} onClick={() => onEdit(p)} className="clickable" title="Click to edit">
-              <td>{formatDate(p.date)}</td>
-              <td>
-                {p.lines.map((l, i) => (
-                  <div key={i}>
-                    {l.qty > 1 && `${l.qty}× `}
-                    {l.name}
-                    {l.firstTimeDouble && <span className="tag">2×</span>}
-                  </div>
-                ))}
-                {p.gift && <span className="tag">gift</span>}
-                {p.note && <div className="muted small">{p.note}</div>}
-              </td>
-              <td>{label(p)}</td>
-              <td>{p.patch}</td>
-              <td className="n">
-                {p.gift
-                  ? '—'
-                  : p.paidWith
-                    ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
-                    : formatMoney(p.paidAmount, p.paidCurrency)}
-              </td>
-              <td className="n">
-                {p.gift || p.paidWith ? '—' : formatMoney(a.spent)}
-                {a.source === 'estimate' && (
-                  <span className="mark" title="Estimated from the exchange rate. Add the bank charge to make it exact.">
-                    {' '}
-                    ≈
-                  </span>
-                )}
-                {a.source === 'bank' && (
-                  <span className="mark good" title="Matches the bank statement">
-                    {' '}
-                    ✓
-                  </span>
-                )}
-              </td>
-              <td className="n">{p.gift || p.paidWith ? '—' : formatMoney(a.list)}</td>
-              <td className="n">
-                {p.gift || p.paidWith ? '—' : (
-                  <>
-                    {formatMoney(a.discount)}
-                    {a.list > 0 && <span className="muted"> {formatPercent(a.discount / a.list)}</span>}
-                  </>
-                )}
-              </td>
+      <div className="wide">
+        <table className="data history">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Channel</th>
+              <th>Patch</th>
+              <th className="n">Paid</th>
+              <th className="n">Cost ({HOME_CURRENCY})</th>
+              <th className="n">List</th>
+              <th className="n">Saved</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map(({ p, a }) => (
+              <tr key={p.id} onClick={() => onEdit(p)} className="clickable" title="Click to edit">
+                <td>{formatDate(p.date)}</td>
+                <td>
+                  {p.lines.map((l, i) => (
+                    <div key={i}>
+                      {l.qty > 1 && `${l.qty}× `}
+                      {l.name}
+                      {l.firstTimeDouble && <span className="tag">2×</span>}
+                    </div>
+                  ))}
+                  {p.gift && <span className="tag">gift</span>}
+                  {p.note && <div className="muted small">{p.note}</div>}
+                </td>
+                <td>{label(p)}</td>
+                <td>{p.patch}</td>
+                <td className="n">
+                  {p.gift
+                    ? '—'
+                    : p.paidWith
+                      ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
+                      : formatMoney(p.paidAmount, p.paidCurrency)}
+                </td>
+                <td className="n">
+                  {p.gift || p.paidWith ? '—' : formatMoney(a.spent)}
+                  {a.source === 'estimate' && (
+                    <span className="mark" title="Estimated from the exchange rate. Add the bank charge to make it exact.">
+                      {' '}
+                      ≈
+                    </span>
+                  )}
+                  {a.source === 'bank' && (
+                    <span className="mark good" title="Matches the bank statement">
+                      {' '}
+                      ✓
+                    </span>
+                  )}
+                </td>
+                <td className="n">{p.gift || p.paidWith ? '—' : formatMoney(a.list)}</td>
+                <td className="n">
+                  {p.gift || p.paidWith ? '—' : (
+                    <>
+                      {formatMoney(a.discount)}
+                      {a.list > 0 && <span className="muted"> {formatPercent(a.discount / a.list)}</span>}
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

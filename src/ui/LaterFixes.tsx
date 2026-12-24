@@ -38,21 +38,23 @@ export function LaterFixes({ fixes, cfg, onClose }: { fixes: StartFix[]; cfg: Pu
             That banner now ends at a different pity, so {fixes.length === 1 ? 'this later banner no longer starts' : `these ${fixes.length} later banners no longer start`}{' '}
             where it left off. Update them to match? Pity and 50/50 results on them follow.
           </p>
-          <table className="data">
-            <tbody>
-              {fixes.map((f) => (
-                <tr key={f.run.id}>
-                  <td className="muted">{formatDate(f.run.startDate)}</td>
-                  <td>
-                    {shownName(cfg, f.run.name)} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
-                  </td>
-                  <td className="nowrap">
-                    <span className="muted">{start(f.run.startPity, f.run.startGuaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="wide">
+            <table className="data">
+              <tbody>
+                {fixes.map((f) => (
+                  <tr key={f.run.id}>
+                    <td className="muted">{formatDate(f.run.startDate)}</td>
+                    <td>
+                      {shownName(cfg, f.run.name)} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
+                    </td>
+                    <td className="nowrap">
+                      <span className="muted">{start(f.run.startPity, f.run.startGuaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="actions">
             <button className="primary" onClick={() => void apply()}>
               Update them

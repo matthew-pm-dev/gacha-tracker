@@ -167,46 +167,48 @@ export function SummaryView({ game, items, purchases, onAdd, onEdit, sharing, on
       </div>
 
       <h3>Recent purchases</h3>
-      <table className="data recent">
-        <tbody>
-          {recent.map((p) => {
-            const a = purchaseAmounts(game, p)
-            return (
-              <tr key={p.id} className="clickable" onClick={() => onEdit(p)} title="Click to edit">
-                <td>{formatDate(p.date)}</td>
-                <td>
-                  {p.lines.map((l, i) => (
-                    <span key={i}>
-                      {i > 0 && ', '}
-                      {l.qty > 1 ? `${l.qty}× ${l.name}` : l.name}
-                      {l.firstTimeDouble && <span className="tag">double</span>}
-                    </span>
-                  ))}
-                </td>
-                <td className="muted">{channelName(channelKey(p))}</td>
-                <td className="n">
-                  {p.gift
-                    ? 'gift'
-                    : p.paidWith
-                      ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
-                      : formatMoney(a.spent)}
-                </td>
-                <td className="n">
-                  <button
-                    className="link"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onEdit(p)
-                    }}
-                  >
-                    Edit
-                  </button>
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+      <div className="wide">
+        <table className="data recent">
+          <tbody>
+            {recent.map((p) => {
+              const a = purchaseAmounts(game, p)
+              return (
+                <tr key={p.id} className="clickable" onClick={() => onEdit(p)} title="Click to edit">
+                  <td>{formatDate(p.date)}</td>
+                  <td>
+                    {p.lines.map((l, i) => (
+                      <span key={i}>
+                        {i > 0 && ', '}
+                        {l.qty > 1 ? `${l.qty}× ${l.name}` : l.name}
+                        {l.firstTimeDouble && <span className="tag">double</span>}
+                      </span>
+                    ))}
+                  </td>
+                  <td className="muted">{channelName(channelKey(p))}</td>
+                  <td className="n">
+                    {p.gift
+                      ? 'gift'
+                      : p.paidWith
+                        ? `${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
+                        : formatMoney(a.spent)}
+                  </td>
+                  <td className="n">
+                    <button
+                      className="link"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onEdit(p)
+                      }}
+                    >
+                      Edit
+                    </button>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
 
       <ReportTables game={game} data={report} />
       {sharing && <ShareDialog game={game} summary={s} onClose={onShareClose} />}

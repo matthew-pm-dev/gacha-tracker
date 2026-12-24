@@ -17,83 +17,85 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
   return (
     <details className="pull-stats" open>
       <summary>Stats</summary>
-      <table className="data">
-        <thead>
-          <tr>
-            <th />
-            <th className="n">Pulls</th>
-            <th className="n">{top}</th>
-            {odds && (
-              <th className="n" title="Featured units pulled (rate-up won, guaranteed or spark)">
-                Featured
+      <div className="wide">
+        <table className="data">
+          <thead>
+            <tr>
+              <th />
+              <th className="n">Pulls</th>
+              <th className="n">{top}</th>
+              {odds && (
+                <th className="n" title="Featured units pulled (rate-up won, guaranteed or spark)">
+                  Featured
+                </th>
+              )}
+              <th className="n" title={`Average pity of a ${top}`}>
+                Avg pity
               </th>
-            )}
-            <th className="n" title={`Average pity of a ${top}`}>
-              Avg pity
-            </th>
-            <th className="n" title="Pulls spent per featured unit">
-              Pulls / featured
-            </th>
-            {odds && (
-              <>
-                <th className="n" title="Rate-ups won by chance">
-                  Won
-                </th>
-                <th className="n" title="Rate-ups lost">
-                  Lost
-                </th>
-                <th className="n" title="Share of the rate-ups left to chance that were lost">
-                  Loss rate
-                </th>
-                <th className="n" title="Featured because the last one was lost">
-                  Guaranteed
-                </th>
-              </>
-            )}
-            {anySpark && (
-              <th className="n" title="Featured from the spark count">
-                Spark
+              <th className="n" title="Pulls spent per featured unit">
+                Pulls / featured
               </th>
-            )}
-            {anyLimited && (
-              <th className="n" title="Losses that went to a past limited unit / to the standard pool">
-                Lost to limited / standard
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {stats.map((s) => {
-            const t = bannerType(cfg, s.type)
-            const rateUp = t?.rateUp != null
-            return (
-              <tr key={s.type}>
-                <td>
-                  {t?.name ?? s.type}{' '}
-                  <span className="muted small">
-                    ({s.runs} banner{s.runs === 1 ? '' : 's'})
-                  </span>
-                </td>
-                <td className="n">{s.pulls.toLocaleString('en-CA')}</td>
-                <td className="n">{s.top}</td>
-                {odds && <td className="n">{rateUp ? s.featured : '–'}</td>}
-                <td className="n">{one(s.avgPity)}</td>
-                <td className="n">{rateUp ? one(s.pullsPerFeatured) : t?.featuredPity && s.top ? one(s.pulls / s.top) : '–'}</td>
-                {odds && (
-                  <>
-                    <td className="n">{rateUp ? s.wins : '–'}</td>
-                    <td className="n">{rateUp ? s.losses : '–'}</td>
-                    <td className="n">{rateUp ? pct(s.losses, s.rateUpTries) : '–'}</td>
-                    <td className="n">{rateUp && t?.guarantee ? s.guaranteed : '–'}</td>
-                  </>
-                )}
-                {anySpark && <td className="n">{t?.spark != null ? s.sparks : '–'}</td>}
-                {anyLimited && <td className="n">{t?.lossToLimited ? `${s.lostLimited} / ${s.losses - s.lostLimited}` : '–'}</td>}
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+              {odds && (
+                <>
+                  <th className="n" title="Rate-ups won by chance">
+                    Won
+                  </th>
+                  <th className="n" title="Rate-ups lost">
+                    Lost
+                  </th>
+                  <th className="n" title="Share of the rate-ups left to chance that were lost">
+                    Loss rate
+                  </th>
+                  <th className="n" title="Featured because the last one was lost">
+                    Guaranteed
+                  </th>
+                </>
+              )}
+              {anySpark && (
+                <th className="n" title="Featured from the spark count">
+                  Spark
+                </th>
+              )}
+              {anyLimited && (
+                <th className="n" title="Losses that went to a past limited unit / to the standard pool">
+                  Lost to limited / standard
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {stats.map((s) => {
+              const t = bannerType(cfg, s.type)
+              const rateUp = t?.rateUp != null
+              return (
+                <tr key={s.type}>
+                  <td>
+                    {t?.name ?? s.type}{' '}
+                    <span className="muted small">
+                      ({s.runs} banner{s.runs === 1 ? '' : 's'})
+                    </span>
+                  </td>
+                  <td className="n">{s.pulls.toLocaleString('en-CA')}</td>
+                  <td className="n">{s.top}</td>
+                  {odds && <td className="n">{rateUp ? s.featured : '–'}</td>}
+                  <td className="n">{one(s.avgPity)}</td>
+                  <td className="n">{rateUp ? one(s.pullsPerFeatured) : t?.featuredPity && s.top ? one(s.pulls / s.top) : '–'}</td>
+                  {odds && (
+                    <>
+                      <td className="n">{rateUp ? s.wins : '–'}</td>
+                      <td className="n">{rateUp ? s.losses : '–'}</td>
+                      <td className="n">{rateUp ? pct(s.losses, s.rateUpTries) : '–'}</td>
+                      <td className="n">{rateUp && t?.guarantee ? s.guaranteed : '–'}</td>
+                    </>
+                  )}
+                  {anySpark && <td className="n">{t?.spark != null ? s.sparks : '–'}</td>}
+                  {anyLimited && <td className="n">{t?.lossToLimited ? `${s.lostLimited} / ${s.losses - s.lostLimited}` : '–'}</td>}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
       <p className="hint">Counts only what's logged here; pity counts from pull numbers, so unlogged low-rarity pulls don't matter.</p>
     </details>
   )

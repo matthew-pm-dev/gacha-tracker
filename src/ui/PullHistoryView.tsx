@@ -36,6 +36,7 @@ import { PullStats } from './PullStats'
 import { pullClass, rarityColor } from './pullStyle'
 import { usePullData, useSession } from './pullSessionState'
 import { RunEditor } from './RunEditor'
+import { TabBar } from './TabBar'
 
 interface Props {
   game: GameConfig
@@ -226,17 +227,17 @@ export function PullHistoryView({ game, cfg }: Props) {
     <div className="pull-history">
       {live}
       {!byKinds && (
-        <div className="seg banner-tabs" role="tablist">
+        <TabBar current={type} className="seg banner-tabs" role="tablist">
           {cfg.bannerTypes.map((t) => (
             <button key={t.id} role="tab" aria-selected={t.id === type} className={t.id === type ? 'active' : ''} onClick={() => saveFilters({ tab: t.id })}>
               {t.name}
               <span className="muted small"> {runs.filter((r) => r.type === t.id).length}</span>
             </button>
           ))}
-        </div>
+        </TabBar>
       )}
       {byKinds && (
-        <div className="seg banner-tabs" role="group" aria-label="Shown">
+        <TabBar current="" className="seg banner-tabs" role="group" aria-label="Shown">
           {allKinds.map((k) => {
             const on = filters.kinds!.includes(k)
             return (
@@ -252,7 +253,7 @@ export function PullHistoryView({ game, cfg }: Props) {
               </button>
             )
           })}
-        </div>
+        </TabBar>
       )}
       <div className="filters">
         <input placeholder="Search names, banners, C2…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -431,37 +432,39 @@ function RunSection({
         </div>
       )}
       {list.length > 0 ? (
-        <table className="data pulls-table">
-          <tbody>
-            {[...list].reverse().map((r) => (
-              <tr
-                key={r.pull.id}
-                className={r.filler ? 'filler' : `clickable ${hidden(r) ? 'dim' : ''}`}
-                onClick={r.filler ? undefined : () => onEdit(r)}
-                title={r.filler ? 'Not logged: made up to fill the gap' : undefined}
-              >
-                <td className="n pull-n" title={r.pull.free ? undefined : t?.numberBy === 'banner' ? 'Pulls on this banner' : `Pity (pull ${r.pull.n} on this banner)`}>{r.pull.free ? 'free' : r.number}</td>
-                <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
-                  {shownName(cfg, r.pull.name)}
-                  <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
-                  {r.featuredMinor && <span className="rate-up" title="Featured on this banner"> ▲</span>}
-                </td>
-                <td className="pull-tag">
-                  {r.dupe.copy && (
-                    <span className="dupe copy" title={`Copy number ${r.dupe.copy}`}>
-                      x{r.dupe.copy}
-                    </span>
-                  )}
-                  {r.dupe.label && <span className={`dupe ${r.dupe.isNew ? 'new' : ''}`}>{r.dupe.label}</span>}
-                </td>
-                <td className="pull-outcome">
-                  {r.top && r.pity != null && <span className="muted">{r.pity} pity</span>}
-                  {r.outcome && <span className={`badge outcome-${r.outcome}`}>{outcomeText(r.outcome, run, cfg)}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="wide">
+          <table className="data pulls-table">
+            <tbody>
+              {[...list].reverse().map((r) => (
+                <tr
+                  key={r.pull.id}
+                  className={r.filler ? 'filler' : `clickable ${hidden(r) ? 'dim' : ''}`}
+                  onClick={r.filler ? undefined : () => onEdit(r)}
+                  title={r.filler ? 'Not logged: made up to fill the gap' : undefined}
+                >
+                  <td className="n pull-n" title={r.pull.free ? undefined : t?.numberBy === 'banner' ? 'Pulls on this banner' : `Pity (pull ${r.pull.n} on this banner)`}>{r.pull.free ? 'free' : r.number}</td>
+                  <td className={`pull-name ${pullClass(cfg, r.pull.rarity, r.pull.kind, kindsOf(t))} ${r.outcome ? `outcome-${r.outcome}` : ''}`}>
+                    {shownName(cfg, r.pull.name)}
+                    <KindMark kind={r.pull.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
+                    {r.featuredMinor && <span className="rate-up" title="Featured on this banner"> ▲</span>}
+                  </td>
+                  <td className="pull-tag">
+                    {r.dupe.copy && (
+                      <span className="dupe copy" title={`Copy number ${r.dupe.copy}`}>
+                        x{r.dupe.copy}
+                      </span>
+                    )}
+                    {r.dupe.label && <span className={`dupe ${r.dupe.isNew ? 'new' : ''}`}>{r.dupe.label}</span>}
+                  </td>
+                  <td className="pull-outcome">
+                    {r.top && r.pity != null && <span className="muted">{r.pity} pity</span>}
+                    {r.outcome && <span className={`badge outcome-${r.outcome}`}>{outcomeText(r.outcome, run, cfg)}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <p className="hint">{logged ? 'All pulls on this banner are hidden by the filters.' : 'No pulls logged.'}</p>
       )}
