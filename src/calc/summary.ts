@@ -271,11 +271,11 @@ export function subscriptionStatus(
   return { lastDate, expiresOn, daysLeft: expiresOn ? Math.max(0, daysBetween(today, expiresOn)) : 0 }
 }
 
-/** How urgent a monthly pass is: 'low' from 5 days left, 'soon' from 3, 'out' from 1 (and once it ran out). */
-export function passLevel(daysLeft: number): '' | 'low' | 'soon' | 'out' {
+/** How urgent a monthly pass is: 'ok' with plenty left, 'low' from 5 days left, 'soon' from 3, 'out' from 1 (and once it ran out). */
+export function passLevel(daysLeft: number): 'ok' | 'low' | 'soon' | 'out' {
   if (daysLeft <= 1) return 'out'
   if (daysLeft <= 3) return 'soon'
-  return daysLeft <= 5 ? 'low' : ''
+  return daysLeft <= 5 ? 'low' : 'ok'
 }
 
 /** "1 day left", "12 days left". */

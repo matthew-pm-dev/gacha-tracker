@@ -19,6 +19,7 @@ import {
   type ItemInfo,
 } from '../calc/session'
 import { db } from '../db/db'
+import { dropEmptyRun, saveRun } from '../db/runs'
 import type { Banner, Pull } from '../db/types'
 import type { PullData } from '../games/pulldata'
 import { VERSIONS } from '../games/versions'
@@ -56,7 +57,7 @@ export function BannerPicker({
   data: PullData | null
   runs: Banner[]
   pulls: Pull[]
-  onStart: (runId: string) => void
+  onStart: (run: Banner, isNew: boolean) => void
   onCancel?: () => void
 }) {
   const today = todayISO()
@@ -64,7 +65,10 @@ export function BannerPicker({
   const older = data ? allBanners(cfg, data).filter((b) => b.startDate <= today && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
   const [manual, setManual] = useState(now.length === 0)
 
-  const start = async (c: BannerChoice) => onStart(await startRun(game, cfg, c, runs, pulls))
+  const start = (c: BannerChoice) => {
+    const { run, isNew } = startRun(game, cfg, c, runs, pulls)
+    onStart(run, isNew)
+  }
 
   return (
     <div className="session picker">
@@ -78,7 +82,7 @@ export function BannerPicker({
       </div>
       <div className="banner-choices">
         {now.map((c) => (
-          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => void start(c)} />
+          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
         ))}
       </div>
       <div className="row">
@@ -87,7 +91,7 @@ export function BannerPicker({
             value=""
             onChange={(e) => {
               const c = older[Number(e.target.value)]
-              if (c) void start(c)
+              if (c) start(c)
             }}
           >
             <option value="">An older banner…</option>
@@ -102,7 +106,7 @@ export function BannerPicker({
           {manual ? 'Hide' : 'Not listed? Add it by hand'}
         </button>
       </div>
-      {manual && <ManualBanner cfg={cfg} onAdd={(c) => void start(c)} />}
+      {manual && <ManualBanner cfg={cfg} onAdd={start} />}
     </div>
   )
 }
@@ -219,7 +223,7 @@ export function PullSessionPanel({
       setSession({ ...session, slots: Array.from({ length: count }, (_, i) => ({ n: run.pulls, free: used + i })), added: 0, done: false })
     } else {
       const slots = openSlots(run, count).map((n) => ({ n }))
-      await db.banners.update(run.id, { pulls: run.pulls + count, updatedAt: new Date().toISOString() })
+      await saveRun(run, { pulls: run.pulls + count })
       setSession({ ...session, slots, added: count, done: false })
     }
     setActive(null)
@@ -231,6 +235,7 @@ export function PullSessionPanel({
     if (logged.length && !confirm(`Undo the last ${session.slots.length > 1 ? `${session.slots.length}-pull` : 'pull'}? Its ${logged.length} logged result(s) are removed too.`)) return
     await db.pulls.bulkDelete(logged.map((p) => p.id))
     if (session.added) await db.banners.update(run.id, { pulls: Math.max(0, run.pulls - session.added), updatedAt: new Date().toISOString() })
+    if (session.draft) await dropEmptyRun(run.id)
     setSession({ ...session, slots: [], added: 0 })
   }
 
@@ -250,6 +255,8 @@ export function PullSessionPanel({
       ...(date ? { date } : {}),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     }
+    // The first thing on a new banner can be a free pull.
+    if (session.draft) await saveRun(run)
     await db.pulls.put(pull)
     // On to the next empty slot after this one.
     const i = session.slots.findIndex((s) => slotKey(s) === slotKey(activeSlot))
@@ -261,6 +268,7 @@ export function PullSessionPanel({
   async function clearSlot(slot: Slot) {
     const p = pullInSlot(runPulls, slot)
     if (p) await db.pulls.delete(p.id)
+    if (p && session.draft) await dropEmptyRun(run.id)
     setActive(slotKey(slot))
   }
 
@@ -269,7 +277,10 @@ export function PullSessionPanel({
     const n = Number(pityText)
     setPityText(null)
     if (!Number.isFinite(n) || n < 0) return
-    await db.banners.update(run.id, { ...setPity(cfg, run, pulls, n), updatedAt: new Date().toISOString() })
+    const changes = setPity(cfg, run, pulls, n)
+    // Kept in the session too: that's the only copy until the first pull, or after undoing it.
+    if (session.draft) setSession({ ...session, draft: { ...session.draft, startPity: changes.startPity } })
+    await db.banners.update(run.id, { ...changes, updatedAt: new Date().toISOString() })
   }
 
   const picks = data ? quickPicks(cfg, data, run, pulls) : []
@@ -336,6 +347,8 @@ export function PullSessionPanel({
           <button
             className="primary"
             onClick={() => {
+              // Nothing pulled on a new banner: nothing was saved, so nothing to check.
+              if (session.draft && run.pulls === 0 && runPulls.length === 0) return setSession(null)
               setSession({ ...session, slots: [], done: true })
               onFinished(run.id)
             }}

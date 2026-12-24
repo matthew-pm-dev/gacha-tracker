@@ -153,10 +153,10 @@ export function PullHistoryView({ game, cfg }: Props) {
   }
 
   if (!runs || !pulls || data === undefined) return null
-  const sessionRun = session ? runs.find((r) => r.id === session.runId) : undefined
-  const startSession = (runId: string) => {
+  const sessionRun = session ? (runs.find((r) => r.id === session.runId) ?? session.draft) : undefined
+  const startSession = (run: Banner, isNew = false) => {
     setPicking(false)
-    setSession({ runId, slots: [], added: 0, startedAt: new Date().toISOString() })
+    setSession({ runId: run.id, ...(isNew ? { draft: run } : {}), slots: [], added: 0, startedAt: new Date().toISOString() })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   const live =
@@ -334,7 +334,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           hidden={(r) => !r.filler && !pullVisible(r, filters)}
           onEdit={setEditing}
           onEditRun={() => setEditingRun(run)}
-          onLog={() => startSession(run.id)}
+          onLog={() => startSession(run)}
         />
       ))}
       {editor}

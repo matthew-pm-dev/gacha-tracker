@@ -144,7 +144,8 @@ table.data tr.dim td { opacity: 0.5; }
 .kpi.good b { color: var(--good); }
 .reminders { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; }
 .reminder { background: var(--surface); border-left: 3px solid var(--accent); border-radius: var(--radius); padding: 0.6rem 0.9rem; }
-/* Monthly pass running out: yellow, orange, red (passLevel in calc/summary.ts). */
+/* Monthly pass: green, then running out: yellow, orange, red (passLevel in calc/summary.ts). */
+.pass.ok { --pass: var(--good); }
 .pass.low { --pass: var(--warn); }
 .pass.soon { --pass: var(--urgent); }
 .pass.out { --pass: var(--bad); }
@@ -277,6 +278,8 @@ button.help {
 .game-card .card-stats .ok { color: var(--good); }
 .game-card .card-stats .value { white-space: nowrap; }
 .game-card .card-stats.player dd small { display: block; }
+.game-card .card-stats.player dd.wide { grid-column: 1 / -1; }
+.game-card .card-stats.player dd.wide small { display: inline; }
 
 /* ---- Settings ---- */
 .settings .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; max-width: 760px; }

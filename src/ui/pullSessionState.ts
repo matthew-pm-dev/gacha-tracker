@@ -61,6 +61,8 @@ export interface Slot {
 
 export interface Session {
   runId: string
+  /** The run as this session started it, for a new one: it's only saved once something is pulled on it. */
+  draft?: Banner
   /** The batch opened by the last +1 / +10 (or free 10-pull). */
   slots: Slot[]
   /** How many pulls the last batch added to the count (0 for free pulls), for undo. */
@@ -88,10 +90,10 @@ export function useSession(gameId: GameId): [Session | null, (s: Session | null)
   return [s, set]
 }
 
-/** Start or continue a run on a banner; returns its id. */
-export async function startRun(game: GameConfig, cfg: PullConfig, choice: BannerChoice, runs: Banner[], pulls: Pull[]): Promise<string> {
+/** The run to pull on for a banner: the one already logged, or a new one (not saved yet: the first pull does that). */
+export function startRun(game: GameConfig, cfg: PullConfig, choice: BannerChoice, runs: Banner[], pulls: Pull[]): { run: Banner; isNew: boolean } {
   const existing = findRun(cfg, runs, choice)
-  if (existing) return existing.id
+  if (existing) return { run: existing, isNew: false }
   const now = new Date().toISOString()
   const standard = isStandard(bannerType(cfg, choice.type))
   const run: Banner = {
@@ -102,7 +104,6 @@ export async function startRun(game: GameConfig, cfg: PullConfig, choice: Banner
     createdAt: now,
     updatedAt: now,
   }
-  await db.banners.add(run)
-  return run.id
+  return { run, isNew: true }
 }
 

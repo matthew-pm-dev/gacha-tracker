@@ -262,9 +262,6 @@ export function HomePage() {
                           <span className="value">
                             {num(pulls.extra)} {pulls.extraLabel}
                           </span>
-                          <small>
-                            + {pulls.groups.map((g) => `${num(g.rawPulls)} ${shortName(g.group.name)}`).join(' · ')} cards
-                          </small>
                           <small>as of {formatDate(pulls.at)}</small>
                         </dd>
                       ) : (
@@ -289,6 +286,21 @@ export function HomePage() {
                         )}
                         <small>as of {formatDate(pulls.at)}</small>
                       </dd>
+                      )}
+                      {pulls.extraIsMain && (
+                        // Across the whole card: too long for the value column. Wraps between the kinds of card.
+                        <dd className="wide">
+                          {pulls.groups.map((g, i) => (
+                            <span key={g.group.id}>
+                              {i > 0 && ' '}
+                              <small>
+                                {i === 0 ? '+ ' : '· '}
+                                {num(g.rawPulls)} {shortName(g.group.name)}
+                                {i === pulls.groups.length - 1 && ' cards'}
+                              </small>
+                            </span>
+                          ))}
+                        </dd>
                       )}
                     </>
                   )}

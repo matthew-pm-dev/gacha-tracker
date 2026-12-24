@@ -176,8 +176,8 @@ describe('subscriptionStatus', () => {
 })
 
 describe('monthly pass warnings', () => {
-  it('yellow from 5 days left, orange from 3, red from 1', () => {
-    expect([30, 6, 5, 4, 3, 2, 1, 0].map(passLevel)).toEqual(['', '', 'low', 'low', 'soon', 'soon', 'out', 'out'])
+  it('green, yellow from 5 days left, orange from 3, red from 1', () => {
+    expect([30, 6, 5, 4, 3, 2, 1, 0].map(passLevel)).toEqual(['ok', 'ok', 'low', 'low', 'soon', 'soon', 'out', 'out'])
     expect([daysLeftText(1), daysLeftText(2)]).toEqual(['1 day left', '2 days left'])
   })
 
