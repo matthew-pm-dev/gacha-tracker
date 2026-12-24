@@ -8,6 +8,8 @@ export interface BankCurrency {
   /** Remind the user to keep at least this many (e.g. HI3 Dorm Supply Cards for spend events). */
   keepAtLeast?: number
   keepNote?: string
+  /** No "= N pulls" next to it: one is plainly one pull, and the name says which kind (HI3 supply cards). */
+  hideWorth?: boolean
 }
 
 /** How a held currency counts toward one kind of pull. */
@@ -49,14 +51,9 @@ export interface BankConfig {
   /**
    * The convertible currency is the main source of pulls and the held items are the
    * occasional extras (HI3: Crystals are what players pull with; supply cards come from
-   * login rewards and bundles). Summaries then lead with the converted pulls.
+   * login rewards and bundles). They're then shown first, and count as pulls the player has.
    */
   extraIsMain?: boolean
-  /**
-   * Optional overall total in one currency (HI3: Crystals including cards), shown next to
-   * the `row` currency as "= {total} {label}".
-   */
-  total?: { row: string; label: string; values: Record<string, number> }
   /**
    * Pulls the player will have by the next banner but can't hold yet (Endfield: the next
    * banner's 10-pull bundle, the HH Dossier). Each is a yes/no the user ticks; ticked ones
@@ -145,7 +142,28 @@ export function groupPulls(group: PullGroup, amounts: BankAmounts): GroupResult 
   return { group, rawUnits, extraUnits, rawPulls, extraPulls: maxPulls - rawPulls, maxPulls }
 }
 
-export function bankTotal(config: BankConfig, amounts: BankAmounts): number | null {
-  if (!config.total) return null
-  return Object.entries(config.total.values).reduce((sum, [id, v]) => sum + Math.max(0, amounts[id] ?? 0) * v, 0)
+/**
+ * Pulls to compare with what a featured unit takes, per group id. `have`: what the player counts
+ * on (with the convertible currency where that's what they pull with); `most`: with converting,
+ * only where that's a choice and adds something. Planned next-banner pulls count in both.
+ */
+export function pullsToCompare(config: BankConfig, amounts: BankAmounts, picks?: PlannedPicks): Record<string, { have: number; most?: number }> {
+  const planned = plannedPulls(config, picks)
+  return Object.fromEntries(
+    config.groups.map((g) => {
+      const r = groupPulls(g, amounts)
+      const next = planned[g.id] ?? 0
+      if (config.extraIsMain) return [g.id, { have: r.maxPulls + next }]
+      return [g.id, r.extraPulls > 0 ? { have: r.rawPulls + next, most: r.maxPulls + next } : { have: r.rawPulls + next }]
+    }),
+  )
+}
+
+/** Whether the pulls are enough for `need`, in words. */
+export function enoughPulls({ have, most }: { have: number; most?: number }, need: number): { level: 'good' | 'warn' | 'bad'; text: string } {
+  const num = (n: number) => n.toLocaleString('en-CA')
+  if (have >= need) return { level: 'good', text: `You have ${num(have)}: enough ✓` }
+  if (most == null) return { level: 'bad', text: `You have ${num(have)}: ${num(need - have)} short` }
+  const both = `You have ${num(have)}, ${num(most)} if you convert`
+  return most >= need ? { level: 'warn', text: `${both}: enough only with converting` } : { level: 'bad', text: `${both}: still ${num(need - most)} short` }
 }

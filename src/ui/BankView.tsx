@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react'
-import { type BankConfig, bankTotal, groupPulls, plannedAmount, plannedPulls, rowPulls } from '../calc/bank'
+import { type BankConfig, groupPulls, plannedAmount, plannedPulls, pullsToCompare, rowPulls } from '../calc/bank'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { currencyBalance } from '../calc/purchase'
 import type { Purchase } from '../db/types'
@@ -18,7 +18,6 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
   const ticked = settings.bank.planned ?? {}
   const planned = plannedPulls(bank, ticked)
   const results = bank.groups.map((g) => groupPulls(g, amounts))
-  const total = bankTotal(bank, amounts)
   const hasExtra = results.some((r) => r.extraUnits > 0)
 
   async function save(id: string, value: number) {
@@ -49,8 +48,8 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
             const isExtra = (x: (typeof all)[number]) => !!x.g.sources.find((s) => s.id === c.id)?.extra
             const worth = all.filter((x) => !isExtra(x))
             // Convertible currency (Origeometry): what it could become in the main kind of pull
-            // (the first group, e.g. Headhunting); the boxes below show the rest.
-            const could = worth.length || (total != null && bank.total?.row === c.id) ? [] : all.filter(isExtra).slice(0, 1)
+            // (the first group, e.g. Headhunting); the boxes below show the rest. HI3's Crystals pay for any kind.
+            const could = worth.length ? [] : all.filter(isExtra).slice(0, 1)
             const low = c.keepAtLeast != null && amount < c.keepAtLeast
             const options = (bank.planned ?? []).filter((p) => p.after === c.id)
             return (
@@ -61,10 +60,9 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
                   <EditableAmount value={amount} label={c.name} onSave={(v) => save(c.id, v)} />
                 </td>
                 <td className="muted small">
-                  {total != null && bank.total?.row === c.id && `= ${num(total)} ${bank.total.label}`}
-                  {worth.map(({ g, n }) => `= ${num(n!)} ${groupName(g.id)}`).join(', ')}
+                  {!c.hideWorth && worth.map(({ g, n }) => `= ${num(n!)} ${groupName(g.id)}`).join(', ')}
                   {could.length > 0 &&
-                    `= ${num(could[0].n!)} ${groupName(could[0].g.id)}`}
+                    `= ${num(could[0].n!)} ${bank.extraIsMain ? 'pulls' : groupName(could[0].g.id)}`}
                   {c.keepAtLeast != null && (
                     <span className={low ? 'warn' : ''}>
                       {c.keepNote ?? `Keep at least ${c.keepAtLeast}`}
@@ -132,21 +130,29 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
               {next > 0 && '*'}
             </span>
           )
+          const could = (
+            <span className="could" title="If all the convertible currency went here">
+              {num(r.extraPulls)}
+            </span>
+          )
+          // What the player mainly pulls with goes first.
+          const [first, second] = bank.extraIsMain ? [could, have] : [have, could]
+          const [firstUnits, secondUnits] = bank.extraIsMain ? [r.extraUnits, r.rawUnits] : [r.rawUnits, r.extraUnits]
           return (
           <section key={r.group.id} className="pull-group">
             <h3>{r.group.name}</h3>
             {r.extraUnits > 0 ? (
               <>
                 <div className="equation">
-                  {have}
+                  {first}
                   <span className="op">+</span>
-                  <span className="could" title="If all the convertible currency went here">{num(r.extraPulls)}</span>
+                  {second}
                   <span className="op">=</span>
                   <span className="max" title="Most possible">{num(r.maxPulls + next)}</span>
                   <span className="muted">pulls</span>
                 </div>
                 <div className="equation small muted">
-                  {num(r.rawUnits)} + {num(r.extraUnits)} = {num(r.rawUnits + r.extraUnits)} {r.group.unit}
+                  {num(firstUnits)} + {num(secondUnits)} = {num(r.rawUnits + r.extraUnits)} {r.group.unit}
                 </div>
               </>
             ) : (
@@ -172,15 +178,22 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
         <PityStanding
           game={game}
           cfg={game.pulls}
-          held={Object.fromEntries(results.map((r) => [r.group.id, r.rawPulls + (planned[r.group.id] ?? 0)]))}
-          most={Object.fromEntries(results.filter((r) => r.extraUnits > 0).map((r) => [r.group.id, r.maxPulls + (planned[r.group.id] ?? 0)]))}
+          pullsFor={pullsToCompare(bank, amounts, ticked)}
         />
       )}
 
       {hasExtra && bank.extraNote && (
         <p className="hint bank-note">
-          <span className="have">held</span> +{' '}
-          <span className="could">{bank.extraLabel ?? 'from converting'}</span> = <span className="max">most possible</span>.{' '}
+          {bank.extraIsMain ? (
+            <>
+              <span className="could">{bank.extraLabel ?? 'from converting'}</span> + <span className="have">cards</span>
+            </>
+          ) : (
+            <>
+              <span className="have">held</span> + <span className="could">{bank.extraLabel ?? 'from converting'}</span>
+            </>
+          )}{' '}
+          = <span className="max">most possible</span>.{' '}
           {bank.extraNote}
         </p>
       )}

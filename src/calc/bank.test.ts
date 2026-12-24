@@ -3,7 +3,7 @@ import { GAMES } from '../games'
 import { endfield } from '../games/endfield'
 import { genshin } from '../games/genshin'
 import { hi3 } from '../games/hi3'
-import { bankTotal, groupPulls, plannedPulls, rowPulls } from './bank'
+import { enoughPulls, groupPulls, plannedPulls, pullsToCompare, rowPulls } from './bank'
 
 describe('pull bank', () => {
   const wishes = genshin.bank!.groups[0]
@@ -54,12 +54,27 @@ describe('pull bank', () => {
     expect(plannedPulls(cfg, { 'login-event': 3 })).toEqual({ headhunting: 2 }) // not a choice: back to the default
   })
 
-  it('HI3: cards plus Crystals, and the Crystal-equivalent total', () => {
+  it('HI3: cards plus Crystals', () => {
     const [expansion, focused] = hi3.bank!.groups
     const amounts = { crystal: 5000, expansion: 10, focused: 3 }
     expect(groupPulls(expansion, amounts)).toMatchObject({ rawPulls: 10, extraPulls: 17, maxPulls: 27 })
     expect(groupPulls(focused, amounts)).toMatchObject({ rawPulls: 3, maxPulls: 20 })
-    expect(bankTotal(hi3.bank!, amounts)).toBe(5000 + 13 * 280)
+  })
+
+  it('HI3: Crystals count as pulls the player has, also when they fall short', () => {
+    const have = pullsToCompare(hi3.bank!, { crystal: 5000, focused: 3 })
+    expect(have).toEqual({ expansion: { have: 17 }, focused: { have: 20 } })
+    expect(enoughPulls(have.expansion, 18)).toEqual({ level: 'bad', text: 'You have 17: 1 short' })
+    expect(enoughPulls(have.focused, 20).level).toBe('good')
+  })
+
+  it('Endfield: Origeometry stays a choice, and what is short counts it', () => {
+    const { headhunting } = pullsToCompare(endfield.bank!, { oroberyl: 1000, origeometry: 100 }, { 'next-bundle': true })
+    expect(headhunting).toEqual({ have: 14, most: 29 }) // 2 + 12 planned; + 7,500 Oroberyl
+    expect(enoughPulls(headhunting, 14).level).toBe('good')
+    expect(enoughPulls(headhunting, 20).level).toBe('warn')
+    expect(enoughPulls(headhunting, 40)).toEqual({ level: 'bad', text: 'You have 14, 29 if you convert: still 11 short' })
+    expect(pullsToCompare(endfield.bank!, { oroberyl: 1000 }).headhunting).toEqual({ have: 4 })
   })
 
   it('every game has a bank whose sources point at its own rows', () => {

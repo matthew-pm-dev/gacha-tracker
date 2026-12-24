@@ -19,7 +19,7 @@ import { OverviewSnapshot } from './OverviewSnapshot'
 import { ShareWindow } from './ShareDialog'
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
-/** "Expansion pulls (characters)" → "expansion". */
+/** "Equipment pulls (and AstralOps)" → "equipment". */
 const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()
 
 

@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { enoughPulls } from '../calc/bank'
 import { ownersText, shownName } from '../calc/names'
 import { rarityName } from '../calc/pulls'
 import { bannersNow, findRun } from '../calc/session'
@@ -9,23 +10,18 @@ import type { GameConfig, PullConfig } from '../games/types'
 import { todayISO } from '../lib/dates'
 import { usePullData } from './pullSessionState'
 
-const num = (n: number) => n.toLocaleString('en-CA')
-
 /**
  * Pulls tab: where each banner type's pity stands (from the pull history) and whether the pulls
- * held are enough for a certain featured unit. `held`: pulls from what's held per bank group
- * (plus ticked next-banner pulls); `most`: with convertible currency too.
+ * held are enough for a certain featured unit. `pullsFor`: pulls per bank group (see pullsToCompare).
  */
 export function PityStanding({
   game,
   cfg,
-  held,
-  most,
+  pullsFor,
 }: {
   game: GameConfig
   cfg: PullConfig
-  held: Record<string, number>
-  most: Record<string, number>
+  pullsFor: Record<string, { have: number; most?: number }>
 }) {
   const runs = useLiveQuery(() => db.banners.where('gameId').equals(game.id).toArray(), [game.id])
   const pulls = useLiveQuery(() => db.pulls.where('gameId').equals(game.id).toArray(), [game.id])
@@ -58,8 +54,7 @@ export function PityStanding({
           if (type.retired || (type.rateUp == null && !hasRuns)) return null
           const s = standing(cfg, type, runs, pulls, current)
           const group = type.bankGroup ?? firstGroup
-          const have = held[group]
-          const max = most[group]
+          const verdict = s.toFeatured != null && pullsFor[group] ? enoughPulls(pullsFor[group], s.toFeatured) : null
           return (
             <section key={type.id} className="pity-card">
               <div className="muted small">{type.name}</div>
@@ -93,14 +88,10 @@ export function PityStanding({
                   Featured by pull {type.spark} on {current || runningNow ? 'this' : 'the next'} banner: {s.toSpark} to go
                 </div>
               )}
-              {s.toFeatured != null && have != null && (
-                <div className={`pity-verdict small ${have >= s.toFeatured ? 'good' : max != null && max >= s.toFeatured ? 'warn' : 'bad'}`}>
+              {verdict && (
+                <div className={`pity-verdict small ${verdict.level}`}>
                   {type.featuredPity ? 'The featured one is' : `Featured ${top}`} certain within <b>{s.toFeatured}</b> pulls.{' '}
-                  {have >= s.toFeatured
-                    ? `You have ${num(have)}: enough ✓`
-                    : max != null && max >= s.toFeatured
-                      ? `You have ${num(have)}, ${num(max)} if you convert: enough only with converting`
-                      : `You have ${num(have)}: ${num(s.toFeatured - have)} short`}
+                  {verdict.text}
                 </div>
               )}
               {type.rateUp != null && s.toFeatured == null && <div className="small muted">Already got the featured unit on this banner.</div>}

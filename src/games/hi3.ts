@@ -53,20 +53,21 @@ export const hi3: GameConfig = {
     // They can't be earned in game, so the app works out how many you have.
     { id: 'bchip', name: 'B-Chip', value: 0, purchaseOnly: true },
     // Equipment pulls; from B-Chip bundles. One card = one pull.
-    { id: 'focused', name: 'Focused Supply Card', value: 280 },
+    { id: 'focused', name: 'Equipment Supply Card', value: 280 },
   ],
   pullCost: 280,
   bank: {
     currencies: [
       { id: 'crystal', name: 'Crystal' },
-      { id: 'expansion', name: 'Expansion Supply Card' },
-      { id: 'focused', name: 'Focused Supply Card' },
+      // Part 2's names. The ids are part 1's (Expansion, Focused), kept because saved amounts use them.
+      { id: 'expansion', name: 'Battlesuit Supply Card', hideWorth: true },
+      { id: 'focused', name: 'Equipment Supply Card', hideWorth: true },
       { id: 'dorm', name: 'Dorm Supply Card', keepAtLeast: 20, keepNote: 'Keep 20 for spend events' },
     ],
     groups: [
       {
         id: 'expansion',
-        name: 'Expansion pulls (characters)',
+        name: 'Battlesuit pulls',
         unit: 'Crystals',
         cost: 280,
         sources: [
@@ -76,7 +77,7 @@ export const hi3: GameConfig = {
       },
       {
         id: 'focused',
-        name: 'Focused pulls (equipment, Astral Ops)',
+        name: 'Equipment pulls (and AstralOps)',
         unit: 'Crystals',
         cost: 280,
         sources: [
@@ -85,10 +86,9 @@ export const hi3: GameConfig = {
         ],
       },
     ],
-    extraNote: 'Crystals can go to either kind of pull, so each line shows the most it could reach. You can’t max out both at once.',
+    extraNote: 'Crystals can go to either kind of pull, so each box shows the most it could reach. You can’t max out both at once.',
     extraLabel: 'from Crystals',
     extraIsMain: true,
-    total: { row: 'crystal', label: 'Crystals including cards', values: { crystal: 1, expansion: 280, focused: 280 } },
   },
   pullName: 'Supply pull',
   // Supply rules from the HI3 wiki (Battlesuit Supply, Supplies). Featured items are guaranteed
