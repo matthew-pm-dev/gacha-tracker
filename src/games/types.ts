@@ -1,5 +1,6 @@
 import type { BankConfig } from '../calc/bank'
 import type { CurrencyCode } from '../lib/money'
+import type { EventsConfig } from './events/types'
 
 export type GameId = 'zzz' | 'genshin' | 'hsr' | 'hi3' | 'endfield' | 'arknights'
 
@@ -234,6 +235,8 @@ export interface GameConfig {
   bank?: BankConfig
   /** Pull tracking rules (the Pull tracker tab). */
   pulls?: PullConfig
+  /** Events and end game resets (the Events tab). */
+  events?: EventsConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

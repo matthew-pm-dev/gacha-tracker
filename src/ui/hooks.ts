@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { resolveItems, type ResolvedItem } from '../calc/items'
 import { db } from '../db/db'
 import { useGameSettings } from '../db/settings'
@@ -19,6 +19,21 @@ function onReturn(check: () => void): () => void {
 /** Today's date, checked again when the user comes back to the tab (it may have been open overnight). */
 export function useToday(): string {
   return useSyncExternalStore(onReturn, todayISO)
+}
+
+/** The current time, kept up to date every half minute and when the user comes back to the tab. */
+export function useNow(): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const tick = () => setNow(Date.now())
+    const timer = setInterval(tick, 30_000)
+    const stop = onReturn(tick)
+    return () => {
+      clearInterval(timer)
+      stop()
+    }
+  }, [])
+  return now
 }
 
 export function usePurchases(gameId: GameId): Purchase[] | undefined {

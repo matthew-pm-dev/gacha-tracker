@@ -1,3 +1,4 @@
+import { genshinEvents } from './events/genshin'
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
@@ -53,6 +54,7 @@ export const genshin: GameConfig = {
       (b) => (b.id === 'weapon' ? { ...b, softPity: 63 } : b),
     ),
   },
+  events: genshinEvents,
   pullName: 'Intertwined Fate',
   channels: HOYO_CHANNELS,
   catalog: [

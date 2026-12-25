@@ -591,3 +591,23 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .confirm-grid label { flex-direction: row; align-items: center; gap: 0.4rem; min-width: 0; white-space: normal; }
 .confirm-grid input { flex: none; }
 .confirm-actions { position: sticky; bottom: 0; padding: 0.75rem 0; background: var(--surface); }
+
+/* ---- Events tab ---- */
+.events section:first-child h3 { margin-top: 0; }
+.event-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.event { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 13rem; align-items: center; gap: 0.2rem 1rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--good); border-radius: var(--radius); }
+.event.soon { border-left-color: var(--urgent); }
+.event.upcoming { border-left-color: var(--border); }
+.event.low { opacity: 0.7; }
+.event-name { font-weight: 600; }
+.event-name a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
+.event-reward, .event-dates { color: var(--muted); font-size: 0.85rem; }
+.event-time, .event-dates { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.event-dates { text-align: right; }
+.event.live .event-time { color: var(--good); }
+.event.soon .event-time { color: var(--urgent); font-weight: 600; }
+.event.upcoming .event-time { color: var(--muted); }
+@container page (max-width: 720px) {
+  .event { grid-template-columns: minmax(0, 1fr) auto; }
+  .event-main { grid-column: 1 / -1; }
+}

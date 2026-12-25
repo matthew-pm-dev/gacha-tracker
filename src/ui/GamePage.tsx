@@ -7,6 +7,7 @@ import type { Purchase } from '../db/types'
 import { getGame } from '../games'
 import { formatMoney } from '../lib/money'
 import { BankView } from './BankView'
+import { EventsView } from './EventsView'
 import { HistoryView } from './HistoryView'
 import { usePurchases, useItems } from './hooks'
 import { PricesView } from './PricesView'
@@ -17,7 +18,7 @@ import { SummaryView } from './SummaryView'
 import { TabBar } from './TabBar'
 
 // The addresses keep the tabs' old names (Pull savings, Pull tracker, Purchases), so bookmarks still work.
-type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'prices'
+type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'events' | 'prices'
 
 export function GamePage() {
   const { gameId, tab = 'summary' } = useParams()
@@ -108,6 +109,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
           {game.bank && <NavLink to={`${base}/pulls`}>Pull savings</NavLink>}
           {game.pulls && <NavLink to={`${base}/pull-history`}>Pull tracker</NavLink>}
           <NavLink to={`${base}/history`}>Purchases</NavLink>
+          {game.events && <NavLink to={`${base}/events`}>Events</NavLink>}
           <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
         </TabBar>
         <div className="head-actions">
@@ -146,6 +148,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
       {tab === 'pulls' && game.bank && <BankView game={game} bank={game.bank} purchases={purchases} />}
       {tab === 'pull-history' && game.pulls && <PullHistoryView key={game.id} game={game} cfg={game.pulls} />}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
+      {tab === 'events' && game.events && <EventsView cfg={game.events} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 
       <dialog ref={dialog} onClose={() => setEditing(null)} onCancel={() => setEditing(null)}>

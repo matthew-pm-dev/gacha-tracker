@@ -9,6 +9,7 @@ Read only what the task needs.
 - [PLAN.md](PLAN.md): goals, decisions, status and what's next. Read it first. Its Status section is the only place status is kept; update it when something ships.
 - [TODO.md](TODO.md): the running log of fixes and changes to make later. The user adds to it when they notice something but aren't working on the app. Asked to note something for later: write it there and don't build it yet. At the start of a work session, or when asked what's next: offer the open entries. When an entry ships: remove it in the same commit. Don't start other to-do lists.
 - [docs/PULL-TRACKER.md](docs/PULL-TRACKER.md): pull tracker design. Read before changing pull history, live logging or pity.
+- [docs/EVENTS.md](docs/EVENTS.md): events tab design. Read before changing how events are fetched or sorted.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
 - `private/NOTES.md` (git-ignored, only on the user's PC): personal details, open questions for the user, import status.
@@ -34,7 +35,7 @@ npm run lint      # oxlint
 npm run build     # tsc -b + vite build into dist/
 ```
 
-Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then deploy to Pages. A failing check blocks the deploy. Pushes that only change docs (`*.md`, `docs/`, `.claude/`) don't deploy.
+Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then deploy to Pages. A failing check blocks the deploy. Pushes that only change docs (`*.md`, `docs/`, `.claude/`) don't deploy. `events.yml` checks for new events every day and deploys if there are any.
 
 ## Layout
 
@@ -42,6 +43,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
 - `versions.ts`: versions and launch dates; append new ones as they launch
 - `pulldata/`: built-in banner and item lists, generated and loaded on demand (large; don't read whole)
+- `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
 - `purchase.ts`: amounts, splitting a payment · `summary.ts`: totals, pass expiry, first-time doubles
@@ -49,6 +51,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `bank.ts`: pull bank, next-banner pulls · `overall.ts`: all games per day, recent rate
 - `share.ts`: packing share links, currency conversion
 - `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
+- `events.ts`: event status, sections, monthly resets
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
 **`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
@@ -58,12 +61,15 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
+- `EventsView.tsx`: the Events tab (Genshin so far)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
 **`scripts/hi3/`**: updater for HI3's banners and versions, run by hand when asked: `node scripts/hi3/update.ts`, read what it lists as needing a look, then test and check the diff. It writes `src/games/pulldata/hi3.json`; don't edit that by hand. The daily GitHub job (`hi3-banners.yml`) is turned off: Marisa's site refuses GitHub's servers.
+
+**`scripts/events/`**: updater for the Events tab, run daily by GitHub (`events.yml`) or by hand: `node scripts/events/update.ts`. Rules in [docs/EVENTS.md](docs/EVENTS.md).
 
 **`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. Add new banners to `banner-art.json`, then run `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 
