@@ -1,3 +1,4 @@
+import type { EventMark } from '../calc/events'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
@@ -52,6 +53,8 @@ export interface GameSettings {
   pullMaxedAsked: boolean
   /** Expiry date of the last monthly pass whose "ran out" notice was closed (it shows once per expiry). */
   passNoticeSeen: string | null
+  /** Events marked as done or ignored on the Events tab. */
+  eventMarks: EventMark[]
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -72,6 +75,7 @@ export const GAME_DEFAULTS: GameSettings = {
   pullMaxed: [],
   pullMaxedAsked: false,
   passNoticeSeen: null,
+  eventMarks: [],
 }
 
 export interface GlobalSettings {

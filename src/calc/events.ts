@@ -31,16 +31,44 @@ export function currentSeason(day: number, hour: number, serverOffset: number, n
   return { start: new Date(at(first)).toISOString(), end: new Date(at(first + 1)).toISOString() }
 }
 
-export interface ShownEvent extends GameEvent {
-  status: Exclude<EventStatus, 'over'>
+/** What the user said about an event. */
+export interface EventMark {
+  name: string
+  start: string
+  mark: 'done' | 'ignored'
+  /** Counts for every season, not just this one (ignored end game modes). */
+  always?: boolean
 }
 
-/** Every section with its events: running ones first (ending soonest on top), then upcoming ones by start. */
-export function eventSections(cfg: EventsConfig, now: number): { id: EventSection; name: string; events: ShownEvent[] }[] {
+// A corrected start date shouldn't lose the mark, but the next run of a returning event is a new one.
+const SAME_RUN_MS = 7 * DAY
+const KEEP_MARKS_MS = 365 * DAY
+
+const matches = (m: EventMark, e: Pick<GameEvent, 'name' | 'start'>) =>
+  m.name === e.name && (!!m.always || Math.abs(Date.parse(m.start) - Date.parse(e.start)) < SAME_RUN_MS)
+
+/** The marks after the user marks an event, or clears its mark (null). Marks of long-gone events are dropped. */
+export function markEvent(marks: EventMark[], event: GameEvent, mark: EventMark['mark'] | null, now: number): EventMark[] {
+  const kept = marks.filter((m) => !matches(m, event) && (m.always || now - Date.parse(m.start) < KEEP_MARKS_MS))
+  if (!mark) return kept
+  const always = mark === 'ignored' && event.section === 'endgame'
+  return [...kept, { name: event.name, start: event.start, mark, ...(always && { always }) }]
+}
+
+export interface ShownEvent extends GameEvent {
+  status: Exclude<EventStatus, 'over'>
+  mark?: EventMark['mark']
+}
+
+/**
+ * Every section with its events: running ones first (ending soonest on top), then upcoming ones by
+ * start. Marking one done or ignored doesn't move it.
+ */
+export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
   const resets = cfg.resets.map((r): GameEvent => ({ name: r.name, section: 'endgame', ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }))
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
-    return status === 'over' ? [] : [{ ...e, status }]
+    return status === 'over' ? [] : [{ ...e, status, mark: marks.find((m) => matches(m, e))?.mark }]
   })
   const when = (e: ShownEvent) => (e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(e.end) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)

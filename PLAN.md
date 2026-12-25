@@ -73,7 +73,8 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 **Events and end game** (asked for 2026-12-24; Genshin's Events tab is built, with a daily job: [docs/EVENTS.md](docs/EVENTS.md). The rest needs a design discussion first)
 - Overview view selector: main view (as it is now), events view, end game view, and so on. The extra views show the time left until in-game events end and end game modes expire or reset. They're toggles so the home screen stays easy to skim instead of holding too much at once.
 - Still needed: the same for the other games, each with its own rules (guide: "Adding another game" in EVENTS.md).
-- If that works out, a more detailed events tracker on each game's page: mark events as completed, set reminders, and so on.
+- If that works out, a more detailed events tracker on each game's page: set reminders, and so on. (Marking events done or ignored is built.)
+- Overview: a quick summary of event status for all games at once. Ignored events don't show there.
 
 **Automation**
 - Nice to have for now; until then, updates are done on request.

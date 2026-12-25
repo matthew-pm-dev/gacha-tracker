@@ -595,19 +595,27 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 /* ---- Events tab ---- */
 .events section:first-child h3 { margin-top: 0; }
 .event-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.event { display: grid; grid-template-columns: minmax(0, 1fr) 11rem 13rem; align-items: center; gap: 0.2rem 1rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--good); border-radius: var(--radius); }
+.event { display: grid; grid-template-columns: minmax(0, 5fr) minmax(9rem, 2fr) minmax(8.5rem, 1.8fr) 8.5rem; align-items: center; gap: 0.2rem 1.5rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); }
 .event.soon { border-left-color: var(--urgent); }
 .event.upcoming { border-left-color: var(--border); }
 .event.low { opacity: 0.7; }
+.event.done { border-left-color: var(--good); background: color-mix(in srgb, var(--good) 7%, var(--surface)); }
+.event.ignored { border-left-color: var(--border); opacity: 0.45; }
+.event.ignored:hover, .event.ignored:focus-within { opacity: 0.8; }
+.event-actions { display: flex; justify-content: flex-end; gap: 0.35rem; white-space: nowrap; }
+.event-actions button { font-size: 0.8rem; padding: 0.25rem 0.6rem; color: var(--muted); }
+.event-actions button:hover { color: var(--text); }
+.event.done .event-actions .on { color: var(--good); }
 .event-name { font-weight: 600; }
 .event-name a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
 .event-reward, .event-dates { color: var(--muted); font-size: 0.85rem; }
 .event-time, .event-dates { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.event-dates { text-align: right; }
-.event.live .event-time { color: var(--good); }
+.event.live .event-time { color: var(--accent); }
 .event.soon .event-time { color: var(--urgent); font-weight: 600; }
-.event.upcoming .event-time { color: var(--muted); }
+.event.upcoming .event-time, .event.ignored .event-time { color: var(--muted); font-weight: inherit; }
+.event.done .event-time { color: var(--good); font-weight: inherit; }
 @container page (max-width: 720px) {
   .event { grid-template-columns: minmax(0, 1fr) auto; }
-  .event-main { grid-column: 1 / -1; }
+  .event-actions { grid-area: 1 / 2; }
+  .event-dates { text-align: right; }
 }

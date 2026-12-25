@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { currentSeason, eventSections, eventStatus, formatTimeLeft } from './events'
+import { currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, type EventMark } from './events'
 
 const at = (s: string) => Date.parse(s)
 const ev = (name: string, start: string, end?: string, more: Partial<GameEvent> = {}): GameEvent => ({ name, section: 'limited', start, end, ...more })
@@ -64,6 +64,49 @@ describe('eventSections', () => {
   })
   it('adds the monthly resets', () => {
     expect(names('endgame')).toEqual(['Tower'])
+  })
+})
+
+describe('marks', () => {
+  const now = at('2030-03-05T00:00:00Z')
+  const a = ev('A', '2030-03-01T00:00:00Z', '2030-03-07T00:00:00Z')
+  const b = ev('B', '2030-03-01T00:00:00Z', '2030-03-09T00:00:00Z')
+  const c = ev('C', '2030-03-01T00:00:00Z', '2030-03-11T00:00:00Z')
+  const cfg = (list: GameEvent[]): EventsConfig => ({ serverOffset: -5, resets: [{ name: 'Tower', day: 16, hour: 4 }], source: { name: '', url: '' }, list })
+  const shown = (list: GameEvent[], marks: EventMark[], when = now, id = 'limited') =>
+    eventSections(cfg(list), when, marks)
+      .find((s) => s.id === id)!
+      .events.map((e) => [e.name, e.mark])
+
+  it('keeps done and ignored events in place', () => {
+    const marks = markEvent(markEvent([], a, 'ignored', now), b, 'done', now)
+    expect(shown([a, b, c], marks)).toEqual([['A', 'ignored'], ['B', 'done'], ['C', undefined]])
+  })
+  it('replaces and clears a mark', () => {
+    const done = markEvent(markEvent([], a, 'ignored', now), a, 'done', now)
+    expect(done).toEqual([{ name: 'A', start: a.start, mark: 'done' }])
+    expect(markEvent(done, a, null, now)).toEqual([])
+  })
+  it('survives a corrected start date, but not the next run', () => {
+    const marks = markEvent([], a, 'done', now)
+    expect(shown([{ ...a, start: '2030-03-02T09:00:00Z' }], marks)).toEqual([['A', 'done']])
+    expect(shown([{ ...a, start: '2030-04-10T00:00:00Z', end: '2030-04-17T00:00:00Z' }], marks)).toEqual([['A', undefined]])
+  })
+  it('clears done end game modes when they reset, but keeps ignoring them', () => {
+    const tower = eventSections(cfg([]), now).find((s) => s.id === 'endgame')!.events[0]
+    const next = at('2030-03-20T00:00:00Z')
+    expect(shown([], markEvent([], tower, 'done', now), now, 'endgame')).toEqual([['Tower', 'done']])
+    expect(shown([], markEvent([], tower, 'done', now), next, 'endgame')).toEqual([['Tower', undefined]])
+    const ignored = markEvent([], tower, 'ignored', now)
+    expect(shown([], ignored, next, 'endgame')).toEqual([['Tower', 'ignored']])
+    expect(markEvent(ignored, eventSections(cfg([]), next)[1].events[0], null, next)).toEqual([])
+  })
+  it('forgets marks of events from over a year ago, except modes ignored for good', () => {
+    const old: EventMark[] = [
+      { name: 'Old', start: '2028-01-01T00:00:00Z', mark: 'done' },
+      { name: 'Tower', start: '2028-01-16T09:00:00Z', mark: 'ignored', always: true },
+    ]
+    expect(markEvent(old, a, 'done', now).map((m) => m.name)).toEqual(['Tower', 'A'])
   })
 })
 

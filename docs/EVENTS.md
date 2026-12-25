@@ -59,6 +59,15 @@ they are now; a page for a new event can be thinner, so its section can change a
 - For others, the notice board's end beats the wiki's when they differ, and the job's log says so.
 - In-game times are server time: America. Web events give their own zone, usually UTC+8, and are converted.
 
+## Done and ignored
+
+Marks are kept per game in the `eventMarks` setting (so they're in backups). Done events turn green,
+ignored ones are dimmed. Neither moves: the list stays chronological. Both can be undone. Upcoming events can only be ignored.
+
+- A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
+- End game modes: done lasts until the reset, ignored stays until undone.
+- For the planned Overview summary of all games' events: leave out ignored ones (`mark` on what `eventSections` returns).
+
 ## Adding another game
 
 The plan is the same for every game: same tab, same section order, same daily job, with small tweaks
