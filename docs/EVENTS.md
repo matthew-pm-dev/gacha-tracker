@@ -72,15 +72,28 @@ ignored ones are dimmed. Neither moves: the list stays chronological. Both can b
 ## Adding another game
 
 The plan is the same for every game: same tab, same section order, same daily job, with small tweaks
-per game. Written 2026-12-25 from building Genshin's; what's marked "not checked" is a guess.
+per game. Written 2026-12-25 from building Genshin's and ZZZ's; what's marked "not checked" is a guess.
+For HSR, start from ZZZ's setup, not Genshin's: the games have the same kinds of content.
 
 **What carries over (decided with the user)**
-- Section order is order of importance: limited events, end game resets, bonus rewards for stamina, long-term rewards, web events. The third is called "resin" only in Genshin.
-- Hidden everywhere: banners and character trials, battle pass, permanent features, story completion rewards, community/social media/check-in events, outfit sales, mail gifts, and side modes (Genshin: the card game and Miliastra; **ask which ones for each game**).
-- Long-term: runs longer than a patch, mostly exploration. Free top-rarity character picks go here too.
+- Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, and no weekly, log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
+- Weekly: small chores that start over each week, ordered by importance. Leave out what fills up by itself while playing.
+- Seasonal: modes that run a patch or longer and get updated now and then. A mode with both weekly and season missions gets a row in each section, sharing a `series` so Always ignore covers both.
+- Spending rewards: top-up and pull-count events. Log-in rewards: check-ins and free characters.
+- Hidden everywhere: banners and character trials, battle pass, permanent features, story completion rewards, community and social media events, check-ins outside the game (HoYoLAB, Discord), outfit sales, mail gifts, and side modes (Genshin: the card game and Miliastra; **ask which ones for each game**).
+- Long-term (Genshin): runs longer than a patch, mostly exploration, and free top-rarity character picks. In games with the newer sections, those go under seasonal and log-in rewards.
 - Web events: real ones first; ones about inviting returning players last, dimmed.
 - An unknown kind is shown and reported, never silently dropped. In-game events with no tag at all show under limited without a report.
 - Daily, few requests (batch the pages), save only real changes, America server times, credit the source.
+
+**What building ZZZ taught**
+- **Look for the text of the patch notes first** (`getAnnContent` on the notice board). It names the season, its side mode and moved resets, so nothing needs typing in each patch. Try the wording on about five past patches (their notes are HoYoLAB posts): one real sentence was missed because of the dot in "Version 3.0".
+- **Check that the wiki's event list is complete**: ZZZ's left out whole kinds. Compare it with the notice board and the game.
+- **Work out regular resets by date instead of fetching them.** Wiki pages for them come late. Then look only for exceptions (`moved`), from several sources, best first; a moved reset didn't shift the later ones.
+- **Extras must be optional**: when a side source is down, keep what was saved and carry on (`optional()` in `update.ts`).
+- **Reward amounts from page text are often wrong** (one tier, or the inviter's share). Use reward boxes or HoYoLAB's calendar, else show nothing.
+- **Defunct modes can look active**, with no end or a placeholder one. Ask, and hide that version only.
+- **Phases that aren't time gated** are for the user to mark (`phases` on an event).
 
 **Steps**
 1. Check the source from GitHub's servers with a throwaway branch and workflow, unless the table below says it works.
@@ -93,7 +106,8 @@ per game. Written 2026-12-25 from building Genshin's; what's marked "not checked
 - `scripts/events/update.ts`: an entry in `GAMES` (wiki and notice addresses, how to list the events, which sorting rules).
 - `scripts/events/<game>.ts`: sorting rules, like `zzz.ts`. Tests next to it.
 - `src/games/events/<game>.ts` + `.json` (start it as `[]`): sections, resets (monthly, or every so many days), and `events:` in the game's settings (the tab then appears by itself).
-- Already generic: the tab, statuses, countdowns, sorting within sections, `nextList`, the issue reporting.
+- Already generic: the tab, statuses, countdowns, sorting within sections, marks and Always ignore, phases, resets every so many days (`within` a season, `moved`), `nextList`, the issue reporting.
+- In `scripts/events/zzz.ts` but reusable for HoYo games: `noticeText`, `patchNotes`, `movedResets`, `addRewards`. Move them to a shared file when a second game needs them.
 
 **Per game** (addresses in [REFERENCES.md](REFERENCES.md))
 
@@ -105,8 +119,23 @@ per game. Written 2026-12-25 from building Genshin's; what's marked "not checked
 | Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
-HSR's end game cycles weren't looked up. HSR is the easiest next: same wiki
-software, same kind of notice board, already reachable. Check first that its event page isn't missing kinds, like ZZZ's.
+**HSR: starting point (looked at 2026-12-25, nothing built)**
+
+*Checked*
+- End game: Apocalyptic Shadow, Pure Fiction and Memory of Chaos each run 42 days, a new one every 14 days, at 04:00 server time: from 2026-12-28, 2027-01-11 and 2027-01-25. The 4.8 patch notes list all three with start and end, so a moved one can be read there. Each round has a name of its own, and 900 Stellar Jade.
+- Anomaly Arbitration is also end game, but changes with the patch (4.8: "Glee and Gloom"); named in the patch notes under Gameplay.
+- Currency Wars is the "Operation Bagel" kind: weekly points (Monday 04:00 server time) plus season rewards. Its season has a notice of its own ("A brand-new season of ..."), with an end in 2036, so the season's real end needs another source.
+- Divergent Universe has a weekly wiki page (Cyclical Extrapolation, Monday to Monday).
+- The patch notes give nearly every event's period and are the best source for ends. Their times have no zone: those tied to the patch (2027/02/01 03:59) are UTC+8, "04:00" ones are server time.
+- Wiki: the categories `Ongoing Events` and `Upcoming Events` are **empty**, so ZZZ's way of listing doesn't work. The `Events` page does list the login, battle pass, double drop, weekly and collaboration pages. The box is `{{Event}}`, with `type`, `type2`, `group` as in Genshin and ZZZ. Some tags are missing: Planar Fissure is only "In-Game", so go by name.
+- HoYoLAB's calendar (`api.ennead.cc`, `starrail`) has events with kinds (`ActivityTypeSign` log-in, `ActivityTypeDouble` double drops), Stellar Jade amounts, and the running and next end game rounds. Its server times are **Europe's** clock (ZZZ's are Asia's).
+
+*Not checked*
+- Whether the past patches' notes use the same wording, and whether an end game round was ever moved.
+- Where spending events show up, and which seasonal or permanent modes are still updated.
+- Echo of War (weekly bosses) as the counterpart of Notorious Hunt.
+
+*To ask the user*: which modes to hide, what counts as the weekly chore (Currency Wars, Divergent Universe or either), and the order within weekly and seasonal.
 
 **ZZZ (built 2026-12-25)**
 
