@@ -1,4 +1,4 @@
-// Reads Genshin's events from the wiki's pages and sorts them. The rules are explained in
+// Reads events from the wiki's pages, and sorts Genshin's (ZZZ's rules are in zzz.ts). The rules are explained in
 // docs/EVENTS.md. No fetching here, so everything can be tested.
 import type { EventSection, GameEvent } from '../../src/games/events/types.ts'
 
@@ -7,8 +7,10 @@ export interface WikiPage {
   text: string
 }
 export interface Notice {
+  ann_id?: number
   title: string
   subtitle: string
+  start_time?: string
   end_time: string
 }
 
@@ -56,7 +58,7 @@ export function listedEvents(html: string): string[] {
   return [...new Set(titles)]
 }
 
-const field = (text: string, name: string) => (new RegExp(`^\\|[ \\t]*${name}[ \\t]*=[ \\t]*(.*)$`, 'm').exec(text)?.[1] ?? '').trim()
+export const field = (text: string, name: string) => (new RegExp(`^\\|[ \\t]*${name}[ \\t]*=[ \\t]*(.*)$`, 'm').exec(text)?.[1] ?? '').trim()
 
 /** "2030-03-01 10:00:00" with its offset ("GMT+8"; none = server time), as an ISO time. */
 export function isoTime(time: string, offset: string): string | undefined {
@@ -69,7 +71,7 @@ export function isoTime(time: string, offset: string): string | undefined {
 }
 
 /** Anyone can edit the wiki, so only links to the game's own sites are kept. */
-function officialLink(...urls: string[]): string | undefined {
+export function officialLink(...urls: string[]): string | undefined {
   return urls.find((u) => /^https:\/\/([\w-]+\.)*(hoyolab|hoyoverse|mihoyo)\.com\/[^\s"'<>]*$/.test(u))
 }
 
@@ -131,10 +133,15 @@ export function sortEvent(page: WikiPage): Sorted {
   if (reward) event.reward = reward
   if (lowPriority) event.lowPriority = true
   if (link) event.link = link
+  // Its seasons have names of their own.
+  if (section === 'endgame') event.series = group
   return { event, unknownGroup }
 }
 
-const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+/** 05:59:59 is the patch's end in Asia, one minute to maintenance. Other times are on the server's clock. */
+export const patchZone = (time: string) => (/ 05:59(:59)?$/.test(time) ? 'GMT+8' : '')
+
+export const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
 const HOUR = 3_600_000
 
@@ -155,7 +162,7 @@ export function applyNotices(events: GameEvent[], notices: Notice[]): { events: 
     // A web event's notice doesn't say which time zone it means.
     if (e.section === 'web') return e
     const notice = notices.find((n) => plain(n.subtitle) === plain(e.name))
-    let end = notice && isoTime(notice.end_time, '')
+    let end = notice && isoTime(notice.end_time, patchZone(notice.end_time))
     if (e.name.startsWith('Stygian Onslaught') && patchDay) end = isoTime(`${patchDay} 03:59:59`, '')
     // Before the start: a notice left over from an earlier run.
     if (!end || Date.parse(end) <= Date.parse(e.start)) return e
@@ -171,7 +178,7 @@ export function applyNotices(events: GameEvent[], notices: Notice[]): { events: 
  * stays: the app already hides those, and saving would only redeploy the site for nothing.
  */
 export function nextList(old: GameEvent[], found: GameEvent[], now: number): GameEvent[] {
-  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.reward, e.lowPriority, e.link])
+  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.reward, e.lowPriority, e.link, e.series, e.phases])
   const before = new Set(old.map(key))
   const after = new Set(found.map(key))
   const gone = old.filter((e) => !after.has(key(e)))

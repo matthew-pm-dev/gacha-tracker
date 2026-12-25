@@ -1,4 +1,4 @@
-import type { EventMark } from '../calc/events'
+import type { EventMark, EventPhases } from '../calc/events'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
@@ -55,6 +55,8 @@ export interface GameSettings {
   passNoticeSeen: string | null
   /** Events marked as done or ignored on the Events tab. */
   eventMarks: EventMark[]
+  /** The phase the user is on, for events that come in phases. */
+  eventPhases: EventPhases
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -76,6 +78,7 @@ export const GAME_DEFAULTS: GameSettings = {
   pullMaxedAsked: false,
   passNoticeSeen: null,
   eventMarks: [],
+  eventPhases: {},
 }
 
 export interface GlobalSettings {

@@ -1,6 +1,6 @@
 name: Update events
 
-# Once a day: reads Genshin's events (scripts/events/update.ts, three requests), and if something
+# Once a day: reads Genshin's and ZZZ's events (scripts/events/update.ts, three requests each), and if something
 # changed, checks it, saves it to main and deploys. New kinds of events go in one GitHub issue.
 on:
   schedule:
@@ -38,11 +38,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/games/events/genshin.json
+          git add src/games/events/*.json
           git commit -m "Events: daily update"
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run deploy.yml --ref main
+      - name: Fail if a game couldn't be read
+        run: if [ -s tmp/events-failed.txt ]; then cat tmp/events-failed.txt; exit 1; fi
       - name: List what needs a look
         run: |
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")

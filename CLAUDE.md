@@ -43,7 +43,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
 - `versions.ts`: versions and launch dates; append new ones as they launch
 - `pulldata/`: built-in banner and item lists, generated and loaded on demand (large; don't read whole)
-- `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand
+- `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
 - `purchase.ts`: amounts, splitting a payment · `summary.ts`: totals, pass expiry, first-time doubles
@@ -61,7 +61,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
-- `EventsView.tsx`: the Events tab (Genshin so far)
+- `EventsView.tsx`: the Events tab (Genshin and ZZZ so far)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog

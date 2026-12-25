@@ -1,0 +1,19 @@
+[
+  {"name":"Annihilation Simulacrum","section":"seasonal","start":"2026-10-21T11:00:00+08:00","end":"2027-01-13T06:00:00+08:00"},
+  {"name":"Return to Ridu: Dreams Reborn","section":"web","start":"2026-11-20T19:30:00-05:00","end":"2027-01-13T05:59:59+08:00","lowPriority":true,"link":"https://www.hoyolab.com/article/47507184","series":"Return to Ridu"},
+  {"name":"All-New Program","section":"login","start":"2026-12-02T11:00:00+08:00","end":"2027-01-12T03:59:59-05:00","reward":"10 Encrypted Master Tapes","link":"https://www.hoyolab.com/article/47619881"},
+  {"name":"Auction Tycoon: season missions","section":"seasonal","start":"2026-12-02T11:00:00+08:00","end":"2027-01-13T05:59:00+08:00","series":"Auction Tycoon"},
+  {"name":"Filmgoer Thank-You Gift","section":"spending","start":"2026-12-02T11:00:00+08:00","end":"2027-01-13T05:59:59+08:00","reward":"For topping up","link":"https://www.hoyolab.com/article/47607877"},
+  {"name":"Lost in a Theatrical Dream","section":"limited","start":"2026-12-02T11:00:00+08:00","end":"2027-01-12T03:59:59-05:00","link":"https://www.hoyolab.com/article/47610417","reward":"1,100 Polychromes"},
+  {"name":"Opening Act: Enter the Knight","section":"limited","start":"2026-12-02T11:00:00+08:00","end":"2027-01-13T05:59:59+08:00"},
+  {"name":"Season commissions","section":"seasonal","start":"2026-12-02T11:00:00+08:00","end":"2027-01-13T05:59:59+08:00","reward":"Operation Bagel: Dark Dungeon Survival","phases":6},
+  {"name":"Special Visitor","section":"login","start":"2026-12-02T11:00:00+08:00","end":"2027-02-24T05:59:59+08:00","reward":"Free S-Rank: Robin","link":"https://www.hoyolab.com/article/47619805"},
+  {"name":"Speak Your Mind Tea Party!","section":"limited","start":"2026-12-09T10:00:00-05:00","end":"2027-01-04T03:59:59-05:00","link":"https://www.hoyolab.com/article/47710159","reward":"300 Polychromes"},
+  {"name":"Unbelievable Heart!","section":"limited","start":"2026-12-16T10:00:00-05:00","end":"2027-01-04T03:59:59-05:00","link":"https://www.hoyolab.com/article/47788146"},
+  {"name":"\"En-Nah\" Into Your Lap","section":"login","start":"2026-12-23T10:00:00-05:00","end":"2027-01-12T03:59:59-05:00","reward":"10 Boopons","link":"https://www.hoyolab.com/article/47893013"},
+  {"name":"Operation Maximum Decibels","section":"limited","start":"2026-12-23T10:00:00-05:00","end":"2027-01-12T03:59:59-05:00","link":"https://www.hoyolab.com/article/47893246","reward":"300 Polychromes"},
+  {"name":"Starbound Rendezvous","section":"login","start":"2026-12-23T10:00:00-05:00","end":"2027-01-12T03:59:59-05:00","reward":"240 Polychromes","link":"https://www.hoyolab.com/article/47893134"},
+  {"name":"Snap! Tracking Hot Topics!","section":"limited","start":"2027-01-01T10:00:00-05:00","end":"2027-01-12T03:59:59-05:00","reward":"300 Polychromes"},
+  {"name":"Surprises Are on the Way","section":"login","start":"2027-01-01T10:00:00-05:00","end":"2027-01-12T03:59:59-05:00","reward":"1,600 Polychromes"},
+  {"name":"Data Bounty: Combat Simulation","section":"resin","start":"2027-01-07T04:00:00-05:00","end":"2027-01-12T03:59:59-05:00","reward":"Double Combat Simulation rewards"}
+]

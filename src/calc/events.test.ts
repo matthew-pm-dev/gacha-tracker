@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, type EventMark } from './events'
+import { currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, type EventMark } from './events'
 
+const SECTIONS: EventsConfig['sections'] = (['limited', 'endgame', 'weekly', 'resin', 'web'] as const).map((id) => ({ id, name: id }))
 const at = (s: string) => Date.parse(s)
 const ev = (name: string, start: string, end?: string, more: Partial<GameEvent> = {}): GameEvent => ({ name, section: 'limited', start, end, ...more })
 
@@ -33,9 +34,34 @@ describe('currentSeason', () => {
   })
 })
 
+describe('currentRound', () => {
+  const week = { days: 7, from: '2030-03-04T04:00:00-05:00' }
+  const edge = at('2030-03-11T09:00:00Z')
+  it('starts over on time, before and after the given round', () => {
+    expect(currentRound(week, edge - 1)).toEqual({ start: '2030-03-04T09:00:00.000Z', end: '2030-03-11T09:00:00.000Z', resets: true })
+    expect(currentRound(week, edge)!.start).toBe('2030-03-11T09:00:00.000Z')
+    expect(currentRound(week, at('2030-02-27T00:00:00Z'))!.end).toBe('2030-03-04T09:00:00.000Z')
+  })
+  it('follows a moved reset, and is on schedule again after it', () => {
+    const moved = { ...week, moved: [{ name: '', from: '2030-03-11T09:00:00Z', to: '2030-03-09T09:00:00Z' }] }
+    expect(currentRound(moved, at('2030-03-08T00:00:00Z'))).toMatchObject({ start: '2030-03-04T09:00:00.000Z', end: '2030-03-09T09:00:00.000Z' })
+    expect(currentRound(moved, at('2030-03-10T00:00:00Z'))).toMatchObject({ start: '2030-03-09T09:00:00.000Z', end: '2030-03-18T09:00:00.000Z' })
+    const late = { ...week, moved: [{ name: '', from: '2030-03-11T09:00:00Z', to: '2030-03-12T09:00:00Z' }] }
+    expect(currentRound(late, at('2030-03-12T00:00:00Z'))).toMatchObject({ start: '2030-03-04T09:00:00.000Z', end: '2030-03-12T09:00:00.000Z' })
+  })
+  it('stops with its period, cutting the last round short', () => {
+    const season = { ...week, within: { start: '2030-03-06T00:00:00Z', end: '2030-03-13T00:00:00Z' } }
+    expect(currentRound(season, at('2030-03-05T00:00:00Z'))).toBeNull()
+    expect(currentRound(season, at('2030-03-07T00:00:00Z'))!.resets).toBe(true)
+    expect(currentRound(season, at('2030-03-12T00:00:00Z'))).toEqual({ start: '2030-03-11T09:00:00.000Z', end: '2030-03-13T00:00:00Z', resets: false })
+    expect(currentRound(season, at('2030-03-13T00:00:00Z'))).toBeNull()
+  })
+})
+
 describe('eventSections', () => {
   const now = at('2030-03-05T00:00:00Z')
   const cfg: EventsConfig = {
+    sections: SECTIONS,
     serverOffset: -5,
     resets: [{ name: 'Tower', day: 16, hour: 4 }],
     source: { name: '', url: '' },
@@ -53,7 +79,7 @@ describe('eventSections', () => {
   const sections = eventSections(cfg, now)
   const names = (id: string) => sections.find((s) => s.id === id)!.events.map((e) => e.name)
   it('keeps the sections in order, empty ones too', () => {
-    expect(sections.map((s) => s.id)).toEqual(['limited', 'endgame', 'resin', 'longterm', 'web'])
+    expect(sections.map((s) => s.id)).toEqual(['limited', 'endgame', 'weekly', 'resin', 'web'])
     expect(names('resin')).toEqual([])
   })
   it('puts running events first and drops finished ones', () => {
@@ -61,6 +87,11 @@ describe('eventSections', () => {
   })
   it('puts invite events under the other web events, even when they end sooner', () => {
     expect(names('web')).toEqual(['Story', 'Invite'])
+  })
+  it('orders by importance where that is given', () => {
+    const list = [ev('Second', '2030-03-01T00:00:00Z', '2030-03-06T00:00:00Z', { section: 'weekly', order: 2 }), ev('First', '2030-03-01T00:00:00Z', '2030-03-30T00:00:00Z', { section: 'weekly', order: 1 })]
+    const weekly = eventSections({ ...cfg, list }, now).find((s) => s.id === 'weekly')!
+    expect(weekly.events.map((e) => e.name)).toEqual(['First', 'Second'])
   })
   it('adds the monthly resets', () => {
     expect(names('endgame')).toEqual(['Tower'])
@@ -72,7 +103,7 @@ describe('marks', () => {
   const a = ev('A', '2030-03-01T00:00:00Z', '2030-03-07T00:00:00Z')
   const b = ev('B', '2030-03-01T00:00:00Z', '2030-03-09T00:00:00Z')
   const c = ev('C', '2030-03-01T00:00:00Z', '2030-03-11T00:00:00Z')
-  const cfg = (list: GameEvent[]): EventsConfig => ({ serverOffset: -5, resets: [{ name: 'Tower', day: 16, hour: 4 }], source: { name: '', url: '' }, list })
+  const cfg = (list: GameEvent[]): EventsConfig => ({ sections: SECTIONS, serverOffset: -5, resets: [{ name: 'Tower', day: 16, hour: 4 }], source: { name: '', url: '' }, list })
   const shown = (list: GameEvent[], marks: EventMark[], when = now, id = 'limited') =>
     eventSections(cfg(list), when, marks)
       .find((s) => s.id === id)!
@@ -92,14 +123,36 @@ describe('marks', () => {
     expect(shown([{ ...a, start: '2030-03-02T09:00:00Z' }], marks)).toEqual([['A', 'done']])
     expect(shown([{ ...a, start: '2030-04-10T00:00:00Z', end: '2030-04-17T00:00:00Z' }], marks)).toEqual([['A', undefined]])
   })
-  it('clears done end game modes when they reset, but keeps ignoring them', () => {
+  it('clears done and ignored modes when they reset, unless always ignored', () => {
     const tower = eventSections(cfg([]), now).find((s) => s.id === 'endgame')!.events[0]
     const next = at('2030-03-20T00:00:00Z')
     expect(shown([], markEvent([], tower, 'done', now), now, 'endgame')).toEqual([['Tower', 'done']])
     expect(shown([], markEvent([], tower, 'done', now), next, 'endgame')).toEqual([['Tower', undefined]])
-    const ignored = markEvent([], tower, 'ignored', now)
-    expect(shown([], ignored, next, 'endgame')).toEqual([['Tower', 'ignored']])
+    expect(shown([], markEvent([], tower, 'ignored', now), next, 'endgame')).toEqual([['Tower', undefined]])
+    const ignored = markEvent([], tower, 'always', now)
+    expect(shown([], ignored, next, 'endgame')).toEqual([['Tower', 'always']])
     expect(markEvent(ignored, eventSections(cfg([]), next)[1].events[0], null, next)).toEqual([])
+  })
+  it('ignores a whole series for good, later runs included', () => {
+    const weekly = ev('Side: weekly', '2030-03-04T00:00:00Z', '2030-03-11T00:00:00Z', { series: 'Side' })
+    const season = ev('Side: season', '2030-03-01T00:00:00Z', '2030-03-20T00:00:00Z', { series: 'Side' })
+    const nextWeek = { ...weekly, start: '2030-03-11T00:00:00Z', end: '2030-03-18T00:00:00Z' }
+    // Even when one of them was done.
+    const marks = markEvent(markEvent([], season, 'done', now), weekly, 'always', now)
+    expect(shown([weekly, season], marks)).toEqual([['Side: weekly', 'always'], ['Side: season', 'always']])
+    expect(shown([nextWeek], marks)).toEqual([['Side: weekly', 'always']])
+    expect(shown([weekly, season], markEvent(marks, season, null, now))).toEqual([['Side: weekly', undefined], ['Side: season', undefined]])
+  })
+  it('clears a done week when the next one starts', () => {
+    const weekly = ev('Chore', '2030-03-04T09:00:00Z', '2030-03-11T09:00:00Z')
+    const marks = markEvent([], weekly, 'done', now)
+    expect(shown([{ ...weekly, start: '2030-03-11T09:00:00Z', end: '2030-03-18T09:00:00Z' }], marks)).toEqual([['Chore', undefined]])
+  })
+  it('keeps the phase for this season only', () => {
+    const phases = { A: { start: a.start, phase: 4 } }
+    expect(phaseOf(phases, a)).toBe(4)
+    expect(phaseOf(phases, { ...a, start: '2030-04-12T00:00:00Z' })).toBe(1)
+    expect(phaseOf(phases, b)).toBe(1)
   })
   it('forgets marks of events from over a year ago, except modes ignored for good', () => {
     const old: EventMark[] = [

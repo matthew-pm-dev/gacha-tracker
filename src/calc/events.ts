@@ -1,12 +1,4 @@
-import type { EventSection, EventsConfig, GameEvent } from '../games/events/types'
-
-export const EVENT_SECTIONS: { id: EventSection; name: string }[] = [
-  { id: 'limited', name: 'In-game limited events' },
-  { id: 'endgame', name: 'End game resets' },
-  { id: 'resin', name: 'Bonus rewards for resin' },
-  { id: 'longterm', name: 'Long-term bonus rewards' },
-  { id: 'web', name: 'Web events' },
-]
+import type { CycleReset, EventSection, EventsConfig, GameEvent } from '../games/events/types'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -31,12 +23,32 @@ export function currentSeason(day: number, hour: number, serverOffset: number, n
   return { start: new Date(at(first)).toISOString(), end: new Date(at(first + 1)).toISOString() }
 }
 
+/** The running round of something that starts over every so many days, or null outside its period. */
+export function currentRound(cycle: Pick<CycleReset, 'days' | 'from' | 'within' | 'moved'>, now: number): { start: string; end: string; resets: boolean } | null {
+  const { from, days, within } = cycle
+  if (within && (now < Date.parse(within.start) || now >= Date.parse(within.end))) return null
+  const length = days * DAY
+  const reset = (round: number) => {
+    const due = Date.parse(from) + round * length
+    const move = cycle.moved?.find((m) => Date.parse(m.from) === due)
+    return move ? Date.parse(move.to) : due
+  }
+  let round = Math.floor((now - Date.parse(from)) / length)
+  if (now < reset(round)) round--
+  else if (now >= reset(round + 1)) round++
+  const start = reset(round)
+  const end = reset(round + 1)
+  const cut = !!within && Date.parse(within.end) <= end
+  return { start: new Date(start).toISOString(), end: cut ? within.end : new Date(end).toISOString(), resets: !cut }
+}
+
 /** What the user said about an event. */
 export interface EventMark {
+  /** The event's name; for `always`, its series. */
   name: string
   start: string
   mark: 'done' | 'ignored'
-  /** Counts for every season, not just this one (ignored end game modes). */
+  /** Counts for every later run or reset too, not just this one. */
   always?: boolean
 }
 
@@ -44,36 +56,61 @@ export interface EventMark {
 const SAME_RUN_MS = 7 * DAY
 const KEEP_MARKS_MS = 365 * DAY
 
-const matches = (m: EventMark, e: Pick<GameEvent, 'name' | 'start'>) =>
-  m.name === e.name && (!!m.always || Math.abs(Date.parse(m.start) - Date.parse(e.start)) < SAME_RUN_MS)
+type Marked = Pick<GameEvent, 'name' | 'start' | 'series'>
+
+const matches = (m: EventMark, e: Marked) =>
+  m.always ? m.name === (e.series ?? e.name) : m.name === e.name && Math.abs(Date.parse(m.start) - Date.parse(e.start)) < SAME_RUN_MS
+
+/** What the user can say: done, ignored this time, or ignored from now on. */
+export type MarkChoice = EventMark['mark'] | 'always'
+
+/** What was said about an event. "Always" wins over a mark on one of the series' other events. */
+export function markOf(marks: EventMark[], e: Marked): MarkChoice | undefined {
+  const own = marks.filter((m) => matches(m, e))
+  return own.some((m) => m.always) ? 'always' : own[0]?.mark
+}
 
 /** The marks after the user marks an event, or clears its mark (null). Marks of long-gone events are dropped. */
-export function markEvent(marks: EventMark[], event: GameEvent, mark: EventMark['mark'] | null, now: number): EventMark[] {
+export function markEvent(marks: EventMark[], event: Marked, mark: MarkChoice | null, now: number): EventMark[] {
   const kept = marks.filter((m) => !matches(m, event) && (m.always || now - Date.parse(m.start) < KEEP_MARKS_MS))
   if (!mark) return kept
-  const always = mark === 'ignored' && event.section === 'endgame'
-  return [...kept, { name: event.name, start: event.start, mark, ...(always && { always }) }]
+  return [...kept, mark === 'always' ? { name: event.series ?? event.name, start: event.start, mark: 'ignored', always: true } : { name: event.name, start: event.start, mark }]
+}
+
+/** The phase the user is on in each event that has them, by event name. */
+export type EventPhases = Record<string, { start: string; phase: number }>
+
+/** The user's phase in this run of the event; a new season starts at 1. */
+export function phaseOf(phases: EventPhases, e: Marked): number {
+  const saved = phases[e.name]
+  return saved && Math.abs(Date.parse(saved.start) - Date.parse(e.start)) < SAME_RUN_MS ? saved.phase : 1
 }
 
 export interface ShownEvent extends GameEvent {
   status: Exclude<EventStatus, 'over'>
-  mark?: EventMark['mark']
+  mark?: MarkChoice
+  /** Starts over at its end. */
+  resets?: boolean
 }
 
 /**
  * Every section with its events: running ones first (ending soonest on top), then upcoming ones by
- * start. Marking one done or ignored doesn't move it.
+ * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it.
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
-  const resets = cfg.resets.map((r): GameEvent => ({ name: r.name, section: 'endgame', ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }))
+  const resets = cfg.resets.flatMap((r): (GameEvent & { resets: boolean })[] => {
+    if ('day' in r) return [{ name: r.name, section: 'endgame', resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
+    const round = currentRound(r, now)
+    return round ? [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, ...round }] : []
+  })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
-    return status === 'over' ? [] : [{ ...e, status, mark: marks.find((m) => matches(m, e))?.mark }]
+    return status === 'over' ? [] : [{ ...e, status, mark: markOf(marks, e) }]
   })
   const when = (e: ShownEvent) => (e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(e.end) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
-  const order = (a: ShownEvent, b: ShownEvent) => rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
-  return EVENT_SECTIONS.map((s) => ({ ...s, events: shown.filter((e) => e.section === s.id).sort(order) }))
+  const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
+  return cfg.sections.map((s) => ({ ...s, events: shown.filter((e) => e.section === s.id).sort(order) }))
 }
 
 /** "12d 4h", "5h 20m" or "20m". */

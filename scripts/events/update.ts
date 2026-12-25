@@ -1,18 +1,14 @@
-// Keeps Genshin's event list up to date. Run by .github/workflows/events.yml every day, or by hand:
-// `node scripts/events/update.ts`. Three requests in all: the wiki's event list, those events' pages
-// in one go, and the official in-game notices (for end dates). The rules are in docs/EVENTS.md.
+// Keeps the event lists up to date. Run by .github/workflows/events.yml every day, or by hand:
+// `node scripts/events/update.ts`. Three to six requests per game: the wiki's event list, those
+// events' pages, the official in-game notices (for end dates), and for ZZZ a few extras. The rules are in docs/EVENTS.md.
 //
-// If the wiki can't be read it stops without changing anything. What needs a person goes in
-// tmp/events-problems.md.
+// A game whose wiki can't be read keeps its list, and is named in tmp/events-failed.txt. What needs
+// a person goes in tmp/events-problems.md.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import type { GameEvent } from '../../src/games/events/types.ts'
-import { applyNotices, listedEvents, nextList, sortEvent, type Notice } from './parse.ts'
-
-const DATA = 'src/games/events/genshin.json'
-const PROBLEMS = 'tmp/events-problems.md'
-const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&'
-const NOTICES =
-  'https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/getAnnList?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1'
+import type { GameEvent, MovedReset } from '../../src/games/events/types.ts'
+import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
+import { applyNotices, listedEvents, nextList, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
+import { addRewards, enigmaSeason, movedInNotes, movedResets, noticeText, patchNotes, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
 
 async function json<T>(url: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -27,42 +23,161 @@ async function json<T>(url: string): Promise<T> {
   }
 }
 
-const listPage = await json<{ parse?: { text: { '*': string } } }>(`${WIKI}action=parse&prop=text&page=Event`)
-const titles = listedEvents(listPage.parse?.text['*'] ?? '')
-if (!titles.length) throw new Error("The wiki's event list is empty: has the page changed?")
-// The wiki takes 50 pages per request.
-if (titles.length > 50) throw new Error(`${titles.length} events listed, which can't be right: has the page changed?`)
+const now = Date.now()
 
-type Pages = { query: { pages: Record<string, { title: string; revisions?: { slots: { main: { '*': string } } }[] }> } }
-const pages = await json<Pages>(`${WIKI}action=query&prop=revisions&rvprop=content&rvslots=main&redirects=1&titles=${encodeURIComponent(titles.join('|'))}`)
+interface Pages {
+  query?: { pages: Record<string, { title: string; revisions?: { slots: { main: { '*': string } } }[] }> }
+  continue?: Record<string, string>
+}
+const REVISIONS = 'action=query&prop=revisions&rvprop=content&rvslots=main'
+const readPages = (r: Pages): WikiPage[] => Object.values(r.query?.pages ?? {}).map((p) => ({ title: p.title, text: p.revisions?.[0]?.slots.main['*'] ?? '' }))
+
+/** The events in the tables of the wiki's Event page. */
+async function fromEventPage(wiki: string): Promise<WikiPage[]> {
+  const page = await json<{ parse?: { text: { '*': string } } }>(`${wiki}action=parse&prop=text&page=Event`)
+  const titles = listedEvents(page.parse?.text['*'] ?? '')
+  // The wiki takes 50 pages per request.
+  if (titles.length > 50) throw new Error(`${titles.length} events listed, which can't be right: has the page changed?`)
+  return titles.length ? readPages(await json<Pages>(`${wiki}${REVISIONS}&redirects=1&titles=${encodeURIComponent(titles.join('|'))}`)) : []
+}
+
+/** The events in the wiki's own categories. */
+async function fromCategories(wiki: string): Promise<WikiPage[]> {
+  const pages = new Map<string, WikiPage>()
+  for (const category of ['Ongoing Events', 'Upcoming Events']) {
+    let more: Record<string, string> | undefined = {}
+    for (let request = 1; more; request++) {
+      if (request > 5) throw new Error(`"${category}" has too many events to be right`)
+      const r: Pages = await json<Pages>(
+        `${wiki}${REVISIONS}&generator=categorymembers&gcmnamespace=0&gcmlimit=50&gcmtitle=${encodeURIComponent(`Category:${category}`)}&${new URLSearchParams(more)}`,
+      )
+      for (const p of readPages(r)) if (p.text || !pages.has(p.title)) pages.set(p.title, p)
+      more = r.continue
+    }
+    if (category === 'Ongoing Events' && !pages.size) break
+  }
+  return [...pages.values()]
+}
+
+interface Game {
+  id: string
+  pages: () => Promise<WikiPage[]>
+  sort: (page: WikiPage) => Sorted
+  notices: string
+  /** What the game needs besides the wiki's events: gets the list so far, returns the whole list. */
+  finish?: (events: GameEvent[], from: { pages: WikiPage[]; notices: Notice[]; old: GameEvent[] }) => Promise<GameEvent[]>
+}
+
+/** A source that's nice to have: without it, the job goes on with what it saved before. */
+async function optional<T>(what: string, read: Promise<T>): Promise<T | undefined> {
+  try {
+    return await read
+  } catch (e) {
+    console.warn(`${what} couldn't be read: ${String(e)}`)
+    return undefined
+  }
+}
+
+const ZZZ_WIKI = 'https://zenless-zone-zero.fandom.com/api.php?format=json&'
+const ZZZ_NOTICES = (what: string) =>
+  `https://sg-announcement-static.hoyoverse.com/common/nap_global/announcement/api/${what}?game=nap&game_biz=nap_global&bundle_id=nap_global&region=prod_gf_us&lang=en&platform=pc&level=60&uid=100000000&channel_id=1`
+const ZZZ_RESETS = 'src/games/events/zzz-resets.json'
+
+/** Adds Operation Bagel's season and missing rewards, and saves resets that aren't on schedule. */
+const finishZzz: Game['finish'] = async (events, { pages, notices, old }) => {
+  const [contents, seasons, calendar] = await Promise.all([
+    optional('The patch notes', json<{ data: { list: { ann_id: number; content: string }[] } }>(ZZZ_NOTICES('getAnnContent'))),
+    optional("The wiki's season page", json<Pages>(`${ZZZ_WIKI}${REVISIONS}&titles=${encodeURIComponent('Enigma of the Labyrinth/Seasons')}`)),
+    optional('The event calendar', json<Calendar>('https://api.ennead.cc/mihoyo/zenless/calendar')),
+  ])
+  const isSeason = (e: GameEvent) => e.name === 'Season commissions' || e.name.endsWith(': season missions')
+  const before = old.filter((e) => isSeason(e) && Date.parse(e.end ?? '') > now)
+  const patch = patchNotes(notices, now)
+  const notes = noticeText(contents?.data.list.find((n) => n.ann_id === patch?.id)?.content ?? '')
+  const phases = seasonPhases(readPages(seasons ?? {})[0]?.text ?? '') || before.find((e) => e.phases)?.phases || 6
+  const season = patch && notes ? enigmaSeason(patch, notes, phases) : before
+  if (season.length === 1) console.log('No side mode found for this season.')
+
+  const saved = JSON.parse(readFileSync(ZZZ_RESETS, 'utf8')) as MovedReset[]
+  const moved = movedResets(ZZZ_CYCLES, saved, [...movedInNotes(notes), ...roundsOnWiki(pages), ...roundsOnCalendar(calendar ?? {})], now)
+  writeFileSync(ZZZ_RESETS, moved.length ? `[\n${moved.map((m) => `  ${JSON.stringify(m)}`).join(',\n')}\n]\n` : '[]\n')
+  for (const m of moved) console.log(`Off schedule: ${m.name} due ${m.from} is at ${m.to}`)
+  return addRewards([...events, ...season], calendar ?? {}, old)
+}
+
+const GAMES: Game[] = [
+  {
+    id: 'genshin',
+    pages: () => fromEventPage('https://genshin-impact.fandom.com/api.php?format=json&'),
+    sort: sortEvent,
+    notices:
+      'https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/getAnnList?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1',
+  },
+  {
+    id: 'zzz',
+    pages: () => fromCategories(ZZZ_WIKI),
+    sort: sortZzzEvent,
+    notices: ZZZ_NOTICES('getAnnList'),
+    finish: finishZzz,
+  },
+]
+
+async function readNotices(url: string): Promise<Notice[]> {
+  type Group = { list: Notice[] }
+  const r = await json<{ data: { list: Group[]; pic_list?: { type_list: Group[] }[] } }>(url)
+  const groups = [...r.data.list, ...(r.data.pic_list ?? []).flatMap((p) => p.type_list)]
+  return groups.flatMap((g) => g.list).map((n) => ({ ...n, subtitle: n.subtitle.replace(/ Event Details$/, '') }))
+}
+
+/** Updates one game's list. Returns what needs a look. */
+async function update(game: Game): Promise<string[]> {
+  const file = `src/games/events/${game.id}.json`
+  const pages = await game.pages()
+  if (!pages.length) throw new Error("the wiki's event list is empty: has the page changed?")
+  const problems: string[] = []
+  const found: GameEvent[] = []
+  for (const p of pages) {
+    const sorted = game.sort(p)
+    if ('event' in sorted) {
+      // Finished events can stay on the wiki's list for a while.
+      if (sorted.event.end && Date.parse(sorted.event.end) <= now) continue
+      found.push(sorted.event)
+      if (sorted.unknownGroup) problems.push(`${p.title}: new kind of event, "${sorted.unknownGroup}". Shown under in-game limited until it has a rule.`)
+    } else if ('problem' in sorted) problems.push(`${sorted.problem}. Left out.`)
+    else console.log(`Hidden: ${p.title} (${sorted.hidden})`)
+  }
+
+  let notices: Notice[] = []
+  try {
+    notices = await readNotices(game.notices)
+  } catch (e) {
+    // Keep end dates that an earlier run corrected; the next run checks them again.
+    console.warn(`The in-game notices couldn't be read, so end dates weren't checked: ${String(e)}`)
+  }
+  const old = JSON.parse(readFileSync(file, 'utf8')) as GameEvent[]
+  const checked = applyNotices(found, notices)
+  if (!notices.length) checked.events = checked.events.map((e) => ({ ...e, end: old.find((o) => o.name === e.name && o.start === e.start)?.end ?? e.end }))
+  for (const c of checked.changes) console.log(`Corrected: ${c}`)
+  if (game.finish) checked.events = await game.finish(checked.events, { pages, notices, old })
+
+  const list = nextList(old, checked.events, now)
+  writeFileSync(file, list.length ? `[\n${list.map((e) => `  ${JSON.stringify(e)}`).join(',\n')}\n]\n` : '[]\n')
+  console.log(`${pages.length} events on the wiki, ${checked.events.length} shown.`)
+  return problems
+}
 
 const problems: string[] = []
-const found: GameEvent[] = []
-for (const p of Object.values(pages.query.pages)) {
-  const sorted = sortEvent({ title: p.title, text: p.revisions?.[0]?.slots.main['*'] ?? '' })
-  if ('event' in sorted) {
-    found.push(sorted.event)
-    if (sorted.unknownGroup) problems.push(`${p.title}: new kind of event, "${sorted.unknownGroup}". Shown under in-game limited until it has a rule.`)
-  } else if ('problem' in sorted) problems.push(`${sorted.problem}. Left out.`)
-  else console.log(`Hidden: ${p.title} (${sorted.hidden})`)
+const failed: string[] = []
+for (const game of GAMES) {
+  console.log(`\n== ${game.id}`)
+  try {
+    problems.push(...(await update(game)))
+  } catch (e) {
+    failed.push(`${game.id}: ${String(e)}`)
+  }
 }
-
-let notices: Notice[] = []
-try {
-  const r = await json<{ data: { list: { list: Notice[] }[] } }>(NOTICES)
-  notices = r.data.list.flatMap((group) => group.list)
-} catch (e) {
-  // Keep end dates that an earlier run corrected; the next run checks them again.
-  console.warn(`The in-game notices couldn't be read, so end dates weren't checked: ${String(e)}`)
-}
-const old = JSON.parse(readFileSync(DATA, 'utf8')) as GameEvent[]
-const checked = applyNotices(found, notices)
-if (!notices.length) checked.events = checked.events.map((e) => ({ ...e, end: old.find((o) => o.name === e.name && o.start === e.start)?.end ?? e.end }))
-for (const c of checked.changes) console.log(`Corrected: ${c}`)
-
-const list = nextList(old, checked.events, Date.now())
-writeFileSync(DATA, list.length ? `[\n${list.map((e) => `  ${JSON.stringify(e)}`).join(',\n')}\n]\n` : '[]\n')
 mkdirSync('tmp', { recursive: true })
-writeFileSync(PROBLEMS, problems.map((p) => `- ${p}\n`).join(''))
-console.log(`${titles.length} events on the wiki, ${checked.events.length} shown.`)
-if (problems.length) console.log(`Needs a look:\n${problems.join('\n')}`)
+writeFileSync('tmp/events-problems.md', problems.map((p) => `- ${p}\n`).join(''))
+writeFileSync('tmp/events-failed.txt', failed.map((f) => `${f}\n`).join(''))
+if (problems.length) console.log(`\nNeeds a look:\n${problems.join('\n')}`)
+if (failed.length) console.error(`\nCouldn't be updated:\n${failed.join('\n')}`)

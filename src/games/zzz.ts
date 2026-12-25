@@ -1,3 +1,4 @@
+import { zzzEvents } from './events/zzz'
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
@@ -13,6 +14,7 @@ export const zzz: GameConfig = {
     { id: 'master-tape', name: 'Encrypted Master Tape', value: 160 },
   ],
   pullCost: 160,
+  events: zzzEvents,
   bank: {
     currencies: [
       { id: 'tape', name: 'Encrypted Master Tape' },

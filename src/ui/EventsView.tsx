@@ -1,4 +1,4 @@
-import { eventSections, formatTimeLeft, markEvent, type EventMark, type ShownEvent } from '../calc/events'
+import { eventSections, formatTimeLeft, markEvent, phaseOf, type MarkChoice, type ShownEvent } from '../calc/events'
 import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
 import type { EventsConfig } from '../games/events/types'
 import type { GameId } from '../games/types'
@@ -10,9 +10,11 @@ const full = (iso: string) => new Date(iso).toLocaleString('en-CA', { dateStyle:
 /** What's running and coming up in the game. Dates are saved in the app; the clock does the rest. */
 export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig }) {
   const now = useNow()
-  const { eventMarks } = useGameSettings(gameId)
-  const setMark = async (event: ShownEvent, mark: EventMark['mark'] | null) =>
+  const { eventMarks, eventPhases } = useGameSettings(gameId)
+  const setMark = async (event: ShownEvent, mark: MarkChoice | null) =>
     setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
+  const setPhase = async (event: ShownEvent, phase: number) =>
+    setGameSetting(gameId, 'eventPhases', { ...(await getGameSetting(gameId, 'eventPhases')), [event.name]: { start: event.start, phase } })
   return (
     <div className="events">
       {eventSections(cfg, now, eventMarks).map((s) => (
@@ -21,7 +23,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
           {s.events.length ? (
             <ul className="event-list">
               {s.events.map((e) => (
-                <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} />
+                <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
               ))}
             </ul>
           ) : (
@@ -40,16 +42,26 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
   )
 }
 
-function EventRow({ event: e, now, onMark }: { event: ShownEvent; now: number; onMark: (mark: EventMark['mark'] | null) => void }) {
-  const reset = e.section === 'endgame' && !e.link
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
+
+interface RowProps {
+  event: ShownEvent
+  now: number
+  onMark: (mark: MarkChoice | null) => void
+  phase: number
+  onPhase: (phase: number) => void
+}
+
+function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
+  const ignored = e.mark === 'ignored' || e.mark === 'always'
   const time =
     e.status === 'upcoming'
       ? `Starts in ${formatTimeLeft(Date.parse(e.start) - now)}`
       : e.end
-        ? `${reset ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(e.end) - now)}`
+        ? `${e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(e.end) - now)}`
         : 'Live, end not known'
   return (
-    <li className={`event ${e.status}${e.lowPriority ? ' low' : ''}${e.mark ? ` ${e.mark}` : ''}`}>
+    <li className={`event ${e.status}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
       <div className="event-main">
         <span className="event-name">
           {e.link ? (
@@ -62,6 +74,20 @@ function EventRow({ event: e, now, onMark }: { event: ShownEvent; now: number; o
         </span>
         {e.lowPriority && <span className="tag">returning players</span>}
         {e.reward && <div className="event-reward">{e.reward}</div>}
+        {!!e.phases && !ignored && (
+          <div className="event-phases" role="group" aria-label="Phase you're on">
+            Phase
+            {ROMAN.slice(0, e.phases).map((numeral, i) => {
+              const done = e.mark === 'done' || i + 1 < phase
+              const current = !done && i + 1 === phase
+              return (
+                <button key={numeral} className={done ? 'past' : current ? 'on' : undefined} aria-pressed={current} onClick={() => onPhase(i + 1)} disabled={e.mark === 'done'} title={`I'm on phase ${numeral}`}>
+                  {numeral}
+                </button>
+              )
+            })}
+          </div>
+        )}
       </div>
       <span className="event-time">{time}</span>
       <span className="event-dates" title={`${full(e.start)} to ${e.end ? full(e.end) : 'unknown'}`}>
@@ -69,17 +95,24 @@ function EventRow({ event: e, now, onMark }: { event: ShownEvent; now: number; o
       </span>
       <div className="event-actions">
         {e.mark ? (
-          <button className="on" aria-pressed="true" onClick={() => onMark(null)} title="Click to undo">
-            {e.mark === 'done' ? '✓ Done' : 'Ignored'}
-          </button>
+          <>
+            {e.mark === 'ignored' && (
+              <button aria-pressed="false" onClick={() => onMark('always')} title={`Ignore ${e.series ?? e.name} from now on, every time it comes back or resets`}>
+                Always
+              </button>
+            )}
+            <button className="on" aria-pressed="true" onClick={() => onMark(null)} title="Click to undo">
+              {e.mark === 'done' ? '✓ Done' : e.mark === 'always' ? 'Always ignored' : 'Ignored'}
+            </button>
+          </>
         ) : (
           <>
             {e.status !== 'upcoming' && (
-              <button aria-pressed="false" onClick={() => onMark('done')} title={e.section === 'endgame' ? 'Done until the next reset' : undefined}>
+              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : undefined}>
                 Done
               </button>
             )}
-            <button aria-pressed="false" onClick={() => onMark('ignored')} title={e.section === 'endgame' ? 'Stays ignored after it resets' : undefined}>
+            <button aria-pressed="false" onClick={() => onMark('ignored')} title="This time only. After this you can choose to always ignore it.">
               Ignore
             </button>
           </>
