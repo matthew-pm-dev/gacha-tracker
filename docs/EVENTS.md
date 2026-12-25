@@ -113,29 +113,34 @@ For HSR, start from ZZZ's setup, not Genshin's: the games have the same kinds of
 
 | Game | Event list | From GitHub | Known so far |
 | --- | --- | --- | --- |
-| HSR | fandom page `Events` (`Event` is only a stub) | wiki and notices work | Same table layout. Tags seen: Login, Nameless Honor (battle pass), Cyclical Extrapolation, Simulated Universe, Collaboration; many only "In-Game". Planar Fissure looks like the stamina bonus. "Aptitude Showcase" is character trials, untagged, so hide by name. Notices put several end dates in one: read the text |
+| HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | See "HSR" below |
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | endfield.wiki.gg or the official news site; events not looked at | not tested | The wiki sometimes refuses requests. Ends can be words ("before the version update") |
 | Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
-**HSR: starting point (looked at 2026-12-25, nothing built)**
+**HSR: sources and kinds (checked 2026-12-25, nothing built)**
 
-*Checked*
-- End game: Apocalyptic Shadow, Pure Fiction and Memory of Chaos each run 42 days, a new one every 14 days, at 04:00 server time: from 2026-12-28, 2027-01-11 and 2027-01-25. The 4.8 patch notes list all three with start and end, so a moved one can be read there. Each round has a name of its own, and 900 Stellar Jade.
-- Anomaly Arbitration is also end game, but changes with the patch (4.8: "Glee and Gloom"); named in the patch notes under Gameplay.
-- Currency Wars is the "Operation Bagel" kind: weekly points (Monday 04:00 server time) plus season rewards. Its season has a notice of its own ("A brand-new season of ..."), with an end in 2036, so the season's real end needs another source.
-- Divergent Universe has a weekly wiki page (Cyclical Extrapolation, Monday to Monday).
-- The patch notes give nearly every event's period and are the best source for ends. Their times have no zone: those tied to the patch (2027/02/01 03:59) are UTC+8, "04:00" ones are server time.
-- Wiki: the categories `Ongoing Events` and `Upcoming Events` are **empty**, so ZZZ's way of listing doesn't work. The `Events` page does list the login, battle pass, double drop, weekly and collaboration pages. The box is `{{Event}}`, with `type`, `type2`, `group` as in Genshin and ZZZ. Some tags are missing: Planar Fissure is only "In-Game", so go by name.
-- HoYoLAB's calendar (`api.ennead.cc`, `starrail`) has events with kinds (`ActivityTypeSign` log-in, `ActivityTypeDouble` double drops), Stellar Jade amounts, and the running and next end game rounds. Its server times are **Europe's** clock (ZZZ's are Asia's).
+*Sources*
+- **Patch notes are the main list** (`getAnnContent` on the notice board; older ones as HoYoLAB posts). Read for 4.0 to 4.8: every one has "New Events", each event as "■ name" with an "Event Period:" line (sometimes "Availability:" or "Claim Period:"). Ends are a time, "end of Version X", "Before the end of Version X" or "During Version X". The HoYoLAB copy names the zones, the notice board's text drops them: 03:59 on the patch's last day is UTC+8, other 04:00 / 03:59 / 12:00 times are server time.
+- **Wiki, for what the notes leave out**: stamina bonuses, spending and web events, outfit sales. The `Events` page builds its list from a template, so read the rendered page (`action=parse`). It misses events: on 2026-12-25 "En-nah" Arcadia Symphony!, Containment Starts With a Roll and Ready to Move Out had no page. The categories `Ongoing Events` and `Upcoming Events` are empty. Times in the box can be mistyped ("3:59:").
+- **HoYoLAB's calendar** (`api.ennead.cc`, `starrail`): Stellar Jade amounts, stamina bonuses, end game rounds. Its server times are Europe's clock. It can call an event by its story's name ("Planarcadia Reverie" is "En-nah" Arcadia Symphony!).
 
-*Not checked*
-- Whether the past patches' notes use the same wording, and whether an end game round was ever moved.
-- Where spending events show up, and which seasonal or permanent modes are still updated.
-- Echo of War (weekly bosses) as the counterpart of Notorious Hunt.
+*End game*
+- Apocalyptic Shadow, Pure Fiction and Memory of Chaos normally run 42 days, a new one every 14 days, at 04:00 server time. The patch notes list the rounds with start and end, under Gameplay.
+- **A short patch shifts all later rounds**, unlike in ZZZ: around 4.5 each mode had one round of 35 days, and the rounds after it stayed a week earlier. So count from the latest round in the patch notes, not from a fixed date. One round (Memory of Chaos, 2026-09-28) started with the patch instead of at 04:00.
+- Anomaly Arbitration changes with every patch; its theme is in the notes ("This Period's Theme").
 
-*To ask the user*: which modes to hide, what counts as the weekly chore (Currency Wars, Divergent Universe or either), and the order within weekly and seasonal.
+*Weekly and seasonal*
+- Since 4.2, Currency Wars and Simulated / Divergent Universe **share one weekly points track** (Monday 04:00 server time).
+- Currency Wars seasons are long: Zero-Sum Game ran from 3.7 to the end of 4.6, Voyage Into the Canvas started with 4.7 and has no known end.
+
+*Kinds on the 173 wiki pages from December 2025 on*
+- Clear by tag: Cyclical Extrapolation (Divergent Universe's weekly page), Nameless Honor (battle pass), Aptitude Showcase (trials, tagged after all), Login, Store (spending), Web, Collaboration alone (umbrella pages), no end (permanent).
+- Clear only by name, tagged just "In-Game": Planar Fissure, Garden of Plenty, Realm of the Strange (stamina bonuses, sometimes "300%"), Fashion Guide of the Cosmos (outfit sales), Come With Me, Take the Journey (web, returnees).
+- Free characters are not tagged Login: Commencement Reception, Fate Contract: Renewal, Intersecting Melodies. Their text says "log in to the game to claim".
+- 4.7's "Grab Your Opening Gifts" is one event in the notes but six login pages on the wiki.
+- To decide with the user: Ready to Move Out, Treasure Hunt, Relic Recon, Novaflare trials, Phantasia Showstage, Gift of Tempered Blade, and the weekly and seasonal rows.
 
 **ZZZ (built 2026-12-25)**
 
