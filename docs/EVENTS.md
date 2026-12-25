@@ -59,6 +59,49 @@ they are now; a page for a new event can be thinner, so its section can change a
 - For others, the notice board's end beats the wiki's when they differ, and the job's log says so.
 - In-game times are server time: America. Web events give their own zone, usually UTC+8, and are converted.
 
-## Later
+## Adding another game
 
-- Other games: the HSR and ZZZ wikis have similar event lists, but many events there are only tagged "In-Game", so they need rules of their own.
+The plan is the same for every game: same tab, same section order, same daily job, with small tweaks
+per game. Written 2026-12-25 from building Genshin's; what's marked "not checked" is a guess.
+
+**What carries over (decided with the user)**
+- Section order is order of importance: limited events, end game resets, bonus rewards for stamina, long-term rewards, web events. The third is called "resin" only in Genshin.
+- Hidden everywhere: banners and character trials, battle pass, permanent features, story completion rewards, community/social media/check-in events, outfit sales, mail gifts, and side modes (Genshin: the card game and Miliastra; **ask which ones for each game**).
+- Long-term: runs longer than a patch, mostly exploration. Free top-rarity character picks go here too.
+- Web events: real ones first; ones about inviting returning players last, dimmed.
+- An unknown kind is shown and reported, never silently dropped. In-game events with no tag at all show under limited without a report.
+- Daily, few requests (batch the pages), save only real changes, America server times, credit the source.
+
+**Steps**
+1. Check the source from GitHub's servers with a throwaway branch and workflow, unless the table below says it works.
+2. List about a year of the game's events with their tags, and count what each rule would catch. This is how Genshin's rules were found, and it showed which kinds needed a decision.
+3. Show the user the kinds that match nothing or could go either way, and ask what to hide. Then write the rules here.
+4. Run the updater several times in a row: the list must not change between runs. That caught the notice board's switching time zones.
+5. Compare the result with the official event calendar picture by eye, once.
+
+**Code: what is Genshin's only and must become per game**
+- `scripts/events/update.ts`: wiki and notice addresses, event list page name, output file.
+- `scripts/events/parse.ts`: the hidden/limited/resin lists, "Primogem", "Traveler", the Stygian Onslaught rule, the server offset, the allowed link sites, and `{{Event}}` field names (not checked for other wikis).
+- `src/calc/events.ts`: the section name "Bonus rewards for resin". Its resets are monthly only (`MonthlyReset`); a mode on another cycle needs either a new kind of reset or its dates from the wiki.
+- `src/games/events/<game>.ts` + `.json`, `events:` in the game's settings (the tab then appears by itself), and the new JSON in `events.yml`'s `git add`.
+- Already generic: the tab, statuses, countdowns, sorting within sections, `nextList`, the issue reporting.
+
+**Per game** (addresses in [REFERENCES.md](REFERENCES.md))
+
+| Game | Event list | From GitHub | Known so far |
+| --- | --- | --- | --- |
+| HSR | fandom page `Events` (`Event` is only a stub) | wiki and notices work | Same table layout. Tags seen: Login, Nameless Honor (battle pass), Cyclical Extrapolation, Simulated Universe, Collaboration; many only "In-Game". Planar Fissure looks like the stamina bonus. "Aptitude Showcase" is character trials, untagged, so hide by name. Notices put several end dates in one: read the text |
+| ZZZ | fandom page `Event` (`Events` is only a stub) | wiki and notices work | Same table layout. Tags seen: Threshold Simulation, Annihilation Simulacrum, Audition Stage, Collaboration; many only "In-Game". No upcoming events were listed on 2026-12-25, so check whether it lists them early enough |
+| Endfield | endfield.wiki.gg or the official news site; events not looked at | not tested | The wiki sometimes refuses requests. Ends can be words ("before the version update") |
+| Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
+| HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
+
+HSR's and ZZZ's end game cycles weren't looked up. HSR and ZZZ are the easiest next: same wiki
+software, same kind of notice board, already reachable.
+
+**Traps found with Genshin**
+- Wiki dates can be wrong, and its info box can disagree with its own text. Trust the notices for ends.
+- A notice's `start_time` is when it was posted, not when the event starts.
+- News sites had several wrong dates. The official calendar is right but a picture.
+- Wiki tags change or come late: a thin new page can land in the wrong section for a day or two.
+- Anyone can edit the wiki, so only links to official sites are kept.
