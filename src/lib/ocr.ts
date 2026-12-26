@@ -30,9 +30,11 @@ export function loadOcr(): Promise<Reader> {
   return loading
 }
 
-/** One line of text. */
-export async function readLine(picture: HTMLCanvasElement): Promise<string> {
-  return (await (await loadOcr()).recognize(picture)).data.text.trim()
+/** One line of text. `only`: the characters it can have, when that's known. */
+export async function readLine(picture: HTMLCanvasElement, only = ''): Promise<string> {
+  const reader = await loadOcr()
+  await reader.setParameters({ tessedit_char_whitelist: only })
+  return (await reader.recognize(picture)).data.text.trim()
 }
 
 /** Frees the memory. */

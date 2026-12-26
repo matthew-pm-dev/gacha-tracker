@@ -45,7 +45,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   const [state, setState] = useState<ReaderState>({ kind: 'idle' })
   const [sharing, setSharing] = useState(false)
   const [forgotten, setForgotten] = useState(false)
-  const [timer, setTimer] = useState<string | null>(null)
+  const [timer, setTimer] = useState<string | null>()
   const { recruitShow: show } = useGameSettings(gameId)
   const setShow = (change: Partial<typeof show>) => void setGameSetting(gameId, 'recruitShow', { ...show, ...change })
   const view = useRef<HTMLCanvasElement>(null)
@@ -158,8 +158,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
           {!anyGood && <p>No combo here guarantees a {cfg.goodStars}★ or better.</p>}
           {combos.length > 0 && (
             <>
-              <h4>Set the timer to {cfg.timer.label}</h4>
-              <TimerNote timer={timer} live={live} check={check?.combos} setTo={cfg.timer.label} why="With less time these combos aren't guaranteed.">
+              <TimerNote timer={timer} live={live} check={check?.combos} setTo={cfg.timer.label} heading={`Set the timer to ${cfg.timer.label}`}>
                 Less time loses the guarantee. So does a dropped tag, which happens now and then.
               </TimerNote>
               <ul className="recruit-combos">
@@ -171,15 +170,8 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
           )}
           {robots.length > 0 && (
             <>
-              <h4>For a robot, set the timer to {cfg.robotTimer.label}</h4>
-              <TimerNote
-                timer={timer}
-                live={live && !combos.length}
-                check={check?.robots}
-                setTo={cfg.robotTimer.label}
-                why="Any longer and robots can't come. Any shorter and a tag is likelier to drop."
-              >
-                Any longer and robots can't come. Less time also works, but makes it likelier that a tag drops.
+              <TimerNote timer={timer} live={live && !combos.length} check={check?.robots} setTo={cfg.robotTimer.label} heading={`For a robot, set the timer to ${cfg.robotTimer.label}`}>
+                Any longer and robots can't come. Any shorter and a tag is likelier to drop.
               </TimerNote>
               <ul className="recruit-combos">
                 {robots.map((c) => (
@@ -209,23 +201,17 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   )
 }
 
-/** Below a timer heading: whether the game's timer is right, with a warning that can't be missed when it isn't. */
-function TimerNote({ timer, live, check, setTo, why, children }: { timer: string | null; live: boolean; check?: TimerCheck; setTo: string; why: string; children: ReactNode }) {
-  if (check === 'wrong')
-    return (
-      <div className="timer-warning" role="alert">
-        <b>
-          ⚠ The timer is at {timer}. <span className="unit">Set it to {setTo}!</span>
-        </b>
-        <span>{why}</span>
-      </div>
-    )
+/**
+ * Heads a group of combos: which timer they need, and whether the game's timer is right. Always the same
+ * size, so the list below stays where it is when this turns into a warning.
+ */
+function TimerNote({ timer, live, check, setTo, heading, children }: { timer?: string | null; live: boolean; check?: TimerCheck; setTo: string; heading: string; children: ReactNode }) {
+  const wrong = check === 'wrong'
   return (
-    <>
-      {check === 'right' && <p className="timer-note good">✓ The timer is at {timer}.</p>}
-      {live && !timer && <p className="timer-note warn">Can't read the timer. Make sure it's at {setTo}.</p>}
-      <p className="hint">{children}</p>
-    </>
+    <div className={`timer-note${wrong ? ' wrong' : check === 'right' ? ' right' : live && timer === null ? ' unread' : ''}`} role={wrong ? 'alert' : undefined}>
+      <h4>{wrong ? `⚠ Timer is at ${timer}. Set it to ${setTo}!` : check === 'right' ? `✓ Timer is at ${timer}` : live && timer === null ? `${heading} (can't read it)` : heading}</h4>
+      <p>{children}</p>
+    </div>
   )
 }
 

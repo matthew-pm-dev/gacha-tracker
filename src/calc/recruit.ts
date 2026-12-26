@@ -114,7 +114,7 @@ const toMinutes = (label: string) => {
 }
 
 /**
- * The timer as read off the screen ("01 : 20 : 00"), like "1:20". Null unless it's a time the game can
+ * The timer as read off the screen ("012000", with or without colons), like "1:20". Null unless it's a time the game can
  * show (steps of ten minutes, up to the usual timer), so a misread never passes for one.
  */
 export function readTimer(cfg: RecruitConfig, text: string): string | null {
@@ -122,6 +122,24 @@ export function readTimer(cfg: RecruitConfig, text: string): string | null {
   if (!digits) return null
   const label = `${digits[1]}:${digits[2]}`
   return toMinutes(label) >= 60 && toMinutes(label) <= toMinutes(cfg.timer.label) ? label : null
+}
+
+/** `shown`: undefined until it's read, null when it can't be. */
+export interface TimerMemory {
+  shown?: string | null
+  last?: string
+  misses: number
+}
+
+const MISSES = 4
+
+/**
+ * What to show after another reading, so that one odd reading changes nothing: a time counts once it's
+ * read twice in a row, and it's unreadable after a few misses in a row.
+ */
+export function nextTimer({ shown, last, misses }: TimerMemory, read: string | null): TimerMemory {
+  if (read === null) return { shown: misses + 1 >= MISSES ? null : shown, last, misses: misses + 1 }
+  return { shown: read === last ? read : shown, last: read, misses: 0 }
 }
 
 /** `other`: not for these, but right for the other group. */

@@ -1,5 +1,5 @@
-import { matchTag, nextReading, readTimer, type TagReading } from '../calc/recruit'
-import { findTagButtons, timerBox, type Box } from '../calc/recruitscreen'
+import { matchTag, nextReading, nextTimer, readTimer, type TagReading, type TimerMemory } from '../calc/recruit'
+import { findTagButtons, keepDigits, timerBox, type Box } from '../calc/recruitscreen'
 import type { RecruitConfig } from '../games/recruit/types'
 import { closeOcr, loadOcr, readLine } from '../lib/ocr'
 import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
@@ -40,15 +40,30 @@ function cropTag(frame: HTMLCanvasElement, box: Box): HTMLCanvasElement {
   return canvas
 }
 
-/** The timer, enlarged: dark digits on a light panel already. */
+/** The timer's digits, enlarged and moved together: the wide gaps make up digits that aren't there. */
 function cropTimer(frame: HTMLCanvasElement, box: Box): HTMLCanvasElement {
-  const height = 120
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round((box.w / box.h) * height)
-  canvas.height = height
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  const [height, gap, pad] = [120, 14, 24]
+  const width = Math.round((box.w / box.h) * height)
+  const whole = document.createElement('canvas')
+  whole.width = width
+  whole.height = height
+  const ctx = whole.getContext('2d', { willReadFrequently: true })!
   ctx.imageSmoothingQuality = 'high'
-  ctx.drawImage(frame, box.x, box.y, box.w, box.h, 0, 0, canvas.width, height)
+  ctx.drawImage(frame, box.x, box.y, box.w, box.h, 0, 0, width, height)
+  const picture = ctx.getImageData(0, 0, width, height)
+  const digits = keepDigits(picture.data, width, height)
+  ctx.putImageData(picture, 0, 0)
+  const canvas = document.createElement('canvas')
+  canvas.width = digits.reduce((sum, d) => sum + d.w + gap, pad * 2)
+  canvas.height = height
+  const out = canvas.getContext('2d')!
+  out.fillStyle = 'white'
+  out.fillRect(0, 0, canvas.width, height)
+  let at = pad
+  for (const d of digits) {
+    out.drawImage(whole, d.x - 2, 0, d.w + 4, height, at - 2, 0, d.w + 4, height)
+    at += d.w + gap
+  }
   return canvas
 }
 
@@ -65,6 +80,7 @@ export class RecruitReader {
   private lastTags: string[] | null = null
   private lastBoxes: Box[] | null = null
   private lastLook: Uint8ClampedArray[] | null = null
+  private timer: TimerMemory = { misses: 0 }
   private used = 0 // when sharing started, or last brought new tags
   private usedTags = ''
   private cfg: RecruitConfig
@@ -72,15 +88,15 @@ export class RecruitReader {
   private onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void
   /** Whether sharing looks forgotten: no new tags for a long time. */
   private onForgotten: (forgotten: boolean) => void
-  /** The time set in the game, like "1:20". Null when it can't be read. */
-  private onTimer: (timer: string | null) => void
+  /** The time set in the game, like "1:20". Null when it can't be read, undefined before that. */
+  private onTimer: (timer: string | null | undefined) => void
 
   constructor(
     cfg: RecruitConfig,
     onState: (s: ReaderState) => void,
     onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void,
     onForgotten: (forgotten: boolean) => void,
-    onTimer: (timer: string | null) => void,
+    onTimer: (timer: string | null | undefined) => void,
   ) {
     this.cfg = cfg
     this.onState = onState
@@ -154,6 +170,8 @@ export class RecruitReader {
 
   private forget() {
     this.lastTags = this.lastBoxes = this.lastLook = null
+    this.timer = { misses: 0 }
+    this.onTimer(undefined)
   }
 
   private async tick() {
@@ -192,9 +210,10 @@ export class RecruitReader {
       return
     }
     // Every time, not only when it looks different: one digit is a small change, and it reads quickly.
-    const timer = readTimer(this.cfg, await readLine(cropTimer(frame, time!)))
+    const timer = readTimer(this.cfg, await readLine(cropTimer(frame, time!), '0123456789'))
     if (run !== this.run) return
-    this.onTimer(timer)
+    this.timer = nextTimer(this.timer, timer)
+    this.onTimer(this.shared ? this.timer.shown : timer) // a screenshot is read only once
     const crops = boxes.map((b) => cropTag(frame, b))
     const look = crops.map(thumbnail)
     if (same(look, this.lastLook)) return

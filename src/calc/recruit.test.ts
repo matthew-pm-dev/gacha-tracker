@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { arknightsRecruit as cfg } from '../games/recruit/arknights'
 import type { RecruitConfig } from '../games/recruit/types'
-import { checkTimer, goodCombos, matchTag, nextReading, readTimer, recruitPool, robotCombos } from './recruit'
+import { checkTimer, goodCombos, matchTag, nextReading, nextTimer, readTimer, recruitPool, robotCombos, type TimerMemory } from './recruit'
 
 const small: RecruitConfig = {
   ...cfg,
@@ -145,5 +145,20 @@ describe('checkTimer', () => {
     expect(checkTimer(cfg, '9:00', { combos: false, robots: true }).robots).toBe('wrong')
     expect(checkTimer(cfg, '1:00', { combos: false, robots: true }).robots).toBe('wrong')
     expect(checkTimer(cfg, '9:00', both).robots).toBe('other')
+  })
+})
+
+describe('nextTimer', () => {
+  const after = (...reads: (string | null)[]) => reads.reduce((m, r) => nextTimer(m, r), { misses: 0 } as TimerMemory).shown
+  it('takes a time once it was read twice in a row', () => {
+    expect(after('1:00')).toBeUndefined()
+    expect(after('1:00', '1:00')).toBe('1:00')
+    expect(after('1:00', '1:00', '9:00')).toBe('1:00')
+    expect(after('1:00', '1:00', '9:00', '9:00')).toBe('9:00')
+  })
+  it('sits out odd readings and a few misses', () => {
+    expect(after('9:00', '9:00', '7:00', '9:00')).toBe('9:00')
+    expect(after('9:00', '9:00', null, null, null, '9:00', null)).toBe('9:00')
+    expect(after('9:00', '9:00', null, null, null, null)).toBeNull()
   })
 })

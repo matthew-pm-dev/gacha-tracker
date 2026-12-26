@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findTagButtons, timerBox, type Box } from './recruitscreen'
+import { findTagButtons, keepDigits, timerBox, type Box } from './recruitscreen'
 
 const W = 1000
 const H = 560
@@ -43,5 +43,24 @@ describe('timerBox', () => {
     expect(box.y).toBeGreaterThan(ARROWS[0].y + ARROWS[0].h)
     expect(box.y + box.h).toBeLessThan(ARROWS[2].y)
     expect(box.x).toBeGreaterThan(ARROWS[2].x)
+  })
+})
+
+describe('keepDigits', () => {
+  const [w, h] = [200, 100]
+  const shapes: [x: number, y: number, w: number, h: number][] = [
+    [20, 20, 30, 65], // two digits
+    [120, 20, 30, 65],
+    [80, 40, 6, 6], // half a colon
+    [170, 60, 5, 4], // dust
+    [60, 0, 90, 5], // the edge of an arrow
+  ]
+  it('drops everything that is not a digit', () => {
+    const px = new Uint8ClampedArray(w * h * 4).fill(240)
+    for (const [x, y, sw, sh] of shapes) for (let b = y; b < y + sh; b++) for (let a = x; a < x + sw; a++) px.set([45, 45, 45], (b * w + a) * 4)
+    expect(keepDigits(px, w, h)).toEqual([{ x: 20, w: 30 }, { x: 120, w: 30 }])
+    const at = (x: number, y: number) => px[(y * w + x) * 4]
+    expect([at(30, 50), at(130, 50)]).toEqual([0, 0])
+    expect([at(82, 42), at(172, 62), at(100, 2)]).toEqual([255, 255, 255])
   })
 })

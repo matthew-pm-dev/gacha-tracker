@@ -39,7 +39,10 @@ Within a combo the lowest rarity is first: when a lower one can come, it nearly 
 
 **Timer.** It's read every second too, from its place above the tags. If it's not 9:00 when combos are listed, a red
 warning says so, and the browser tab's title too. 3:50 is fine as well when robots are listed. With only robots
-listed, anything but 3:50 gets the warning. Only times the game can show are accepted; otherwise the app says it can't read it.
+listed, anything but 3:50 gets the warning. Only times the game can show are accepted.
+- Specks of dust drift over this screen and spoil about one reading in five, so everything but the digits is removed first (`keepDigits`).
+- One odd reading changes nothing: a time counts once it's read twice in a row, and "can't read it" shows after four misses in a row (`nextTimer`).
+- The note above the combos has the same size in every state, so the list doesn't move when it turns into the warning.
 
 **Robots** (1★, on by default) have their own group, because no timer allows both a robot and a 5★: robots stop at
 3:50, 5★s start at 4:00. It lists combos where only a robot can come, then those with a robot or a 4★ (Nuker: THRM-EX

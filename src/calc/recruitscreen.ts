@@ -78,7 +78,49 @@ export function findTagButtons(rgba: Uint8ClampedArray, width: number, height: n
   return last && last.filter((l) => boxes.some((b) => near(b, l))).length >= 3 ? last : null
 }
 
-/** Where the recruitment time is ("01 : 00 : 00"), going by the tag buttons below it. */
+/** Where the recruitment time is ("01 : 00 : 00"), between its arrows, going by the tag buttons below it. */
 export function timerBox([first]: Box[]): Box {
-  return { x: first.x + first.w * 0.35, y: first.y - first.h * 3.45, w: first.w * 2.75, h: first.h * 1.45 }
+  return { x: first.x + first.w * 0.35, y: first.y - first.h * 3.6, w: first.w * 2.75, h: first.h * 1.72 }
+}
+
+/**
+ * Leaves only the digits in a picture of the time, black on white. The game has specks of dust drifting
+ * over this screen, and any of them can pass for a dot or part of a digit. Digits are the only dark
+ * shapes about as tall as the picture; the colons go too. Returns where they are, left to right.
+ */
+export function keepDigits(rgba: Uint8ClampedArray, width: number, height: number): Pick<Box, 'x' | 'w'>[] {
+  const found: Pick<Box, 'x' | 'w'>[] = []
+  const light = new Uint8Array(width * height)
+  for (let i = 0; i < light.length; i++) light[i] = Math.max(rgba[i * 4], rgba[i * 4 + 1], rgba[i * 4 + 2])
+  const sorted = light.slice().sort()
+  const [ink, paper] = [sorted[Math.floor(light.length * 0.02)], sorted[light.length >> 1]]
+  const limit = (ink + paper) / 2
+  const keep = new Uint8Array(light.length)
+  const seen = new Uint8Array(light.length)
+  for (let start = 0; start < light.length; start++) {
+    if (seen[start] || light[start] >= limit) continue
+    const shape = [start]
+    seen[start] = 1
+    let [left, right, top, bottom] = [width, 0, height, 0]
+    for (let n = 0; n < shape.length; n++) {
+      const x = shape[n] % width
+      const y = (shape[n] - x) / width
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+      for (const [ok, p] of [[x > 0, shape[n] - 1], [x < width - 1, shape[n] + 1], [y > 0, shape[n] - width], [y < height - 1, shape[n] + width]] as const)
+        if (ok && !seen[p] && light[p] < limit) {
+          seen[p] = 1
+          shape.push(p)
+        }
+    }
+    const tall = bottom - top + 1
+    if (tall < height * 0.5 || tall > height * 0.85 || right - left + 1 > tall) continue
+    found.push({ x: left, w: right - left + 1 })
+    // With the soft edge around it, which helps reading.
+    for (const p of shape) for (const d of [-width - 1, -width, -width + 1, -1, 0, 1, width - 1, width, width + 1]) if (keep[p + d] !== undefined) keep[p + d] = 1
+  }
+  for (let i = 0; i < light.length; i++) rgba[i * 4] = rgba[i * 4 + 1] = rgba[i * 4 + 2] = keep[i] ? ((light[i] - ink) / (paper - ink)) * 255 : 255
+  return found.sort((a, b) => a.x - b.x)
 }
