@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, type EventMark } from './events'
+import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, weeklyRound, type EventMark } from './events'
 
 const SECTIONS: EventsConfig['sections'] = (['limited', 'endgame', 'weekly', 'resin', 'web'] as const).map((id) => ({ id, name: id }))
 const at = (s: string) => Date.parse(s)
@@ -192,4 +192,50 @@ it('formatTimeLeft', () => {
   expect(formatTimeLeft((5 * 60 + 20) * m)).toBe('5h 20m')
   expect(formatTimeLeft(20 * m)).toBe('20m')
   expect(formatTimeLeft(500)).toBe('1m')
+})
+
+describe('modes that close between rounds', () => {
+  // Monday to Wednesday, and Friday to Sunday.
+  const rounds = [
+    { opens: '2030-03-04T15:00:00-05:00', closes: '2030-03-06T21:00:00-05:00' },
+    { opens: '2030-03-08T15:00:00-05:00', closes: '2030-03-10T21:00:00-05:00' },
+  ]
+  const cfg: EventsConfig = { sections: SECTIONS, serverOffset: -5, resets: [{ name: 'Abyss', rounds }], source: { name: '', url: '' }, list: [] }
+  const row = (time: string, marks: EventMark[] = []) => eventSections(cfg, at(time), marks).find((s) => s.id === 'endgame')!.events[0]
+
+  it('shows the open round, or the next one while closed', () => {
+    expect(weeklyRound(rounds, at('2030-03-05T12:00:00-05:00'))).toEqual({ start: '2030-03-04T20:00:00.000Z', end: '2030-03-07T02:00:00.000Z' })
+    expect(weeklyRound(rounds, at('2030-03-06T21:00:00-05:00')).start).toBe('2030-03-08T20:00:00.000Z')
+    expect(weeklyRound(rounds, at('2030-03-10T21:00:00-05:00')).start).toBe('2030-03-11T20:00:00.000Z')
+    expect(row('2030-03-05T12:00:00-05:00').status).toBe('soon')
+    expect(row('2030-03-07T12:00:00-05:00').status).toBe('upcoming')
+  })
+  it('can turn orange and red later than usual', () => {
+    const short: EventsConfig = { ...cfg, resets: [{ name: 'Abyss', rounds, warn: { soon: 36, last: 12 } }] }
+    const status = (time: string) => eventSections(short, at(time)).find((s) => s.id === 'endgame')!.events[0].status
+    expect(status('2030-03-05T08:59:59-05:00')).toBe('live')
+    expect(status('2030-03-05T09:00:00-05:00')).toBe('soon')
+    expect(status('2030-03-06T08:59:59-05:00')).toBe('soon')
+    expect(status('2030-03-06T09:00:00-05:00')).toBe('last')
+  })
+  it('works in weeks before and long after the example', () => {
+    expect(weeklyRound(rounds, at('2030-02-26T12:00:00-05:00')).end).toBe('2030-02-28T02:00:00.000Z')
+    expect(weeklyRound(rounds, at('2031-03-04T12:00:00-05:00')).end).toBe('2031-03-06T02:00:00.000Z')
+  })
+  it("doesn't carry a mark into the next round, unless it's always", () => {
+    const done = markEvent([], row('2030-03-05T12:00:00-05:00'), 'done', at('2030-03-05T12:00:00-05:00'))
+    expect(row('2030-03-06T12:00:00-05:00', done).mark).toBe('done')
+    expect(row('2030-03-07T12:00:00-05:00', done).mark).toBeUndefined()
+    expect(row('2030-03-09T12:00:00-05:00', done).mark).toBeUndefined()
+    const always = markEvent([], row('2030-03-05T12:00:00-05:00'), 'always', at('2030-03-05T12:00:00-05:00'))
+    expect(row('2030-03-09T12:00:00-05:00', always).mark).toBe('always')
+  })
+})
+
+it('keeps an event without a date as upcoming, after the dated ones, until the patch ends', () => {
+  const list = [ev('A', '2030-03-01T05:00:00-05:00', '2030-04-01T04:00:00-05:00', { startUnknown: true }), ev('B', '2030-03-20T10:00:00-05:00', '2030-04-01T04:00:00-05:00')]
+  const cfg: EventsConfig = { sections: SECTIONS, serverOffset: -5, resets: [], source: { name: '', url: '' }, list }
+  const names = (time: string) => eventSections(cfg, at(time))[0].events.map((e) => `${e.name} ${e.status}`)
+  expect(names('2030-03-10T12:00:00Z')).toEqual(['B upcoming', 'A upcoming'])
+  expect(names('2030-04-02T12:00:00Z')).toEqual([])
 })

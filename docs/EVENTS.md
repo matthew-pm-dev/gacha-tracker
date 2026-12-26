@@ -1,13 +1,13 @@
 # Events tab: design
 
-Status: built for Genshin, ZZZ, HSR and Endfield 2026-12-25, Arknights 2026-12-26. A daily GitHub job (`.github/workflows/events.yml`) fetches the
+Status: built for Genshin, ZZZ, HSR and Endfield 2026-12-25, Arknights and HI3 2026-12-26. A daily GitHub job (`.github/workflows/events.yml`) fetches the
 events, sorts them by fixed rules and saves a list the app shows. Nothing in it needs a person or an AI.
 
-- `scripts/events/`: `update.ts` fetches (three to ten requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `arknights.ts` Arknights', `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`
+- `scripts/events/`: `update.ts` fetches (three to ten requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `arknights.ts` Arknights', `hi3.ts` HI3's, `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`, with game ids after it for only those games
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
-- `src/ui/EventsView.tsx`: the tab
-- An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`). For any game: HI3 needs it too
+- `src/ui/EventsView.tsx`: the tab. Sections with nothing in them are hidden, in every game
+- An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`).
 
 The job only saves and redeploys when something changed; an event merely finishing doesn't count. Daily
 because web events can be announced mid-patch and dates get corrected. If a game's wiki can't be read, that game's
@@ -119,7 +119,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | Patch notes from the official news feed, plus endfield.wiki.gg's `Events` table | both work | **Built**: see "Endfield" below |
 | Arknights | The game's data files on GitHub, plus arknights.wiki.gg's `Event` page | works | **Built**: see "Arknights" below |
-| HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
+| HI3 | The fandom wiki's newest event pages, plus the official patch notes | **not tested**; other fandom wikis work | **Built**: see "HI3" below |
 
 **HSR (built 2026-12-25)**
 
@@ -256,6 +256,38 @@ No patches: events follow each other, so nothing "ends with the patch". Addresse
 
 - Hidden: banners, outfits and packs, the monthly card promotion, beginner and returning player events (they're not in the files used), permanent modes without a deadline (Reclamation Algorithm), weekly missions (they fill up with the dailies).
 - Stationary Security Service resets monthly since July 2023, more often before that, so old videos disagree. The 16th comes from its seasons (four months, from the 16th); neither it nor the certificate shop's 1st was checked in game.
+
+**HI3 (built 2026-12-26)**
+
+*Sources* (more in [REFERENCES.md](REFERENCES.md))
+- **The wiki's page per event is the main list**: the 100 newest pages of `Category:Events`, in two requests. Its lists of ongoing events are out of date. Mid-patch events get a page 10 to 20 hours before they start. Without the wiki the last list stays and the job fails.
+- **One person makes all those pages.** If there's none for a patch after 3 days, the job reports it, and the main events from the patch notes are what's left.
+- **Official patch notes** (news feed), for what has no page yet. Headings give the kind and name. An event that's only "coming soon" has `startUnknown`: shown as "Date not announced", below the dated ones, until its page appears. Tried on the notes of 8.4 to 9.2: every patch's dates and events were read.
+- **HoYoLAB's "Update Content Preview" post**, when a patch has one: start dates for those events. Optional.
+
+*Sections (`scripts/events/hi3.ts`), decided 2026-12-26; tried on the 103 pages of 8.5 to 9.2, with no unknown kinds*
+
+| Section | What goes in |
+| --- | --- |
+| In-game limited | Featured events, story chapters' limited missions, reruns, and anything without a rule |
+| End game | Superstring Dimension, Memorial Arena |
+| Weekly | Elysian Realm, Universal Mirage |
+| Score challenges | Hot on the Trail, Powered Duo, Star-Tempering Clash (by name) |
+| Bingo and puzzle | By tag, and Interstellar Cabbage Patch by name. Apart from the limited events because they matter less |
+| Log-in and free rewards | Log-in events, and untagged ones that only ask for missions elsewhere (by their introduction) |
+| Limited-time shops | Time Capsule, outfit shops, and outfits sold at a fixed price (pages with a "Price" part) |
+| Spending rewards | Top-up and spend bonuses |
+| Web events | By tag |
+
+- Hidden: battle pass, and outfits won by drawing ("Outfit Supply"), which belong with the banners (see [TODO.md](../TODO.md)). Left out of the weekly section: Armada and Sim Battle, as outdated.
+- An event's shop is a part of its page with a time of its own that ends later, usually by a week.
+
+*End game times* (server time)
+- These modes close between rounds, so they're `rounds` in the settings instead of resets: "Ends in" while open, "Opens in" while closed. A mark counts for one round only.
+- Superstring Dimension opens Monday and Friday at 15:00 (wiki, `Q-Manifold`). It ends Wednesday and Sunday, at **21:00 or 22:00**: the first was reported from the game, the second is the wiki's. The app uses the earlier one until it's checked.
+- Memorial Arena: Tuesday 04:00 to Monday 04:00.
+- Their colors change later than the usual 3 days and 1 day (`warn`), or they'd nearly always be orange: Superstring Dimension at 36 and 12 hours, Memorial Arena at 48 and 18.
+- Elysian Realm opens some hours after Monday's reset; the hour isn't known, so the app doesn't mention it.
 
 **Traps found with Genshin**
 - Wiki dates can be wrong, and its info box can disagree with its own text. Trust the notices for ends.

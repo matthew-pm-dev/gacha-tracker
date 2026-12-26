@@ -1,10 +1,12 @@
-export type EventSection = 'limited' | 'modes' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web'
+export type EventSection = 'limited' | 'modes' | 'minor' | 'shops' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web'
 
 /** One event, as saved by scripts/events/update.ts. Times carry their UTC offset. */
 export interface GameEvent {
   name: string
   section: EventSection
   start: string
+  /** Announced without a date: `start` is only the patch's. */
+  startUnknown?: boolean
   /** Missing while the end isn't known. */
   end?: string
   reward?: string
@@ -49,6 +51,15 @@ export interface CycleReset extends Pick<GameEvent, 'name' | 'reward' | 'series'
   moved?: MovedReset[]
 }
 
+/** Something open at the same times every week and closed in between, in the end game section unless it says otherwise. */
+export interface WeeklyRounds extends Pick<GameEvent, 'name' | 'reward' | 'series' | 'order'> {
+  section?: EventSection
+  /** Each round of any one week; the other weeks are counted from it. */
+  rounds: { opens: string; closes: string }[]
+  /** Hours before the end that it turns orange and red, for rounds too short for the usual 3 days and 1 day. */
+  warn?: { soon: number; last: number }
+}
+
 export interface EventsConfig {
   /** The sections the game has, in the order they're shown. */
   sections: { id: EventSection; name: string }[]
@@ -56,7 +67,7 @@ export interface EventsConfig {
   server?: string
   /** Hours from UTC of the server's clock. It has no daylight saving time. */
   serverOffset: number
-  resets: (MonthlyReset | CycleReset)[]
+  resets: (MonthlyReset | CycleReset | WeeklyRounds)[]
   /** Where the dates come from, credited on the page. */
   source: { name: string; url: string; /** The other source; in-game notices unless it says otherwise. */ also?: string }
   list: GameEvent[]

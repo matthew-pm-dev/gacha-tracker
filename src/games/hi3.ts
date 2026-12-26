@@ -1,3 +1,4 @@
+import { hi3Events } from './events/hi3'
 import { HOYO_CHANNELS, HOYO_PRICE } from './hoyo'
 import type { CatalogItem, GameConfig } from './types'
 
@@ -46,6 +47,7 @@ export const hi3: GameConfig = {
   name: 'Honkai Impact 3rd',
   shortName: 'HI3',
   available: true,
+  events: hi3Events,
   primaryCurrency: 'crystal',
   currencies: [
     { id: 'crystal', name: 'Crystal', value: 1 },

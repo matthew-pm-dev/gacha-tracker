@@ -15,20 +15,18 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
     setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
   const setPhase = async (event: ShownEvent, phase: number) =>
     setGameSetting(gameId, 'eventPhases', { ...(await getGameSetting(gameId, 'eventPhases')), [event.name]: { start: event.start, phase } })
+  const sections = eventSections(cfg, now, eventMarks).filter((s) => s.events.length)
   return (
     <div className="events">
-      {eventSections(cfg, now, eventMarks).map((s) => (
+      {!sections.length && <p className="hint">None announced right now.</p>}
+      {sections.map((s) => (
         <section key={s.id}>
           <h3>{s.name}</h3>
-          {s.events.length ? (
-            <ul className="event-list">
-              {s.events.map((e) => (
-                <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
-              ))}
-            </ul>
-          ) : (
-            <p className="hint">None announced right now.</p>
-          )}
+          <ul className="event-list">
+            {s.events.map((e) => (
+              <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
+            ))}
+          </ul>
         </section>
       ))}
       <p className="hint">
@@ -55,9 +53,10 @@ interface RowProps {
 function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
   const ignored = e.mark === 'ignored' || e.mark === 'always'
   const end = closes(e)
-  const time =
-    e.status === 'upcoming'
-      ? `Starts in ${formatTimeLeft(Date.parse(e.start) - now)}`
+  const time = e.startUnknown
+    ? 'Date not announced'
+    : e.status === 'upcoming'
+      ? `${e.round ? 'Opens' : 'Starts'} in ${formatTimeLeft(Date.parse(e.start) - now)}`
       : end
         ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
@@ -98,8 +97,8 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         )}
       </div>
       <span className="event-time">{time}</span>
-      <span className="event-dates" title={`${full(e.start)} to ${e.end ? full(e.end) : 'unknown'}`}>
-        {day(e.start)} – {e.end ? day(e.end) : '?'}
+      <span className="event-dates" title={e.startUnknown ? undefined : `${full(e.start)} to ${e.end ? full(e.end) : 'unknown'}`}>
+        {e.startUnknown ? 'Coming this patch' : `${day(e.start)} – ${e.end ? day(e.end) : '?'}`}
       </span>
       <div className="event-actions">
         {e.mark ? (
@@ -116,7 +115,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         ) : (
           <>
             {e.status !== 'upcoming' && (
-              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : undefined}>
+              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : undefined}>
                 Done
               </button>
             )}

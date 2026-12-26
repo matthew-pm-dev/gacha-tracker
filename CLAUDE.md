@@ -61,7 +61,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
-- `EventsView.tsx`: the Events tab (every game but HI3 so far)
+- `EventsView.tsx`: the Events tab
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog

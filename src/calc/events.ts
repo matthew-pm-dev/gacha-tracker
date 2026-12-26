@@ -1,4 +1,4 @@
-import type { CycleReset, EventSection, EventsConfig, GameEvent } from '../games/events/types'
+import type { CycleReset, EventSection, EventsConfig, GameEvent, WeeklyRounds } from '../games/events/types'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -9,11 +9,12 @@ export const LAST_MS = DAY
 
 export type EventStatus = 'upcoming' | 'live' | 'soon' | 'last' | 'over'
 
-export function eventStatus(event: Pick<GameEvent, 'start' | 'end'>, now: number): EventStatus {
+export function eventStatus(event: Pick<GameEvent, 'start' | 'end' | 'startUnknown'> & Pick<WeeklyRounds, 'warn'>, now: number): EventStatus {
   if (now < Date.parse(event.start)) return 'upcoming'
+  if (event.startUnknown) return event.end && now >= Date.parse(event.end) ? 'over' : 'upcoming'
   if (!event.end) return 'live'
   const left = Date.parse(event.end) - now
-  return left <= 0 ? 'over' : left <= LAST_MS ? 'last' : left <= SOON_MS ? 'soon' : 'live'
+  return left <= 0 ? 'over' : left <= (event.warn ? event.warn.last * HOUR : LAST_MS) ? 'last' : left <= (event.warn ? event.warn.soon * HOUR : SOON_MS) ? 'soon' : 'live'
 }
 
 /** The running season of a mode that starts over on `day` of each month, at `hour` on the server's clock. */
@@ -45,6 +46,16 @@ export function currentRound(cycle: Pick<CycleReset, 'days' | 'from' | 'within' 
   return { start: new Date(start).toISOString(), end: cut ? last : new Date(end).toISOString(), resets: !cut }
 }
 
+/** The round that's open, or the next one while it's closed. */
+export function weeklyRound(rounds: WeeklyRounds['rounds'], now: number): { start: string; end: string } {
+  const next = rounds.map((r) => {
+    const later = (Math.floor((now - Date.parse(r.closes)) / (7 * DAY)) + 1) * 7 * DAY
+    return { start: Date.parse(r.opens) + later, end: Date.parse(r.closes) + later }
+  })
+  const first = next.reduce((a, b) => (b.end < a.end ? b : a))
+  return { start: new Date(first.start).toISOString(), end: new Date(first.end).toISOString() }
+}
+
 /** What the user said about an event. */
 export interface EventMark {
   /** The event's name; for `always`, its series. */
@@ -59,10 +70,11 @@ export interface EventMark {
 const SAME_RUN_MS = 7 * DAY
 const KEEP_MARKS_MS = 365 * DAY
 
-type Marked = Pick<GameEvent, 'name' | 'start' | 'series'>
+/** `round`: its next run can be days away, so a mark is only for the exact same start. */
+type Marked = Pick<GameEvent, 'name' | 'start' | 'series'> & { round?: boolean }
 
 const matches = (m: EventMark, e: Marked) =>
-  m.always ? m.name === (e.series ?? e.name) : m.name === e.name && Math.abs(Date.parse(m.start) - Date.parse(e.start)) < SAME_RUN_MS
+  m.always ? m.name === (e.series ?? e.name) : m.name === e.name && Math.abs(Date.parse(m.start) - Date.parse(e.start)) < (e.round ? 1 : SAME_RUN_MS)
 
 /** What the user can say: done, ignored this time, or ignored from now on. */
 export type MarkChoice = EventMark['mark'] | 'always'
@@ -94,6 +106,8 @@ export interface ShownEvent extends GameEvent {
   mark?: MarkChoice
   /** Starts over at its end. */
   resets?: boolean
+  /** Closed for a while after its end, then opens again. */
+  round?: boolean
   /** The event itself is over; only its shop is still open. */
   shopOnly?: boolean
 }
@@ -106,7 +120,8 @@ export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
  * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it.
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
-  const resets = cfg.resets.flatMap((r): (GameEvent & { resets: boolean })[] => {
+  const resets = cfg.resets.flatMap((r): (GameEvent & Pick<ShownEvent, 'resets' | 'round'> & Pick<WeeklyRounds, 'warn'>)[] => {
+    if ('rounds' in r) return [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, round: true, warn: r.warn, ...weeklyRound(r.rounds, now) }]
     if ('day' in r) return [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
     const round = currentRound(r, now)
     return round ? [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, ...round }] : []
@@ -117,7 +132,7 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     const shop = e.shop ? eventStatus({ start: e.start, end: e.shop.end }, now) : 'over'
     return shop === 'over' ? [] : [{ ...e, status: shop, shopOnly: true, mark: markOf(marks, e) }]
   })
-  const when = (e: ShownEvent) => (e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
+  const when = (e: ShownEvent) => (e.startUnknown ? Infinity : e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
   const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
   return cfg.sections.map((s) => ({ ...s, events: shown.filter((e) => e.section === s.id).sort(order) }))

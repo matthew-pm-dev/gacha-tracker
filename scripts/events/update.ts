@@ -13,6 +13,7 @@ import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
 import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknightsWikiOnly, wikiRows, type Activity, type GameData } from './arknights.ts'
 import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
 import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, type HsrCalendar } from './hsr.ts'
+import { hi3Notes, hi3Patch, htmlLines, keepUnread, latestPatchNotes, notesOnly, pageVersion, previewStarts, sortHi3Event, type NewsItem } from './hi3.ts'
 import { noticeText, patchNotes } from './notes.ts'
 import { applyNotices, isOver, listedEvents, nextList, plain, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
 import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
@@ -247,6 +248,70 @@ async function listArknights(old: GameEvent[], problems: string[]): Promise<Game
   return [...game.events, ...wiki.events]
 }
 
+const HI3_WIKI = 'https://honkaiimpact3.fandom.com/api.php?format=json&'
+const HI3_NEWS = 'https://sg-public-api-static.hoyoverse.com/content_v2_user/app/5fcd2aa439ca4aea/getContentList?iPage=1&iPageSize=10&sLangKey=en-us&iChanId=514'
+const HOYOLAB = 'https://bbs-api-os.hoyolab.com/community/post/wapi/'
+
+/** The wiki's newest event pages. Its lists of events are out of date, but each event gets a page. */
+async function newestHi3Pages(): Promise<WikiPage[]> {
+  const pages: WikiPage[] = []
+  let more: Record<string, string> | undefined = {}
+  for (let request = 1; more && request <= 2; request++) {
+    const r: Pages = await json<Pages>(
+      `${HI3_WIKI}${REVISIONS}&generator=categorymembers&gcmtitle=Category:Events&gcmnamespace=0&gcmsort=timestamp&gcmdir=desc&gcmlimit=50&${new URLSearchParams(more)}`,
+    )
+    pages.push(...readPages(r))
+    more = r.continue
+  }
+  return pages
+}
+
+/** The official post with start dates, which only some patches have. */
+async function hi3Preview(version: string): Promise<string[]> {
+  type Post = { post: { post_id: string; subject: string; content: string } }
+  const posts = (await json<{ data: { list: Post[] } }>(`${HOYOLAB}userPost?uid=147839994&size=50`)).data.list
+  const post = posts.find((p) => p.post.subject.includes('Update Content Preview') && p.post.subject.includes(`v${version}`))
+  return post ? htmlLines((await json<{ data: { post: Post } }>(`${HOYOLAB}getPostFull?post_id=${encodeURIComponent(post.post.post_id)}`)).data.post.post.content) : []
+}
+
+/** HI3's list: the wiki's pages, then what only the patch notes have. */
+async function listHi3(old: GameEvent[], problems: string[]): Promise<GameEvent[]> {
+  const [pages, news] = await Promise.all([newestHi3Pages(), optional('The patch notes', json<{ data: { list: NewsItem[] } }>(HI3_NEWS))])
+  if (!pages.length) throw new Error("the wiki's event list is empty: has the page changed?")
+  const post = latestPatchNotes(news?.data.list ?? [])
+  const lines = htmlLines(post?.sContent ?? '')
+  const patch = post && hi3Patch(lines, post.dtStartTime)
+
+  const events: GameEvent[] = []
+  for (const p of pages) {
+    const sorted = sortHi3Event(p)
+    if ('event' in sorted) {
+      if (isOver(sorted.event, now)) continue
+      events.push(sorted.event)
+      if (sorted.unknownGroup) problems.push(`${p.title}: new kind of event, "${sorted.unknownGroup}". Shown under ${sorted.event.section} until it has a rule.`)
+      // Old pages have dates in other styles.
+    } else if ('problem' in sorted) {
+      if (patch && Number(pageVersion(p)) >= Number(patch.version)) problems.push(`${sorted.problem}. Left out.`)
+    } else console.log(`Hidden: ${p.title} (${sorted.hidden})`)
+  }
+  const kept = keepUnread(events, old, pages, now)
+  if (!patch) {
+    if (news) problems.push("HI3's patch notes couldn't be read: has their layout changed? Only the wiki's events are updated.")
+    return [...events, ...kept, ...old.filter((o) => o.startUnknown && !isOver(o, now))]
+  }
+
+  const listed = hi3Notes(lines, patch)
+  if (!listed.length) problems.push(`No events found in HI3's notes of ${patch.version}: has their layout changed?`)
+  // One person makes all these pages, so notice when they stop.
+  if (now > Date.parse(patch.start) + 3 * 86_400_000 && !pages.some((p) => pageVersion(p) === patch.version))
+    problems.push(`HI3's wiki has no event pages for ${patch.version} yet, so only the main events from the patch notes are shown.`)
+  const preview = await optional('The event preview', hi3Preview(patch.version))
+  const extra = notesOnly(listed, pages, patch, previewStarts(preview ?? [], patch)).filter((e) => !isOver(e, now))
+  for (const e of extra) console.log(`Only in the patch notes: ${e.name}`)
+  const names = extra.map((e) => e.name)
+  return [...events, ...extra, ...kept.filter((k) => !names.includes(k.name))]
+}
+
 const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
   {
     id: 'genshin',
@@ -271,6 +336,7 @@ const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
   },
   { id: 'endfield', list: listEndfield },
   { id: 'arknights', list: listArknights },
+  { id: 'hi3', list: listHi3 },
 ]
 
 async function readNotices(url: string): Promise<Notice[]> {
@@ -324,7 +390,9 @@ async function update(game: (typeof GAMES)[number]): Promise<string[]> {
 
 const problems: string[] = []
 const failed: string[] = []
-for (const game of GAMES) {
+// `node scripts/events/update.ts hi3` does only that game.
+const only = process.argv.slice(2)
+for (const game of GAMES.filter((g) => !only.length || only.includes(g.id))) {
   console.log(`\n== ${game.id}`)
   try {
     problems.push(...(await update(game)))
