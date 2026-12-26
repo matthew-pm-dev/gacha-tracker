@@ -125,7 +125,8 @@ export const endfield: GameConfig = {
       { id: 'rerun', name: 'RE-Factor Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, carries: false, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
       // 6★ by 40, the featured weapon by 80 on one banner (confirmed by the user), 25% rate-up. Only 10 at a time.
       // Drop rates: 6★ 0.8% / 5★ 8% (5★ or better every 10) on Headhunting are official; the Arsenal's 5★ 15% is an estimate.
-      { id: 'weapon', name: 'Arsenal Exchange', kind: 'weapon', hardPity: 40, rateUp: 0.25, spark: 80, carries: false, numberBy: 'banner', pullsOf: 10, bankGroup: 'arsenal', rates: { mid: 0.15, midEvery: 10, midKinds: ['weapon'] } },
+      // "Ends after 3 Chartered Headhunting banners" is the game's own wording. The updater (scripts/banners/parse.ts) has the 3 too.
+      { id: 'weapon', name: 'Arsenal Exchange', kind: 'weapon', hardPity: 40, rateUp: 0.25, spark: 80, carries: false, numberBy: 'banner', pullsOf: 10, lasts: { banners: 3, of: 'character' }, bankGroup: 'arsenal', rates: { mid: 0.15, midEvery: 10, midKinds: ['weapon'] } },
       { id: 'standard', name: 'Standard Headhunting', kind: 'character', hardPity: 80, softPity: 65, numberBy: 'banner', rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
     ],
     // Loss pool also has the last banners' limited operators; anything not listed here counts as that.

@@ -10,6 +10,7 @@ Read only what the task needs.
 - [TODO.md](TODO.md): the running log of fixes and changes to make later. The user adds to it when they notice something but aren't working on the app. Asked to note something for later: write it there and don't build it yet. At the start of a work session, or when asked what's next: offer the open entries. When an entry ships: remove it in the same commit. Don't start other to-do lists.
 - [docs/PULL-TRACKER.md](docs/PULL-TRACKER.md): pull tracker design. Read before changing pull history, live logging or pity.
 - [docs/EVENTS.md](docs/EVENTS.md): events tab design. Read before changing how events are fetched or sorted.
+- [docs/BANNERS.md](docs/BANNERS.md): how banner lists and versions update themselves. Read before changing the lists or their updater.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
 - `private/NOTES.md` (git-ignored, only on the user's PC): personal details, open questions for the user, import status.
@@ -41,9 +42,9 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/games/`**: per-game settings (`GameConfig`). Adding a game should mostly mean a settings file registered in `index.ts`.
 - `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
-- `versions.ts`: versions and launch dates; append new ones as they launch
+- `versions.ts`: versions and launch dates; the updaters add new ones as they launch
 - `tabs.ts`: which tabs a game has, and a game's address on a tab
-- `pulldata/`: built-in banner and item lists, generated and loaded on demand (large; don't read whole)
+- `pulldata/`: built-in banner and item lists, loaded on demand (large; don't read whole). The updaters write the JSON; hand fixes are fine, they're kept
 - `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
@@ -67,6 +68,8 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
+
+**`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ and Endfield, run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
 
 **`scripts/hi3/`**: updater for HI3's banners and versions, run by hand when asked: `node scripts/hi3/update.ts`, read what it lists as needing a look, then test and check the diff. It writes `src/games/pulldata/hi3.json`; don't edit that by hand. The daily GitHub job (`hi3-banners.yml`) is turned off: Marisa's site refuses GitHub's servers.
 

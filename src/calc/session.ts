@@ -45,6 +45,20 @@ export function withEnds(cfg: PullConfig, data: PullData): BannerChoice[] {
 }
 
 /**
+ * For a banner with no end date yet that lasts a number of other banners (BannerType.lasts): how
+ * many are left, the one running now included.
+ */
+export function cyclesLeft(cfg: PullConfig, data: PullData, b: BannerChoice, today: string): number | undefined {
+  const lasts = bannerType(cfg, b.type)?.lasts
+  if (!lasts || b.endNote !== 'unknown') return undefined
+  // Two that start together can be listed a day apart (time zones).
+  const over = withEnds(cfg, data)
+    .filter((o) => o.type === lasts.of && o.startDate >= addDays(b.startDate, -1))
+    .filter((o) => o.endDate && o.endDate < today)
+  return Math.max(1, lasts.banners - over.length)
+}
+
+/**
  * Banners running on `today`, then the banner types without featured units (standard). Newest
  * first, after any never-featured-before ones where the type asks for that (see BannerType.newFirst).
  */
@@ -262,6 +276,11 @@ export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history
     add(index.get(p.name.toLowerCase()) ?? { name: p.name, rarity: p.rarity, kind: p.kind })
   }
   for (const n of data.standard[kind] ?? []) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
+  if (isStandard(type)) return [...out.values()]
+  for (const [n, since] of Object.entries(data.lossOnly ?? {})) {
+    const info = index.get(n.toLowerCase())
+    if (info?.kind === kind && since <= run.startDate) add(info)
+  }
   return [...out.values()]
 }
 

@@ -4,6 +4,7 @@ import { ownersText, shownName } from '../calc/names'
 import {
   allBanners,
   bannersNow,
+  cyclesLeft,
   findRun,
   newRun,
   openSlots,
@@ -109,6 +110,7 @@ export function BannerPicker({
 function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: string; cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
   const t = bannerType(cfg, choice.type)
   const owners = ownersText(cfg, data, choice.featured)
+  const cycles = data ? cyclesLeft(cfg, data, choice, todayISO()) : undefined
   const run = findRun(cfg, runs, choice)
   const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls)
   const pity = 'pity' in state ? state.pity : state.startPity
@@ -126,7 +128,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
           {choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}
         </span>
       ) : choice.endNote === 'unknown' ? (
-        <span className="estimate small">end date not known yet</span>
+        <span className="estimate small nowrap">{cycles ? `${cycles} banner cycle${cycles === 1 ? '' : 's'} left` : 'end date not known yet'}</span>
       ) : (
         run && choice.featured.length > 0 && <span className="muted small nowrap">from {formatDate(choice.startDate)}</span>
       )}

@@ -5,7 +5,7 @@ import { hi3 } from '../games/hi3'
 import { loadPullData, type PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
-import { bannersNow, correctedRuns, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices } from './session'
+import { bannersNow, choiceFromData, correctedRuns, cyclesLeft, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -63,6 +63,24 @@ describe('picking a banner', () => {
       ['Beyond the Chrysalis', '', 'unknown'],
     ])
     expect(bannersNow(G, list, '2026-02-21')[0].name).toBe('Beyond the Chrysalis')
+  })
+
+  it('counts the banner cycles left while an Endfield weapon banner has no end date', () => {
+    const list: PullData = {
+      ...data,
+      banners: [
+        ['character', '2026-01-01', '2026-01-20', ['Before'], [], ''],
+        ['character', '2026-01-21', '2026-02-10', ['A'], [], ''],
+        ['character', '2026-02-11', '2026-03-01', ['B'], [], ''],
+        ['rerun', '2026-01-21', '2026-01-25', ['R'], [], ''],
+      ],
+    }
+    const left = (today: string, end = '') => cyclesLeft(E, list, choiceFromData(E, ['weapon', '2026-01-22', end, ['Blade'], [], '', end ? undefined : 'unknown']), today)
+    expect(left('2026-02-10')).toBe(3) // the first one's last day
+    expect(left('2026-02-11')).toBe(2)
+    expect(left('2026-03-02')).toBe(1) // the last one isn't known yet
+    expect(left('2026-02-11', '2026-03-20')).toBeUndefined()
+    expect(cyclesLeft(G, list, choiceFromData(G, ['weapon', '2026-01-22', '', ['Blade'], [], '', 'unknown']), '2026-02-11')).toBeUndefined()
   })
 
   it("Endfield reruns don't share pity with the normal banners", async () => {
@@ -202,6 +220,14 @@ describe('quick picks and search', () => {
     expect(quickPicks(G, data, r, [...hist, odette]).map((i) => i.name)).not.toContain('Odette')
     const ef = run({ id: 'e', gameId: 'endfield', name: 'Rossi', startDate: '2026-09-01', featured: ['Rossi'] })
     expect(quickPicks(E, data, ef, [pull('y', 1, 'Gilberta', 6)]).map((i) => i.name)).toContain('Gilberta')
+  })
+
+  it('offers past limiteds a loss can give, from the day it could and never on the standard banner', () => {
+    const list: PullData = { ...data, lossOnly: { Odette: '2026-10-14', 'Hymn of the Maelstrom': '2026-10-14' } }
+    const picks = (over: Partial<Banner>) => quickPicks(G, list, run({ id: 'r', name: 'Vesna', startDate: '2026-10-14', featured: ['Vesna'], ...over }), []).map((i) => i.name)
+    expect(picks({})).toEqual(['Vesna', 'Diluc', 'Jean', 'Odette'])
+    expect(picks({ startDate: '2026-09-23' })).toEqual(['Vesna', 'Diluc', 'Jean'])
+    expect(picks({ type: 'standard', featured: [] })).toEqual(['Diluc', 'Jean'])
   })
 
   it('search puts names that start with the text first', () => {

@@ -1,0 +1,79 @@
+{
+  "banners": [
+    ["character","2026-01-21","2026-02-07",["Laevatain"],[],"Scars of the Forge"],
+    ["weapon","2026-01-21","2026-03-11",["Forgeborn Scathe"],[],"Smelting Forge"],
+    ["character","2026-02-07","2026-02-24",["Gilberta"],[],"The Floaty Messenger"],
+    ["weapon","2026-02-07","2026-03-28",["Delivery Guaranteed"],[],"Express Delivery"],
+    ["character","2026-02-24","2026-03-11",["Yvonne"],[],"Hues of Passion"],
+    ["weapon","2026-02-24","2026-04-16",["Artzy Tyrannical"],[],"Graffiti"],
+    ["character","2026-03-11","2026-03-29",["Tangtang"],[],"River's Daughter"],
+    ["weapon","2026-03-11","2026-05-22",["Brigand's Calling"],[],"Budding Anew"],
+    ["character","2026-03-29","2026-04-16",["Rossi"],[],"Wolf Pearl"],
+    ["weapon","2026-03-29","2026-06-26",["Lupine Scarlet"],[],"Scarlet Pearl"],
+    ["character","2026-04-16","2026-05-22",["Zhuang Fangyi"],[],"Thunder of Renewal"],
+    ["weapon","2026-04-16","2026-07-15",["Lone Barge"],[],"Drifting Raft"],
+    ["weapon","2026-05-14","2026-06-04",["Forgeborn Scathe"],[],"Smelting Fire"],
+    ["weapon","2026-05-14","2026-06-04",["Delivery Guaranteed"],[],"Swift Walker"],
+    ["character","2026-06-04","2026-06-26",["Mi Fu"],[],"Fists of No Regrets"],
+    ["weapon","2026-06-04","2026-08-09",["Amaranthine Tassel"],[],"Scarlet Knot"],
+    ["character","2026-06-26","2026-07-15",["Camille"],[],"Expunger of Sin"],
+    ["weapon","2026-06-26","2026-09-01",["Blessing of Lustrous Carmine"],[],"Crimson Hued"],
+    ["character","2026-07-15","2026-08-09",["Arcane"],[],"North Yearns the Rift Vigile"],
+    ["weapon","2026-07-15","2026-09-30",["Type 42: Solemn Phalanx"],[],"Military Grade"],
+    ["character","2026-08-09","2026-09-01",["Liino"],[],"Good Morning from Your Dawnstar"],
+    ["weapon","2026-08-09","2026-11-05",["Bedazzling Night Debut"],[],"Bedazzled"],
+    ["character","2026-09-01","2026-09-30",["Typhoeus"],[],"Winter Hunt"],
+    ["weapon","2026-09-01","2026-11-24",["Umbra of Frigid Eventide"],[],"Deep Cold"],
+    ["rerun","2026-09-24","2026-10-14",["Yvonne"],[],"Resplendent Spectrum"],
+    ["weapon","2026-09-24","2026-10-14",["Artzy Tyrannical"],[],"Tag Artist"],
+    ["character","2026-10-14","2026-11-05",["Si"],[],"Rejuvenation"],
+    ["weapon","2026-10-14","2026-12-23",["Jade Vessel"],[],"Seal of Jade"],
+    ["rerun","2026-10-29","2026-11-18",["Tangtang"],[],"Ancestral Spring Flows Anew"],
+    ["weapon","2026-10-29","2026-11-19",["Brigand's Calling"],[],"Tender Sprig"],
+    ["character","2026-11-05","2026-11-24",["Argent Flow"],[],"The Hearth Fire Beckons the Starry Flow"],
+    ["weapon","2026-11-05","",["Lunar Calling"],[],"Moongleam","unknown"],
+    ["character","2026-11-24","2026-12-23",["Kay"],[],"Anvil, Backpack, Plus A Pot o'Honey"],
+    ["rerun","2026-11-24","2026-12-16",["Gilberta"],[],"To Every Wish Adrift"],
+    ["weapon","2026-11-24","2026-12-16",["Delivery Guaranteed"],[],"Floaty Traveler"],
+    ["weapon","2026-11-25","",["Sweet Deal"],[],"Casual Roamer","unknown"],
+    ["rerun","2026-12-16","2027-01-06",["Rossi"],[],"Precious Scarlet","estimate"],
+    ["weapon","2026-12-16","2027-01-06",["Lupine Scarlet"],[],"Scarlet Claws","estimate"]
+  ],
+  "items": {
+    "character": {
+      "4": ["Akekuri","Antal","Catcher","Estella","Fluorite"],
+      "5": ["Alesh","Arclight","Avywenna","Chen Qianyu","Da Pan","Perlica","Snowshine","Wulfgard","Xaihi"],
+      "6": ["Arcane","Ardelia","Argent Flow","Camille","Ember","Gilberta","Kay","Laevatain","Last Rite","Lifeng","Liino","Mi Fu","Pogranichnik","Rossi","Si","Tangtang","Typhoeus","Yvonne","Zhuang Fangyi"]
+    },
+    "weapon": {
+      "3": ["Darhoff 7","Jiminy 12","Opero 77","Peco 5","Tarr 11"],
+      "4": ["Aggeloslayer","Fluorescent Roc","Howling Guard","Hypernova Auto","Industry 0.1","Long Road","Pathfinder's Beacon","Prominent Edge","Quencher","Wave Tide"],
+      "5": ["Ancient Canal","Aspirant","Chimeric Justice","Cohesive Traction","Dessert Moment","Finchaser 3.0","Finishing Call","Fortmaker","Freedom to Proselytize","Monaihe","OBJ Arts Identifier","OBJ Edge of Lightness","OBJ Heavy Burden","OBJ Razorhorn","OBJ Velocitous","Opus: The Living","Rational Farewell","Seeker of Dark Lung","Stanza of Memorials","Star of Tomorrow","Sundering Steel","Twelve Questions","Wild Wanderer"],
+      "6": ["Amaranthine Tassel","Artzy Tyrannical","Beacon of Duty","Bedazzling Night Debut","Blessing of Lustrous Carmine","Brigand's Calling","Chivalric Virtues","Clannibal","Complexed Industry","Delivery Guaranteed","Detonation Unit","Dreams of the Starry Beach","Eminent Repute","Exemplar","Farsight","Flickers in the Mist","Forgeborn Scathe","Former Finery","Glorious Memory","Golden Age","Grand Vision","Home Longing","JET","Jade Vessel","Junction Point","Khravengger","Lone Barge","Long Heritage","Lunar Calling","Lupine Scarlet","Mountain Bearer","Navigator","Never Rest","Oblivion","Opus: Etch Figure","Phantom Pain","Raid Comet","Rapid Ascent","Suffering's End","Sundered Prince","Sweet Deal","Thermite Cutter","Thunderberge","Type 42: Solemn Phalanx","Umbra of Frigid Eventide","Umbral Torch","Valiant","Wedge","White Night Nova"]
+    }
+  },
+  "standard": {
+    "character": ["Ardelia","Ember","Last Rite","Lifeng","Pogranichnik"],
+    "weapon": []
+  },
+  "filler": {
+    "character": ["Akekuri","Antal","Catcher","Estella","Fluorite"],
+    "weapon": ["Aggeloslayer","Fluorescent Roc","Howling Guard","Hypernova Auto","Industry 0.1","Long Road","Pathfinder's Beacon","Prominent Edge","Quencher","Wave Tide"]
+  },
+  "owners": {
+    "Amaranthine Tassel": "Mi Fu",
+    "Artzy Tyrannical": "Yvonne",
+    "Bedazzling Night Debut": "Liino",
+    "Blessing of Lustrous Carmine": "Camille",
+    "Brigand's Calling": "Tangtang",
+    "Delivery Guaranteed": "Gilberta",
+    "Forgeborn Scathe": "Laevatain",
+    "Jade Vessel": "Si",
+    "Lone Barge": "Zhuang Fangyi",
+    "Lunar Calling": "Argent Flow",
+    "Lupine Scarlet": "Rossi",
+    "Sweet Deal": "Kay",
+    "Type 42: Solemn Phalanx": "Arcane",
+    "Umbra of Frigid Eventide": "Typhoeus"
+  }
+}

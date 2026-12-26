@@ -1,4 +1,5 @@
-import type { PullKind } from '../types'
+/** What a pull gives. HI3 also has stigmata and AstralOps (ELFs in part 1). */
+export type PullKind = 'character' | 'weapon' | 'stigmata' | 'astralop'
 
 /**
  * How sure an end date is, when it isn't announced as a date. 'estimate': worked out (e.g. "until the
@@ -16,6 +17,11 @@ export interface PullData {
   items: Partial<Record<PullKind, Record<number, string[]>>>
   /** Top-rarity items in the standard pool (what a lost 50/50 gives). */
   standard: Partial<Record<PullKind, string[]>>
+  /**
+   * Top-rarity items a lost 50/50 can also give, but the standard banner can't, by the first day they
+   * could (ZZZ lets players put some past limiteds in that pool).
+   */
+  lossOnly?: Record<string, string>
   /**
    * Lowest-rarity items by kind, used to fill unlogged pulls on display (never saved). A banner
    * uses its own kind's list, else the other one, else a plain "4★ Operator" style label.

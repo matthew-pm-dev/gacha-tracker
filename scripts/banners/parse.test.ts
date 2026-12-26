@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest'
+import type { DataBanner, PullData } from '../../src/games/pulldata/types.ts'
+import { addVersion, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found } from './parse.ts'
+
+const TODAY = '2030-03-10'
+const page = (title: string, fields: string) => ({ title, text: `{{Wish\n${fields}\n}}` })
+
+describe("a banner's wiki page", () => {
+  it('gives the dates, rate-ups and what else can drop', () => {
+    const p = page('Bright Night/2030-03-01 2', '|time_start = 2030-03-01 06:00:00\n<!--|time_start_offset = GMT+8-->\n|time_end = 2030-03-20 17:59:59\n|character_5_F = Hero’s Friend\n|character_4_F = Ann; Bob;Cy\n|character_5 = Old One\n|weapon_4 = Plain Bow')
+    const f = readBannerPage(p, 'character', WIKI_GAMES.genshin)!
+    expect(f.banner).toEqual(['character', '2030-03-01', '2030-03-20', ["Hero's Friend"], ['Ann', 'Bob', 'Cy'], 'Bright Night'])
+    expect(f.drops.filter((d) => !d.rateUp).map((d) => [d.name, d.kind, d.rarity])).toEqual([['Old One', 'character', 5], ['Plain Bow', 'weapon', 4]])
+  })
+
+  it('without a start is skipped, without an end is marked', () => {
+    expect(readBannerPage(page('Overview', '|character_5_F = X'), 'character', WIKI_GAMES.genshin)).toBeNull()
+    expect(readBannerPage(page('New', '|time_start = 2030-03-01\n|time_end =\n|agent_S_F = X'), 'character', WIKI_GAMES.zzz)!.banner).toEqual(['character', '2030-03-01', '', ['X'], [], 'New', 'unknown'])
+  })
+})
+
+describe("the game's notices", () => {
+  const banner: DataBanner = ['character', '2030-03-01', '2030-03-20', ['X'], [], 'Bright Night']
+  const text = (...ends: string[]) => [{ title: 'Event Wish "Bright Night" - Boosted', text: ends.map((e) => `After the update — ${e} 17:59`).join(' ') }]
+  it('confirm an end, correct it, or ask when there are several', () => {
+    expect(checkEnds([banner], text('2030/03/20', '2030/04/10'), TODAY)).toEqual({ banners: [banner], log: [], problems: [] })
+    expect(checkEnds([banner], text('2030/03/21'), TODAY).banners[0][2]).toBe('2030-03-21')
+    const unclear = checkEnds([banner], text('2030/03/21', '2030/04/10'), TODAY)
+    expect(unclear.banners).toEqual([banner])
+    expect(unclear.problems).toHaveLength(1)
+  })
+  it('say nothing about banners that are over or not named', () => {
+    expect(checkEnds([banner], text('2030/03/21'), '2030-04-01').log).toEqual([])
+    expect(checkEnds([['character', '2030-03-01', '2030-03-20', ['Y'], [], 'Other']], text('2030/03/21'), TODAY).log).toEqual([])
+  })
+})
+
+describe("Endfield's tables", () => {
+  const cell = (kind: string, fields: Record<string, string>) => `{{${kind} cell\n${Object.entries(fields).map(([k, v]) => `|${k} = ${v}`).join('\n')}\n}}`
+  const chartered = [
+    cell('Banners', { name: 'Third', start: '2030/03/20 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', operators: 'C, B', rateup: 'C' }),
+    cell('Banners', { name: 'Second', start: '2030/03/01 12:00:00', end: '2030/03/20 11:59:59', operators: 'B, A', rateup: 'B' }),
+    cell('Banners', { name: 'First', start: '2030/02/10 12:00:00', 'start synced': 'yes', end: '2030/03/01 11:59:59', operators: 'A', rateup: 'A' }),
+  ]
+  const banners = (list: string[]) => `==Chartered==\n${list.join('\n')}\n==Special==\n${cell('Banners', { name: 'Again', start: '2030/03/01 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', operators: 'Z' })}\n${cell('Banners', { name: 'Pick one', start: '2030/03/01 12:00:00', end: '2030/03/05 05:59:59', operators: 'Y, Z' })}\n`
+  // The second opens with the version too, but isn't marked.
+  const issues = `==Arsenal==\n${cell('Issues', { name: 'A Issue', start: '2030/02/10 12:00:00', end: '2030/03/30 11:59:59', weapons: 'Sword A, Old Sword', rateup: 'Sword A' })}\n==Special==\n${cell('Issues', { name: 'Z Issue', start: '2030/03/01 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', weapons: 'Sword Z', rateup: 'Sword Z' })}\n==Permanent==\n${cell('Issues', { name: 'Always', start: '2030/01/01 12:00:00', rateup: 'X' })}\n`
+  const list = (b: string[]) => endfieldBanners(banners(b), issues, TODAY).map((f) => f.banner)
+
+  it("gives America's days, and one-operator reruns", () => {
+    const l = list(chartered)
+    expect(l.find((b) => b[5] === 'First')).toEqual(['character', '2030-02-09', '2030-03-01', ['A'], [], 'First'])
+    expect(l.find((b) => b[5] === 'Third')).toEqual(['character', '2030-03-20', '2030-04-09', ['C'], [], 'Third', 'estimate'])
+    expect(l.find((b) => b[5] === 'Again')?.[0]).toBe('rerun')
+    expect(l.some((b) => b[5] === 'Pick one' || b[5] === 'Always')).toBe(false)
+  })
+
+  it('ends a weapon issue with the third Chartered banner, whatever the wiki guesses', () => {
+    expect(list(chartered).find((b) => b[5] === 'A Issue')).toEqual(['weapon', '2030-02-09', '2030-04-09', ['Sword A'], [], 'A Issue', 'estimate'])
+    expect(list(chartered.slice(1)).find((b) => b[5] === 'A Issue')).toEqual(['weapon', '2030-02-09', '', ['Sword A'], [], 'A Issue', 'unknown'])
+    expect(list(chartered).find((b) => b[5] === 'Z Issue')?.[2]).toBe('2030-04-09')
+  })
+})
+
+describe('merging banners', () => {
+  const running: DataBanner = ['character', '2030-03-01', '2030-03-20', ['X'], [], 'Now']
+  const coming: DataBanner = ['character', '2030-03-20', '2030-04-10', ['Y'], [], 'Next']
+  const merge = (old: DataBanner[], found: DataBanner[]) => mergeBanners(old, found, TODAY)
+
+  it('adds new ones, fills in 4★s and corrects ends', () => {
+    const now: DataBanner = ['character', '2030-03-01', '2030-03-21', ['X'], ['a', 'b'], 'Now']
+    expect(merge([running], [now, coming]).banners).toEqual([now, coming])
+  })
+
+  it('keeps what the source left out or lists in another order', () => {
+    const full: DataBanner = ['weapon', '2030-03-01', '2030-03-20', ['X', 'Y'], ['a', 'b'], 'Now']
+    expect(merge([full], [['weapon', '2030-03-01', '', ['Y', 'X'], [], 'Now', 'unknown']]).banners).toEqual([full])
+    expect(merge([full], [['weapon', '2030-03-01', '2030-03-20', ['Y', 'X'], ['b', 'a'], 'Now']])).toEqual({ banners: [full], log: [], problems: [] })
+    expect(merge([running], [coming]).banners).toEqual([running, coming])
+  })
+
+  it('never moves a banner that started, but reports it; a day off is only the time zone', () => {
+    const moved = merge([running], [['character', '2030-03-04', '2030-03-20', ['X'], [], 'Now']])
+    expect(moved.banners).toEqual([running])
+    expect(moved.problems).toHaveLength(1)
+    const other = merge([running], [['character', '2030-03-01', '2030-03-20', ['Z'], [], 'Now']])
+    expect([other.banners, other.problems.length]).toEqual([[running], 1])
+    const dayOff = merge([running], [['character', '2030-03-02', '2030-03-22', ['X'], [], 'Now']])
+    expect(dayOff.banners).toEqual([['character', '2030-03-01', '2030-03-22', ['X'], [], 'Now']])
+    expect(dayOff.problems).toEqual([])
+  })
+
+  it('moves or drops one nobody can have pulled on yet', () => {
+    const later: DataBanner = ['character', '2030-03-22', '2030-04-10', ['Y'], [], 'Next']
+    expect(merge([coming], [later]).banners).toEqual([later])
+    expect(merge([running, coming], [running]).banners).toEqual([running])
+  })
+
+  it('leaves long finished banners alone, and tells apart ones that share a name', () => {
+    const old: DataBanner = ['weapon', '2029-12-01', '2029-12-20', ['X'], [], 'Again']
+    expect(merge([old], [['weapon', '2029-12-01', '2029-12-25', ['X'], ['a'], 'Again']]).banners).toEqual([old])
+    const twin: DataBanner = ['weapon', '2029-12-01', '2029-12-20', ['Y'], [], 'Again']
+    expect(merge([old], [twin, old]).banners).toEqual([old, twin])
+  })
+})
+
+const DATA: PullData = {
+  banners: [],
+  items: { character: { 5: ['Old', 'Past'], 4: ['Ann'] }, weapon: { 5: ['Bow of Old'], 4: ['Plain Bow'] } },
+  standard: { character: ['Old'], weapon: [] },
+  filler: {},
+  midPool: { '': ['Ann'] },
+  owners: { 'Bow of Old': 'Old' },
+}
+
+describe('merging items', () => {
+  const found: Found[] = [
+    {
+      banner: ['character', '2030-03-01', '2030-03-20', ['New'], ['Bob'], 'Now'],
+      drops: [
+        { name: 'New', kind: 'character', rarity: 5, rateUp: true },
+        { name: 'Bob', kind: 'character', rarity: 4, rateUp: true },
+        { name: 'Old', kind: 'character', rarity: 5, rateUp: false },
+        { name: 'Past', kind: 'character', rarity: 5, rateUp: false },
+      ],
+    },
+    { banner: ['character', '2030-03-20', '2030-04-10', ['New'], [], 'Next'], drops: [{ name: 'Bob', kind: 'character', rarity: 4, rateUp: false }] },
+  ]
+  it('adds new items, and what can come at random from its first banner on', () => {
+    const { data } = mergeItems(DATA, found, 5, true)
+    expect(data.items.character).toEqual({ 5: ['New', 'Old', 'Past'], 4: ['Ann', 'Bob'] })
+    expect(data.midPool).toEqual({ '': ['Ann'], '2030-03-20': ['Bob'] })
+    expect(data.lossOnly).toEqual({ Past: '2030-03-01' })
+    expect(data.standard).toEqual(DATA.standard)
+    expect(mergeItems(data, found, 5, true)).toEqual({ data, log: [], problems: [] })
+  })
+  it('keeps the rarity it knows, and reports only rate-ups', () => {
+    const wrong = (rateUp: boolean): Found[] => [{ banner: found[0].banner, drops: [{ name: 'Ann', kind: 'character', rarity: 5, rateUp }] }]
+    expect(mergeItems(DATA, wrong(false), 5, true)).toEqual({ data: DATA, log: [], problems: [] })
+    expect(mergeItems(DATA, wrong(true), 5, true).problems).toHaveLength(1)
+  })
+})
+
+describe('weapon owners', () => {
+  const data: PullData = {
+    ...DATA,
+    items: { character: { 5: ['Old', 'New', 'Newer'] } },
+    banners: [['character', '2030-03-01', '', ['New'], [], 'a'], ['character', '2030-03-01', '', ['Newer'], [], 'b'], ['weapon', '2030-03-01', '', ['Sword'], [], 'c']],
+  }
+  it('come from the page, or from the only character that fits', () => {
+    expect(ownerless(data)).toEqual(['Sword'])
+    expect(findOwner(data, 'Sword', '|characters = New')).toBe('New')
+    expect(findOwner(data, 'Sword', '')).toBeUndefined()
+    expect(findOwner(data, 'Sword', '', { Sword: 'Claymore', New: 'Bow', Newer: 'Claymore' })).toBe('Newer')
+    expect(findOwner({ ...data, owners: { X: 'New' } }, 'Sword', '')).toBe('Newer')
+  })
+  it('reads weapon types', () => {
+    expect(weaponType('|weapon = Bow\n|type = Playable')).toBe('Bow')
+    expect(weaponType('|type = Claymore')).toBe('Claymore')
+  })
+})
+
+describe('versions', () => {
+  const file = "const V = {\n  // a\n  hsr: [\n    ['4.0', '2030-01-01'], // note\n    ['4.1', '2030-02-10'],\n  ],\n  zzz: [\n    ['1.0', '2030-01-01'],\n  ],\n}\n"
+  it('are added once they are out, and nothing else changes', () => {
+    expect(addVersion(file, 'hsr', '4.2', '2030-03-10', TODAY).file).toBe(file.replace("'2030-02-10'],\n", "'2030-02-10'],\n    ['4.2', '2030-03-10'],\n"))
+    expect(addVersion(file, 'hsr', '4.2', '2030-03-11', TODAY)).toEqual({ file })
+    expect(addVersion(file, 'hsr', '4.1', '2030-02-10', TODAY)).toEqual({ file })
+    expect(addVersion(file, 'hsr', '4.1', '2030-02-11', TODAY).problem).toContain('2030-02-11')
+    expect(addVersion(file, 'hsr', '4.2', '2030-02-01', TODAY).problem).toContain("isn't newer")
+  })
+  it('are read from the patch notes title', () => {
+    expect(versionInTitle('Version 7.3 "Some Name" Update Details')).toBe('7.3')
+    expect(versionInTitle('Known Issues')).toBeUndefined()
+  })
+})
+
+it('the file keeps everything', () => {
+  const data: PullData = { ...DATA, banners: [['character', '2030-03-01', '', ['A "B"'], [], 'x', 'unknown']], midStandard: ['Ann'], lossOnly: { Past: '2030-01-01' } }
+  expect(JSON.parse(format(data))).toEqual(data)
+})

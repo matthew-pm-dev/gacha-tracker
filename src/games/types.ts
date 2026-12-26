@@ -1,6 +1,7 @@
 import type { BankConfig } from '../calc/bank'
 import type { CurrencyCode } from '../lib/money'
 import type { EventsConfig } from './events/types'
+import type { PullKind } from './pulldata/types'
 
 export type GameId = 'zzz' | 'genshin' | 'hsr' | 'hi3' | 'endfield' | 'arknights'
 
@@ -89,9 +90,7 @@ export interface Channel {
   official?: boolean
 }
 
-/** What a pull gives: a character or a weapon (whatever the game calls them). */
-/** What a pull gives. HI3 also has stigmata and AstralOps (ELFs in part 1). */
-export type PullKind = 'character' | 'weapon' | 'stigmata' | 'astralop'
+export type { PullKind }
 
 export type RarityColor = 'red' | 'gold' | 'purple' | 'blue' | 'green'
 
@@ -164,6 +163,8 @@ export interface BannerType {
   pullsOf?: number
   /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
   freePulls?: number
+  /** Ends with the n-th banner of another type, counted from the one it starts with (Endfield's weapon issues: 3 Chartered banners). */
+  lasts?: { banners: number; of: string }
   /** Pull bank group that pays for it (Pull savings tab). Default: the first group. One that doesn't exist ('none'): the bank can't tell. */
   bankGroup?: string
   /** Nothing of note drops but the banner's own items (HI3 part 2), so the quick picks offer only those. */
