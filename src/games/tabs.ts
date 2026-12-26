@@ -29,3 +29,20 @@ export function gamePath(game: Pick<GameConfig, 'id' | 'available' | 'bank' | 'p
   const base = `/game/${game.id}`
   return tab && tab !== 'summary' && gameTabs(game).some((t) => t.id === tab) ? `${base}/${tab}` : base
 }
+
+/** The Overview's views, each with the game tab it matches. The one that's open is in the address, so going back returns to it. */
+export const OVERVIEW_VIEWS = [
+  { id: 'spending', label: 'Spending', to: '/', tab: 'summary' },
+  { id: 'events', label: 'Events', to: '/?view=events', tab: 'events' },
+] as const satisfies readonly { id: string; label: string; to: string; tab: TabId }[]
+
+/** The view that's open, from the part of the address after the "?". */
+export function overviewView(search: string | URLSearchParams) {
+  const id = new URLSearchParams(search).get('view')
+  return OVERVIEW_VIEWS.find((v) => v.id === id) ?? OVERVIEW_VIEWS[0]
+}
+
+/** The Overview's address on the view that matches a game's tab, or on Spending if none does. */
+export function overviewPath(tab?: string): string {
+  return (OVERVIEW_VIEWS.find((v) => v.tab === tab) ?? OVERVIEW_VIEWS[0]).to
+}

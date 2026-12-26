@@ -1,15 +1,21 @@
 # Overview: how its views work
 
-The Overview has views to switch between: Spending (always the one it opens on) and Events. What the Events view shows and why is in [EVENTS.md](EVENTS.md), "On the Overview". This is what any view needs.
+The Overview has views to switch between: Spending (the default) and Events. What the Events view shows and why is in [EVENTS.md](EVENTS.md), "On the Overview". This is what any view needs.
 
 ## Adding a view
 
-All in `src/ui/HomePage.tsx`, with the view's own parts in a file like `OverviewEvents.tsx` and its rules in `src/calc/`, with tests.
+Mostly in `src/ui/HomePage.tsx`, with the view's own parts in a file like `OverviewEvents.tsx` and its rules in `src/calc/`, with tests.
 
-1. Add it to `VIEWS`. The open view is in the address (`/?view=events`), so going back from a game returns to it.
+1. Add it to `OVERVIEW_VIEWS` in `src/games/tabs.ts`, with the game tab it matches. The switcher and the sidebar's icons both come from that list (the icon is that tab's, from `TabIcon.tsx`). The open view is in the address (`/?view=events`), so going back from a game returns to it.
 2. Put its top text in `.view-tops`, `inert` while another view is open. All the texts share one spot, as tall as the tallest, so **the cards don't move when switching**. That's a must. A long text makes the gap bigger in every other view, on phones most of all, so keep it to about four lines.
 3. Return its card for each game where the cards are made. Card order and dragging come with it: the order is shared by all views.
 4. Header buttons for one view only: hide them with `inert` too, so they keep their space.
+
+## Getting to it
+
+The sidebar has an Overview link under the app's name, with an icon for each view. On narrow screens it's the first choice in the dropdown.
+
+The link, the app's name and the dropdown keep the open tab, like switching games does: from a game's Events tab they open the Events view, and from the Events view a game opens on its Events tab. A tab with no matching view opens Spending, and the next game opens on that tab again.
 
 ## What worked, and what didn't
 

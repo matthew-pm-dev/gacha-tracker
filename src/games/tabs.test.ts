@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { getGame } from '.'
-import { gamePath, gameTabs } from './tabs'
+import { gamePath, gameTabs, overviewPath, overviewView } from './tabs'
 
 const full = getGame('genshin')!
 const bare = { ...full, bank: undefined, pulls: undefined, events: undefined }
@@ -26,5 +26,21 @@ describe('gamePath', () => {
     expect(gamePath(bare, 'events')).toBe('/game/genshin')
     expect(gamePath(full, 'nonsense')).toBe('/game/genshin')
     expect(gamePath({ ...full, available: false }, 'events')).toBe('/game/genshin')
+  })
+})
+
+describe('the Overview', () => {
+  it('opens on the view that matches the tab', () => {
+    expect(overviewPath('events')).toBe('/?view=events')
+    expect(overviewPath('summary')).toBe('/')
+  })
+  it('falls back to Spending', () => {
+    expect(overviewPath()).toBe('/')
+    expect(overviewPath('pull-history')).toBe('/')
+    expect(overviewView('?view=nonsense').id).toBe('spending')
+    expect(overviewView('').id).toBe('spending')
+  })
+  it('reads the open view from its own address', () => {
+    expect(overviewView('?view=events').id).toBe('events')
   })
 })

@@ -12,6 +12,7 @@ import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
 import { getGameSetting, setGameSetting, setGlobalSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
+import { OVERVIEW_VIEWS, overviewView } from '../games/tabs'
 import type { GameId } from '../games/types'
 import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
@@ -32,17 +33,11 @@ const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pull
 /** How long the undo bar stays. */
 const TOAST_MS = 8000
 
-/** The Overview's views. The one that's open is in the address, so going back returns to it. */
-const VIEWS = [
-  { id: 'spending', label: 'Spending', to: '/' },
-  { id: 'events', label: 'Events', to: '/?view=events' },
-]
-
 export function HomePage() {
   const today = useToday()
   const now = useNow()
   const [params] = useSearchParams()
-  const view = VIEWS.find((v) => v.id === params.get('view'))?.id ?? 'spending'
+  const view = overviewView(params).id
   const order = useGlobalSetting('overviewOrder')
   /** The event just marked, for the undo bar. */
   const [marked, setMarked] = useState<{ gameId: GameId; event: ShownEvent; mark: 'done' | 'ignored' } | null>(null)
@@ -159,7 +154,7 @@ export function HomePage() {
       <header className="page-head">
         <h1>Overview</h1>
         <TabBar current={view} role="navigation" aria-label="Overview views">
-          {VIEWS.map((v) => (
+          {OVERVIEW_VIEWS.map((v) => (
             <Link key={v.id} to={v.to} replace className={v.id === view ? 'active' : undefined} aria-current={v.id === view ? 'page' : undefined}>
               {v.label}
             </Link>

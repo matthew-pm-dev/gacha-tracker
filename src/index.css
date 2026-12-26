@@ -53,7 +53,7 @@ a { color: var(--accent); }
 }
 .sidebar a { color: var(--muted); text-decoration: none; padding: 0.45rem 0.6rem; border-radius: var(--radius); display: flex; justify-content: space-between; align-items: center; }
 .sidebar a.active, .sidebar a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
-.sidebar a.brand { color: var(--text); font-weight: 700; font-size: 1.1rem; margin-bottom: 0.75rem; }
+.sidebar a.brand { color: var(--text); font-weight: 700; font-size: 1.1rem; margin-bottom: 0.35rem; }
 .sidebar a.soon { opacity: 0.6; }
 .sidebar .nav-section { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.6rem 0.25rem; letter-spacing: 0.05em; }
 .game-links, .side-foot { display: flex; flex-direction: column; gap: 0.15rem; }
@@ -64,9 +64,10 @@ a { color: var(--accent); }
 .keycap { padding: 0.1rem 0.4rem; font-size: 0.75rem; line-height: 1.3; color: var(--muted); background: var(--surface-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; white-space: nowrap; }
 .keycap:hover:not(:disabled) { color: var(--text); }
 .keycap:disabled { opacity: 0.45; cursor: default; }
-/* A game's name with a row of icons under it, highlighted together. */
+/* A game's name (or the Overview) with a row of icons under it, highlighted together. */
 .game-link { border-radius: var(--radius); }
 .game-link.active { background: rgba(255, 255, 255, 0.06); }
+.overview-link { flex-shrink: 0; margin-bottom: 0.35rem; }
 .sidebar .game-name { padding-bottom: 0.25rem; }
 .sidebar .game-link.active .game-name { background: none; }
 .quick-links { display: flex; gap: 0.15rem; padding: 0 0.25rem 0.25rem; }
@@ -407,12 +408,12 @@ button.help {
 
 @media (max-width: 700px) {
   .layout { flex-direction: column; }
-  /* The sidebar becomes a bar at the top (name and a dropdown of games) and one at the bottom (backups and settings). */
+  /* The sidebar becomes a bar at the top (name and a dropdown of the Overview and games) and one at the bottom (backups and settings). */
   :root { --bottom-bar: 2.9rem; }
   .sidebar { position: static; height: auto; width: auto; flex-direction: row; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-right: none; border-bottom: 1px solid var(--border); }
   .sidebar a.brand { margin: 0; padding-left: 0; white-space: nowrap; }
-  .sidebar a.brand:hover, .sidebar a.brand.active { background: none; }
-  .game-links { display: none; }
+  .sidebar a.brand:hover { background: none; }
+  .game-links, .overview-link { display: none; }
   .game-picker { display: block; flex: 1; min-width: 0; max-width: 18rem; margin-left: auto; }
   .side-foot { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9; height: var(--bottom-bar); flex-direction: row; align-items: center; justify-content: space-between; padding: 0 0.6rem; background: var(--surface); border-top: 1px solid var(--border); white-space: nowrap; }
   .side-foot > :only-child { margin-left: auto; }

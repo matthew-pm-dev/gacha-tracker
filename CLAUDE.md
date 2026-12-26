@@ -44,7 +44,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/games/`**: per-game settings (`GameConfig`). Adding a game should mostly mean a settings file registered in `index.ts`.
 - `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
 - `versions.ts`: versions and launch dates; the updaters add new ones as they launch
-- `tabs.ts`: which tabs a game has, and a game's address on a tab
+- `tabs.ts`: which tabs a game has, the Overview's views, and their addresses
 - `pulldata/`: built-in banner and item lists, loaded on demand (large; don't read whole). The updaters write the JSON; hand fixes are fine, they're kept
 - `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 

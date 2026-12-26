@@ -1,12 +1,12 @@
 import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
-import { gamePath, gameTabs } from '../games/tabs'
+import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '../games/tabs'
 import { PassNotice } from './PassNotice'
 import { neighbour, useSwitchGames, type Direction } from './switchGames'
 import { TabIcon } from './TabIcon'
@@ -61,18 +61,40 @@ function BackupStatus() {
 }
 
 /**
- * The game and tab that are open, from the address. Layout sits above the game's route, so useParams can't tell.
- * After switching to a game without the tab, it's still the tab from before, so the next game opens on it again.
+ * What's open, from the address: a game (its id) or one of the Overview's views, and the tab. Layout sits above
+ * the game's route, so useParams can't tell. After switching to a game or the Overview without the tab, it's still
+ * the tab from before, so the next game opens on it again.
  */
-function useOpenGame() {
-  const { pathname, state } = useLocation()
+function useOpenPage() {
+  const { pathname, search, state } = useLocation()
   const [, gameId = '', tab] = pathname.match(/^\/game\/([^/]+)(?:\/([^/]+))?/) ?? []
-  return { gameId, tab: tab ?? (state as { tab?: string } | null)?.tab }
+  const view = pathname === '/' ? overviewView(search) : undefined
+  return { gameId, view, tab: tab ?? (state as { tab?: string } | null)?.tab ?? view?.tab }
+}
+
+/** The Overview, which opens on the view that matches the open tab, and icons straight to its views. */
+function OverviewLinks() {
+  const { view, tab } = useOpenPage()
+  return (
+    <div className={`game-link overview-link ${view ? 'active' : ''}`}>
+      <NavLink to={overviewPath(tab)} state={{ tab }} end className="game-name">
+        Overview
+      </NavLink>
+      <div className="quick-links">
+        {/* Not NavLinks: those ignore the "?view=" part, so all would look open. */}
+        {OVERVIEW_VIEWS.map((v) => (
+          <Link key={v.id} to={v.to} className={v === view ? 'active' : undefined} aria-current={v === view ? 'page' : undefined} title={v.label} aria-label={`Overview: ${v.label}`}>
+            <TabIcon tab={v.tab} />
+          </Link>
+        ))}
+      </div>
+    </div>
+  )
 }
 
 /** Each game's name, which keeps the open tab where that game has it, and icons straight to its main tabs. */
 function GameLinks({ go }: { go: (direction: Direction) => void }) {
-  const { gameId, tab } = useOpenGame()
+  const { gameId, tab } = useOpenPage()
   // Shows that the keys exist, and works as a button too.
   const keycap = (key: string, direction: Direction) => {
     const game = neighbour(GAMES, gameId, direction)
@@ -121,28 +143,35 @@ function GameLinks({ go }: { go: (direction: Direction) => void }) {
   )
 }
 
-/** The games as a dropdown, for narrow windows where the sidebar becomes a bar at the top. */
+/** The Overview and the games as a dropdown, for narrow windows where the sidebar becomes a bar at the top. */
 function GamePicker() {
   const navigate = useNavigate()
-  const { gameId, tab } = useOpenGame()
+  const { gameId, view, tab } = useOpenPage()
+  const open = (id: string) => {
+    const game = getGame(id)
+    void navigate(game ? gamePath(game, tab) : overviewPath(tab), { state: { tab } })
+  }
   return (
-    <select className="game-picker" aria-label="Game" value={gameId} onChange={(e) => navigate(gamePath(getGame(e.target.value)!, tab), { state: { tab } })}>
+    <select className="game-picker" aria-label="Overview or game" value={view ? 'overview' : gameId} onChange={(e) => open(e.target.value)}>
       <option value="" disabled hidden>
         Choose a game…
       </option>
-      {GAMES.map((g) => (
-        <option key={g.id} value={g.id}>
-          {g.name}
-          {!g.available ? ' (soon)' : g.wip ? ' (WIP)' : ''}
-        </option>
-      ))}
+      <option value="overview">Overview</option>
+      <optgroup label="Games">
+        {GAMES.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+            {!g.available ? ' (soon)' : g.wip ? ' (WIP)' : ''}
+          </option>
+        ))}
+      </optgroup>
     </select>
   )
 }
 
 export function Layout() {
   useAutoBackup()
-  const { gameId, tab } = useOpenGame()
+  const { gameId, tab } = useOpenPage()
   const { go, page } = useSwitchGames(gameId, tab)
   useEffect(() => {
     void requestPersistence()
@@ -152,10 +181,11 @@ export function Layout() {
   return (
     <div className="layout">
       <nav className="sidebar">
-        <NavLink to="/" end className="brand">
+        <Link to={overviewPath(tab)} state={{ tab }} className="brand">
           Gacha Tracker
-        </NavLink>
+        </Link>
         <GamePicker />
+        <OverviewLinks />
         <GameLinks go={go} />
         <div className="side-foot">
           <BackupStatus />
