@@ -118,7 +118,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 | HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | **Built**: see "HSR" below |
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | Patch notes from the official news feed, plus endfield.wiki.gg's `Events` table | both work | **Built**: see "Endfield" below |
-| Arknights | The game's data files on GitHub, plus arknights.wiki.gg's `Event` page | **not tested** | **Built**: see "Arknights" below |
+| Arknights | The game's data files on GitHub, plus arknights.wiki.gg's `Event` page | works | **Built**: see "Arknights" below |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
 **HSR (built 2026-12-25)**
