@@ -1,4 +1,5 @@
 import { arknightsEvents } from './events/arknights'
+import { arknightsRecruit } from './recruit/arknights'
 import type { GameConfig } from './types'
 
 // Arknights (global). Work in progress: only the Monthly Card for now; the shop is much
@@ -47,6 +48,7 @@ export const arknights: GameConfig = {
   },
   pullName: 'Headhunting Permit',
   events: arknightsEvents,
+  utilities: { recruit: arknightsRecruit },
   listCurrency: 'USD',
   channels: [
     { id: 'ingame', name: 'In-game purchase', defaultCurrency: 'CAD', official: true },

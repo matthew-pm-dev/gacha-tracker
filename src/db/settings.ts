@@ -57,6 +57,8 @@ export interface GameSettings {
   eventMarks: EventMark[]
   /** The phase the user is on, for events that come in phases. */
   eventPhases: EventPhases
+  /** What the recruitment helper lists besides the good combos. */
+  recruitShow: { robots: boolean; threeStars: boolean }
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -79,6 +81,7 @@ export const GAME_DEFAULTS: GameSettings = {
   passNoticeSeen: null,
   eventMarks: [],
   eventPhases: {},
+  recruitShow: { robots: true, threeStars: false },
 }
 
 export interface GlobalSettings {

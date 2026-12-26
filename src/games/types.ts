@@ -2,6 +2,7 @@ import type { BankConfig } from '../calc/bank'
 import type { CurrencyCode } from '../lib/money'
 import type { EventsConfig } from './events/types'
 import type { PullKind } from './pulldata/types'
+import type { RecruitConfig } from './recruit/types'
 
 export type GameId = 'zzz' | 'genshin' | 'hsr' | 'hi3' | 'endfield' | 'arknights'
 
@@ -208,6 +209,12 @@ export interface PullConfig {
   copyItems?: string[]
 }
 
+/** Helpers for playing the game (the Utilities tab). */
+export interface UtilitiesConfig {
+  /** Arknights' recruitment: reads the tags off the screen and finds guaranteed combos. */
+  recruit?: RecruitConfig
+}
+
 export interface GameConfig {
   id: GameId
   name: string
@@ -240,6 +247,7 @@ export interface GameConfig {
   pulls?: PullConfig
   /** Events and end game resets (the Events tab). */
   events?: EventsConfig
+  utilities?: UtilitiesConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

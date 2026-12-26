@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { arknightsRecruit as cfg } from '../games/recruit/arknights'
+import type { RecruitConfig } from '../games/recruit/types'
+import { goodCombos, matchTag, nextReading, recruitPool, robotCombos } from './recruit'
+
+const small: RecruitConfig = {
+  ...cfg,
+  operators: [
+    ['Bot', 1, ['Guard', 'Robot']],
+    ['Rookie', 2, ['Guard', 'Starter']],
+    ['Three', 3, ['Guard', 'DPS']],
+    ['Four', 4, ['Guard', 'Slow', 'DPS']],
+    ['Five', 5, ['Sniper', 'Slow', 'DPS']],
+    ['Five B', 5, ['Guard', 'Nuker']],
+    ['Six', 6, ['Guard', 'Slow']],
+  ],
+}
+const names = (tags: string[]) => recruitPool(small, tags).map((o) => o.name)
+
+describe('matchTag', () => {
+  it('reads every tag, whatever the case and dashes', () => {
+    for (const t of cfg.tags) expect(matchTag(` ${t.toUpperCase().replace('-', ' ')}\n`, cfg.tags)).toBe(t)
+  })
+  it('allows one wrong letter', () => {
+    expect(matchTag('Heallng', cfg.tags)).toBe('Healing')
+    expect(matchTag('4 Survival', cfg.tags)).toBe('Survival')
+  })
+  it('does not guess from part of a tag', () => {
+    for (const t of ['', 'DP', 'or Operator', 'Operator', 'Supporte', 'Ni', 'covery']) expect(matchTag(t, cfg.tags)).toBeNull()
+  })
+})
+
+describe('nextReading', () => {
+  const last = ['Medic', 'Supporter', 'Slow', 'Survival', 'AoE']
+  it('takes a full set', () => {
+    expect(nextReading(last, null)).toEqual({ kind: 'clear', tags: last })
+    const other = ['Guard', 'Caster', 'Slow', 'Robot', 'Melee']
+    expect(nextReading(other, last)).toEqual({ kind: 'clear', tags: other })
+  })
+  it('keeps the last set while one or two tags are covered', () => {
+    expect(nextReading(['Medic', 'Supporter', 'Slow', null, 'AoE'], last)).toEqual({ kind: 'covered', tags: last, slots: [3] })
+    expect(nextReading(['Medic', 'Support', 'Slow', null, 'AoE'], last)).toEqual({ kind: 'covered', tags: last, slots: [1, 3] })
+  })
+  it('does not reuse an old tag after a refresh', () => {
+    const tags = ['Guard', 'Caster', null, 'Robot', 'Melee']
+    expect(nextReading(tags, last)).toEqual({ kind: 'unclear', tags, slots: [2] })
+    expect(nextReading([null, null, null, null, 'AoE'], last).kind).toBe('unclear')
+  })
+  it('corrects a tag that was half covered when first read', () => {
+    const half = ['Medic', 'Support', 'Slow', 'Survival', 'AoE']
+    expect(nextReading(last, half)).toEqual({ kind: 'clear', tags: last })
+  })
+})
+
+describe('recruitPool', () => {
+  it('leaves out the lowest and highest rarities', () => {
+    expect(names(['Guard'])).toEqual(['Five B', 'Four', 'Three'])
+    expect(names(['Starter'])).toEqual([])
+  })
+  it('gives one rarity for the special tags, the top one first', () => {
+    expect(names(['Top Operator', 'Guard'])).toEqual(['Six'])
+    expect(names(['Senior Operator'])).toEqual(['Five', 'Five B'])
+    expect(names(['Senior Operator', 'Top Operator'])).toEqual(['Six'])
+  })
+})
+
+describe('goodCombos', () => {
+  const show = (c: RecruitConfig, tags: string[]) => goodCombos(c, tags).map((x) => `${x.stars} ${x.tags.join('+')}`)
+  it('puts the highest guarantee first, then the smallest pool', () => {
+    expect(show(small, ['Guard', 'DPS', 'Slow', 'Nuker'])).toEqual(['5 Nuker', '4 Guard+Slow', '4 Slow'])
+    expect(show(small, ['Sniper', 'Slow', 'Top Operator'])).toEqual(['6 Top Operator', '5 Sniper', '4 Slow'])
+    expect(show(cfg, ['Summon', 'Healing', 'Support', 'Caster'])).toEqual(['5 Healing+Caster', '4 Summon', '4 Healing+Support', '4 Support'])
+  })
+  it('leaves out tags that add nothing', () => {
+    expect(show(small, ['Guard', 'Nuker', 'Senior Operator'])).toEqual(['5 Guard+Senior Operator', '5 Nuker', '5 Senior Operator'])
+  })
+  it('includes 3★ ones when asked, last', () => {
+    expect(show(small, ['Guard', 'DPS', 'Slow'])).toEqual(['4 Guard+Slow', '4 Slow'])
+    expect(goodCombos(small, ['Guard', 'DPS', 'Slow'], 3).map((c) => `${c.stars} ${c.tags.join('+')}`)).toEqual(['4 Guard+Slow', '4 Slow', '3 Guard+DPS', '3 Guard', '3 DPS'])
+  })
+  // Compared with the wiki's lists (arknights.wiki.gg, Recruitment/Tag combinations).
+  it('agrees with known combos', () => {
+    expect(goodCombos(cfg, ['Sniper', 'Medic', 'Melee', 'Healing', 'Starter'])).toEqual([])
+    expect(recruitPool(cfg, ['Nuker']).map((o) => o.name)).toEqual(['Firewatch', 'Leonhardt', 'Cutter'])
+    expect(show(cfg, ['Guard', 'Defense'])).toEqual(['5 Guard+Defense'])
+    expect(recruitPool(cfg, ['Defender', 'Shift']).map((o) => o.name)).toEqual(['Croissant'])
+  })
+})
+
+describe('robotCombos', () => {
+  const show = (tags: string[]) => robotCombos(cfg, tags).map((c) => `${c.tags.join('+')}: ${c.pool.map((o) => `${o.name} ${o.stars}`).join(', ')}`)
+  it('finds the robot each tag narrows it down to', () => {
+    expect(show(['Robot', 'Medic', 'Starter', 'Melee', 'Slow'])).toEqual([
+      'Robot+Medic: Lancet-2 1',
+      'Robot+Melee: Castle-3 1, CONFESS-47 1, Friston-3 1, THRM-EX 1',
+      expect.stringMatching(/^Robot: /),
+    ])
+  })
+  it('knows a robot can come without the Robot tag', () => {
+    expect(show(['Elemental', 'Medic'])).toEqual(['Elemental: PhonoR-0 1'])
+    expect(show(['Robot', 'Elemental'])[0]).toBe('Elemental: PhonoR-0 1') // Robot adds nothing to it
+  })
+  it('lists a robot or a 4★ after the sure ones, but nothing that can give 2★ or 3★', () => {
+    expect(show(['Nuker', 'Elemental', 'Guard'])).toEqual(['Elemental: PhonoR-0 1', 'Nuker: THRM-EX 1, Cutter 4'])
+    expect(show(['Medic', 'Guard', 'Healing'])).toEqual([])
+  })
+  it('ignores the special tags', () => {
+    expect(show(['Top Operator', 'Senior Operator', 'Elemental'])).toEqual(['Elemental: PhonoR-0 1'])
+  })
+})

@@ -8,6 +8,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview (Spending and Events views, cards in any order), monthly pass warnings, sharing, backups, delete data.
 - **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ, Endfield and HI3, every day on GitHub.
+- **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
@@ -82,6 +83,10 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - Goal (decided 2026-12-24): fully automatic on a GitHub schedule, falling back only where GitHub can't fetch something. Researched sources and decisions: the auto-updates entry in [TODO.md](TODO.md).
 - Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates, America where servers differ. Arknights has no player-facing versions.
 - Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
+
+**Utilities**
+- Results on top of the game, for people with one screen or on a phone. Only once the core works well.
+- How to organize the tab once a game has several utilities.
 
 **App**
 - Installable app (PWA) with offline support.

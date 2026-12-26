@@ -1,0 +1,191 @@
+import { matchTag, nextReading, type TagReading } from '../calc/recruit'
+import { findTagButtons, type Box } from '../calc/recruitscreen'
+import { closeOcr, loadOcr, readLine } from '../lib/ocr'
+import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
+
+export type ReaderState =
+  | { kind: 'idle'; note?: string }
+  | { kind: 'starting' }
+  /** The tag buttons aren't on screen. */
+  | { kind: 'nothing' }
+  | { kind: 'paused' }
+  | { kind: 'error'; message: string }
+  | TagReading
+
+const FORGOTTEN_MS = 10 * 60_000 // recruiting takes a few minutes at most
+
+const LOOK_WIDTH = 1000 // wide enough to find the buttons, and quick
+
+/** One button, enlarged, as black text on white. */
+function cropTag(frame: HTMLCanvasElement, box: Box): HTMLCanvasElement {
+  const [insetX, insetY] = [box.w * 0.04, box.h * 0.14]
+  const [w, h] = [box.w - insetX * 2, box.h - insetY * 2]
+  const [height, pad] = [90, 16]
+  const width = Math.round((w / h) * height)
+  const canvas = document.createElement('canvas')
+  canvas.width = width + pad * 2
+  canvas.height = height + pad * 2
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.fillStyle = 'white'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(frame, box.x + insetX, box.y + insetY, w, h, pad, pad, width, height)
+  const picture = ctx.getImageData(pad, pad, width, height)
+  const px = picture.data
+  // Red is low on both dark and blue buttons, and high on the white text.
+  for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = 255 - ((px[i] - 70) / 150) * 255
+  ctx.putImageData(picture, pad, pad)
+  return canvas
+}
+
+/** Tiny copies, to tell whether anything changed without reading it all again. */
+const thumbnail = (crop: HTMLCanvasElement) => toCanvas(crop, 48, 16).getContext('2d')!.getImageData(0, 0, 48, 16).data
+const same = (a: Uint8ClampedArray[], b: Uint8ClampedArray[] | null) =>
+  !!b && a.every((one, i) => one.reduce((sum, v, p) => sum + Math.abs(v - b[i][p]), 0) / one.length < 4)
+
+/** Reads the recruitment tags from a shared window (every second) or a screenshot, and reports what it sees. */
+export class RecruitReader {
+  private shared: SharedWindow | null = null
+  private busy = false
+  private run = 0 // goes up when a share starts or stops, so late results are dropped
+  private lastTags: string[] | null = null
+  private lastBoxes: Box[] | null = null
+  private lastLook: Uint8ClampedArray[] | null = null
+  private used = 0 // when sharing started, or last brought new tags
+  private usedTags = ''
+  /** The tags the game can show. */
+  private tags: string[]
+  private onState: (s: ReaderState) => void
+  private onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void
+  /** Whether sharing looks forgotten: no new tags for a long time. */
+  private onForgotten: (forgotten: boolean) => void
+
+  constructor(tags: string[], onState: (s: ReaderState) => void, onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void, onForgotten: (forgotten: boolean) => void) {
+    this.tags = tags
+    this.onState = onState
+    this.onPicture = onPicture
+    this.onForgotten = onForgotten
+  }
+
+  /** True once a window is shared. */
+  async start(): Promise<boolean> {
+    this.stop()
+    const run = this.run
+    try {
+      const shared = await shareWindow(
+        () => void this.tick(),
+        () => {
+          this.stop()
+          this.onState({ kind: 'idle', note: 'Sharing ended: the game was closed, or sharing was stopped in the browser.' })
+        },
+      )
+      if (run !== this.run) {
+        shared.stop() // left the page while choosing
+        return false
+      }
+      this.shared = shared
+      this.keepGoing()
+    } catch (e) {
+      if (run !== this.run) return false
+      const cancelled = e instanceof DOMException && e.name === 'NotAllowedError'
+      this.onState(cancelled ? { kind: 'idle', note: 'No window was shared.' } : { kind: 'error', message: `Sharing didn't work: ${text(e)}` })
+      return false
+    }
+    this.onState({ kind: 'starting' })
+    loadOcr().catch(() => {}) // a failure shows up when reading
+    return true
+  }
+
+  /** Sharing is wanted: ask again only after another long time without new tags. */
+  keepGoing() {
+    this.used = Date.now()
+    this.onForgotten(false)
+  }
+
+  stop() {
+    this.run++
+    this.onForgotten(false)
+    this.shared?.stop()
+    this.shared = null
+    this.forget()
+  }
+
+  /** For leaving the page. True when that stopped the sharing. */
+  close(): boolean {
+    const sharing = !!this.shared
+    this.stop()
+    closeOcr()
+    return sharing
+  }
+
+  async readFile(file: Blob) {
+    this.stop()
+    this.onState({ kind: 'starting' })
+    const run = this.run
+    try {
+      const picture = await createImageBitmap(file)
+      if (run === this.run) await this.look(toCanvas(picture, picture.width, picture.height))
+    } catch (e) {
+      if (run === this.run) this.onState({ kind: 'error', message: `Couldn't read that picture: ${text(e)}` })
+    }
+  }
+
+  private forget() {
+    this.lastTags = this.lastBoxes = this.lastLook = null
+  }
+
+  private async tick() {
+    if (!this.shared || this.busy) return
+    if (Date.now() - this.used > FORGOTTEN_MS) this.onForgotten(true)
+    if (this.shared.paused()) {
+      this.forget()
+      this.onState({ kind: 'paused' })
+      return
+    }
+    const frame = this.shared.grab()
+    if (!frame) return
+    const run = this.run
+    this.busy = true
+    try {
+      await this.look(frame)
+    } catch (e) {
+      if (run === this.run) this.onState({ kind: 'error', message: `Reading didn't work, trying again: ${text(e)}` })
+    } finally {
+      this.busy = false
+    }
+  }
+
+  private async look(frame: HTMLCanvasElement) {
+    const run = this.run
+    const scale = Math.min(1, LOOK_WIDTH / frame.width)
+    const [w, h] = [Math.round(frame.width * scale), Math.round(frame.height * scale)]
+    const small = toCanvas(frame, w, h).getContext('2d')!.getImageData(0, 0, w, h)
+    const found = findTagButtons(small.data, w, h, this.lastBoxes)
+    const boxes = (found ?? []).map((b) => ({ x: b.x / scale, y: b.y / scale, w: b.w / scale, h: b.h / scale }))
+    this.onPicture(frame, boxes)
+    if (!found) {
+      this.forget()
+      this.onState({ kind: 'nothing' })
+      return
+    }
+    const crops = boxes.map((b) => cropTag(frame, b))
+    const look = crops.map(thumbnail)
+    if (same(look, this.lastLook)) return
+    const read: string[] = []
+    for (const crop of crops) read.push(await readLine(crop))
+    if (run !== this.run) return
+    const reading = nextReading(read.map((t) => matchTag(t, this.tags)), this.lastTags)
+    if (reading.kind === 'clear') {
+      this.lastTags = reading.tags
+      this.lastBoxes = found
+      this.lastLook = look
+      if (this.shared && reading.tags.join() !== this.usedTags) {
+        this.usedTags = reading.tags.join()
+        this.keepGoing()
+      }
+    } else this.lastLook = null // look again next time
+    this.onState(reading)
+  }
+}
+
+const text = (e: unknown) => (e instanceof Error ? e.message : String(e))

@@ -7,6 +7,7 @@ import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
 import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '../games/tabs'
+import { Notice } from './Notice'
 import { PassNotice } from './PassNotice'
 import { neighbour, useSwitchGames, type Direction } from './switchGames'
 import { TabIcon } from './TabIcon'
@@ -198,6 +199,7 @@ export function Layout() {
         </div>
       </main>
       <PassNotice />
+      <Notice />
     </div>
   )
 }

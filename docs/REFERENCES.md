@@ -101,6 +101,7 @@ refuse, the Genshin, HSR and ZZZ wikis and notice boards and Endfield's news fee
 
 **Arknights**
 - `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/gacha_table.json`: `gachaPoolClient` has each banner's `openTime` / `endTime` (Unix time). Tested, updated the same day. Extracted from the global game's own files, so it includes banners up to about two weeks ahead (to Jan 15). `activity_table.json` next to it has the events. The older, better known `Kengxxiao/ArknightsGameData_YoStar` **stopped in November 2025**: don't use it.
+- **Recruitment** is in the same file: `recruitDetail` (the in-game list of who can be recruited), `recruitRarityTable` (stars per timer) and `specialTagRarityTable`; tags per operator are in `character_table.json`. To compare: arknights.wiki.gg `Recruitment/Tag combinations/4-star`, `/5-star`, `/Top Operator` (last updated July 2025).
 - That file doesn't name the featured operators on standard banners (`DOUBLE_...`), only on kernel ones. Names come from arknights.wiki.gg: `Headhunting/Banners` (`action=parse&prop=text`, current and coming banners with global dates) and `Headhunting/Banners/2026`. Tested. The dates matched the game data for the four banners compared.
 - `Headhunting/Banners/Upcoming` lists CN banners not yet dated for global, roughly 5 months ahead: useful for order, not dates.
 - The official site (arknights.global/news) is built by script, and no readable feed was found.

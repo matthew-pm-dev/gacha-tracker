@@ -1,0 +1,42 @@
+// Reading text from pictures, on the user's own device (Tesseract). The library's files (about 7 MB)
+// come from the app's own site, the first time something needs reading.
+import dataUrl from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?url'
+import coreUrl from 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url'
+import type { Worker as Reader } from 'tesseract.js'
+import workerUrl from 'tesseract.js/dist/worker.min.js?url'
+
+const full = (url: string) => new URL(url, document.baseURI).href
+
+let loading: Promise<Reader> | null = null
+
+/** Gets the reader ready. Safe to call often. */
+export function loadOcr(): Promise<Reader> {
+  loading ??= (async () => {
+    const { createWorker, PSM } = await import('tesseract.js')
+    const reader = await createWorker('eng', 1, {
+      workerPath: full(workerUrl),
+      corePath: full(coreUrl),
+      // The library adds "/eng.traineddata.gz" to this. The built file has another name, so that
+      // goes after a "?", where it's ignored.
+      langPath: `${full(dataUrl)}?file=`,
+      cacheMethod: 'none', // the browser's own cache does it
+    })
+    await reader.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_LINE })
+    return reader
+  })().catch((e: unknown) => {
+    loading = null // so the next try starts over
+    throw e
+  })
+  return loading
+}
+
+/** One line of text. */
+export async function readLine(picture: HTMLCanvasElement): Promise<string> {
+  return (await (await loadOcr()).recognize(picture)).data.text.trim()
+}
+
+/** Frees the memory. */
+export function closeOcr() {
+  loading?.then((r) => r.terminate()).catch(() => {})
+  loading = null
+}

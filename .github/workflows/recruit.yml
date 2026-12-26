@@ -1,0 +1,43 @@
+name: Update recruitment
+
+# Once a day: reads who can be recruited in Arknights (scripts/recruit/update.ts, two files of the
+# game's data), and if that changed, checks it, saves it to main and deploys.
+on:
+  schedule:
+    - cron: '47 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # to start the deploy: a push from here doesn't start it by itself
+
+concurrency:
+  group: recruit
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: node scripts/recruit/update.ts
+      - id: changes
+        run: |
+          if git diff --quiet; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; git diff; fi
+      - if: steps.changes.outputs.any == 'true'
+        run: npm ci && npm run lint && npm test && npm run build
+      - if: steps.changes.outputs.any == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/games/recruit/arknights.json
+          git commit -m "Arknights recruitment: daily update"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main

@@ -17,6 +17,7 @@ import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 import { TabBar } from './TabBar'
 import { UndoBar } from './UndoBar'
+import { UtilitiesView } from './UtilitiesView'
 
 export function GamePage() {
   const { gameId, tab = 'summary' } = useParams()
@@ -136,6 +137,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
       {tab === 'pull-history' && game.pulls && <PullHistoryView key={game.id} game={game} cfg={game.pulls} />}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
       {tab === 'events' && game.events && <EventsView gameId={game.id} cfg={game.events} />}
+      {tab === 'utilities' && game.utilities && <UtilitiesView gameId={game.id} cfg={game.utilities} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 
       <dialog ref={dialog} onClose={() => setEditing(null)} onCancel={() => setEditing(null)}>

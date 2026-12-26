@@ -450,6 +450,11 @@ button.help {
 }
 .toast-timer { position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform-origin: left; }
 .toast > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast:has(> .wraps) { width: max-content; }
+.toast > span.wraps { white-space: normal; }
+/* A question, which stays until it's answered: above the pass notice, buttons below the text when narrow. */
+.toast.ask { flex-wrap: wrap; gap: 0.6rem; z-index: 21; }
+.toast.ask > span { margin-right: 0.4rem; }
 
 /* ---- "Other" source ---- */
 .other-source { padding: 0.6rem 0.8rem; border-left: 2px solid var(--accent); background: var(--bg); border-radius: 0 var(--radius) var(--radius) 0; }
@@ -717,3 +722,43 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
   .event-actions { grid-area: 1 / 2; }
   .event-dates { text-align: right; }
 }
+
+/* ---- Utilities tab ---- */
+.utilities section:first-child h3 { margin-top: 0; }
+.hint + .utilities { margin-top: 1rem; }
+.recruit-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
+/* A file picker that looks like a button. */
+.button-like { position: relative; display: inline-block; padding: 0.45rem 0.9rem; font-size: 1rem; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
+.button-like:hover { border-color: var(--muted); }
+.button-like:focus-within { outline: 2px solid var(--accent); }
+.button-like input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+/* Next to each other, or one below the other when they don't fit. */
+.recruit-options { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; margin: 0 0 0.8rem; font-size: 0.93rem; }
+.recruit-options label.check { white-space: normal; }
+.recruit-options input { width: auto; margin: 0; flex: none; }
+.recruit h4 { margin: 1.2rem 0 0.2rem; font-size: 1rem; }
+.recruit-status { margin: 0 0 1rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: var(--radius); }
+.recruit-status.good { border-left-color: var(--good); }
+.recruit-status.warn { border-left-color: var(--warn); }
+.recruit-tags, .recruit-combos { list-style: none; margin: 0 0 1rem; padding: 0; }
+.recruit-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.recruit-tags li { padding: 0.35rem 0.8rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.recruit-tags li.odd { color: var(--warn); border-color: var(--warn); border-style: dashed; }
+.recruit-tags small { margin-left: 0.4rem; font-weight: 400; }
+.recruit-combos { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
+/* --stars: the rarity's color, for a combo's guarantee and for each operator. */
+.stars-1 { --stars: var(--muted); }
+.stars-3 { --stars: var(--rarity-blue); }
+.stars-4 { --stars: var(--rarity-purple); }
+.stars-5 { --stars: var(--rarity-gold); }
+.stars-6 { --stars: var(--rarity-red); }
+.recruit-combos > li { padding: 0.6rem 0.9rem 0.75rem; background: var(--surface); border: 1px solid color-mix(in srgb, var(--stars) 55%, var(--border)); border-left: 3px solid var(--stars); border-radius: var(--radius); overflow-wrap: anywhere; }
+.recruit-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.45rem; }
+.recruit-stars { flex: none; font-weight: 700; color: var(--stars); }
+.recruit-pool { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }
+.recruit-pool li { padding: 0.2rem 0.6rem; font-size: 0.93rem; background: color-mix(in srgb, var(--stars) 13%, var(--surface)); border: 1px solid color-mix(in srgb, var(--stars) 60%, transparent); border-radius: 6px; }
+.recruit-pool small { font-weight: 600; color: var(--stars); }
+.recruit-combos summary, .recruit-view summary { cursor: pointer; color: var(--muted); }
+.recruit-combos details[open] summary { margin-bottom: 0.45rem; }
+.recruit-view { color: var(--muted); }
+.recruit-view canvas { display: block; width: 100%; max-width: 720px; margin-top: 0.5rem; border-radius: var(--radius); }

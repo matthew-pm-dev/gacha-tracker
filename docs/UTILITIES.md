@@ -1,0 +1,58 @@
+# Utilities tab: design
+
+Small helpers for playing a game, separate from tracking it. Built 2026-12-26 with one: Arknights'
+recruitment helper. A game gets the tab when its settings have `utilities` (`src/games/types.ts`).
+
+All utilities share the one tab for now, one after another (`src/ui/UtilitiesView.tsx`), to keep the
+tab bar short. Decide how to organize them once a game has several.
+
+## Recruitment helper (Arknights)
+
+The user shares the game's window and opens a recruitment slot. The app reads the five job tags every
+second, and lists the combos that guarantee a 4★ or better. It follows refreshes and other slots by itself.
+
+- `src/ui/RecruitHelper.tsx`: what's shown · `src/ui/recruitReader.ts`: the loop, look → find → read → report
+- `src/lib/screen.ts`: sharing a window, reusable for other helpers · `src/lib/ocr.ts`: reading text (Tesseract)
+- `src/calc/recruitscreen.ts`: finds the tag buttons · `src/calc/recruit.ts`: tags, covered tags, combos
+- `src/games/recruit/`: the rules (`arknights.ts`) and the operator list (`arknights.json`, written by the updater; don't edit it)
+
+**Privacy:** the picture is read in the browser and never sent anywhere. The text reader's files (about 7 MB)
+come from the app's own site, only once a window is shared or a screenshot is read.
+
+**Finding the tags.** The buttons are found by color (dark, or blue when picked) and arrangement: three equal
+boxes in a row, two right below. The window's size and title bar don't matter. If the game changes that
+screen, "What the app sees" shows whether the tags still get outlined.
+
+**Covered tags.** The game draws its own pointer, so the browser can't leave it out of the picture.
+- One or two tags covered while the rest are the same: the last clear reading stays, and a message says which tag is covered.
+- Anything else unreadable: no combos until all five can be read. After a refresh an old tag must never be reused.
+- "Supporter" half covered reads as "Support", also a real tag, so part of the word that was there counts as covered.
+- Only one wrong letter is allowed in a tag: half of "Senior Operator" is close to "Top Operator".
+
+**Combos.** Every set of up to three tags, worked out for a 9:00 timer: 3★ to 5★ can come, Top Operator gives
+only 6★ (and is the only way to get one), Senior Operator without it only 5★. These rules are in the game's own data.
+
+**Order** (asked for by the user): highest guarantee first, then the fewest possible operators, so combos with more
+tags usually come first. A combo is left out when a shorter one gives exactly the same operators. More than 12 operators start folded.
+- "Show combos that can give a 3★" (off by default) adds the rest, last.
+
+**Robots** (1★, on by default) have their own group, because no timer allows both a robot and a 5★: robots stop at
+3:50, 5★s start at 4:00. It lists combos where only a robot can come, then those with a robot or a 4★ (Nuker: THRM-EX
+or Cutter). Left out: robots mixed with 2★s and 3★s, like Medic alone. The Robot tag isn't always needed: Elemental
+is always PhonoR-0. The advice is 3:50 exactly, since a shorter timer makes dropped tags likelier.
+Both tick boxes are remembered (`recruitShow` in the game's settings).
+
+- Not covered: the game sometimes drops a picked tag, less often with a longer timer, and the guarantee goes with it. The app says so.
+- Compared with the wiki's 4★ and 5★ lists on 2026-12-26: 82 of 91 entries the same. The other 9 differ only by operators the wiki's July 2025 lists leave out and the game's list has.
+
+**When sharing stops.** Leaving the Utilities tab stops it, and a bar on the next page says so (`setNotice` in
+`src/ui/notices.ts`, for any page). Closing the game ends it too, and the helper goes back to its start. After 10
+minutes without new tags a popup asks whether to stop, and again after another 10; it goes away by itself when new tags come in.
+
+**Limits.** The window has to be picked again for each session (browsers don't remember it). The game can't be minimized. Phones can't share a window, but can read a screenshot.
+
+**Updater:** `scripts/recruit/update.ts`, daily on GitHub (`recruit.yml`) or by hand. It takes the list in the
+in-game "Recruit Rules" text and each operator's tags. If a name, tag or rule doesn't add up it changes nothing
+and the job fails: a wrong list would promise guarantees that aren't there.
+
+**Later:** results on top of the game (a small always-on-top window), for people with one screen.
