@@ -48,14 +48,18 @@ export interface Recruit {
   stars: number
 }
 
+/** Lowest rarity first: when a lower one can come, it nearly always does, so that's what a combo is worth. */
 const operators = (cfg: RecruitConfig, tags: string[], [min, max]: [number, number]): Recruit[] =>
-  cfg.operators.filter(([, stars, has]) => stars >= min && stars <= max && tags.every((t) => has.includes(t))).map(([name, stars]) => ({ name, stars }))
+  cfg.operators
+    .filter(([, stars, has]) => stars >= min && stars <= max && tags.every((t) => has.includes(t)))
+    .map(([name, stars]) => ({ name, stars }))
+    .sort((a, b) => a.stars - b.stars || a.name.localeCompare(b.name))
 
-/** Everyone who can come out of these tags with the usual timer, best first. */
+/** Everyone who can come out of these tags with the usual timer, lowest rarity first. */
 export function recruitPool(cfg: RecruitConfig, tags: string[]): Recruit[] {
   const special = cfg.only.find((o) => tags.includes(o.tag))
   const wanted = tags.filter((t) => !cfg.only.some((o) => o.tag === t))
-  return operators(cfg, wanted, special ? [special.stars, special.stars] : cfg.timer.stars).sort((a, b) => b.stars - a.stars || a.name.localeCompare(b.name))
+  return operators(cfg, wanted, special ? [special.stars, special.stars] : cfg.timer.stars)
 }
 
 export interface Combo {
@@ -94,12 +98,12 @@ export const onlyRobots = (cfg: RecruitConfig, c: Combo) => c.pool.every((o) => 
 
 /**
  * Combinations worth trying for a robot, with the robots' timer: only robots can come (listed first),
- * or a robot or someone good. Robots are first in each pool.
+ * or a robot or someone good.
  */
 export function robotCombos(cfg: RecruitConfig, tags: string[]): Combo[] {
   // The special tags only do their job with the usual timer.
   const usable = tags.filter((t) => !cfg.only.some((o) => o.tag === t))
-  return combos(cfg, usable, (set) => operators(cfg, set, cfg.robotTimer.stars).sort((a, b) => a.stars - b.stars || a.name.localeCompare(b.name)))
+  return combos(cfg, usable, (set) => operators(cfg, set, cfg.robotTimer.stars))
     .filter((c) => c.stars === cfg.robotStars && c.pool.every((o) => o.stars === cfg.robotStars || o.stars >= cfg.goodStars))
     .sort((a, b) => Number(onlyRobots(cfg, b)) - Number(onlyRobots(cfg, a)) || narrowest(a, b))
 }

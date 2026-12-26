@@ -4,7 +4,8 @@ import { closeOcr, loadOcr, readLine } from '../lib/ocr'
 import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
 
 export type ReaderState =
-  | { kind: 'idle'; note?: string }
+  /** `tags`: the last set, still shown after sharing stopped. */
+  | { kind: 'idle'; note?: string; tags?: string[] }
   | { kind: 'starting' }
   /** The tag buttons aren't on screen. */
   | { kind: 'nothing' }

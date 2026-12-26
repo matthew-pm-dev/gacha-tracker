@@ -1,7 +1,7 @@
 # Utilities tab: design
 
 Small helpers for playing a game, separate from tracking it. Built 2026-12-26 with one: Arknights'
-recruitment helper. A game gets the tab when its settings have `utilities` (`src/games/types.ts`).
+recruitment helper. A game gets the tab, and its icon in the sidebar, when its settings have `utilities` (`src/games/types.ts`).
 
 All utilities share the one tab for now, one after another (`src/ui/UtilitiesView.tsx`), to keep the
 tab bar short. Decide how to organize them once a game has several.
@@ -34,6 +34,7 @@ only 6★ (and is the only way to get one), Senior Operator without it only 5★
 
 **Order** (asked for by the user): highest guarantee first, then the fewest possible operators, so combos with more
 tags usually come first. A combo is left out when a shorter one gives exactly the same operators. More than 12 operators start folded.
+Within a combo the lowest rarity is first: when a lower one can come, it nearly always does, so that's what the combo is worth.
 - "Show combos that can give a 3★" (off by default) adds the rest, last.
 
 **Robots** (1★, on by default) have their own group, because no timer allows both a robot and a 5★: robots stop at
@@ -46,7 +47,7 @@ Both tick boxes are remembered (`recruitShow` in the game's settings).
 - Compared with the wiki's 4★ and 5★ lists on 2026-12-26: 82 of 91 entries the same. The other 9 differ only by operators the wiki's July 2025 lists leave out and the game's list has.
 
 **When sharing stops.** Leaving the Utilities tab stops it, and a bar on the next page says so (`setNotice` in
-`src/ui/notices.ts`, for any page). Closing the game ends it too, and the helper goes back to its start. After 10
+`src/ui/notices.ts`, for any page). Closing the game ends it too. The last results stay on screen however it stops, until a new share or screenshot. After 10
 minutes without new tags a popup asks whether to stop, and again after another 10; it goes away by itself when new tags come in.
 
 **Limits.** The window has to be picked again for each session (browsers don't remember it). The game can't be minimized. Phones can't share a window, but can read a screenshot.

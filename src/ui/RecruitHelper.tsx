@@ -16,7 +16,7 @@ function describe(s: ReaderState, sharing: boolean): { text: string; warn?: bool
   const which = (slots: number[], tags?: string[]) => slots.map((i) => (tags ? `“${tags[i]}”` : `tag ${i + 1}`)).join(' and ')
   switch (s.kind) {
     case 'idle':
-      return { text: s.note ?? 'Not sharing.' }
+      return { text: `${s.note ?? 'Not sharing.'}${s.tags ? ' These are the last tags it read.' : ''}` }
     case 'starting':
       return { text: 'Getting ready to read. The first time takes a little longer.' }
     case 'nothing':
@@ -34,6 +34,12 @@ function describe(s: ReaderState, sharing: boolean): { text: string; warn?: bool
   }
 }
 
+/** The set the combos are for, or null when there's none to go by. */
+const tagsOf = (s: ReaderState) => (s.kind === 'clear' || s.kind === 'covered' || s.kind === 'idle' ? (s.tags ?? null) : null)
+
+/** Nothing is being read, but what was last read stays. */
+const toIdle = (old: ReaderState, note?: string): ReaderState => ({ kind: 'idle', note, tags: tagsOf(old) ?? undefined })
+
 /** Reads the recruitment tags off the game's window and lists the combos worth picking. */
 export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitConfig }) {
   const [state, setState] = useState<ReaderState>({ kind: 'idle' })
@@ -49,7 +55,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
       cfg.tags,
       (s) => {
         // The same news every second shouldn't redraw anything.
-        setState((old) => (JSON.stringify(old) === JSON.stringify(s) ? old : s))
+        setState((old) => (s.kind === 'idle' ? toIdle(old, s.note) : JSON.stringify(old) === JSON.stringify(s) ? old : s))
         if (s.kind === 'idle') setSharing(false)
       },
       (frame, boxes) => view.current && draw(view.current, frame, boxes),
@@ -61,14 +67,14 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
     }
   }, [cfg])
 
-  const known = state.kind === 'clear' || state.kind === 'covered' ? state.tags : null
+  const known = tagsOf(state)
   const key = known?.join()
   const combos = useMemo(() => (key ? goodCombos(cfg, key.split(','), show.threeStars ? cfg.timer.stars[0] : cfg.goodStars) : []), [cfg, key, show.threeStars])
   const robots = useMemo(() => (key && show.robots ? robotCombos(cfg, key.split(',')) : []), [cfg, key, show.robots])
   const anyGood = combos.some((c) => c.stars >= cfg.goodStars)
 
   // The best combo shows in the browser's tab too, for when the game is in front.
-  const best = forgotten ? 'Still sharing your screen?' : anyGood ? `${combos[0].stars}★ ${combos[0].tags.join(' + ')}` : robots.length ? `Robot: ${robots[0].tags.join(' + ')}` : null
+  const best = forgotten ? 'Still sharing your screen?' : state.kind === 'idle' ? null : anyGood ? `${combos[0].stars}★ ${combos[0].tags.join(' + ')}` : robots.length ? `Robot: ${robots[0].tags.join(' + ')}` : null
   useEffect(() => {
     if (!best) return
     const before = document.title
@@ -80,11 +86,11 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
 
   const stop = () => {
     reader.current?.stop()
-    setState({ kind: 'idle' })
+    setState((old) => toIdle(old))
     setSharing(false)
   }
   const message = describe(state, sharing)
-  const tags = 'tags' in state ? state.tags : []
+  const tags = ('tags' in state && state.tags) || []
   const slots = 'slots' in state ? state.slots : []
   return (
     <section className="recruit">
@@ -149,7 +155,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
               <p className="hint">With less time these aren't guaranteed. Now and then the game drops a tag you picked, and the guarantee with it.</p>
               <ul className="recruit-combos">
                 {combos.map((c) => (
-                  <ComboRow key={c.tags.join()} combo={c} gives={`${c.stars}★${c.pool[0].stars > c.stars ? ' or better' : ''}`} />
+                  <ComboRow key={c.tags.join()} combo={c} gives={`${c.stars}★${c.pool.some((o) => o.stars > c.stars) ? ' or better' : ''}`} />
                 ))}
               </ul>
             </>

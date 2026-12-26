@@ -19,7 +19,7 @@ export function gameTabs(game: Pick<GameConfig, 'available' | 'bank' | 'pulls' |
     !!game.pulls && { id: 'pull-history', label: 'Pull tracker', quick: true },
     { id: 'history', label: 'Purchases' },
     !!game.events && { id: 'events', label: 'Events', quick: true },
-    !!game.utilities && { id: 'utilities', label: 'Utilities' },
+    !!game.utilities && { id: 'utilities', label: 'Utilities', quick: true },
     { id: 'prices', label: 'Prices & settings' },
   ]
   return tabs.filter((t) => t !== false)

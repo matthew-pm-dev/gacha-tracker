@@ -54,7 +54,7 @@ describe('nextReading', () => {
 
 describe('recruitPool', () => {
   it('leaves out the lowest and highest rarities', () => {
-    expect(names(['Guard'])).toEqual(['Five B', 'Four', 'Three'])
+    expect(names(['Guard'])).toEqual(['Three', 'Four', 'Five B'])
     expect(names(['Starter'])).toEqual([])
   })
   it('gives one rarity for the special tags, the top one first', () => {
@@ -71,6 +71,16 @@ describe('goodCombos', () => {
     expect(show(small, ['Sniper', 'Slow', 'Top Operator'])).toEqual(['6 Top Operator', '5 Sniper', '4 Slow'])
     expect(show(cfg, ['Summon', 'Healing', 'Support', 'Caster'])).toEqual(['5 Healing+Caster', '4 Summon', '4 Healing+Support', '4 Support'])
   })
+  it('puts a sure 5★ or 6★ above anything that can give less, however many can come', () => {
+    const list = goodCombos(cfg, ['Top Operator', 'Senior Operator', 'Summon', 'Slow', 'Specialist'], 3)
+    const lowest = list.map((c) => Math.min(...c.pool.map((o) => o.stars)))
+    expect(lowest).toEqual([...lowest].sort((a, b) => b - a))
+    const at = (tag: string) => list.findIndex((c) => c.tags.join() === tag)
+    expect(list[at('Senior Operator')].pool.length).toBeGreaterThan(50)
+    expect(list[at('Summon')].pool.map((o) => o.stars)).toEqual([4, 5])
+    expect(at('Top Operator')).toBeLessThan(at('Senior Operator'))
+    expect(at('Senior Operator')).toBeLessThan(at('Summon'))
+  })
   it('leaves out tags that add nothing', () => {
     expect(show(small, ['Guard', 'Nuker', 'Senior Operator'])).toEqual(['5 Guard+Senior Operator', '5 Nuker', '5 Senior Operator'])
   })
@@ -81,7 +91,7 @@ describe('goodCombos', () => {
   // Compared with the wiki's lists (arknights.wiki.gg, Recruitment/Tag combinations).
   it('agrees with known combos', () => {
     expect(goodCombos(cfg, ['Sniper', 'Medic', 'Melee', 'Healing', 'Starter'])).toEqual([])
-    expect(recruitPool(cfg, ['Nuker']).map((o) => o.name)).toEqual(['Firewatch', 'Leonhardt', 'Cutter'])
+    expect(recruitPool(cfg, ['Nuker']).map((o) => o.name)).toEqual(['Cutter', 'Firewatch', 'Leonhardt'])
     expect(show(cfg, ['Guard', 'Defense'])).toEqual(['5 Guard+Defense'])
     expect(recruitPool(cfg, ['Defender', 'Shift']).map((o) => o.name)).toEqual(['Croissant'])
   })

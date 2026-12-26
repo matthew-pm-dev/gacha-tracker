@@ -70,7 +70,7 @@ a { color: var(--accent); }
 .overview-link { flex-shrink: 0; margin-bottom: 0.35rem; }
 .sidebar .game-name { padding-bottom: 0.25rem; }
 .sidebar .game-link.active .game-name { background: none; }
-.quick-links { display: flex; gap: 0.15rem; padding: 0 0.25rem 0.25rem; }
+.quick-links { display: flex; flex-wrap: wrap; gap: 0.15rem; padding: 0 0.25rem 0.25rem; }
 .sidebar .quick-links a { padding: 0.3rem 0.4rem; }
 .sidebar .quick-links a.active { color: var(--accent); }
 .tab-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -745,6 +745,8 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .recruit-tags li { padding: 0.35rem 0.8rem; font-weight: 600; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
 .recruit-tags li.odd { color: var(--warn); border-color: var(--warn); border-style: dashed; }
 .recruit-tags small { margin-left: 0.4rem; font-weight: 400; }
+/* Kept narrow, about five names per line: long lines are slow to scan. */
+.recruit-combos, .recruit-status { max-width: 36rem; }
 .recruit-combos { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
 /* --stars: the rarity's color, for a combo's guarantee and for each operator. */
 .stars-1 { --stars: var(--muted); }
