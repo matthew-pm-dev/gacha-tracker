@@ -70,7 +70,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - Separate stats page: running total per game over time; games lined up by days since started. Not wanted: spend per "game-day".
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
-**Events and end game** (asked for 2026-12-24; Genshin's, ZZZ's, HSR's and Endfield's Events tabs are built, with a daily job: [docs/EVENTS.md](docs/EVENTS.md). The rest needs a design discussion first)
+**Events and end game** (asked for 2026-12-24; the Events tabs of every game but HI3 are built, with a daily job: [docs/EVENTS.md](docs/EVENTS.md). The rest needs a design discussion first)
 - Overview view selector: main view (as it is now), events view, end game view, and so on. The extra views show the time left until in-game events end and end game modes expire or reset. They're toggles so the home screen stays easy to skim instead of holding too much at once.
 - Still needed: the same for the other games, each with its own rules (guide: "Adding another game" in EVENTS.md).
 - If that works out, a more detailed events tracker on each game's page: set reminders, and so on. (Marking events done or ignored, for good too, is built.)

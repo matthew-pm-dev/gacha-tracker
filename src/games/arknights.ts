@@ -1,3 +1,4 @@
+import { arknightsEvents } from './events/arknights'
 import type { GameConfig } from './types'
 
 // Arknights (global). Work in progress: only the Monthly Card for now; the shop is much
@@ -45,6 +46,7 @@ export const arknights: GameConfig = {
     extraNote: 'The extra is only if you convert your Originite Prime (180 Orundum each), which is also used for skins and sanity.',
   },
   pullName: 'Headhunting Permit',
+  events: arknightsEvents,
   listCurrency: 'USD',
   channels: [
     { id: 'ingame', name: 'In-game purchase', defaultCurrency: 'CAD', official: true },

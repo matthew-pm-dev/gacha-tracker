@@ -32,7 +32,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
         </section>
       ))}
       <p className="hint">
-        America server, shown in your time. Dates from the{' '}
+        {cfg.server ?? 'America server'}, shown in your time. Dates from the{' '}
         <a href={cfg.source.url} target="_blank" rel="noreferrer">
           {cfg.source.name}
         </a>{' '}
@@ -59,7 +59,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
     e.status === 'upcoming'
       ? `Starts in ${formatTimeLeft(Date.parse(e.start) - now)}`
       : end
-        ? `${e.shopOnly ? 'Shop closes' : e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(end) - now)}`
+        ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
   return (
     <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
@@ -73,6 +73,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
             e.name
           )}
         </span>
+        {e.tag && <span className="tag">{e.tag}</span>}
         {e.lowPriority && <span className="tag">returning players</span>}
         {e.reward && <div className="event-reward">{e.reward}</div>}
         {e.shop && (

@@ -95,6 +95,12 @@ describe('eventSections', () => {
     const weekly = eventSections({ ...cfg, list }, now).find((s) => s.id === 'weekly')!
     expect(weekly.events.map((e) => e.name)).toEqual(['First', 'Second'])
   })
+  it('puts a monthly reset where it says', () => {
+    const cfg: EventsConfig = { sections: [{ id: 'seasonal', name: 'Monthly' }], serverOffset: -7, resets: [{ name: 'Shop', section: 'seasonal', day: 1, hour: 4, reward: 'Permits' }], source: { name: '', url: '' }, list: [] }
+    const [row] = eventSections(cfg, Date.parse('2030-03-10T00:00:00Z'))[0].events
+    expect(row).toMatchObject({ name: 'Shop', reward: 'Permits', resets: true, end: '2030-04-01T11:00:00.000Z' })
+  })
+
   it('adds the monthly resets', () => {
     expect(names('endgame')).toEqual(['Tower'])
   })

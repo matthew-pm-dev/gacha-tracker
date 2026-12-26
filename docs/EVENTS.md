@@ -1,13 +1,13 @@
 # Events tab: design
 
-Status: built for Genshin, ZZZ, HSR and Endfield 2026-12-25. A daily GitHub job (`.github/workflows/events.yml`) fetches the
+Status: built for Genshin, ZZZ, HSR and Endfield 2026-12-25, Arknights 2026-12-26. A daily GitHub job (`.github/workflows/events.yml`) fetches the
 events, sorts them by fixed rules and saves a list the app shows. Nothing in it needs a person or an AI.
 
-- `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`
+- `scripts/events/`: `update.ts` fetches (three to ten requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `arknights.ts` Arknights', `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
 - `src/ui/EventsView.tsx`: the tab
-- An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`). For any game: Arknights and HI3 need it too
+- An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`). For any game: HI3 needs it too
 
 The job only saves and redeploys when something changed; an event merely finishing doesn't count. Daily
 because web events can be announced mid-patch and dates get corrected. If a game's wiki can't be read, that game's
@@ -118,7 +118,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 | HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | **Built**: see "HSR" below |
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | Patch notes from the official news feed, plus endfield.wiki.gg's `Events` table | both work | **Built**: see "Endfield" below |
-| Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
+| Arknights | The game's data files on GitHub, plus arknights.wiki.gg's `Event` page | **not tested** | **Built**: see "Arknights" below |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
 **HSR (built 2026-12-25)**
@@ -230,6 +230,32 @@ Untagged spending events should be caught by text too ("purchasing Monochromes",
 - Weekly chores left out as minor, mostly done along with the dailies: Stock Bill shops. Etchspace Salvage is a defunct legacy mode.
 - **Delver of the Cryptic**: the stages are permanent, but a limited event comes with each new set. The notes give its start and no end; it's taken to end with the patch (decided 2026-12-25). Esoteric Mycology (1.7) is the last set; a new version is promised for 2.X, and the same rule should apply.
 - **Shattered Protocol** (coming in 2.X, permanent): tentatively a new seasonal section, like HoYo's modes of that kind. The job reports it when the patch notes first name it; see [TODO.md](../TODO.md).
+
+**Arknights (built 2026-12-26)**
+
+No patches: events follow each other, so nothing "ends with the patch". Addresses in [REFERENCES.md](REFERENCES.md).
+
+*Sources*
+- **The game's data files are the main list**: kind, times and shop end of every event. Without them the last list stays and the job fails. New events mostly appear there on launch day.
+- **Wiki, for the rest**: upcoming events (about 6 weeks ahead), birthday and web events. An event in both is matched by days and a word in common, as names differ ("Friendship and Magic" is "Friendship Sign-In Event" in the game). If the wiki can't be read, what it gave before stays.
+- **Official notices**: correct the dates of events only the wiki has. Optional.
+- Compared for July 2025 to December 2026, 57 wiki events against 110 rows from the game: only the five the game lacked were left over (two upcoming, two birthdays, one web event), and every kind was known.
+- The game's start can be some hours before the official one (05:00 instead of 08:00 on 2026-12-17). Left as is: the ends match.
+
+*Sections (`scripts/events/arknights.ts`), decided 2026-12-26*
+
+| Section | What goes in |
+| --- | --- |
+| Story events | Side stories, main story chapters, reruns and mini stories, with a label. Shops stay open 3 to 7 days longer |
+| Challenge and special modes | Contingency Contract (in a file of its own), Trials for Navigator, Vector Breakthrough, Stronghold Protocol, Duel Channel, Icebreaker Games, one-offs, limited mission sets, and unknown kinds, which are also reported |
+| Weekly | Annihilation: Monday 04:00, UTC-7 |
+| Monthly and seasonal | Integrated Strategies' monthly squad and contracts (newest theme, while it gets updates), certificate shop (1st), Stationary Security Service (16th), the rotating Annihilation map |
+| Sanity | All supply stages open; the last five came with Contingency Contract or Vector Breakthrough |
+| Log-in rewards | Sign-ins, lucky draws, birthdays, collabs without stages, free daily pulls on limited banners |
+| Web events | From the wiki only |
+
+- Hidden: banners, outfits and packs, the monthly card promotion, beginner and returning player events (they're not in the files used), permanent modes without a deadline (Reclamation Algorithm), weekly missions (they fill up with the dailies).
+- Stationary Security Service resets monthly since July 2023, more often before that, so old videos disagree. The 16th comes from its seasons (four months, from the 16th); neither it nor the certificate shop's 1st was checked in game.
 
 **Traps found with Genshin**
 - Wiki dates can be wrong, and its info box can disagree with its own text. Trust the notices for ends.

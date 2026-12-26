@@ -1,0 +1,10 @@
+[
+  {"name":"Annihilation: rotating map","section":"seasonal","start":"2026-11-02T04:00:00-07:00","end":"2027-02-01T03:59:59-07:00","reward":"Vermilion Restaurant"},
+  {"name":"Bolívar Diagnosed","section":"limited","start":"2026-12-17T05:00:00-07:00","end":"2026-12-24T03:59:59-07:00","tag":"Mini story","shop":{"name":"Event shop","end":"2026-12-27T03:59:59-07:00"}},
+  {"name":"Friendship Sign-In Event","section":"login","start":"2026-12-17T05:00:00-07:00","end":"2026-12-27T03:59:59-07:00"},
+  {"name":"A Wish of Delicate Grace","section":"login","start":"2026-12-23T05:30:00-07:00","end":"2027-01-02T03:59:59-07:00"},
+  {"name":"Integrated Strategies","section":"seasonal","start":"2026-12-23T05:30:00-07:00","end":"2027-02-01T04:00:00-07:00","reward":"Monthly squad and contracts: The Black Flow of the Drowning Seekers"},
+  {"name":"Act or Die","section":"limited","start":"2026-12-26T04:00:00-07:00","end":"2027-01-05T03:59:59-07:00","tag":"Rerun","shop":{"name":"Event shop","end":"2027-01-09T03:59:59-07:00"}},
+  {"name":"Till the Lands Become an Orange","section":"limited","start":"2027-01-11T08:00:00-07:00","end":"2027-02-02T03:59:59-07:00","tag":"Side story"},
+  {"name":"Ato","section":"limited","start":"2027-02-01T04:00:00-07:00","end":"2027-02-11T03:59:59-07:00","tag":"Rerun"}
+]

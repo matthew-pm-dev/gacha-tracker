@@ -594,6 +594,7 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 
 /* ---- Events tab ---- */
 .events section:first-child h3 { margin-top: 0; }
+.hint + .events { margin-top: 1rem; }
 .event-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .event { display: grid; grid-template-columns: minmax(0, 5fr) minmax(9rem, 2fr) minmax(8.5rem, 1.8fr) 8.5rem; align-items: center; gap: 0.2rem 1.5rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); }
 .event.soon { border-left-color: var(--urgent); }

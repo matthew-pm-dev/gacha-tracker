@@ -1,7 +1,8 @@
 // Keeps the event lists up to date. Run by .github/workflows/events.yml every day, or by hand:
 // `node scripts/events/update.ts`. Three to six requests per game: the wiki's event list, those
 // events' pages, the official in-game notices (for end dates), and for HSR and ZZZ a few extras.
-// Endfield's come from its patch notes and the wiki's event table. The rules are in docs/EVENTS.md.
+// Endfield's come from its patch notes and the wiki's event table, Arknights' from the game's data
+// files (about 70 MB before compression) and the wiki. The rules are in docs/EVENTS.md.
 //
 // A game whose wiki can't be read keeps its list, and is named in tmp/events-failed.txt. What needs
 // a person goes in tmp/events-problems.md.
@@ -9,24 +10,27 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { GameEvent, MovedReset } from '../../src/games/events/types.ts'
 import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
+import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknightsWikiOnly, wikiRows, type Activity, type GameData } from './arknights.ts'
 import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
 import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, type HsrCalendar } from './hsr.ts'
 import { noticeText, patchNotes } from './notes.ts'
-import { applyNotices, isOver, listedEvents, nextList, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
+import { applyNotices, isOver, listedEvents, nextList, plain, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
 import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
 
-async function json<T>(url: string): Promise<T> {
+async function read(url: string, seconds = 20): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'gacha-tracker-import/1.0' }, signal: AbortSignal.timeout(20_000) })
+      const r = await fetch(url, { headers: { 'User-Agent': 'gacha-tracker-import/1.0' }, signal: AbortSignal.timeout(seconds * 1000) })
       if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`)
-      return (await r.json()) as T
+      return await r.text()
     } catch (e) {
       if (attempt === 3) throw e
       await new Promise((done) => setTimeout(done, 3000 * attempt))
     }
   }
 }
+
+const json = async <T>(url: string, seconds?: number) => JSON.parse(await read(url, seconds)) as T
 
 const now = Date.now()
 
@@ -184,6 +188,65 @@ async function listEndfield(old: GameEvent[], problems: string[]): Promise<GameE
   return keepOld([...listed.events, ...extra.events, ...single], old, !!rows && !!versions, now).filter((e) => !isOver(e, now))
 }
 
+const ARKNIGHTS_WIKI = 'https://arknights.wiki.gg/api.php?format=json&'
+/** A data file of the global game, from a copy that fans keep up to date. The big ones take a while. */
+const arknightsData = <T>(file: string) => json<T>(`https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/${file}.json`, 90)
+
+async function readArknightsData(): Promise<GameData> {
+  const [activity, crisis, stage, campaign, roguelike, gacha] = await Promise.all([
+    arknightsData<{ basicInfo: Record<string, Activity> }>('activity_table'),
+    arknightsData<{ seasonInfoDataMap: GameData['contracts'] }>('crisis_v2_table'),
+    arknightsData<{ stages: GameData['stages']; forceOpenTable: GameData['supplies'] }>('stage_table'),
+    arknightsData<{ campaignRotateStageOpenTimes: GameData['annihilation'] }>('campaign_table'),
+    arknightsData<{ topics: Record<string, { name: string; startTime: number }>; details: Record<string, { updates: GameData['strategies'][string]['updates'] }> }>('roguelike_topic_table'),
+    arknightsData<{ gachaPoolClient: GameData['banners']; freeGacha: GameData['freePulls'] }>('gacha_table'),
+  ])
+  return {
+    activities: activity.basicInfo,
+    contracts: crisis.seasonInfoDataMap,
+    supplies: stage.forceOpenTable,
+    stages: stage.stages,
+    annihilation: campaign.campaignRotateStageOpenTimes,
+    strategies: Object.fromEntries(Object.entries(roguelike.topics).map(([id, t]) => [id, { name: t.name, startTime: t.startTime, updates: roguelike.details[id].updates }])),
+    banners: gacha.gachaPoolClient,
+    freePulls: gacha.freeGacha,
+  }
+}
+
+/** Arknights' list: the game's data, then what only the wiki has, with those dates checked against the official notices. */
+async function listArknights(old: GameEvent[], problems: string[]): Promise<GameEvent[]> {
+  const [data, table] = await Promise.all([
+    readArknightsData(),
+    optional("The wiki's events", json<{ parse?: { wikitext: { '*': string } } }>(`${ARKNIGHTS_WIKI}action=parse&prop=wikitext&page=Event`)),
+  ])
+  if (!Object.keys(data.activities).length) throw new Error("the game's event list is empty: has the file changed?")
+  const game = gameEvents(data, now)
+  const rows = wikiRows(table?.parse?.wikitext['*'] ?? '')
+  if (table && !rows.length) problems.push("No events found on the wiki's Event page: has its layout changed? Upcoming events may be missing.")
+  for (const l of game.log) console.log(l)
+  problems.push(...game.problems)
+  if (!rows.length) return [...game.events, ...keepWikiEvents(old, game.events, now)]
+
+  const missing = rows.filter((r) => !game.events.some((e) => sameEvent(r, e)) && !(r.end && Date.parse(r.end) <= now))
+  const pages = missing.length ? await optional("The wiki's event pages", json<Pages>(`${ARKNIGHTS_WIKI}${REVISIONS}&titles=${encodeURIComponent(missing.slice(0, 50).map((r) => r.name).join('|'))}`)) : undefined
+  // Without the pages the kinds would change for a day.
+  if (missing.length && !pages) return [...game.events, ...keepWikiEvents(old, game.events, now)]
+  const wiki = arknightsWikiOnly(rows, game.events, Object.fromEntries(readPages(pages ?? {}).map((p) => [p.title, p.text])), now)
+  problems.push(...wiki.problems)
+
+  const board = await optional('The in-game notices', json<{ announceList: { title: string; webUrl: string }[] }>('https://ark-us-static-online.yo-star.com/announce/Android/announcement.meta.json'))
+  for (const e of wiki.events) {
+    const notice = board?.announceList.find((n) => plain(n.title.replace(/ (Open|Rerun)$/i, '')) === plain(e.name))
+    if (!notice?.webUrl.startsWith('https://ark-us-static-online.yo-star.com/')) continue
+    const dates = noticePeriod((await optional(notice.title, read(notice.webUrl))) ?? '')
+    // A notice left over from an earlier run says nothing about this one.
+    if (!dates || Math.abs(Date.parse(dates.start) - Date.parse(e.start)) > 7 * 86_400_000) continue
+    if (dates.start !== e.start || dates.end !== e.end) console.log(`Corrected: ${e.name} is ${dates.start} to ${dates.end} (the wiki says ${e.start} to ${e.end ?? 'nothing'})`)
+    Object.assign(e, dates)
+  }
+  return [...game.events, ...wiki.events]
+}
+
 const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
   {
     id: 'genshin',
@@ -207,6 +270,7 @@ const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
     finish: finishZzz,
   },
   { id: 'endfield', list: listEndfield },
+  { id: 'arknights', list: listArknights },
 ]
 
 async function readNotices(url: string): Promise<Notice[]> {

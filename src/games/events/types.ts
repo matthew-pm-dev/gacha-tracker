@@ -1,4 +1,4 @@
-export type EventSection = 'limited' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web'
+export type EventSection = 'limited' | 'modes' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web'
 
 /** One event, as saved by scripts/events/update.ts. Times carry their UTC offset. */
 export interface GameEvent {
@@ -8,6 +8,8 @@ export interface GameEvent {
   /** Missing while the end isn't known. */
   end?: string
   reward?: string
+  /** A small label after the name, like "Rerun". */
+  tag?: string
   /** Web events that are mostly about inviting returning players. */
   lowPriority?: boolean
   link?: string
@@ -21,9 +23,9 @@ export interface GameEvent {
   shop?: { name: string; end: string }
 }
 
-/** An end game mode that starts over on the same day every month, so it needs no fetching. */
-export interface MonthlyReset {
-  name: string
+/** Something that starts over on the same day every month, in the end game section unless it says otherwise. */
+export interface MonthlyReset extends Pick<GameEvent, 'name' | 'reward' | 'series' | 'order'> {
+  section?: EventSection
   day: number
   hour: number
 }
@@ -50,7 +52,9 @@ export interface CycleReset extends Pick<GameEvent, 'name' | 'reward' | 'series'
 export interface EventsConfig {
   /** The sections the game has, in the order they're shown. */
   sections: { id: EventSection; name: string }[]
-  /** Hours from UTC of the America server's clock. It has no daylight saving time. */
+  /** Whose dates these are, if not the America server's. */
+  server?: string
+  /** Hours from UTC of the server's clock. It has no daylight saving time. */
   serverOffset: number
   resets: (MonthlyReset | CycleReset)[]
   /** Where the dates come from, credited on the page. */
