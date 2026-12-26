@@ -1,97 +1,189 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyOfficial,
   applyOfficialEnds,
   artItems,
   artJob,
-  calendarVersions,
   debutPost,
   findGear,
+  frenchSuit,
   gearFromItems,
   gearFromPost,
+  learnChinese,
   mergeGear,
   nearestDate,
+  officialBanners,
   officialEnds,
-  parseCalendar,
+  parseArticle,
+  parseChinaPost,
   parseItem,
+  replacePatch,
   toBanners,
   type Banner,
   type Gear,
+  type Names,
   type Post,
 } from './parse.ts'
 
-// A made-up patch, laid out like the calendar page.
-const row = (cols: number, label: string, cells: string, labelSpan = '') =>
-  `<div class="relative grid grid-cols-${cols} gap-1"><div class="flex ${labelSpan}"><span></span> <span>${label}</span></div> ${cells}</div>`
-const cell = (span: number, text: string) => `<div class="rounded col-span-${span}"><span>${text}</span> <div class="absolute"><img src="x.png"></div></div>`
-const weeks = ['Dec 24 - Jan 1', 'Jan 1 - 8', 'Jan8 - 15', 'Jan 15 -22']
-const header = `<div class="grid grid-cols-5"><div>Estimated date</div>${weeks.map((w, i) => `<div>WEEK ${i + 1}<br>${w}</div>`).join('')}</div>`
-const html = `<select><option value="9.2">9.2</option><option value="9.1">9.1</option></select><div>${[
-  header,
-  row(5, 'BATTLESUIT SUPPLY A', cell(2, 'Test Knight <br> First ten pulls are free') + cell(2, 'BFD')),
-  row(5, 'EQUIPMENT SUPPLY A', '<div></div>' + cell(2, 'Test Knight Equipment')),
-  row(5, 'EQUIPMENT SUPPLY B', cell(4, 'Test Knight DLC')),
-  row(5, 'ASTRAL OP SUPPLY', cell(1, 'Vita. Every 10 pulls give cards') + cell(1, 'Sena &gt; Youyun') + cell(2, 'Nobody')),
-  row(10, 'ASCENSION SUPPLY', '<div class="col-span-3"></div>' + cell(5, 'Test Knight'), 'col-span-2'),
-  row(5, 'OUTFIT SUPPLY', cell(2, 'A Dress')),
-  header,
-  row(5, 'EVENT SUPPLY', cell(4, 'Not a supply')),
-].join('')}</div>`
+// A made-up patch, written like the articles.
+const h = (t: string) => `<h3 class="x">${t}</h3><figure><img src="x.png"/></figure>`
+const p = (...lines: string[]) => `<p><strong><a href="#">${lines.join('</a></strong><br>')}</p>`
+const html = [
+  p('La Version 9.2 Un titre devrait donc débuter le Jeudi 24 Décembre 2026 sur le Serveur Europe. Elle prendra fin le Jeudi 25 février 2027.'),
+  h('Ravitaillement d&rsquo;armure de combat'),
+  p('Anna (MECA &#8211; Chevalière d’essai)', 'Les 10 premières caisses bénéficieront de 50% de réduction !', 'De la mise à jour vers la Version 9.2 au V 05/02 à 12H00'),
+  p('Berta – BIO, Inconnue', 'Du V 05/02 à 12H00 au J 25/02 à 04H00'),
+  h('Ravitaillement d’équipement'),
+  p('Arme Lame & Set de stigmates Un pour Anna (MECA – Chevalière d’essai)', 'Du V 01/01 à 12H00 au V 05/02 à 12H00'),
+  p('Arme Clé Divine Neuve & Set de stigmates Deux pour Anna (MECA – Chevalière d’essai)', 'Du J 08/01 à 12H00 au V 05/02 à 12H00'),
+  h('Ravitaillement d’anniversaire : Armure & Équipement'),
+  p('Du L 04/01 à 12H00 au V 08/01 à 12H00', 'Anna'),
+  h('Ravitaillement d’ascension'),
+  p('Anna (MECA – Chevalière d’essai)', 'Du V 15/01 à 12H00 au J 25/02 à 04H00'),
+  p('Arme Lame & Set de stigmates Un pour Anna (MECA – Chevalière d’essai)', 'Du V 15/01 à 12H00 au bientôt 25/02'),
+  h('Ravitaillement d’Op. astral'),
+  p('Youyun', 'De la mise à jour vers la Version 9.2 au V 05/02 à 12H00'),
+  h('Ravitaillement de tenue'),
+  p('Une tenue', 'Du V 01/01 à 12H00 au V 05/02 à 12H00'),
+  h('Battle Pass'),
+].join('\n')
 
 const gear: Gear[] = [
   { suit: 'Test Knight: Dawn', version: '8.0', weapon: 'First Blade', stigmata: ['A (T)', 'A (M)', 'A (B)'], source: 'wiki' },
   { suit: 'Test Knight: Dawn', version: '9.2', weapon: 'New Key', stigmata: ['B (T)'], source: 'wiki' },
 ]
 
-describe('the calendar page', () => {
-  it('reads weeks as dates across the new year; the last week ends the day before the next patch', () => {
-    const cal = parseCalendar(html, '2026-12-20')
-    expect([cal.start, cal.end]).toEqual(['2026-12-24', '2027-01-21'])
-    expect(cal.entries.map((e) => [e.row, e.label.split('\n')[0], e.start, e.end])).toEqual([
-      ['BATTLESUIT SUPPLY A', 'Test Knight', '2026-12-24', '2027-01-08'],
-      ['BATTLESUIT SUPPLY A', 'BFD', '2027-01-08', '2027-01-21'],
-      ['EQUIPMENT SUPPLY A', 'Test Knight Equipment', '2027-01-01', '2027-01-15'],
-      ['EQUIPMENT SUPPLY B', 'Test Knight DLC', '2026-12-24', '2027-01-21'],
-      ['ASTRAL OP SUPPLY', 'Vita. Every 10 pulls give cards', '2026-12-24', '2027-01-01'],
-      ['ASTRAL OP SUPPLY', 'Sena > Youyun', '2027-01-01', '2027-01-08'],
-      ['ASTRAL OP SUPPLY', 'Nobody', '2027-01-08', '2027-01-21'],
-      ['ASCENSION SUPPLY', 'Test Knight', '2027-01-05', '2027-01-21'], // half-week columns
+const banner = (type: string, start: string, end: string, name: string): Banner => [type, start, end, [name], [], '']
+
+describe('the French article', () => {
+  it('reads the patch and its supplies across the new year; an end at 4:00 is the day before', () => {
+    const a = parseArticle(html, '2026-12-24')
+    expect([a.start, a.end]).toEqual(['2026-12-24', '2027-02-24'])
+    expect(a.supplies.map((s) => [s.type, s.title.split(' ')[0], s.start, s.end, !!s.doubt])).toEqual([
+      ['battlesuit', 'Anna', '2026-12-24', '2027-02-05', false],
+      ['battlesuit', 'Berta', '2027-02-05', '2027-02-24', false],
+      ['equipment', 'Arme', '2027-01-01', '2027-02-05', false],
+      ['equipment', 'Arme', '2027-01-08', '2027-02-05', true], // the 8th is a Friday, not a Thursday
+      ['ascension', 'Anna', '2027-01-15', '2027-02-24', false],
+      ['astralop', 'Youyun', '2026-12-24', '2027-02-05', false],
     ])
-    expect(calendarVersions(html)).toEqual(['9.2', '9.1'])
+    expect(a.skipped).toHaveLength(2)
+    expect(a.skipped[0]).toContain('anniversaire')
+    expect(a.skipped[1]).toContain("can't read the dates")
   })
 
-  it('stops when the page looks different, rather than guessing', () => {
-    expect(() => parseCalendar('<div>Hello</div>', '2026-12-20')).toThrow('No supply calendar')
-    expect(() => parseCalendar(html.replace('Jan8 - 15', 'Mar 8 - 15'), '2026-12-20')).toThrow("don't follow")
-    expect(() => parseCalendar(html.replace(/col-span-4/, 'col-span-9'), '2026-12-20')).toThrow('past the last week')
+  it('takes the start of a patch that isn’t out from the text, if it fits', () => {
+    expect(parseArticle(html, { after: '2026-12-01', before: '2027-01-20' }).start).toBe('2026-12-24')
+    expect(() => parseArticle(html, { after: '2027-01-01', before: '2027-02-20' })).toThrow("doesn't say when")
+    expect(() => parseArticle('<p>Bonjour</p>', '2026-12-24')).toThrow('No supplies')
   })
 
-  it('turns entries into banners and lists the ones it can’t place', () => {
-    const { banners, skipped } = toBanners(parseCalendar(html, '2026-12-20').entries, '9.2', {
-      battlesuits: ['Test Knight: Dawn', 'Behold! Fate-Defying Dragon'],
-      astralops: ['Vita', 'Senadina'],
+  it('turns them into banners and lists the ones it can’t place', () => {
+    const { banners, skipped } = toBanners(parseArticle(html, '2026-12-24').supplies, '9.2', {
+      names: { 'Test Knight: Dawn': { fr: ["Chevalière d'essai"] } },
+      titles: [],
+      battlesuits: ['Test Knight: Dawn'],
+      astralops: ['Vita', 'Bailu Youyun'],
       gear,
     })
     expect(banners.map((b) => [b[0], b[3][0], b[4].length])).toEqual([
       ['battlesuit', 'Test Knight: Dawn', 0],
-      ['battlesuit', 'Behold! Fate-Defying Dragon', 0],
       ['equipment', 'First Blade', 3],
       ['equipment', 'New Key', 1],
-      ['astralop', 'Vita', 0],
       ['ascension', 'Test Knight: Dawn', 0],
+      ['astralop', 'Bailu Youyun', 0],
     ])
-    expect(skipped).toHaveLength(2)
-    expect(skipped[0]).toContain('take turns')
-    expect(skipped[1]).toContain('unknown AstralOp')
+    expect(skipped).toHaveLength(1)
+    expect(skipped[0]).toContain('unknown battlesuit')
   })
 })
 
-describe('which equipment a label means', () => {
-  it('"Equipment" is the debut set, "DLC" the newest Divine Key out by then', () => {
-    expect(findGear('Test Knight Equipment', gear, '9.2')?.weapon).toBe('First Blade')
-    expect(findGear('Test Knight DLC', gear, '9.2')?.weapon).toBe('New Key')
-    expect(findGear('Test Knight DLC', gear, '9.1')?.weapon).toBe('First Blade')
-    expect(findGear('New Key\nB set', gear, '9.2')?.weapon).toBe('New Key')
-    expect(findGear('Somebody DLC', gear, '9.2')).toBeUndefined()
+describe('names in other languages', () => {
+  const titles = [
+    { en: "Test Knight: Dawn's Outfit Coming Soon", fr: "Tenue pour Chevalière d'essai", zh: '「裙子」' },
+    { en: 'New S-Rank Battlesuit "Test Knight: Dawn" Debuts!', fr: "La nouvelle armure de combat Chevalière d'essai pour Anna fait ses débuts !", zh: '全新S级角色安娜「试验「黎明」」登场' },
+    { en: 'New AstralOp Vita coming soon!', fr: '', zh: '全新协同者「薇塔」即将登场' },
+  ]
+  it('come from HoYo’s own titles and are remembered', () => {
+    const names: Names = {}
+    expect(frenchSuit('Anna (MECA – Chevalière d’essai)', names, titles, ['Test Knight: Dawn'])).toBe('Test Knight: Dawn')
+    expect(frenchSuit('Anna (MECA – Autre)', names, titles, ['Test Knight: Dawn'])).toBeUndefined()
+    learnChinese(titles, names, ['Test Knight: Dawn'], ['Vita'])
+    learnChinese(titles, names, ['Test Knight: Dawn'], ['Vita'])
+    expect(names).toEqual({ 'Test Knight: Dawn': { fr: ['Chevalière d’essai'], zh: ['试验「黎明」'] }, Vita: { zh: ['薇塔'] } })
+  })
+})
+
+describe('HoYo’s Chinese posts', () => {
+  it('gives our dates, four weeks later, from the supply’s own line only', () => {
+    const text = '「试验」跃升补给限时开启！\n>>开放时间\n12月18日12:00~1月28日04:00\n>>补给规则\n礼包 12月1日12:00~12月2日12:00'
+    expect(parseChinaPost('【补给】跃升补给丨试验', text, '2026-12-16')).toEqual([{ type: 'ascension', zh: '试验', start: '2027-01-15', end: '2027-02-24' }])
+    const picture = '「试验」的推荐搭配：神之键「钥」\n>>补给信息\n>>补给规则\n礼包\n12月1日12:00~12月2日12:00'
+    expect(parseChinaPost('【补给】装备补给丨钥', picture, '2026-12-16')).toEqual([{ type: 'equipment', zh: '试验', divineKey: true }])
+    expect(parseChinaPost('【补给】服装补给', text, '2026-12-16')).toEqual([])
+    expect(parseChinaPost('【补给】庆典角色补给丨试验', text, '2026-12-16')).toEqual([])
+  })
+
+  it('reads AstralOps taking turns', () => {
+    const text = '轮替时间如下：\n甲：9.2版本更新后~12月5日12:00\n乙：12月5日12:00~12月11日12:00\n>>补给规则'
+    expect(parseChinaPost('【补给】协同者补给丨限时轮替开启', text, '2026-11-24')).toEqual([
+      { type: 'astralop', zh: '甲', start: '9.2', end: '2027-01-02' },
+      { type: 'astralop', zh: '乙', start: '2027-01-02', end: '2027-01-08' },
+    ])
+  })
+
+  it('become banners of the patch they fall in; unknown names are listed', () => {
+    const known = { names: { 'Test Knight: Dawn': { zh: ['试验'] } }, titles: [], battlesuits: [], astralops: [], gear }
+    const posts = [
+      { type: 'equipment', zh: '试验', divineKey: true as const, start: '9.2', end: '2027-01-08' },
+      { type: 'battlesuit', zh: '试验', start: '9.1', end: '2026-11-08' },
+      { type: 'battlesuit', zh: '谁', start: '2027-01-01', end: '2027-01-08' },
+      { type: 'battlesuit', zh: '试验' },
+    ]
+    const r = officialBanners(posts, '9.2', { start: '2026-12-24', end: '2027-02-24' }, known)
+    expect(r).toEqual({ banners: [{ type: 'equipment', name: 'New Key', start: '2026-12-24', end: '2027-01-08', minor: ['B (T)'] }], unknown: ['谁'] })
+  })
+
+  it('win over the article, and add what it left out', () => {
+    const found = [banner('battlesuit', '2026-12-24', '2027-02-05', 'A'), banner('battlesuit', '2026-12-24', '2027-02-05', 'B')]
+    const r = applyOfficial(found, [
+      { type: 'battlesuit', name: 'A', start: '2026-12-24', end: '2027-01-08', minor: [] },
+      { type: 'battlesuit', name: 'B', start: '2026-12-24', end: '2027-02-05', minor: [] },
+      { type: 'astralop', name: 'C', start: '2027-01-08', end: '2027-01-15', minor: [] },
+    ])
+    expect(r.banners.map((b) => [b[3][0], b[2]])).toEqual([['A', '2027-01-08'], ['B', '2027-02-05'], ['C', '2027-01-15']])
+    expect(r.changed).toHaveLength(2)
+    expect(r.confirmed).toHaveLength(3)
+  })
+
+  it('are left out when most dates differ: then the four weeks are off', () => {
+    const found = ['A', 'B', 'C'].map((n) => banner('battlesuit', '2026-12-24', '2027-02-05', n))
+    const r = applyOfficial(found, ['A', 'B', 'C'].map((name) => ({ type: 'battlesuit', name, start: '2026-12-31', end: '2027-02-12', minor: [] })))
+    expect(r.banners).toEqual(found)
+    expect(r.changed).toHaveLength(1)
+  })
+})
+
+describe('updating a patch', () => {
+  it('keeps the first day of a running banner and never drops one that ran', () => {
+    const old = [banner('battlesuit', '2026-12-24', '2027-01-08', 'A'), banner('battlesuit', '2026-12-25', '2027-01-08', 'Gone'), banner('battlesuit', '2027-01-08', '2027-01-15', 'Later')]
+    const found = [banner('battlesuit', '2026-12-26', '2027-01-09', 'A'), banner('battlesuit', '2027-01-20', '2027-01-27', 'Later')]
+    const { banners, notes } = replacePatch(old, found, '2027-01-01')
+    expect(banners.map((b) => b.slice(1, 4))).toEqual([
+      ['2026-12-24', '2027-01-09', ['A']],
+      ['2027-01-20', '2027-01-27', ['Later']],
+      ['2026-12-25', '2027-01-08', ['Gone']],
+    ])
+    expect(notes).toHaveLength(2)
+  })
+})
+
+describe('a battlesuit’s equipment', () => {
+  it('is its debut set, or its newest Divine Key out by then', () => {
+    expect(findGear('Test Knight: Dawn', false, '9.2', gear)?.weapon).toBe('First Blade')
+    expect(findGear('Test Knight: Dawn', true, '9.2', gear)?.weapon).toBe('New Key')
+    expect(findGear('Test Knight: Dawn', true, '9.1', gear)?.weapon).toBe('First Blade')
+    expect(findGear('Somebody', true, '9.2', gear)).toBeUndefined()
   })
 
   it('matches wiki weapon and stigmata pages by the battlesuit they name', () => {

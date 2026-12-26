@@ -1,6 +1,6 @@
 name: Update HI3 banners
 
-# Once a day: reads the HI3 supply calendar (scripts/hi3/update.ts), and if something changed,
+# Once a day: reads HI3's supplies and versions (scripts/hi3/update.ts), and if something changed,
 # checks it, saves it to main and deploys. What it couldn't work out goes in one GitHub issue.
 on:
   schedule:
@@ -28,21 +28,28 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - name: Get what cuts the pictures
+        run: |
+          python3 -m venv tmp/venv
+          tmp/venv/bin/pip install --quiet pillow
+          echo "$PWD/tmp/venv/bin" >> "$GITHUB_PATH"
       - run: node scripts/hi3/update.ts
       - id: changes
         run: |
-          if git diff --quiet; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; git diff --stat; fi
+          if [ -z "$(git status --porcelain src scripts)" ]; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; git status --short src scripts; git diff; fi
+          if [ -z "$(git status --porcelain src)" ]; then echo "app=false" >> "$GITHUB_OUTPUT"; else echo "app=true" >> "$GITHUB_OUTPUT"; fi
       - if: steps.changes.outputs.any == 'true'
         run: npm ci && npm run lint && npm test && npm run build
       - if: steps.changes.outputs.any == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/games/pulldata/hi3.json src/games/versions.ts scripts/hi3/gear.json
+          git add src/games/pulldata/hi3.json src/games/versions.ts src/assets/banners/hi3 scripts/hi3/gear.json scripts/hi3/names.json scripts/hi3/china.json
           git commit -m "HI3 banners: daily update"
           git pull --rebase origin main
           git push origin HEAD:main
-          gh workflow run deploy.yml --ref main
+          # The names and Chinese posts it remembers aren't part of the app.
+          if [ "${{ steps.changes.outputs.app }}" = "true" ]; then gh workflow run deploy.yml --ref main; fi
       - name: List what needs a look
         run: |
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")

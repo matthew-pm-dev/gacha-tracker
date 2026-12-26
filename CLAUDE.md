@@ -71,7 +71,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ and Endfield, run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
 
-**`scripts/hi3/`**: updater for HI3's banners and versions, run by hand when asked: `node scripts/hi3/update.ts`, read what it lists as needing a look, then test and check the diff. It writes `src/games/pulldata/hi3.json`; don't edit that by hand. It also fetches art for new items (one picture per item, look at new ones). The daily GitHub job (`hi3-banners.yml`) is turned off: Marisa's site refuses GitHub's servers.
+**`scripts/hi3/`**: updater for HI3's banners, versions and art, run daily by GitHub (`hi3-banners.yml`) or by hand: `node scripts/hi3/update.ts`. It rewrites the current patch and the next one in `src/games/pulldata/hi3.json`; hand fixes to older patches are kept. Rules: "HI3" in [docs/BANNERS.md](docs/BANNERS.md).
 
 **`scripts/events/`**: updater for the Events tab, run daily by GitHub (`events.yml`) or by hand: `node scripts/events/update.ts`. Rules in [docs/EVENTS.md](docs/EVENTS.md).
 

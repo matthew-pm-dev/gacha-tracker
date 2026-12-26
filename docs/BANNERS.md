@@ -4,7 +4,7 @@ Genshin, HSR, ZZZ and Endfield update themselves: `scripts/banners/update.ts` ru
 (`banners.yml`), and by hand with `node scripts/banners/update.ts` (add game ids to do only those). It
 edits `src/games/pulldata/<game>.json` and `src/games/versions.ts`. If anything changed, the job runs
 the checks, saves to `main` and deploys. The rules are in `scripts/banners/parse.ts`, with tests. HI3
-has its own updater (`scripts/hi3/`), run by hand. Arknights has no banner list yet.
+has its own daily updater, [below](#hi3). Arknights has no banner list yet.
 
 ## Sources
 
@@ -65,3 +65,27 @@ in December 2026 they had two issues wrong that the rule had right. Rerun issues
 
 - **Doesn't fit:** one GitHub issue, "Banners need a look". It closes itself when solved; closing it by hand means "seen".
 - **A game can't be read:** its list stays as it was and the job fails, so GitHub sends an email.
+
+## HI3
+
+`scripts/hi3/update.ts`, every day on GitHub (`hi3-banners.yml`) or by hand. It rewrites the current patch
+and the next one; older patches are left alone, so hand fixes there are kept. Rules in `parse.ts`, with tests.
+
+- **What runs when:** gamersfate.fr's article about the patch (French, out 3 to 4 weeks before it).
+- **Checked against** HoYo's Chinese posts on Miyoushe, four weeks ahead of us. HoYo's dates win, and a banner
+  the article left out is added. Read only the supply's own "开放时间" line: gift packs in the same post have dates
+  too. AstralOps and ascensions usually have dates as text; many battlesuit and equipment reruns only have them
+  in a picture, so those come from the article alone. If most dates differ, the four weeks are off for that
+  patch: none are used, and it's reported.
+- **HoYo's global posts** (HoYoLAB) win over both for the end of a patch's new supplies.
+- Miyoushe is asked little and slowly, and each post is opened once (`china.json`): many quick requests set off
+  its traffic check. GitHub can't always reach it; then the next day tries again.
+- **Names:** `names.json` has what the French articles and Chinese posts call each battlesuit and AstralOp. New
+  ones are learned from HoYo's own titles once its debut post is out, one to two weeks before a patch. Until
+  then the banner is reported as unknown and left out.
+- **Equipment:** a battlesuit's weapon is its debut set, or its newest Divine Key where the article says "Clé
+  divine". Names come from the wiki, or HoYo's post until the wiki has them, kept in `gear.json` (hand fixes
+  with `"source": "user"`; the wiki replaces them later).
+- A running banner keeps its first day, since saved pulls are matched by it, and is never dropped.
+- Not listed: the anniversary and New Year supplies with several units taking turns, returnee supplies, outfits.
+- Anything not worked out goes in the "HI3 banners need a look" issue. Closing it means "seen".

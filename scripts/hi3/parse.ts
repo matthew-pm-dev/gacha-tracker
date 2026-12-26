@@ -1,15 +1,6 @@
 // Reading the pages the HI3 banner updater uses (see update.ts). Pure functions, tested on made-up pages.
 import { itemArtKey } from '../../src/games/bannerartkey.ts'
 
-/** A supply as Marisa's calendar shows it: which row, what it's called there, and its days. */
-export interface CalendarEntry {
-  row: string
-  label: string
-  start: string
-  /** Last day (the day it changes over; the day before the next patch for one that runs to the end). */
-  end: string
-}
-
 /** The equipment made for a battlesuit: its own at debut, or a later Divine Key set ("DLC"). */
 export interface Gear {
   suit: string
@@ -48,6 +39,7 @@ export function plainText(html: string): string {
     .replace(/<[^>]+>/g, '')
     .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
     .replace(/&nbsp;/g, ' ')
+    .replace(/&[lr]squo;/g, '’')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
@@ -58,119 +50,12 @@ export function plainText(html: string): string {
     .trim()
 }
 
-/** The divs directly inside the one opening at `at`: class and inner HTML of each. */
-function childDivs(html: string, at: number): { cls: string; inner: string }[] {
-  const out: { cls: string; inner: string }[] = []
-  const tag = /<div\b([^>]*)>|<\/div>/g
-  tag.lastIndex = at
-  let depth = 0
-  let from = 0
-  let cls = ''
-  for (let m = tag.exec(html); m; m = tag.exec(html)) {
-    if (m[0] !== '</div>') {
-      depth++
-      if (depth === 2) {
-        cls = /class="([^"]*)"/.exec(m[1])?.[1] ?? ''
-        from = tag.lastIndex
-      }
-    } else {
-      if (depth === 2) out.push({ cls, inner: html.slice(from, m.index) })
-      depth--
-      if (depth === 0) break
-    }
-  }
-  return out
-}
-
-/** Every version the calendar's version menu offers, e.g. "9.2". */
-export function calendarVersions(html: string): string[] {
-  return [...new Set([...html.matchAll(/<option value="(\d+\.\d+)"/g)].map((m) => m[1]))]
-}
-
-/**
- * Marisa's calendar page: a grid with one column per week and a row per kind of supply; how wide
- * an entry is tells how many weeks it runs. `near`: a date close to the patch, for the year.
- */
-export function parseCalendar(html: string, near: string): { start: string; end: string; entries: CalendarEntry[] } {
-  const weeks: { start: string; end: string }[] = []
-  const entries: CalendarEntry[] = []
-  for (const m of html.matchAll(/<div class="[^"]*\bgrid-cols-(\d+)[^"]*"[^>]*>/g)) {
-    const cells = childDivs(html, m.index)
-    const row = plainText(cells[0]?.inner ?? '')
-    const isHeader = cells.slice(1).some((c) => /^WEEK 1\b/i.test(plainText(c.inner)))
-    if (isHeader) {
-      if (weeks.length) break // the events table: the supplies are done
-      let month = ''
-      let day = near
-      for (const c of cells.slice(1)) {
-        const text = plainText(c.inner).replace(/^WEEK \d+/i, '')
-        const d = /([A-Za-z]{3,9})?\s*(\d{1,2})\s*-\s*([A-Za-z]{3,9})?\s*(\d{1,2})/.exec(text)
-        if (!d) throw new Error(`Can't read the week "${plainText(c.inner)}"`)
-        const start = nearestDate(d[1] ?? month, Number(d[2]), day)
-        month = d[3] ?? d[1] ?? month
-        const end = nearestDate(month, Number(d[4]), start)
-        const length = daysBetween(start, end)
-        if (length < 4 || length > 11 || (weeks.length && Math.abs(daysBetween(weeks.at(-1)!.end, start)) > 1)) {
-          throw new Error(`The weeks don't follow each other at "${text.trim()}"`)
-        }
-        weeks.push({ start, end })
-        day = end
-      }
-      continue
-    }
-    // Outfits aren't tracked, and only players coming back get the Returnee Supply.
-    if (!weeks.length || !/SUPPLY|ASCENSION|CARNIVAL/i.test(row) || /OUTFIT|RETURNEE/i.test(row)) continue
-    // Some rows have two columns per week, for supplies that start or end midweek.
-    const perWeek = Math.max(1, Math.round(Number(m[1]) / (weeks.length + 1)))
-    const dayAt = (at: number, edge: 'start' | 'end') => {
-      const part = at % perWeek
-      if (!part) return edge === 'start' ? weeks[at / perWeek].start : weeks[at / perWeek - 1].end
-      const w = weeks[Math.floor(at / perWeek)]
-      return addDays(w.start, Math.round((daysBetween(w.start, w.end) * part) / perWeek))
-    }
-    let col = 0
-    for (const c of cells.slice(1)) {
-      const span = Number(/\bcol-span-(\d+)/.exec(c.cls)?.[1] ?? 1)
-      const label = plainText(c.inner)
-      if (label) {
-        if (col + span > weeks.length * perWeek) throw new Error(`"${label}" runs past the last week`)
-        const last = col + span === weeks.length * perWeek
-        entries.push({ row: row.toUpperCase(), label, start: dayAt(col, 'start'), end: addDays(dayAt(col + span, 'end'), last ? -1 : 0) })
-      }
-      col += span
-    }
-  }
-  if (!weeks.length || !entries.length) throw new Error('No supply calendar found on the page')
-  return { start: weeks[0].start, end: addDays(weeks.at(-1)!.end, -1), entries }
-}
-
-/** What the calendar calls things, where it isn't the start of the full name. */
+/** Short names the articles use for AstralOps, where they aren't the start of the full name. */
 const ALIASES: Record<string, string> = {
-  vita: 'Lone Planetfarer',
-  lp: 'Lone Planetfarer',
-  jd: 'Jovial Deception: Shadowdimmer',
-  lantern: 'Lone Destruction: Shadowchaser',
-  thelema: 'Mad Pleasure: Shadowbringer',
-  simp: "Schicksal's Imperative",
-  ps: 'Peregrine Sword',
-  hle: 'Hi♪ Love Elf♥',
-  hofi: 'Herrscher of Finality',
-  horb: 'Herrscher of Rebirth',
-  hoh: 'Herrscher of Human: Ego',
-  bfd: 'Behold! Fate-Defying Dragon',
-  paws: 'Planar Armament: Warped Spacetime',
-  coralie: 'Behold! Fate-Defying Dragon',
-  sparkle: 'Thousand-Faced Maestro: Cameo!',
-  teri: 'Theresa Apocalypse',
-  theresa: 'Theresa Apocalypse',
-  sera: 'Serapeum',
-  sena: 'Senadina',
   youyun: 'Bailu Youyun',
+  theresa: 'Theresa Apocalypse',
 }
 export const plain = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
-
-/** The name in a label, without the notes after it ("Vita. Every 10 pulls give …"). */
-const firstPart = (label: string) => label.split(/\n|\. /)[0]
 
 /** The full name a short one stands for: exact, by nickname, or the only name starting with it. */
 export function fullName(short: string, names: string[]): string | undefined {
@@ -186,54 +71,308 @@ export function fullName(short: string, names: string[]): string | undefined {
 
 const newer = (a: string, b: string) => Number(a) - Number(b)
 
-/**
- * The equipment a label stands for: "X Equipment" is what came out with the battlesuit, "X DLC"
- * its newest Divine Key set by then. A label can also be the weapon's own name.
- */
-export function findGear(label: string, gear: Gear[], version: string): Gear | undefined {
-  const out = gear.filter((g) => newer(g.version, version) <= 0)
-  const first = firstPart(label)
-  const byWeapon = fullName(first, out.map((g) => g.weapon))
-  if (byWeapon) return out.find((g) => g.weapon === byWeapon)
-  const dlc = /\b(DLC|Divine Key)\b/i.test(first)
-  const suit = fullName(first.replace(/\b(DLC|Divine Key|Equipment|Equip|Gear|Weapon)\b.*$/i, ''), [...new Set(out.map((g) => g.suit))])
-  const sets = out.filter((g) => g.suit === suit).sort((a, b) => newer(a.version, b.version))
-  return dlc ? sets.at(-1) : sets[0]
+/** A battlesuit's equipment: what came out with it, or its newest Divine Key set by then. */
+export function findGear(suit: string, divineKey: boolean, version: string, gear: Gear[]): Gear | undefined {
+  const sets = gear.filter((g) => g.suit === suit && newer(g.version, version) <= 0).sort((a, b) => newer(a.version, b.version))
+  return divineKey ? sets.at(-1) : sets[0]
 }
 
-/** Several units taking turns: the page doesn't say which day is whose. */
-const isRotation = (e: CalendarEntry) => /^CARNIVAL/.test(e.row) || />|rotation|alternating/i.test(e.label)
+// ---- The French articles: which supplies run when ----
 
-/** Calendar entries as the app's banners, plus what couldn't be worked out. */
-export function toBanners(
-  entries: CalendarEntry[],
-  version: string,
-  known: { battlesuits: string[]; astralops: string[]; gear: Gear[] },
-): { banners: Banner[]; skipped: string[] } {
-  const banners: Banner[] = []
+/** What battlesuits and AstralOps are called in French (as the articles write it) and Chinese. Kept in names.json. */
+export type Names = Record<string, { fr?: string[]; zh?: string[] }>
+
+/** A HoYoLAB post's title in the languages that matter here. */
+export interface Title {
+  en: string
+  fr: string
+  zh: string
+}
+
+const FRENCH_MONTHS = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre']
+const WEEKDAYS = ['D', 'L', 'Ma', 'Me', 'J', 'V', 'S']
+/** For comparing names in any alphabet: no accents, spaces or signs. */
+export const bare = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+
+export interface Supply {
+  type: string
+  /** The line that names it, as written. */
+  title: string
+  start: string
+  end: string
+  /** A date whose weekday doesn't fit, so probably a typo. */
+  doubt: string | undefined
+}
+
+/** "24 Décembre 2026" after one of these words, as a date. */
+function frenchDate(text: string, after: RegExp): string | undefined {
+  const at = text.search(after)
+  const m = at < 0 ? null : /^[^\n]{0,60}?(\d{1,2})(?:er)? (\p{L}+) (20\d\d)/u.exec(text.slice(at))
+  const month = m ? FRENCH_MONTHS.indexOf(m[2].normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()) + 1 : 0
+  return m && month ? `${m[3]}-${pad(month)}-${pad(Number(m[1]))}` : undefined
+}
+
+/**
+ * One article of gamersfate.fr: a patch's dates and its supplies, in order. `known`: the patch's first
+ * day, or for one that isn't out the days it can start between.
+ */
+export function parseArticle(html: string, known: string | { after: string; before: string }): { start: string; end: string; supplies: Supply[]; skipped: string[] } {
+  const text = plainText(html.replace(/<h[2-4]\b[^>]*>/g, '\n# '))
+  const said = [frenchDate(text, /débuter le/i), frenchDate(text, /est estimée au/i)]
+  const start = typeof known === 'string' ? known : said.find((d) => d && d > known.after && d < known.before)
+  if (!start) throw new Error("The article doesn't say when the patch starts")
+  const supplies: Supply[] = []
   const skipped: string[] = []
-  for (const e of entries) {
-    const what = `${version} ${e.row}: "${e.label.replace(/\n/g, ' ')}" (${e.start} to ${e.end})`
-    if (isRotation(e)) {
-      skipped.push(`${what}: several units take turns, and the calendar doesn't say on which days.`)
+  /** A day of the patch. An end at 4:00 is the maintenance: the day before is the last one. */
+  const day = (weekday: string, d: string, m: string, hour: string) => {
+    const from = addDays(start, -10)
+    const year = Number(from.slice(0, 4))
+    const date = [year, year + 1].map((y) => `${y}-${m}-${d}`).find((x) => x >= from)!
+    const fits = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()].toLowerCase() === weekday.toLowerCase()
+    return { date: Number(hour) < 6 ? addDays(date, -1) : date, fits }
+  }
+  for (const section of text.split(/^# /m).slice(1)) {
+    const [heading, ...lines] = section.split('\n')
+    // Outfits and dorm supplies aren't tracked, and only players coming back get the "revenant" one.
+    if (!/^Ravitaillement/i.test(heading) || /tenue|dortoir|revenant/i.test(heading)) continue
+    const kind = /armure de combat/i.test(heading)
+      ? 'battlesuit'
+      : /ascension|avancé/i.test(heading)
+        ? 'ascension'
+        : /astral/i.test(heading)
+          ? 'astralop'
+          : /d.équipement\s*$/i.test(heading)
+            ? 'equipment'
+            : undefined
+    if (!kind) {
+      skipped.push(`"${heading.trim()}": a kind of supply the app doesn't know.`)
       continue
     }
-    const first = firstPart(e.label)
-    if (/^BATTLESUIT|^ASCENSION/.test(e.row)) {
-      const name = fullName(first, known.battlesuits)
-      if (name) banners.push([e.row.startsWith('B') ? 'battlesuit' : 'ascension', e.start, e.end, [name], [], ''])
-      else skipped.push(`${what}: unknown battlesuit.`)
-    } else if (/^EQUIPMENT|^ARMAMENT/.test(e.row)) {
-      const g = findGear(e.label, known.gear, version)
-      if (g) banners.push([e.row.startsWith('E') ? 'equipment' : 'armament', e.start, e.end, [g.weapon], g.stigmata, ''])
-      else skipped.push(`${what}: no weapon found for it.`)
-    } else if (/^ASTRAL ?OP/.test(e.row)) {
-      const name = fullName(first, known.astralops)
-      if (name) banners.push(['astralop', e.start, e.end, [name], [], ''])
+    // Each supply: a line that names it, maybe notes, then its dates.
+    let title = ''
+    for (const line of lines) {
+      const d = /^(?:De la mise à jour|D[uè]s? (\p{L}+) (\d\d)\/(\d\d) à (\d\d?)H).*? au (\p{L}+) (\d\d)\/(\d\d) à (\d\d?)H/iu.exec(line)
+      if (!d) {
+        if (/\d\d\/\d\d/.test(line)) skipped.push(`"${title || line}" (${line}): can't read the dates.`)
+        else title ||= line
+        continue
+      }
+      const from = d[1] ? day(d[1], d[2], d[3], '12') : { date: start, fits: true }
+      const to = day(d[5], d[6], d[7], d[8])
+      const type = kind === 'ascension' && /^Arme\b/i.test(title) ? 'armament' : kind
+      if (!title || to.date <= from.date) skipped.push(`"${title}" (${line}): the dates don't make sense.`)
+      else supplies.push({ type, title, start: from.date, end: to.date, doubt: from.fits && to.fits ? undefined : line })
+      title = ''
+    }
+  }
+  if (!supplies.length) throw new Error('No supplies found in the article')
+  const last = supplies.map((s) => s.end).sort().at(-1)!
+  const until = frenchDate(text, /prend(?:ra|re)[^\n.]{0,12} fin le|terminer le/i)
+  return { start, end: until && addDays(until, -1) >= last ? addDays(until, -1) : last, supplies, skipped }
+}
+
+/** The battlesuit a French line names, from the names known or HoYo's own French titles (then it's added to `names`). */
+export function frenchSuit(title: string, names: Names, titles: Title[], battlesuits: string[]): string | undefined {
+  const known = Object.entries(names)
+    .flatMap(([en, n]) => (n.fr ?? []).map((fr) => ({ en, fr: bare(fr) })))
+    .filter((n) => bare(title).includes(n.fr))
+    .sort((a, b) => b.fr.length - a.fr.length)[0]
+  if (known) return known.en
+  // "Coralie (MECA – Dragon rebelle)" or "Mei – MECA, Sentinelle de l'aube"
+  const name = /\b(?:MECA|BIO|PSY|QUA|IMG|ASTR)\s*[,:–-]\s*([^()]+?)\s*\)?\s*$/u.exec(title)?.[1]
+  if (!name) return undefined
+  const post = titles.find((t) => bare(t.fr).includes(bare(name)) && battlesuits.some((b) => plain(t.en).includes(plain(b))))
+  const en = post && longestIn(post.en, battlesuits)
+  if (en) names[en] = { ...names[en], fr: [...(names[en]?.fr ?? []), name] }
+  return en
+}
+const longestIn = (text: string, list: string[]) => list.filter((n) => plain(text).includes(plain(n))).sort((a, b) => b.length - a.length)[0]
+
+/** Chinese names from HoYo's titles about new battlesuits and AstralOps: 全新S级角色「…」登场. */
+export function learnChinese(titles: Title[], names: Names, battlesuits: string[], astralops: string[]) {
+  for (const t of titles) {
+    if (!/debut|coming soon/i.test(t.en) || /outfit|trailer|event/i.test(t.en)) continue
+    const isOp = /AstralOp/i.test(t.en)
+    const en = longestIn(t.en, isOp ? astralops : battlesuits)
+    const zh = new RegExp(`${isOp ? '协同者' : '角色[^「]*'}${ZH_QUOTED}`).exec(t.zh)?.[1]
+    if (en && zh && !names[en]?.zh?.some((z) => bare(z) === bare(zh))) names[en] = { ...names[en], zh: [...(names[en]?.zh ?? []), zh] }
+  }
+}
+
+interface Known {
+  names: Names
+  titles: Title[]
+  battlesuits: string[]
+  astralops: string[]
+  gear: Gear[]
+}
+
+/** An article's supplies as the app's banners, plus what couldn't be worked out. */
+export function toBanners(supplies: Supply[], version: string, known: Known): { banners: Banner[]; skipped: string[] } {
+  const banners: Banner[] = []
+  const skipped: string[] = []
+  for (const s of supplies) {
+    const what = `${version} ${s.type}: "${s.title}" (${s.start} to ${s.end})`
+    if (s.type === 'astralop') {
+      const name = fullName(s.title, known.astralops)
+      if (name) banners.push([s.type, s.start, s.end, [name], [], ''])
       else skipped.push(`${what}: unknown AstralOp.`)
-    } else skipped.push(`${what}: a kind of supply the app doesn't know.`)
+      continue
+    }
+    const suit = frenchSuit(s.title, known.names, known.titles, known.battlesuits)
+    if (!suit) {
+      skipped.push(`${what}: unknown battlesuit. It's added once HoYo's post about it is out, or its French name is in scripts/hi3/names.json.`)
+    } else if (s.type === 'equipment' || s.type === 'armament') {
+      const g = findGear(suit, /cl[ée] divine/i.test(s.title), version, known.gear)
+      if (g) banners.push([s.type, s.start, s.end, [g.weapon], g.stigmata, ''])
+      else skipped.push(`${what}: no weapon found for ${suit}.`)
+    } else banners.push([s.type, s.start, s.end, [suit], [], ''])
   }
   return { banners, skipped }
+}
+
+// ---- HoYo's Chinese posts: exact dates, four weeks before ours ----
+
+/** Chinese patches run this many days before the global ones. */
+export const CHINA_AHEAD = 28
+const ZH_QUOTED = '「((?:[^「」]|「[^「」]*」)+)」'
+
+/** A supply from a Chinese post, with our dates. Without an end, the post has its dates only in a picture. */
+export interface ChinaPost {
+  type: string
+  zh: string
+  divineKey?: true
+  /** A date, or the version it starts with. */
+  start?: string
+  end?: string
+}
+
+export function parseChinaPost(subject: string, text: string, posted: string): ChinaPost[] {
+  // Outfits, and the anniversary's and New Year's supplies with several units taking turns.
+  if (!/补给】/.test(subject) || /服装|庆典(?:角色|装备)/.test(subject)) return []
+  const type = /跃升武装/.test(subject)
+    ? 'armament'
+    : /跃升补给/.test(subject)
+      ? 'ascension'
+      : /协同/.test(subject)
+        ? 'astralop'
+        : /装备补给|神之键/.test(subject)
+          ? 'equipment'
+          : /角色补给/.test(subject)
+            ? 'battlesuit'
+            : undefined
+  if (!type) return []
+  const date = '(?:(\\d{4})年)?(\\d{1,2})月(\\d{1,2})日\\s*(\\d{1,2})[:：]\\d\\d'
+  const range = new RegExp(`(?:(\\d+\\.\\d+)版本更新后|${date})\\s*[~～-]\\s*${date}`)
+  const dates = (line: string) => {
+    const m = range.exec(line)
+    if (!m) return {}
+    const ours = (month: string, day: string, hour: string) => addDays(nearestDate(MONTHS[Number(month) - 1], Number(day), posted), CHINA_AHEAD - (Number(hour) < 6 ? 1 : 0))
+    return { start: m[1] ?? ours(m[3], m[4], '12'), end: ours(m[7], m[8], m[9]) }
+  }
+  // Only the supply's own part: gift packs and side events further down have dates too.
+  const own = text.split('补给规则')[0]
+  if (/轮替/.test(subject)) {
+    return own.split('\n').flatMap((l): ChinaPost[] => {
+      const m = /^\s*([^：:]+)[：:]\s*(.+)$/.exec(l)
+      const d = m ? dates(m[2]) : {}
+      return m && d.end ? [{ type, zh: m[1].trim(), ...d }] : []
+    })
+  }
+  const named = {
+    battlesuit: `S级角色${ZH_QUOTED}`,
+    ascension: `${ZH_QUOTED}跃升补给`,
+    astralop: `S级协同者${ZH_QUOTED}`,
+    equipment: `${ZH_QUOTED}的?推荐`,
+    armament: `${ZH_QUOTED}的?推荐`,
+  }[type]
+  const zh = new RegExp(named).exec(own)?.[1]
+  if (!zh) return []
+  const open = /开放时间\s*([^>=]+)/.exec(own)?.[1] ?? ''
+  return [{ type, zh, ...(type === 'equipment' && /神之键/.test(own) ? { divineKey: true as const } : {}), ...dates(open) }]
+}
+
+export interface Official {
+  type: string
+  name: string
+  start: string
+  end: string
+  minor: string[]
+}
+
+/** The posts with dates as banners of one patch. */
+export function officialBanners(posts: ChinaPost[], version: string, patch: { start: string; end: string }, known: Known): { banners: Official[]; unknown: string[] } {
+  const banners: Official[] = []
+  const unknown: string[] = []
+  for (const p of posts) {
+    if (!p.end || !p.start) continue
+    const start = p.start === version ? patch.start : p.start
+    if (!/^\d{4}-/.test(start) || start < patch.start || start > patch.end) continue
+    const en = Object.entries(known.names).find(([, n]) => n.zh?.some((z) => bare(z) === bare(p.zh)))?.[0]
+    const isGear = p.type === 'equipment' || p.type === 'armament'
+    const g = en && isGear ? findGear(en, !!p.divineKey, version, known.gear) : undefined
+    if (!en) unknown.push(p.zh)
+    else if (!isGear || g) banners.push({ type: p.type, name: g?.weapon ?? en, start, end: p.end, minor: g?.stigmata ?? [] })
+  }
+  return { banners, unknown: [...new Set(unknown)] }
+}
+
+/** The article's banners with HoYo's dates where they differ, and the ones the article left out. */
+export function applyOfficial(found: Banner[], official: Official[]): { banners: Banner[]; changed: string[]; confirmed: Banner[] } {
+  const banners = [...found]
+  const changed: string[] = []
+  const confirmed: Banner[] = []
+  const pairs = official.map((o) => {
+    const same = found.filter((b) => b[0] === o.type && b[3][0] === o.name)
+    return { o, b: same.sort((x, y) => Math.abs(daysBetween(x[1], o.start)) - Math.abs(daysBetween(y[1], o.start)))[0] as Banner | undefined }
+  })
+  const wrong = pairs.filter(({ o, b }) => b && (b[1] !== o.start || b[2] !== o.end))
+  const compared = pairs.filter((p) => p.b).length
+  // When most of them differ, it's the four weeks that are off, not the article.
+  if (compared > 2 && wrong.length > compared / 2) {
+    return { banners, changed: [`${wrong.length} of ${compared} dates differ from HoYo's Chinese posts moved by ${CHINA_AHEAD} days, so those weren't used. Is this patch closer to or further from the Chinese one than usual?`], confirmed }
+  }
+  for (const { o, b } of pairs) {
+    const now: Banner = [o.type, o.start, o.end, [o.name], b?.[4] ?? o.minor, '']
+    if (!b) {
+      banners.push(now)
+      changed.push(`${o.name} (${o.type}): not in the article, added from HoYo's Chinese post: ${o.start} to ${o.end}.`)
+    } else if (wrong.some((w) => w.b === b)) {
+      // The same one twice in a patch: each needs its own.
+      if (banners.includes(b)) banners[banners.indexOf(b)] = now
+      else banners.push(now)
+      changed.push(`${o.name} (${o.type}): ${b[1]} to ${b[2]} in the article, ${o.start} to ${o.end} in HoYo's Chinese post. Used HoYo's.`)
+    } else {
+      confirmed.push(b)
+      continue
+    }
+    confirmed.push(now)
+  }
+  return { banners, changed, confirmed }
+}
+
+/**
+ * Puts a patch's new banners in place of the old ones. A banner that has started keeps its first
+ * day, since saved pulls are matched by it, and stays when the sources no longer have it.
+ */
+export function replacePatch(old: Banner[], found: Banner[], today: string): { banners: Banner[]; notes: string[] } {
+  const notes: string[] = []
+  const left = [...old]
+  const banners = found.map((b): Banner => {
+    const i = left.findIndex((o) => o[0] === b[0] && o[3][0] === b[3][0] && Math.abs(daysBetween(o[1], b[1])) <= 6)
+    if (i < 0) return b
+    const [was] = left.splice(i, 1)
+    if (was[1] === b[1] || was[1] > today) return b
+    notes.push(`${b[3][0]} (${b[0]}): the sources now start it on ${b[1]}. Kept ${was[1]}, because it's already running.`)
+    return [b[0], was[1], b[2], b[3], b[4], b[5]]
+  })
+  for (const o of left) {
+    // Not out yet and listed on other days now: it moved.
+    if (o[1] > today && found.some((b) => b[0] === o[0] && b[3][0] === o[3][0])) continue
+    banners.push(o)
+    notes.push(`${o[3][0]} (${o[0]}, ${o[1]} to ${o[2]}): in the list, but the sources don't have it (any more). Kept.`)
+  }
+  return { banners, notes }
 }
 
 // ---- The wiki: which battlesuit a weapon or stigmata set was made for ----
@@ -308,7 +447,7 @@ export function applyOfficialEnds(banners: Banner[], ends: { line: string; end: 
     if (b[1] !== start || !what[b[0]]) return b
     const said = ends.find((e) => what[b[0]].test(e.line) && plain(e.line).includes(plain(b[3][0])))
     if (!said || said.end === b[2]) return b
-    changed.push(`${b[3][0]}: HoYo says it ends ${said.end}, the calendar ${b[2]}. Used HoYo's.`)
+    changed.push(`${b[3][0]}: HoYo's global post says it ends ${said.end}, the list said ${b[2]}. Used HoYo's.`)
     return [b[0], b[1], said.end, b[3], b[4], b[5]]
   })
   return { banners: out, changed }

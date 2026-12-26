@@ -7,7 +7,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 ## Status (the only place it's kept)
 
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview, monthly pass warnings, sharing, backups, delete data.
-- **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ and Endfield, every day on GitHub. HI3's banners are updated on request, art included.
+- **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ, Endfield and HI3, every day on GitHub.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
@@ -78,7 +78,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 **Automation**
 - Nice to have for now; until then, updates are done on request.
-- HI3 has an updater for versions and banners (`scripts/hi3/`), run by hand. Its daily GitHub job is turned off, because the calendar site refuses GitHub's servers (403, 2026-12-24). It works from a PC. The other games have no updater yet, below.
+- HI3's versions and banners have their own daily updater (`scripts/hi3/`): "HI3" in [docs/BANNERS.md](docs/BANNERS.md).
 - Goal (decided 2026-12-24): fully automatic on a GitHub schedule, falling back only where GitHub can't fetch something. Researched sources and decisions: the auto-updates entry in [TODO.md](TODO.md).
 - Scheduled job for new game versions (`src/games/versions.ts`). Always use **global server** dates, America where servers differ. Arknights has no player-facing versions.
 - Scheduled job for new banners, so they're ready to pick when they start. Sources: [docs/REFERENCES.md](docs/REFERENCES.md). It could also fill in Endfield's bundle names.
