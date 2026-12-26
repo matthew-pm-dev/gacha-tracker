@@ -79,6 +79,7 @@ a { color: var(--accent); }
 .sidebar a.backup-status.warn { color: var(--warn); }
 .sidebar a.backup-status.ok { color: var(--good); }
 main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; container: page / inline-size; }
+main.swiping { overflow-x: clip; } /* the page slides sideways with the finger (switchGames.ts) */
 
 /* Title, tabs and buttons on one row where they fit; otherwise the tabs get their own row below, and
    the buttons stay top right. Widths are the page's own (container), not the window's. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { keyDirection, neighbour, swipeDirection } from './switchGames'
+import { keyDirection, movement, neighbour, swipeDirection } from './switchGames'
 
 describe('neighbour', () => {
   const games = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
@@ -13,15 +13,28 @@ describe('neighbour', () => {
   })
 })
 
+describe('movement', () => {
+  it('tells a swipe from scrolling', () => {
+    expect(movement(-15, 3)).toBe('swipe')
+    expect(movement(3, 15)).toBe('scroll')
+    expect(movement(-15, 12)).toBe('scroll')
+  })
+  it('waits until the finger has moved a little', () => {
+    expect(movement(-5, 2)).toBeNull()
+  })
+})
+
 describe('swipeDirection', () => {
   it('goes to the next game on a left swipe, the previous on a right one', () => {
-    expect(swipeDirection(-120, 10, 200)).toBe(1)
-    expect(swipeDirection(120, -10, 200)).toBe(-1)
+    expect(swipeDirection(-120, 200, 390)).toBe(1)
+    expect(swipeDirection(120, 200, 390)).toBe(-1)
   })
-  it('ignores short, slanted and slow movements', () => {
-    expect(swipeDirection(-40, 0, 200)).toBeNull()
-    expect(swipeDirection(-120, 90, 200)).toBeNull()
-    expect(swipeDirection(-120, 0, 900)).toBeNull()
+  it('takes a slow swipe only when it goes far', () => {
+    expect(swipeDirection(-100, 900, 390)).toBeNull()
+    expect(swipeDirection(-140, 900, 390)).toBe(1)
+  })
+  it('ignores short ones', () => {
+    expect(swipeDirection(-40, 200, 390)).toBeNull()
   })
 })
 

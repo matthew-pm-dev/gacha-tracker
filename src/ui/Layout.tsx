@@ -143,7 +143,7 @@ function GamePicker() {
 export function Layout() {
   useAutoBackup()
   const { gameId, tab } = useOpenGame()
-  const go = useSwitchGames(gameId, tab)
+  const { go, page } = useSwitchGames(gameId, tab)
   useEffect(() => {
     void requestPersistence()
     void dailySnapshot()
@@ -163,7 +163,9 @@ export function Layout() {
         </div>
       </nav>
       <main>
-        <Outlet />
+        <div ref={page}>
+          <Outlet />
+        </div>
       </main>
       <PassNotice />
     </div>
