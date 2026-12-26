@@ -78,7 +78,7 @@ per game. Written 2026-12-25 from building Genshin's and ZZZ's; what's marked "n
 ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 
 **What carries over (decided with the user)**
-- Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, and no weekly, log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
+- Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, a weekly section with just the weekly bosses (Monday 04:00 server time), and no log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
 - Weekly: small chores that start over each week, ordered by importance. Leave out what fills up by itself while playing.
 - Seasonal: modes that run a patch or longer and get updated now and then. A mode with both weekly and season missions gets a row in each section, sharing a `series` so Always ignore covers both.
 - Spending rewards: top-up and pull-count events. Log-in rewards: check-ins and free characters.

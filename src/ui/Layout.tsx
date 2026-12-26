@@ -8,6 +8,7 @@ import { useGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
 import { gamePath, gameTabs } from '../games/tabs'
 import { PassNotice } from './PassNotice'
+import { neighbour, useSwitchGames, type Direction } from './switchGames'
 import { TabIcon } from './TabIcon'
 
 const STALE_BACKUP_DAYS = 7
@@ -59,21 +60,48 @@ function BackupStatus() {
   )
 }
 
-/** The game and tab that are open, from the address. Layout sits above the game's route, so useParams can't tell. */
+/**
+ * The game and tab that are open, from the address. Layout sits above the game's route, so useParams can't tell.
+ * After switching to a game without the tab, it's still the tab from before, so the next game opens on it again.
+ */
 function useOpenGame() {
-  const [, gameId = '', tab] = useLocation().pathname.match(/^\/game\/([^/]+)(?:\/([^/]+))?/) ?? []
-  return { gameId, tab }
+  const { pathname, state } = useLocation()
+  const [, gameId = '', tab] = pathname.match(/^\/game\/([^/]+)(?:\/([^/]+))?/) ?? []
+  return { gameId, tab: tab ?? (state as { tab?: string } | null)?.tab }
 }
 
 /** Each game's name, which keeps the open tab where that game has it, and icons straight to its main tabs. */
-function GameLinks() {
+function GameLinks({ go }: { go: (direction: Direction) => void }) {
   const { gameId, tab } = useOpenGame()
+  // Shows that the keys exist, and works as a button too.
+  const keycap = (key: string, direction: Direction) => {
+    const game = neighbour(GAMES, gameId, direction)
+    const which = direction === 1 ? 'Next' : 'Previous'
+    return (
+      <button
+        type="button"
+        className="keycap"
+        disabled={!game}
+        onClick={() => go(direction)}
+        aria-label={`${which} game`}
+        title={game ? `${which} game: ${game.name} (${key} or ${direction === 1 ? '→' : '←'})` : 'Switches games when one is open'}
+      >
+        {direction === 1 ? `${key} ›` : `‹ ${key}`}
+      </button>
+    )
+  }
   return (
     <div className="game-links">
-      <div className="nav-section">Games</div>
+      <div className="nav-section games-head">
+        Games
+        <span className="keycaps">
+          {keycap('A', -1)}
+          {keycap('D', 1)}
+        </span>
+      </div>
       {GAMES.map((g) => (
         <div key={g.id} className={`game-link ${g.id === gameId ? 'active' : ''}`}>
-          <NavLink to={gamePath(g, tab)} className={g.available ? 'game-name' : 'game-name soon'}>
+          <NavLink to={gamePath(g, tab)} state={{ tab }} className={g.available ? 'game-name' : 'game-name soon'}>
             {g.name}
             {!g.available && <span className="tag">soon</span>}
             {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
@@ -98,7 +126,7 @@ function GamePicker() {
   const navigate = useNavigate()
   const { gameId, tab } = useOpenGame()
   return (
-    <select className="game-picker" aria-label="Game" value={gameId} onChange={(e) => navigate(gamePath(getGame(e.target.value)!, tab))}>
+    <select className="game-picker" aria-label="Game" value={gameId} onChange={(e) => navigate(gamePath(getGame(e.target.value)!, tab), { state: { tab } })}>
       <option value="" disabled hidden>
         Choose a game…
       </option>
@@ -114,6 +142,8 @@ function GamePicker() {
 
 export function Layout() {
   useAutoBackup()
+  const { gameId, tab } = useOpenGame()
+  const go = useSwitchGames(gameId, tab)
   useEffect(() => {
     void requestPersistence()
     void dailySnapshot()
@@ -126,7 +156,7 @@ export function Layout() {
           Gacha Tracker
         </NavLink>
         <GamePicker />
-        <GameLinks />
+        <GameLinks go={go} />
         <div className="side-foot">
           <BackupStatus />
           <NavLink to="/settings">Backups &amp; settings</NavLink>
