@@ -5,6 +5,7 @@ import { purchaseAmounts } from '../calc/purchase'
 import { db } from '../db/db'
 import type { Purchase } from '../db/types'
 import { getGame } from '../games'
+import { gamePath, gameTabs, type TabId } from '../games/tabs'
 import { formatMoney } from '../lib/money'
 import { BankView } from './BankView'
 import { EventsView } from './EventsView'
@@ -16,9 +17,6 @@ import { PurchaseForm } from './PurchaseForm'
 import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 import { TabBar } from './TabBar'
-
-// The addresses keep the tabs' old names (Pull savings, Pull tracker, Purchases), so bookmarks still work.
-type Tab = 'summary' | 'pulls' | 'pull-history' | 'history' | 'events' | 'prices'
 
 export function GamePage() {
   const { gameId, tab = 'summary' } = useParams()
@@ -32,7 +30,7 @@ export function GamePage() {
       </section>
     )
   }
-  return <AvailableGame key={game.id} gameId={game.id} tab={tab as Tab} />
+  return <AvailableGame key={game.id} gameId={game.id} tab={tab as TabId} />
 }
 
 /** What the undo bar can undo: the purchase as saved, and how it was before (none = it was new). */
@@ -44,7 +42,7 @@ interface LastChange {
 
 const TOAST_MS = 12_000
 
-function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
+function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
   const game = getGame(gameId)!
   const purchases = usePurchases(game.id)
   const items = useItems(game)
@@ -90,7 +88,6 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
   }
 
   if (!purchases) return null
-  const base = `/game/${game.id}`
   const describe = (p: Purchase) => {
     const names = p.lines.map((l) => (l.qty > 1 ? `${l.qty}× ${l.name}` : l.name)).join(', ')
     if (p.paidWith) return `${names}, ${p.paidAmount.toLocaleString('en-CA')} ${game.currencies.find((c) => c.id === p.paidWith)?.name ?? p.paidWith}s`
@@ -103,14 +100,11 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: Tab }) {
       <header className="page-head">
         <h1>{game.name}</h1>
         <TabBar current={tab} role="navigation">
-          <NavLink to={base} end>
-            Summary
-          </NavLink>
-          {game.bank && <NavLink to={`${base}/pulls`}>Pull savings</NavLink>}
-          {game.pulls && <NavLink to={`${base}/pull-history`}>Pull tracker</NavLink>}
-          <NavLink to={`${base}/history`}>Purchases</NavLink>
-          {game.events && <NavLink to={`${base}/events`}>Events</NavLink>}
-          <NavLink to={`${base}/prices`}>Prices &amp; settings</NavLink>
+          {gameTabs(game).map((t) => (
+            <NavLink key={t.id} to={gamePath(game, t.id)} end>
+              {t.label}
+            </NavLink>
+          ))}
         </TabBar>
         <div className="head-actions">
           {tab === 'summary' && purchases.length > 0 && (

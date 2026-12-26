@@ -5,8 +5,10 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
 import { useGlobalSetting } from '../db/settings'
-import { GAMES } from '../games'
+import { GAMES, getGame } from '../games'
+import { gamePath, gameTabs } from '../games/tabs'
 import { PassNotice } from './PassNotice'
+import { TabIcon } from './TabIcon'
 
 const STALE_BACKUP_DAYS = 7
 
@@ -57,12 +59,46 @@ function BackupStatus() {
   )
 }
 
+/** The game and tab that are open, from the address. Layout sits above the game's route, so useParams can't tell. */
+function useOpenGame() {
+  const [, gameId = '', tab] = useLocation().pathname.match(/^\/game\/([^/]+)(?:\/([^/]+))?/) ?? []
+  return { gameId, tab }
+}
+
+/** Each game's name, which keeps the open tab where that game has it, and icons straight to its main tabs. */
+function GameLinks() {
+  const { gameId, tab } = useOpenGame()
+  return (
+    <div className="game-links">
+      <div className="nav-section">Games</div>
+      {GAMES.map((g) => (
+        <div key={g.id} className={`game-link ${g.id === gameId ? 'active' : ''}`}>
+          <NavLink to={gamePath(g, tab)} className={g.available ? 'game-name' : 'game-name soon'}>
+            {g.name}
+            {!g.available && <span className="tag">soon</span>}
+            {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
+          </NavLink>
+          <div className="quick-links">
+            {gameTabs(g)
+              .filter((t) => t.quick)
+              .map((t) => (
+                <NavLink key={t.id} to={gamePath(g, t.id)} end title={t.label} aria-label={`${g.name}: ${t.label}`}>
+                  <TabIcon tab={t.id} />
+                </NavLink>
+              ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 /** The games as a dropdown, for narrow windows where the sidebar becomes a bar at the top. */
 function GamePicker() {
   const navigate = useNavigate()
-  const current = useLocation().pathname.match(/^\/game\/([^/]+)/)?.[1] ?? ''
+  const { gameId, tab } = useOpenGame()
   return (
-    <select className="game-picker" aria-label="Game" value={current} onChange={(e) => navigate(`/game/${e.target.value}`)}>
+    <select className="game-picker" aria-label="Game" value={gameId} onChange={(e) => navigate(gamePath(getGame(e.target.value)!, tab))}>
       <option value="" disabled hidden>
         Choose a game…
       </option>
@@ -90,16 +126,7 @@ export function Layout() {
           Gacha Tracker
         </NavLink>
         <GamePicker />
-        <div className="game-links">
-          <div className="nav-section">Games</div>
-          {GAMES.map((g) => (
-            <NavLink key={g.id} to={`/game/${g.id}`} className={g.available ? '' : 'soon'}>
-              {g.name}
-              {!g.available && <span className="tag">soon</span>}
-              {g.wip && <span className="tag" title="Work in progress: only part of the store is set up">WIP</span>}
-            </NavLink>
-          ))}
-        </div>
+        <GameLinks />
         <div className="side-foot">
           <BackupStatus />
           <NavLink to="/settings">Backups &amp; settings</NavLink>

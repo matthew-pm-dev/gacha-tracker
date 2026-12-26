@@ -49,7 +49,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 | 4c | Delete data | ✅ |
 | 5 | Stats dashboard | Cost per pull / limited unit / copy, 50/50 win rate, pity vs. expected and a luck percentile, paid vs. free, charts of spend and savings over time |
 | 6 | Import old data | ✅ One-off scripts, not in the repo |
-| 7 | Game themes | Colors, fonts, layout touches, and official art, logos, icons and portraits (allowed since 2026-12-24). Started: banner art behind the cards of the banner picker. Art sources: [docs/REFERENCES.md](docs/REFERENCES.md) |
+| 7 | Game themes | Colors, fonts, layout touches, and official art, logos, icons and portraits (allowed since 2026-12-24). Started: banner art behind the cards of the banner picker. The sidebar's quick-link icons are placeholders (`src/ui/TabIcon.tsx`), to be replaced with each game's own. Art sources: [docs/REFERENCES.md](docs/REFERENCES.md) |
 | 8 | Optional | Cloud sync, budget alerts, public release |
 
 ## Later (agreed, not a priority)

@@ -56,7 +56,17 @@ a { color: var(--accent); }
 .sidebar a.soon { opacity: 0.6; }
 .sidebar .nav-section { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); padding: 0.5rem 0.6rem 0.25rem; letter-spacing: 0.05em; }
 .game-links, .side-foot { display: flex; flex-direction: column; gap: 0.15rem; }
-.game-links { flex: 1; }
+.game-links { flex: 1; gap: 0.3rem; min-height: 0; overflow-y: auto; } /* scrolls by itself in short windows */
+/* A game's name with a row of icons under it, highlighted together. */
+.game-link { border-radius: var(--radius); }
+.game-link.active { background: rgba(255, 255, 255, 0.06); }
+.sidebar .game-name { padding-bottom: 0.25rem; }
+.sidebar .game-link.active .game-name { background: none; }
+.quick-links { display: flex; gap: 0.15rem; padding: 0 0.25rem 0.25rem; }
+.sidebar .quick-links a { padding: 0.3rem 0.4rem; }
+.sidebar .quick-links a.active { color: var(--accent); }
+.tab-icon { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) { .sidebar .quick-links a { padding: 0.65rem 0.7rem; } }
 .game-picker { display: none; }
 .backup-status { font-size: 0.85rem; }
 .sidebar a.backup-status.warn { color: var(--warn); }
