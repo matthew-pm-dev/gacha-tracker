@@ -19,7 +19,8 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 
 ## What worked, and what didn't
 
-- **At a glance first.** Show what needs doing and leave out what's done. Around 8 cards should fit on a desktop screen, but information goes before a tidy layout.
+- **At a glance first.** Show what needs doing and leave out what's done. Six cards should fit on a desktop screen, but information goes before a tidy layout.
+- **Three cards in a row at most.** Four looked compressed. With other numbers of games the rows are kept even (`cardsPerRow`): 2 + 2 rather than 3 + 1. Cards never get wider than three in a row are; stretched over the page, the times end up far from their names.
 - **Parts of a card get a dashed line between them**, also when they're one row each. Mixing kinds of things in one part was misread: a shop next to a weekly looked like the weekly's shop.
 - **Folds only from three items.** Opening one to see a single thing is a wasted click. Choose folded or not when the cards load, never while the user is clicking.
 - **Time left:** blue is fine, orange is soon, red is the last day, grey hasn't started. Grey for running events was confusing.

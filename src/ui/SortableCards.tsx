@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { cardsPerRow } from '../calc/eventcards'
 
 interface Props {
   cards: { id: string; name: string; card: ReactNode }[]
@@ -158,7 +159,8 @@ export function SortableCards({ cards, onReorder }: Props) {
   }
 
   return (
-    <div className="game-cards" ref={grid}>
+    // Which of the two applies depends on the page's width (index.css).
+    <div className="game-cards" ref={grid} style={{ '--of-2': cardsPerRow(cards.length, 2), '--of-3': cardsPerRow(cards.length, 3) } as CSSProperties}>
       {/* Moved with CSS, so the page isn't rebuilt under the pointer; always in the given order otherwise. */}
       {cards.map(({ id, name, card }) => (
         <div

@@ -331,7 +331,11 @@ button.help {
 .toggle button { border: none; border-radius: 0; background: none; color: var(--muted); padding: 0.15rem 0.6rem; font-size: inherit; }
 .toggle button + button { border-left: 1px solid var(--border); }
 .toggle button.on { background: var(--surface-2); color: var(--text); }
-.game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+/* At most three in a row, more looks cramped. With fewer, evenly spread over the rows (cardsPerRow), cards don't get
+   wider than three in a row are: 370px is a third of the widest page. */
+.game-cards { display: grid; gap: 1rem; }
+@container page (min-width: 496px) { .game-cards { grid-template-columns: repeat(var(--of-2), minmax(0, 370px)); } }
+@container page (min-width: 752px) { .game-cards { grid-template-columns: repeat(var(--of-3), minmax(0, 370px)); } }
 /* Every view's text in the same grid cell; the ones not showing still take up their height. */
 .view-tops { display: grid; }
 .view-tops > * { grid-area: 1 / 1; min-width: 0; }

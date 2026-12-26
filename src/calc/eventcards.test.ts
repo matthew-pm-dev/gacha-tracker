@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, EventSection, GameEvent } from '../games/events/types'
-import { cardParts, cardRows, endingRows, foldRows, foldsFor, inOrder, openRows, shortEventName, upcomingRows, urgentLines } from './eventcards'
+import { cardsPerRow, cardParts, cardRows, endingRows, foldRows, foldsFor, inOrder, openRows, shortEventName, upcomingRows, urgentLines } from './eventcards'
 import { eventSections, markEvent, type EventMark } from './events'
 
 const DAY = 86_400_000
@@ -146,5 +146,17 @@ describe('the other lists', () => {
     const games = ['a', 'b', 'c', 'd'].map((id) => ({ id }))
     expect(inOrder(games, []).map((g) => g.id)).toEqual(['a', 'b', 'c', 'd'])
     expect(inOrder(games, ['c', 'gone', 'a']).map((g) => g.id)).toEqual(['c', 'a', 'b', 'd'])
+  })
+})
+
+describe('cardsPerRow', () => {
+  it('keeps rows even without adding any', () => {
+    // 1, 2, 3, 2+2, 3+2, 3+3, 3+3+1, 3+3+2, 3+3+3
+    expect([1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => cardsPerRow(n, 3))).toEqual([1, 2, 3, 2, 3, 3, 3, 3, 3])
+  })
+  it('works for other widths', () => {
+    expect([1, 2, 3, 4].map((n) => cardsPerRow(n, 2))).toEqual([1, 2, 2, 2])
+    expect([5, 6, 9].map((n) => cardsPerRow(n, 4))).toEqual([3, 3, 3])
+    expect(cardsPerRow(0, 3)).toBe(1)
   })
 })

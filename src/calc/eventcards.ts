@@ -173,3 +173,12 @@ export function inOrder<T extends { id: string }>(games: T[], order: string[]): 
   const place = (g: T) => (order.includes(g.id) ? order.indexOf(g.id) : order.length)
   return [...games].sort((a, b) => place(a) - place(b))
 }
+
+/**
+ * How many cards go in a row, when up to `fit` have room: no more rows than needed, and the cards spread evenly
+ * over them. Four with room for three are 2 + 2, not 3 + 1.
+ */
+export function cardsPerRow(count: number, fit: number): number {
+  if (count < 1) return 1
+  return Math.ceil(count / Math.ceil(count / fit))
+}

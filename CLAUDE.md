@@ -55,7 +55,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `share.ts`: packing share links, currency conversion
 - `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
 - `events.ts`: event status, sections, monthly resets
-- `eventcards.ts`: which events the Overview shows, card order
+- `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
 **`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
