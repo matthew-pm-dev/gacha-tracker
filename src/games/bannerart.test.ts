@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { allBanners, standardChoices } from '../calc/session'
 import { GAMES } from './index'
-import { artFiles, bannerArtKey } from './bannerart'
+import { artFiles } from './bannerart'
+import { bannerArtKey } from './bannerartkey'
 import { loadPullData } from './pulldata'
 
 describe('banner art', () => {

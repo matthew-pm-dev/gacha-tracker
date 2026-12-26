@@ -4,12 +4,13 @@
 // updater, scripts/hi3/.
 //
 // A game that can't be read keeps its list, and is named in tmp/banners-failed.txt. What needs a
-// person goes in tmp/banners-problems.md.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// person goes in tmp/banners-problems.md. Pictures to fetch go in tmp/banner-art-jobs.json, for
+// scripts/art/banner-art.py --jobs tmp/banner-art-jobs.json
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { PullData } from '../../src/games/pulldata/types.ts'
 import { noticeText, patchNotes } from '../events/notes.ts'
 import type { Notice, WikiPage } from '../events/parse.ts'
-import { addVersion, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found } from './parse.ts'
 
 const VERSIONS = 'src/games/versions.ts'
 const now = Date.now()
@@ -170,10 +171,20 @@ async function update(id: string, game: Game): Promise<string[]> {
     console.log(`Version ${read.version.number}, since ${read.version.start}.`)
   }
   writeFileSync(path, format(items.data))
+
+  const folder = `src/assets/banners/${id}`
+  const have = new Set(existsSync(folder) ? readdirSync(folder).map((f) => f.replace(/\.webp$/, '')) : [])
+  for (const f of orphanArt(merged.banners, have)) {
+    rmSync(`${folder}/${f}.webp`)
+    console.log(`Removed the art of a banner that's gone: ${f}`)
+  }
+  art.push(...artJobs(id, merged.banners, read.found, have, today))
+  problems.push(...missingArt(merged.banners, have, today))
   console.log(`${read.found.length} banners read, ${merged.banners.length} in the list.`)
   return problems.map((p) => `${id}: ${p}`)
 }
 
+const art: ArtJob[] = []
 const problems: string[] = []
 const failed: string[] = []
 const only = process.argv.slice(2)
@@ -186,6 +197,8 @@ for (const [id, game] of Object.entries(GAMES).filter(([g]) => !only.length || o
   }
 }
 mkdirSync('tmp', { recursive: true })
+writeFileSync('tmp/banner-art-jobs.json', JSON.stringify(art, null, 2))
+if (art.length) console.log(`\nPictures to get: ${art.map((a) => a.file).join(', ')}`)
 writeFileSync('tmp/banners-problems.md', problems.map((p) => `- ${p}\n`).join(''))
 writeFileSync('tmp/banners-failed.txt', failed.map((f) => `${f}\n`).join(''))
 if (problems.length) console.log(`\nNeeds a look:\n${problems.join('\n')}`)

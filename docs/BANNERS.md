@@ -24,12 +24,25 @@ Addresses and quirks: [REFERENCES.md](REFERENCES.md).
 - Finds a new weapon's owner: from its wiki page, or the only character that fits.
 - Removes or moves a coming banner that the source dropped or moved: nobody can have pulled on it.
 
+## Banner art
+
+The updater lists the pictures that are missing for running and coming banners in `tmp/banner-art-jobs.json`, and
+`python scripts/art/banner-art.py --jobs tmp/banner-art-jobs.json` fetches them from the wikis and saves small copies.
+A picture that isn't on the wiki yet is tried again the next day, with a plain card until then. After 4 days of a
+running banner without one, it's reported.
+
+A game's pictures have the subject in the same place every time, so there's one crop per game and kind (`ART` in
+`parse.ts`). Tried on 41 banners from August to November 2026, about half of them not looked at beforehand:
+all usable. **If one looks bad:** delete the file, add an entry with another picture or `part` to
+`scripts/art/banner-art.json`, and run `python scripts/art/banner-art.py`. If a game changes its layout, change its crop.
+Art of finished banners is kept (about 25 kB each).
+
 ## What it never does
 
 - **Change the first day or the top rate-ups of a banner that started.** Saved pulls are matched to a banner by
   those. A difference is reported. One day off is only a time zone, so the app's day stays, unreported.
 - Touch banners that ended over 30 days ago, or empty something because the source left it out.
-- Add banner art: a new banner gets a plain card until its art is added (`scripts/art/`).
+- Replace art that's already there: pictures picked by hand stay.
 
 ## Dates
 

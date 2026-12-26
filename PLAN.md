@@ -7,7 +7,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 ## Status (the only place it's kept)
 
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview, monthly pass warnings, sharing, backups, delete data.
-- **Automatic updates:** events for all games, and banners and versions for Genshin, HSR, ZZZ and Endfield, every day on GitHub. HI3's banners are updated on request.
+- **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ and Endfield, every day on GitHub. HI3's banners are updated on request.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 

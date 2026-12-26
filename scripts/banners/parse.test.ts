@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DataBanner, PullData } from '../../src/games/pulldata/types.ts'
-import { addVersion, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found } from './parse.ts'
 
 const TODAY = '2030-03-10'
 const page = (title: string, fields: string) => ({ title, text: `{{Wish\n${fields}\n}}` })
@@ -138,6 +138,31 @@ describe('merging items', () => {
     const wrong = (rateUp: boolean): Found[] => [{ banner: found[0].banner, drops: [{ name: 'Ann', kind: 'character', rarity: 5, rateUp }] }]
     expect(mergeItems(DATA, wrong(false), 5, true)).toEqual({ data: DATA, log: [], problems: [] })
     expect(mergeItems(DATA, wrong(true), 5, true).problems).toHaveLength(1)
+  })
+})
+
+describe('banner art', () => {
+  const running: DataBanner = ['character', '2030-03-01', '2030-03-20', ['Új • X'], [], 'Now']
+  const weapon: DataBanner = ['weapon', '2030-03-01', '', ['S', 'T'], [], 'Blades', 'unknown']
+  const over: DataBanner = ['character', '2030-02-01', '2030-02-20', ['Y'], [], 'Before']
+  const found: Found[] = [running, weapon, over].map((banner) => ({ banner, drops: [], image: `${banner[5]}.png` }))
+  const files = (have: string[] = []) => artJobs('hsr', [over, running, weapon], found, new Set(have), TODAY)
+
+  it('is fetched for running and coming banners without one, under the name the app looks for', () => {
+    expect(files().map((j) => j.file)).toEqual(['character-2030-03-01-uj-x', 'weapon-2030-03-01-s-t'])
+    expect(files(['character-2030-03-01-uj-x']).map((j) => j.file)).toEqual(['weapon-2030-03-01-s-t'])
+    expect(artJobs('hsr', [running], [{ banner: running, drops: [] }], new Set(), TODAY)).toEqual([])
+  })
+  it('knows where the subject is; HSR characters have splash art', () => {
+    expect(files()[0].pictures).toEqual([{ title: 'Splash Screen Now.png' }, { title: 'Now.png', part: [0.3, 0.98] }])
+    expect(files()[1].pictures).toEqual([{ title: 'Blades.png' }])
+    expect(artJobs('endfield', [['rerun', '2030-03-01', '', ['Z'], [], 'Again']], [{ banner: ['rerun', '2030-03-02', '', ['Z'], [], 'Again'], drops: [], image: 'Again banner.png' }], new Set(), TODAY)[0].pictures).toEqual([{ title: 'Again banner.png', part: [0, 0.5] }])
+  })
+  it('of a banner that is gone goes too, and one missing for days is reported', () => {
+    expect(orphanArt([running], ['standard', 'character-2030-03-01-uj-x', 'character-2030-03-25-gone'])).toEqual(['character-2030-03-25-gone'])
+    expect(missingArt([over, running], new Set(), TODAY)).toHaveLength(1)
+    expect(missingArt([running], new Set(['character-2030-03-01-uj-x']), TODAY)).toEqual([])
+    expect(missingArt([running], new Set(), '2030-03-03')).toEqual([])
   })
 })
 

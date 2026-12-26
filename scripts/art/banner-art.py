@@ -2,8 +2,11 @@
 
     python scripts/art/banner-art.py          only what's missing
     python scripts/art/banner-art.py --all    everything again (after changing the size below)
+    python scripts/art/banner-art.py --jobs <file> [--out <folder>]
+                                              the ones the banner updater asks for (docs/BANNERS.md)
 
-Needs Pillow and curl. What to fetch is in banner-art.json next to this file:
+Needs Pillow and curl. New banners of Genshin, HSR, ZZZ and Endfield get theirs through --jobs, every
+day on GitHub. What was picked by hand is in banner-art.json next to this file, and wins:
     game, file  -> src/assets/banners/<game>/<file>.webp. The name has to be the one the app looks
                    for: <type>-<start date>-<banner name>, or just the type for standard banners
                    (bannerArtKey in src/games/bannerart.ts; a test checks them).
@@ -17,7 +20,7 @@ Needs Pillow and curl. What to fetch is in banner-art.json next to this file:
 SIZE: cards on the banner picker are about 260 to 450 px wide, so 640x360 stays sharp on most
 screens. Change it, and run with --all, whenever the cards change size.
 """
-import io, json, re, subprocess, sys
+import argparse, io, json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
@@ -40,7 +43,7 @@ def wiki_url(host, title):
     q = f'https://{host}/api.php?action=query&prop=imageinfo&iiprop=url&format=json&titles=' + quote('File:' + title)
     page = next(iter(json.loads(get(q))['query']['pages'].values()))
     if 'imageinfo' not in page:
-        raise RuntimeError(f'not on {host}: {title}')
+        raise NotThere(f'not on {host}: {title}')
     return page['imageinfo'][0]['url']
 
 
@@ -70,22 +73,47 @@ def shrink(data, figure, part):
     return right_side(im)
 
 
-def one(a):
-    out = OUT / a['game'] / (a['file'] + '.webp')
-    if out.exists() and '--all' not in sys.argv:
+class NotThere(RuntimeError):
+    pass
+
+
+def picture(a):
+    """The first of the updater's choices that's on the wiki, and its part."""
+    for p in a['pictures']:
+        try:
+            return wiki_url(a['wiki'], p['title']), p.get('part')
+        except NotThere:
+            pass
+    raise NotThere('no picture on the wiki yet')
+
+
+def one(a, folder, again):
+    out = folder / a['game'] / (a['file'] + '.webp')
+    if out.exists() and not again:
         return None
     try:
-        im = shrink(get(a.get('url') or wiki_url(a['wiki'], a['title'])), a.get('figure'), a.get('part'))
+        if 'pictures' in a:
+            url, part = picture(a)
+        else:
+            url, part = a.get('url') or wiki_url(a['wiki'], a['title']), a.get('part')
+        im = shrink(get(url), a.get('figure'), part)
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out, 'WEBP', quality=QUALITY, method=6)
         return f"{a['game']}/{out.name}: {out.stat().st_size // 1024} kB"
+    except NotThere as e:
+        return f"{'Later' if 'pictures' in a else 'FAILED'} {a['game']}/{a['file']}: {e}"
     except Exception as e:  # keep going, and say what failed
         return f"FAILED {a['game']}/{a['file']}: {e}"
 
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
+    args = argparse.ArgumentParser()
+    args.add_argument('--all', action='store_true')
+    args.add_argument('--jobs', type=Path, default=HERE / 'banner-art.json')
+    args.add_argument('--out', type=Path, default=OUT)
+    args = args.parse_args()
     with ThreadPoolExecutor(6) as pool:
-        lines = [x for x in pool.map(one, json.loads((HERE / 'banner-art.json').read_text(encoding='utf-8'))) if x]
+        lines = [x for x in pool.map(lambda a: one(a, args.out, args.all), json.loads(args.jobs.read_text(encoding='utf-8'))) if x]
     print('\n'.join(lines) or 'Nothing missing.')
     sys.exit(any(x.startswith('FAILED') for x in lines))

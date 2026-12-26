@@ -75,7 +75,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/events/`**: updater for the Events tab, run daily by GitHub (`events.yml`) or by hand: `node scripts/events/update.ts`. Rules in [docs/EVENTS.md](docs/EVENTS.md).
 
-**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. Add new banners to `banner-art.json`, then run `python scripts/art/banner-art.py`. A banner without art gets a plain card.
+**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ and Endfield get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 
@@ -92,7 +92,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Game rules belong in game settings, not code.** No game-specific constants in components or calculations.
 - **Every calculation gets a unit test**, with made-up purchases (see Privacy). Wrong spreadsheet formulas are a big part of why this app exists.
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.
-- **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all`.
+- **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all` (hand-picked ones; delete the others and run the updater again).
 - Keep entry fast: smart defaults, remembered values, as few clicks as possible. That's the top UX priority.
 
 ## Repo hygiene

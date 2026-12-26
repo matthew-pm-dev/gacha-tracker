@@ -1,6 +1,7 @@
 // The rules for keeping the banner lists up to date, explained in docs/BANNERS.md. No fetching here,
 // so everything can be tested.
 import type { DataBanner, EndNote, PullData } from '../../src/games/pulldata/types.ts'
+import { bannerArtKey } from '../../src/games/bannerartkey.ts'
 import type { WikiPage } from '../events/parse.ts'
 
 type Kind = 'character' | 'weapon'
@@ -51,6 +52,8 @@ export interface Drop {
 }
 export interface Found {
   banner: DataBanner
+  /** The wiki's file name of its picture. */
+  image?: string
   drops: Drop[]
 }
 
@@ -70,7 +73,8 @@ export function readBannerPage(page: WikiPage, type: Kind, game: WikiGame): Foun
   const end = day('time_end')
   const banner: DataBanner = [type, start, end, rateUps(true), rateUps(false), norm(page.title.split('/')[0])]
   if (!end) banner.push('unknown')
-  return { banner, drops }
+  const image = norm(fields.get('image') ?? '')
+  return image ? { banner, drops, image } : { banner, drops }
 }
 
 /** Corrects end dates with the game's own notices, and says which ones they contradict. */
@@ -138,7 +142,8 @@ export function endfieldBanners(bannerPages: string, issuePages: string, today: 
     if (note) banner.push(note)
     const kind = type === 'weapon' ? 'weapon' : 'character'
     const all = kind === 'weapon' ? names(cell.weapons) : up
-    found.push({ banner, drops: [...new Set([...up, ...all])].map((name) => ({ name, kind, rarity: 6, rateUp: up.includes(name) })) })
+    const image = `${banner[5]} ${kind === 'weapon' ? 'issue' : 'banner'}.png`
+    found.push({ banner, image, drops: [...new Set([...up, ...all])].map((name) => ({ name, kind, rarity: 6, rateUp: up.includes(name) })) })
   }
   // "Until the version update": a date of the wiki's until it has happened.
   const ending = (cell: Cell): [string, EndNote?] => {
@@ -270,6 +275,55 @@ export function mergeItems(data: PullData, found: Found[], top: number, pools: b
   if (next.midPool) next.midPool = Object.fromEntries(Object.entries(next.midPool).sort(([a], [b]) => a.localeCompare(b)))
   return { data: next, log, problems: [...problems] }
 }
+
+// ---- Banner art ----
+
+/** A picture for scripts/art/banner-art.py to fetch: the first of these on the wiki. */
+export interface ArtJob {
+  game: string
+  file: string
+  wiki: string
+  /** `part`: only show this part of the width, on the right of the card (the text is on the left). */
+  pictures: { title: string; part?: [number, number] }[]
+}
+
+/** Where the subject is, in each game's pictures. Without a part, it's already on the right. */
+const ART: Record<string, { wiki: string; character?: [number, number]; weapon?: [number, number] }> = {
+  genshin: { wiki: 'genshin-impact.fandom.com', character: [0.28, 0.8] },
+  // Characters: a screenshot of the game's banner, without its menu. Only used when there's no splash art.
+  hsr: { wiki: 'honkai-star-rail.fandom.com', character: [0.3, 0.98] },
+  zzz: { wiki: 'zenless-zone-zero.fandom.com', character: [0, 0.7] },
+  endfield: { wiki: 'endfield.wiki.gg', character: [0, 0.5], weapon: [0, 0.62] },
+}
+
+/** Whether a banner is running or coming, so the picker shows its card. */
+const showsCard = (b: DataBanner, today: string) => !b[2] || b[2] >= today
+export const artKey = (b: DataBanner) => bannerArtKey({ type: b[0], startDate: b[1], name: b[3].join(' & '), featured: b[3] })
+
+/** The pictures to get, for running and coming banners that don't have one yet (`have`: file names without .webp). */
+export function artJobs(game: string, banners: DataBanner[], found: Found[], have: Set<string>, today: string): ArtJob[] {
+  const { wiki, ...parts } = ART[game]
+  return banners.flatMap((b) => {
+    const file = artKey(b)
+    const image = found.find((f) => f.banner[0] === b[0] && sameList(f.banner[3], b[3]) && Math.abs(Date.parse(f.banner[1]) - Date.parse(b[1])) <= 86_400_000)?.image
+    if (!showsCard(b, today) || have.has(file) || !image) return []
+    const part = parts[b[0] === 'weapon' ? 'weapon' : 'character']
+    const pictures: ArtJob['pictures'] = [part ? { title: image, part } : { title: image }]
+    if (game === 'hsr' && b[0] === 'character') pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
+    return [{ game, file, wiki, pictures }]
+  })
+}
+
+/** Art of banners that are gone from the list: one that was coming was renamed or moved. */
+export const orphanArt = (banners: DataBanner[], have: Iterable<string>) => {
+  const known = new Set(banners.map(artKey))
+  return [...have].filter((f) => /\d{4}-\d\d-\d\d/.test(f) && !known.has(f))
+}
+
+/** Banners that should have had a picture by now. */
+export const missingArt = (banners: DataBanner[], have: Set<string>, today: string) =>
+  banners.filter((b) => showsCard(b, today) && b[1] <= addDays(today, -ART_DAYS) && !have.has(artKey(b))).map((b) => `${describe(b)}: no picture on the wiki after ${ART_DAYS} days. Add one to scripts/art/banner-art.json as ${artKey(b)}.`)
+const ART_DAYS = 4
 
 // ---- Whose signature weapon it is ----
 

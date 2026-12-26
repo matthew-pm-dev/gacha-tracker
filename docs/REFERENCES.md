@@ -125,7 +125,7 @@ refuse, the Genshin, HSR and ZZZ wikis and notice boards and Endfield's news fee
 
 ## Banner art (researched 2026-12-24)
 
-Used by `scripts/art/banner-art.py`, which saves shrunken copies in the app (640x360 WebP, about 30 kB
+New banners of Genshin, HSR, ZZZ and Endfield get theirs by themselves from the wikis ("Banner art" in [BANNERS.md](BANNERS.md)): the picture on the wiki's banner page, HSR's `Splash Screen <banner name>.png`, and Endfield's `<name> banner.png` and `<name> issue.png`. The sources below are for picking by hand. Used by `scripts/art/banner-art.py`, which saves shrunken copies in the app (640x360 WebP, about 30 kB
 each), so opening the site never fetches art from anywhere else.
 
 | Game | Source | Size | Notes |
