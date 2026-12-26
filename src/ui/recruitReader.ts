@@ -1,5 +1,6 @@
-import { matchTag, nextReading, type TagReading } from '../calc/recruit'
-import { findTagButtons, type Box } from '../calc/recruitscreen'
+import { matchTag, nextReading, readTimer, type TagReading } from '../calc/recruit'
+import { findTagButtons, timerBox, type Box } from '../calc/recruitscreen'
+import type { RecruitConfig } from '../games/recruit/types'
 import { closeOcr, loadOcr, readLine } from '../lib/ocr'
 import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
 
@@ -39,6 +40,18 @@ function cropTag(frame: HTMLCanvasElement, box: Box): HTMLCanvasElement {
   return canvas
 }
 
+/** The timer, enlarged: dark digits on a light panel already. */
+function cropTimer(frame: HTMLCanvasElement, box: Box): HTMLCanvasElement {
+  const height = 120
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round((box.w / box.h) * height)
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(frame, box.x, box.y, box.w, box.h, 0, 0, canvas.width, height)
+  return canvas
+}
+
 /** Tiny copies, to tell whether anything changed without reading it all again. */
 const thumbnail = (crop: HTMLCanvasElement) => toCanvas(crop, 48, 16).getContext('2d')!.getImageData(0, 0, 48, 16).data
 const same = (a: Uint8ClampedArray[], b: Uint8ClampedArray[] | null) =>
@@ -54,18 +67,26 @@ export class RecruitReader {
   private lastLook: Uint8ClampedArray[] | null = null
   private used = 0 // when sharing started, or last brought new tags
   private usedTags = ''
-  /** The tags the game can show. */
-  private tags: string[]
+  private cfg: RecruitConfig
   private onState: (s: ReaderState) => void
   private onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void
   /** Whether sharing looks forgotten: no new tags for a long time. */
   private onForgotten: (forgotten: boolean) => void
+  /** The time set in the game, like "1:20". Null when it can't be read. */
+  private onTimer: (timer: string | null) => void
 
-  constructor(tags: string[], onState: (s: ReaderState) => void, onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void, onForgotten: (forgotten: boolean) => void) {
-    this.tags = tags
+  constructor(
+    cfg: RecruitConfig,
+    onState: (s: ReaderState) => void,
+    onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void,
+    onForgotten: (forgotten: boolean) => void,
+    onTimer: (timer: string | null) => void,
+  ) {
+    this.cfg = cfg
     this.onState = onState
     this.onPicture = onPicture
     this.onForgotten = onForgotten
+    this.onTimer = onTimer
   }
 
   /** True once a window is shared. */
@@ -163,19 +184,24 @@ export class RecruitReader {
     const small = toCanvas(frame, w, h).getContext('2d')!.getImageData(0, 0, w, h)
     const found = findTagButtons(small.data, w, h, this.lastBoxes)
     const boxes = (found ?? []).map((b) => ({ x: b.x / scale, y: b.y / scale, w: b.w / scale, h: b.h / scale }))
-    this.onPicture(frame, boxes)
+    const time = found && timerBox(boxes)
+    this.onPicture(frame, time ? [...boxes, time] : boxes)
     if (!found) {
       this.forget()
       this.onState({ kind: 'nothing' })
       return
     }
+    // Every time, not only when it looks different: one digit is a small change, and it reads quickly.
+    const timer = readTimer(this.cfg, await readLine(cropTimer(frame, time!)))
+    if (run !== this.run) return
+    this.onTimer(timer)
     const crops = boxes.map((b) => cropTag(frame, b))
     const look = crops.map(thumbnail)
     if (same(look, this.lastLook)) return
     const read: string[] = []
     for (const crop of crops) read.push(await readLine(crop))
     if (run !== this.run) return
-    const reading = nextReading(read.map((t) => matchTag(t, this.tags)), this.lastTags)
+    const reading = nextReading(read.map((t) => matchTag(t, this.cfg.tags)), this.lastTags)
     if (reading.kind === 'clear') {
       this.lastTags = reading.tags
       this.lastBoxes = found

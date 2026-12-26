@@ -107,3 +107,35 @@ export function robotCombos(cfg: RecruitConfig, tags: string[]): Combo[] {
     .filter((c) => c.stars === cfg.robotStars && c.pool.every((o) => o.stars === cfg.robotStars || o.stars >= cfg.goodStars))
     .sort((a, b) => Number(onlyRobots(cfg, b)) - Number(onlyRobots(cfg, a)) || narrowest(a, b))
 }
+
+const toMinutes = (label: string) => {
+  const [hours, minutes] = label.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+/**
+ * The timer as read off the screen ("01 : 20 : 00"), like "1:20". Null unless it's a time the game can
+ * show (steps of ten minutes, up to the usual timer), so a misread never passes for one.
+ */
+export function readTimer(cfg: RecruitConfig, text: string): string | null {
+  const digits = text.replace(/\D/g, '').match(/^0(\d)([0-5]0)00$/)
+  if (!digits) return null
+  const label = `${digits[1]}:${digits[2]}`
+  return toMinutes(label) >= 60 && toMinutes(label) <= toMinutes(cfg.timer.label) ? label : null
+}
+
+/** `other`: not for these, but right for the other group. */
+export type TimerCheck = 'right' | 'wrong' | 'other'
+
+/**
+ * Whether the timer on screen fits what's listed. With both kinds listed, either timer can be meant,
+ * and the wrong ones are only reported once, with the combos.
+ */
+export function checkTimer(cfg: RecruitConfig, timer: string, listed: { combos: boolean; robots: boolean }): { combos: TimerCheck; robots: TimerCheck } {
+  const usual = timer === cfg.timer.label
+  const robot = timer === cfg.robotTimer.label
+  return {
+    combos: usual ? 'right' : robot && listed.robots ? 'other' : 'wrong',
+    robots: robot ? 'right' : listed.combos ? 'other' : 'wrong',
+  }
+}

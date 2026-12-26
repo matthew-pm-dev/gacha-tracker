@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { goodCombos, onlyRobots, robotCombos, type Combo } from '../calc/recruit'
+import { checkTimer, goodCombos, onlyRobots, robotCombos, type Combo, type TimerCheck } from '../calc/recruit'
 import type { Box } from '../calc/recruitscreen'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import type { RecruitConfig } from '../games/recruit/types'
@@ -45,6 +45,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   const [state, setState] = useState<ReaderState>({ kind: 'idle' })
   const [sharing, setSharing] = useState(false)
   const [forgotten, setForgotten] = useState(false)
+  const [timer, setTimer] = useState<string | null>(null)
   const { recruitShow: show } = useGameSettings(gameId)
   const setShow = (change: Partial<typeof show>) => void setGameSetting(gameId, 'recruitShow', { ...show, ...change })
   const view = useRef<HTMLCanvasElement>(null)
@@ -52,7 +53,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
 
   useEffect(() => {
     const r = new RecruitReader(
-      cfg.tags,
+      cfg,
       (s) => {
         // The same news every second shouldn't redraw anything.
         setState((old) => (s.kind === 'idle' ? toIdle(old, s.note) : JSON.stringify(old) === JSON.stringify(s) ? old : s))
@@ -60,6 +61,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
       },
       (frame, boxes) => view.current && draw(view.current, frame, boxes),
       setForgotten,
+      setTimer,
     )
     reader.current = r
     return () => {
@@ -73,8 +75,13 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   const robots = useMemo(() => (key && show.robots ? robotCombos(cfg, key.split(',')) : []), [cfg, key, show.robots])
   const anyGood = combos.some((c) => c.stars >= cfg.goodStars)
 
+  // Only for what's on screen now, not for the last tags after sharing stopped.
+  const live = state.kind === 'clear' || state.kind === 'covered'
+  const check = live && timer ? checkTimer(cfg, timer, { combos: combos.length > 0, robots: robots.length > 0 }) : null
+  const setTo = !check ? null : combos.length > 0 ? check.combos === 'wrong' && cfg.timer.label : robots.length > 0 && check.robots === 'wrong' && cfg.robotTimer.label
+
   // The best combo shows in the browser's tab too, for when the game is in front.
-  const best = forgotten ? 'Still sharing your screen?' : state.kind === 'idle' ? null : anyGood ? `${combos[0].stars}★ ${combos[0].tags.join(' + ')}` : robots.length ? `Robot: ${robots[0].tags.join(' + ')}` : null
+  const best = forgotten ? 'Still sharing your screen?' : state.kind === 'idle' ? null : setTo ? `⚠ Timer ${timer}, set ${setTo}` : anyGood ? `${combos[0].stars}★ ${combos[0].tags.join(' + ')}` : robots.length ? `Robot: ${robots[0].tags.join(' + ')}` : null
   useEffect(() => {
     if (!best) return
     const before = document.title
@@ -152,7 +159,9 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
           {combos.length > 0 && (
             <>
               <h4>Set the timer to {cfg.timer.label}</h4>
-              <p className="hint">With less time these aren't guaranteed. Now and then the game drops a tag you picked, and the guarantee with it.</p>
+              <TimerNote timer={timer} live={live} check={check?.combos} setTo={cfg.timer.label} why="With less time these combos aren't guaranteed.">
+                Less time loses the guarantee. So does a dropped tag, which happens now and then.
+              </TimerNote>
               <ul className="recruit-combos">
                 {combos.map((c) => (
                   <ComboRow key={c.tags.join()} combo={c} gives={`${c.stars}★${c.pool.some((o) => o.stars > c.stars) ? ' or better' : ''}`} />
@@ -163,7 +172,15 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
           {robots.length > 0 && (
             <>
               <h4>For a robot, set the timer to {cfg.robotTimer.label}</h4>
-              <p className="hint">Any longer and robots can't come. Less time also works, but makes it likelier that a tag drops.</p>
+              <TimerNote
+                timer={timer}
+                live={live && !combos.length}
+                check={check?.robots}
+                setTo={cfg.robotTimer.label}
+                why="Any longer and robots can't come. Any shorter and a tag is likelier to drop."
+              >
+                Any longer and robots can't come. Less time also works, but makes it likelier that a tag drops.
+              </TimerNote>
               <ul className="recruit-combos">
                 {robots.map((c) => (
                   <ComboRow key={c.tags.join()} combo={c} gives={onlyRobots(cfg, c) ? 'Robot' : `Robot or ${cfg.goodStars}★`} />
@@ -189,6 +206,26 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
         <canvas ref={view} width={960} height={540} />
       </details>
     </section>
+  )
+}
+
+/** Below a timer heading: whether the game's timer is right, with a warning that can't be missed when it isn't. */
+function TimerNote({ timer, live, check, setTo, why, children }: { timer: string | null; live: boolean; check?: TimerCheck; setTo: string; why: string; children: ReactNode }) {
+  if (check === 'wrong')
+    return (
+      <div className="timer-warning" role="alert">
+        <b>
+          ⚠ The timer is at {timer}. <span className="unit">Set it to {setTo}!</span>
+        </b>
+        <span>{why}</span>
+      </div>
+    )
+  return (
+    <>
+      {check === 'right' && <p className="timer-note good">✓ The timer is at {timer}.</p>}
+      {live && !timer && <p className="timer-note warn">Can't read the timer. Make sure it's at {setTo}.</p>}
+      <p className="hint">{children}</p>
+    </>
   )
 }
 
@@ -221,7 +258,7 @@ function ComboRow({ combo: c, gives }: { combo: Combo; gives: string }) {
   )
 }
 
-/** The shared picture, with the tags it found outlined. */
+/** The shared picture, with the tags and timer it found outlined. */
 function draw(canvas: HTMLCanvasElement, frame: HTMLCanvasElement, boxes: Box[]) {
   const scale = canvas.width / frame.width
   canvas.height = Math.round(frame.height * scale)

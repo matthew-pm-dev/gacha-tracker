@@ -37,6 +37,10 @@ tags usually come first. A combo is left out when a shorter one gives exactly th
 Within a combo the lowest rarity is first: when a lower one can come, it nearly always does, so that's what the combo is worth.
 - "Show combos that can give a 3★" (off by default) adds the rest, last.
 
+**Timer.** It's read every second too, from its place above the tags. If it's not 9:00 when combos are listed, a red
+warning says so, and the browser tab's title too. 3:50 is fine as well when robots are listed. With only robots
+listed, anything but 3:50 gets the warning. Only times the game can show are accepted; otherwise the app says it can't read it.
+
 **Robots** (1★, on by default) have their own group, because no timer allows both a robot and a 5★: robots stop at
 3:50, 5★s start at 4:00. It lists combos where only a robot can come, then those with a robot or a 4★ (Nuker: THRM-EX
 or Cutter). Left out: robots mixed with 2★s and 3★s, like Medic alone. The Robot tag isn't always needed: Elemental

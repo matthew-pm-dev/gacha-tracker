@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findTagButtons, type Box } from './recruitscreen'
+import { findTagButtons, timerBox, type Box } from './recruitscreen'
 
 const W = 1000
 const H = 560
@@ -34,5 +34,14 @@ describe('findTagButtons', () => {
     const covered = BUTTONS.filter((_, i) => i !== 1)
     expect(find(covered)).toBeNull()
     expect(find(covered, BUTTONS)).toEqual(BUTTONS)
+  })
+})
+
+describe('timerBox', () => {
+  it('is between the arrows', () => {
+    const box = timerBox(BUTTONS)
+    expect(box.y).toBeGreaterThan(ARROWS[0].y + ARROWS[0].h)
+    expect(box.y + box.h).toBeLessThan(ARROWS[2].y)
+    expect(box.x).toBeGreaterThan(ARROWS[2].x)
   })
 })

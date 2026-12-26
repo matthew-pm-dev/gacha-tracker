@@ -77,3 +77,8 @@ export function findTagButtons(rgba: Uint8ClampedArray, width: number, height: n
   }
   return last && last.filter((l) => boxes.some((b) => near(b, l))).length >= 3 ? last : null
 }
+
+/** Where the recruitment time is ("01 : 00 : 00"), going by the tag buttons below it. */
+export function timerBox([first]: Box[]): Box {
+  return { x: first.x + first.w * 0.35, y: first.y - first.h * 3.45, w: first.w * 2.75, h: first.h * 1.45 }
+}

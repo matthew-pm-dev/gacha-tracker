@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { arknightsRecruit as cfg } from '../games/recruit/arknights'
 import type { RecruitConfig } from '../games/recruit/types'
-import { goodCombos, matchTag, nextReading, recruitPool, robotCombos } from './recruit'
+import { checkTimer, goodCombos, matchTag, nextReading, readTimer, recruitPool, robotCombos } from './recruit'
 
 const small: RecruitConfig = {
   ...cfg,
@@ -116,5 +116,34 @@ describe('robotCombos', () => {
   })
   it('ignores the special tags', () => {
     expect(show(['Top Operator', 'Senior Operator', 'Elemental'])).toEqual(['Elemental: PhonoR-0 1'])
+  })
+})
+
+describe('readTimer', () => {
+  it('reads the time, whatever the colons look like', () => {
+    expect(readTimer(cfg, '01 : 00 : 00')).toBe('1:00')
+    expect(readTimer(cfg, '04 - 20 : 00')).toBe('4:20')
+    expect(readTimer(cfg, '09:00:00')).toBe('9:00')
+  })
+  it("doesn't accept times the game can't show", () => {
+    for (const text of ['', '09 : 00', '00 : 50 : 00', '09 : 10 : 00', '03 : 55 : 00', '03 : 70 : 00', '13 : 00 : 00', '01 : 00 : 08']) expect(readTimer(cfg, text)).toBeNull()
+  })
+})
+
+describe('checkTimer', () => {
+  const both = { combos: true, robots: true }
+  it('wants 9:00 for combos', () => {
+    expect(checkTimer(cfg, '9:00', both).combos).toBe('right')
+    expect(checkTimer(cfg, '1:00', both).combos).toBe('wrong')
+    expect(checkTimer(cfg, '8:50', both).combos).toBe('wrong')
+  })
+  it('takes 3:50 as meant for a robot, if one is listed', () => {
+    expect(checkTimer(cfg, '3:50', both)).toEqual({ combos: 'other', robots: 'right' })
+    expect(checkTimer(cfg, '3:50', { combos: true, robots: false }).combos).toBe('wrong')
+  })
+  it('wants 3:50 when only robots are listed', () => {
+    expect(checkTimer(cfg, '9:00', { combos: false, robots: true }).robots).toBe('wrong')
+    expect(checkTimer(cfg, '1:00', { combos: false, robots: true }).robots).toBe('wrong')
+    expect(checkTimer(cfg, '9:00', both).robots).toBe('other')
   })
 })
