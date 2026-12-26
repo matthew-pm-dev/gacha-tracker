@@ -4,14 +4,16 @@ const HOUR = 3_600_000
 const DAY = 24 * HOUR
 /** "Ending soon" from this long before the end. */
 export const SOON_MS = 3 * DAY
+/** The last warning. */
+export const LAST_MS = DAY
 
-export type EventStatus = 'upcoming' | 'live' | 'soon' | 'over'
+export type EventStatus = 'upcoming' | 'live' | 'soon' | 'last' | 'over'
 
 export function eventStatus(event: Pick<GameEvent, 'start' | 'end'>, now: number): EventStatus {
   if (now < Date.parse(event.start)) return 'upcoming'
   if (!event.end) return 'live'
   const left = Date.parse(event.end) - now
-  return left <= 0 ? 'over' : left <= SOON_MS ? 'soon' : 'live'
+  return left <= 0 ? 'over' : left <= LAST_MS ? 'last' : left <= SOON_MS ? 'soon' : 'live'
 }
 
 /** The running season of a mode that starts over on `day` of each month, at `hour` on the server's clock. */

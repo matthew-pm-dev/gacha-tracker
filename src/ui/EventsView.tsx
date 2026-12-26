@@ -61,7 +61,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         ? `${e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(e.end) - now)}`
         : 'Live, end not known'
   return (
-    <li className={`event ${e.status}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
+    <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
       <div className="event-main">
         <span className="event-name">
           {e.link ? (

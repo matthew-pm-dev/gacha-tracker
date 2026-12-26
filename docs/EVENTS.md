@@ -5,7 +5,7 @@ events, sorts them by fixed rules and saves a list the app shows. Nothing in it 
 
 - `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `notes.ts` reads patch notes. By hand: `node scripts/events/update.ts`
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
-- `src/calc/events.ts`: upcoming, live, ending soon (last 3 days), order. Worked out from the viewer's clock, so it needs no job
+- `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
 - `src/ui/EventsView.tsx`: the tab
 
 The job only saves and redeploys when something changed; an event merely finishing doesn't count. Daily
@@ -63,6 +63,7 @@ they are now; a page for a new event can be thinner, so its section can change a
 
 Marks are kept per game in the `eventMarks` setting (so they're in backups). Done events turn green,
 ignored ones are dimmed. Neither moves: the list stays chronological. Both can be undone. Upcoming events can only be ignored.
+In the end game section, the time left of a done mode still turns orange, then red, as for events that aren't done: there the reset means a new round, so it still matters.
 
 - A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
 - What resets: done and ignored both last until the reset.

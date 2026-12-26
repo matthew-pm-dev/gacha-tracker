@@ -13,6 +13,8 @@ describe('eventStatus', () => {
     expect(eventStatus(e, at('2030-03-01T15:00:00Z'))).toBe('live')
     expect(eventStatus(e, at('2030-03-08T08:59:58Z'))).toBe('live')
     expect(eventStatus(e, at('2030-03-08T08:59:59Z'))).toBe('soon')
+    expect(eventStatus(e, at('2030-03-10T08:59:58Z'))).toBe('soon')
+    expect(eventStatus(e, at('2030-03-10T08:59:59Z'))).toBe('last')
     expect(eventStatus(e, at('2030-03-11T08:59:59Z'))).toBe('over')
   })
   it('stays live while the end is unknown', () => {
