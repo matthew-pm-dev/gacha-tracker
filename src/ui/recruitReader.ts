@@ -1,5 +1,5 @@
 import { matchTag, nextReading, nextTimer, readTimer, type TagReading, type TimerMemory } from '../calc/recruit'
-import { findTagButtons, keepDigits, timerBox, type Box } from '../calc/recruitscreen'
+import { findTagButtons, keepDigits, pickedButtons, timerBox, type Box } from '../calc/recruitscreen'
 import type { RecruitConfig } from '../games/recruit/types'
 import { closeOcr, loadOcr, readLine } from '../lib/ocr'
 import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
@@ -16,6 +16,7 @@ export type ReaderState =
 
 const FORGOTTEN_MS = 10 * 60_000 // recruiting takes a few minutes at most
 
+const READ_MS = 1000 // how often the text is read; in between, it only glances at the tag buttons
 const LOOK_WIDTH = 1000 // wide enough to find the buttons, and quick
 
 /** One button, enlarged, as black text on white. */
@@ -72,7 +73,7 @@ const thumbnail = (crop: HTMLCanvasElement) => toCanvas(crop, 48, 16).getContext
 const same = (a: Uint8ClampedArray[], b: Uint8ClampedArray[] | null) =>
   !!b && a.every((one, i) => one.reduce((sum, v, p) => sum + Math.abs(v - b[i][p]), 0) / one.length < 4)
 
-/** Reads the recruitment tags from a shared window (every second) or a screenshot, and reports what it sees. */
+/** Reads the recruitment tags from a shared window or a screenshot, and reports what it sees. */
 export class RecruitReader {
   private shared: SharedWindow | null = null
   private busy = false
@@ -80,6 +81,9 @@ export class RecruitReader {
   private lastTags: string[] | null = null
   private lastBoxes: Box[] | null = null
   private lastLook: Uint8ClampedArray[] | null = null
+  private lastGlance: Uint8ClampedArray[] | null = null // the tags as last read, in the small picture
+  private changing: Uint8ClampedArray[] | null = null // the glance before, while they look different
+  private readAt = 0
   private timer: TimerMemory = { misses: 0 }
   private used = 0 // when sharing started, or last brought new tags
   private usedTags = ''
@@ -90,6 +94,8 @@ export class RecruitReader {
   private onForgotten: (forgotten: boolean) => void
   /** The time set in the game, like "1:20". Null when it can't be read, undefined before that. */
   private onTimer: (timer: string | null | undefined) => void
+  /** Which of the five tags are picked in the game. */
+  private onPicked: (picked: boolean[]) => void
 
   constructor(
     cfg: RecruitConfig,
@@ -97,12 +103,14 @@ export class RecruitReader {
     onPicture: (frame: HTMLCanvasElement, boxes: Box[]) => void,
     onForgotten: (forgotten: boolean) => void,
     onTimer: (timer: string | null | undefined) => void,
+    onPicked: (picked: boolean[]) => void,
   ) {
     this.cfg = cfg
     this.onState = onState
     this.onPicture = onPicture
     this.onForgotten = onForgotten
     this.onTimer = onTimer
+    this.onPicked = onPicked
   }
 
   /** True once a window is shared. */
@@ -169,7 +177,7 @@ export class RecruitReader {
   }
 
   private forget() {
-    this.lastTags = this.lastBoxes = this.lastLook = null
+    this.lastTags = this.lastBoxes = this.lastLook = this.lastGlance = this.changing = null
     this.timer = { misses: 0 }
     this.onTimer(undefined)
   }
@@ -182,8 +190,13 @@ export class RecruitReader {
       this.onState({ kind: 'paused' })
       return
     }
+    const since = performance.now() - this.readAt
+    const glance = this.glance()
+    // Not halfway through a change, unless it goes on and on (something may be moving over them).
+    if (glance !== 'settled' && since < (glance === 'changing' ? READ_MS * 2 : READ_MS)) return
     const frame = this.shared.grab()
     if (!frame) return
+    this.readAt = performance.now()
     const run = this.run
     this.busy = true
     try {
@@ -195,11 +208,31 @@ export class RecruitReader {
     }
   }
 
+  /**
+   * A quick look at the tag buttons only, so picking one shows right away. `settled`: they have other
+   * text now and stopped changing, so it's time to read. Null when there's nothing to compare with.
+   */
+  private glance(): 'same' | 'changing' | 'settled' | null {
+    const small = this.lastGlance && this.shared!.grab(LOOK_WIDTH)
+    if (!small) return null
+    const boxes = this.lastBoxes!
+    const now = boxes.map((b) => thumbnail(cropTag(small, b)))
+    if (same(now, this.lastGlance)) {
+      this.changing = null
+      this.onPicked(pickedButtons(small.getContext('2d')!.getImageData(0, 0, small.width, small.height).data, small.width, boxes))
+      return 'same'
+    }
+    const settled = same(now, this.changing)
+    this.changing = settled ? null : now
+    return settled ? 'settled' : 'changing'
+  }
+
   private async look(frame: HTMLCanvasElement) {
     const run = this.run
     const scale = Math.min(1, LOOK_WIDTH / frame.width)
     const [w, h] = [Math.round(frame.width * scale), Math.round(frame.height * scale)]
-    const small = toCanvas(frame, w, h).getContext('2d')!.getImageData(0, 0, w, h)
+    const smaller = toCanvas(frame, w, h)
+    const small = smaller.getContext('2d')!.getImageData(0, 0, w, h)
     const found = findTagButtons(small.data, w, h, this.lastBoxes)
     const boxes = (found ?? []).map((b) => ({ x: b.x / scale, y: b.y / scale, w: b.w / scale, h: b.h / scale }))
     const time = found && timerBox(boxes)
@@ -216,7 +249,12 @@ export class RecruitReader {
     this.onTimer(this.shared ? this.timer.shown : timer) // a screenshot is read only once
     const crops = boxes.map((b) => cropTag(frame, b))
     const look = crops.map(thumbnail)
-    if (same(look, this.lastLook)) return
+    // Together with the tags, so new tags never show up with the old ones' picks.
+    const picked = pickedButtons(small.data, w, found)
+    if (same(look, this.lastLook)) {
+      this.onPicked(picked)
+      return
+    }
     const read: string[] = []
     for (const crop of crops) read.push(await readLine(crop))
     if (run !== this.run) return
@@ -225,12 +263,14 @@ export class RecruitReader {
       this.lastTags = reading.tags
       this.lastBoxes = found
       this.lastLook = look
+      this.lastGlance = found.map((b) => thumbnail(cropTag(smaller, b)))
       if (this.shared && reading.tags.join() !== this.usedTags) {
         this.usedTags = reading.tags.join()
         this.keepGoing()
       }
-    } else this.lastLook = null // look again next time
+    } else this.lastLook = this.lastGlance = null // look again next time
     this.onState(reading)
+    this.onPicked(picked)
   }
 }
 

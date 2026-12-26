@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { arknightsRecruit as cfg } from '../games/recruit/arknights'
 import type { RecruitConfig } from '../games/recruit/types'
-import { checkTimer, goodCombos, matchTag, nextReading, nextTimer, readTimer, recruitPool, robotCombos, type TimerMemory } from './recruit'
+import { bestPicked, checkTimer, goodCombos, matchTag, nextReading, nextTimer, readTimer, recruitPool, robotCombos, type TimerMemory } from './recruit'
 
 const small: RecruitConfig = {
   ...cfg,
@@ -160,5 +160,22 @@ describe('nextTimer', () => {
     expect(after('9:00', '9:00', '7:00', '9:00')).toBe('9:00')
     expect(after('9:00', '9:00', null, null, null, '9:00', null)).toBe('9:00')
     expect(after('9:00', '9:00', null, null, null, null)).toBeNull()
+  })
+})
+
+describe('bestPicked', () => {
+  const list = goodCombos(cfg, ['Top Operator', 'Sniper', 'Slow', 'Specialist', 'Support'])
+  const best = (...picked: string[]) => bestPicked(list, picked).map((c) => c.tags.join('+'))
+  it('leaves out combos that are part of another', () => {
+    expect(best('Top Operator', 'Sniper')).toEqual(['Top Operator+Sniper'])
+    expect(best('Top Operator')).toEqual(['Top Operator'])
+    expect(best('Specialist', 'Slow')).toEqual(['Slow+Specialist'])
+  })
+  it('takes several when the picks only fit in separate combos', () => {
+    expect(best('Slow', 'Sniper', 'Specialist')).toEqual(['Slow+Specialist', 'Sniper+Slow'])
+  })
+  it('takes none while a combo is only half picked', () => {
+    expect(best('Slow')).toEqual([])
+    expect(best()).toEqual([])
   })
 })

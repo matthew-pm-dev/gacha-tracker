@@ -16,19 +16,19 @@ export function toCanvas(source: CanvasImageSource, width: number, height: numbe
 }
 
 export interface SharedWindow {
-  /** The newest picture, or null before the first one. */
-  grab: () => HTMLCanvasElement | null
+  /** The newest picture, or null before the first one. `width` makes it that wide at most, which is much quicker for big windows. */
+  grab: (width?: number) => HTMLCanvasElement | null
   /** No new pictures are coming, usually because the window is minimized. */
   paused: () => boolean
   stop: () => void
 }
 
 /**
- * Asks which window to share, then calls `onTick` every second. Rejects with a NotAllowedError when
+ * Asks which window to share, then calls `onTick` five times a second. Rejects with a NotAllowedError when
  * the user cancels. `onEnd` runs when the sharing is stopped from outside the app.
  */
 export async function shareWindow(onTick: () => void, onEnd: () => void): Promise<SharedWindow> {
-  const stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'window', frameRate: 5 }, audio: false })
+  const stream = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'window', frameRate: 10 }, audio: false })
   const track = stream.getVideoTracks()[0]
   let stopped = false
   let frame: VideoFrame | null = null
@@ -57,7 +57,7 @@ export async function shareWindow(onTick: () => void, onEnd: () => void): Promis
   }
 
   // Browsers slow down a hidden tab's own timers, but not a worker's.
-  const script = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 1000)']))
+  const script = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 200)']))
   const timer = new Worker(script)
   timer.onmessage = onTick
 
@@ -75,7 +75,13 @@ export async function shareWindow(onTick: () => void, onEnd: () => void): Promis
     onEnd()
   })
   return {
-    grab: () => (frame ? toCanvas(frame, frame.displayWidth, frame.displayHeight) : video?.videoWidth ? toCanvas(video, video.videoWidth, video.videoHeight) : null),
+    grab: (most = Infinity) => {
+      const source = frame ?? video
+      const [w, h] = frame ? [frame.displayWidth, frame.displayHeight] : [video?.videoWidth ?? 0, video?.videoHeight ?? 0]
+      if (!source || !w) return null
+      const scale = Math.min(1, most / w)
+      return toCanvas(source, Math.round(w * scale), Math.round(h * scale))
+    },
     paused: () => track.muted,
     stop,
   }

@@ -768,6 +768,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .stars-5 { --stars: var(--rarity-gold); }
 .stars-6 { --stars: var(--rarity-red); }
 .recruit-combos > li { padding: 0.6rem 0.9rem 0.75rem; background: var(--surface); border: 1px solid color-mix(in srgb, var(--stars) 55%, var(--border)); border-left: 3px solid var(--stars); border-radius: var(--radius); overflow-wrap: anywhere; }
+/* Picked in the game: combos get a dark tint of their rarity's color, tags turn blue like in the game. */
+.recruit-combos > li.picked { background: color-mix(in srgb, var(--stars) 10%, var(--surface)); border-color: var(--stars); }
+.recruit-tags li.picked { background: color-mix(in srgb, var(--accent) 35%, var(--surface)); border-color: var(--accent); }
 .recruit-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.45rem; }
 .recruit-stars { flex: none; font-weight: 700; color: var(--stars); }
 .recruit-pool { list-style: none; display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; }

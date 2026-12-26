@@ -6,10 +6,12 @@ recruitment helper. A game gets the tab, and its icon in the sidebar, when its s
 All utilities share the one tab for now, one after another (`src/ui/UtilitiesView.tsx`), to keep the
 tab bar short. Decide how to organize them once a game has several.
 
+Building another one that reads the screen? Start with [SCREEN-READING.md](SCREEN-READING.md).
+
 ## Recruitment helper (Arknights)
 
-The user shares the game's window and opens a recruitment slot. The app reads the five job tags every
-second, and lists the combos that guarantee a 4★ or better. It follows refreshes and other slots by itself.
+The user shares the game's window and opens a recruitment slot. The app reads the five job tags
+live, and lists the combos that guarantee a 4★ or better. It follows refreshes and other slots by itself.
 
 - `src/ui/RecruitHelper.tsx`: what's shown · `src/ui/recruitReader.ts`: the loop, look → find → read → report
 - `src/lib/screen.ts`: sharing a window, reusable for other helpers · `src/lib/ocr.ts`: reading text (Tesseract)
@@ -43,6 +45,11 @@ listed, anything but 3:50 gets the warning. Only times the game can show are acc
 - Specks of dust drift over this screen and spoil about one reading in five, so everything but the digits is removed first (`keepDigits`).
 - One odd reading changes nothing: a time counts once it's read twice in a row, and "can't read it" shows after four misses in a row (`nextTimer`).
 - The note above the combos has the same size in every state, so the list doesn't move when it turns into the warning.
+
+**Picked tags** turn blue in the game (`pickedButtons`). The app shows them blue too, and tints the combos they make in their rarity's color (`bestPicked`): not those that
+are only part of another one, but several when the picks only fit in separate combos. Robots only when the timer is at 3:50, or
+when the picks make no other combo. Between readings the app glances at just the buttons, five times
+a second (`glance`), so a pick shows right away; new tags are read as soon as they stop changing.
 
 **Robots** (1★, on by default) have their own group, because no timer allows both a robot and a 5★: robots stop at
 3:50, 5★s start at 4:00. It lists combos where only a robot can come, then those with a robot or a 4★ (Nuker: THRM-EX

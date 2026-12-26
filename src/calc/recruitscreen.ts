@@ -78,6 +78,20 @@ export function findTagButtons(rgba: Uint8ClampedArray, width: number, height: n
   return last && last.filter((l) => boxes.some((b) => near(b, l))).length >= 3 ? last : null
 }
 
+/** Which of the tag buttons are picked: mostly blue rather than dark. */
+export function pickedButtons(rgba: Uint8ClampedArray, width: number, boxes: Box[]): boolean[] {
+  return boxes.map((b) => {
+    let blue = 0
+    for (let y = b.y; y < b.y + b.h; y++)
+      for (let x = b.x; x < b.x + b.w; x++) {
+        const i = (y * width + x) * 4
+        const color = buttonColor(rgba[i], rgba[i + 1], rgba[i + 2])
+        blue += color === BLUE ? 1 : color === DARK ? -1 : 0
+      }
+    return blue > 0
+  })
+}
+
 /** Where the recruitment time is ("01 : 00 : 00"), between its arrows, going by the tag buttons below it. */
 export function timerBox([first]: Box[]): Box {
   return { x: first.x + first.w * 0.35, y: first.y - first.h * 3.6, w: first.w * 2.75, h: first.h * 1.72 }

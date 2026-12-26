@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findTagButtons, keepDigits, timerBox, type Box } from './recruitscreen'
+import { findTagButtons, keepDigits, pickedButtons, timerBox, type Box } from './recruitscreen'
 
 const W = 1000
 const H = 560
@@ -62,5 +62,17 @@ describe('keepDigits', () => {
     const at = (x: number, y: number) => px[(y * w + x) * 4]
     expect([at(30, 50), at(130, 50)]).toEqual([0, 0])
     expect([at(82, 42), at(172, 62), at(100, 2)]).toEqual([255, 255, 255])
+  })
+})
+
+describe('pickedButtons', () => {
+  it('tells the blue ones from the dark ones', () => {
+    const px = picture(BUTTONS.map((b, i) => (i === 1 || i === 4 ? { ...b, color: [0, 152, 220] } : b)))
+    expect(pickedButtons(px, W, BUTTONS)).toEqual([false, true, false, false, true])
+  })
+  it('still can when something covers part of one', () => {
+    const [first, ...rest] = BUTTONS
+    const px = picture([{ ...first, color: [0, 152, 220] }, ...rest, { ...first, w: 40, color: [150, 150, 150] }])
+    expect(pickedButtons(px, W, BUTTONS)).toEqual([true, false, false, false, false])
   })
 })

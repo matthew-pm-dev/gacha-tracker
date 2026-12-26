@@ -108,6 +108,15 @@ export function robotCombos(cfg: RecruitConfig, tags: string[]): Combo[] {
     .sort((a, b) => Number(onlyRobots(cfg, b)) - Number(onlyRobots(cfg, a)) || narrowest(a, b))
 }
 
+/**
+ * The combos the picked tags make, without those that are only part of another one: Top Operator + Sniper
+ * counts, Top Operator then doesn't. Three tags can make two pairs, and then both count.
+ */
+export function bestPicked(list: Combo[], picked: string[]): Combo[] {
+  const made = list.filter((c) => c.tags.every((t) => picked.includes(t)))
+  return made.filter((c) => !made.some((other) => other.tags.length > c.tags.length && c.tags.every((t) => other.tags.includes(t))))
+}
+
 const toMinutes = (label: string) => {
   const [hours, minutes] = label.split(':').map(Number)
   return hours * 60 + minutes

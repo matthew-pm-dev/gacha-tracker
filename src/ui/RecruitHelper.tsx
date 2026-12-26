@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { checkTimer, goodCombos, onlyRobots, robotCombos, type Combo, type TimerCheck } from '../calc/recruit'
+import { bestPicked, checkTimer, goodCombos, onlyRobots, robotCombos, type Combo, type TimerCheck } from '../calc/recruit'
 import type { Box } from '../calc/recruitscreen'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import type { RecruitConfig } from '../games/recruit/types'
@@ -46,6 +46,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   const [sharing, setSharing] = useState(false)
   const [forgotten, setForgotten] = useState(false)
   const [timer, setTimer] = useState<string | null>()
+  const [picked, setPicked] = useState<boolean[]>([])
   const { recruitShow: show } = useGameSettings(gameId)
   const setShow = (change: Partial<typeof show>) => void setGameSetting(gameId, 'recruitShow', { ...show, ...change })
   const view = useRef<HTMLCanvasElement>(null)
@@ -55,13 +56,14 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
     const r = new RecruitReader(
       cfg,
       (s) => {
-        // The same news every second shouldn't redraw anything.
+        // The same news again shouldn't redraw anything.
         setState((old) => (s.kind === 'idle' ? toIdle(old, s.note) : JSON.stringify(old) === JSON.stringify(s) ? old : s))
         if (s.kind === 'idle') setSharing(false)
       },
       (frame, boxes) => view.current && draw(view.current, frame, boxes),
       setForgotten,
       setTimer,
+      (now) => setPicked((old) => (old.join() === now.join() ? old : now)),
     )
     reader.current = r
     return () => {
@@ -78,6 +80,11 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   // Only for what's on screen now, not for the last tags after sharing stopped.
   const live = state.kind === 'clear' || state.kind === 'covered'
   const check = live && timer ? checkTimer(cfg, timer, { combos: combos.length > 0, robots: robots.length > 0 }) : null
+  const pickedTags = live && key ? key.split(',').filter((_, i) => picked[i]) : []
+  // From one group only: the robots when the timer is set for them, otherwise the combos if there are any.
+  const [bestCombos, bestRobots] = [bestPicked(combos, pickedTags), bestPicked(robots, pickedTags)]
+  const robotsFirst = timer === cfg.robotTimer.label
+  const highlighted = [robotsFirst ? bestRobots : bestCombos, robotsFirst ? bestCombos : bestRobots].find((l) => l.length) ?? []
   const setTo = !check ? null : combos.length > 0 ? check.combos === 'wrong' && cfg.timer.label : robots.length > 0 && check.robots === 'wrong' && cfg.robotTimer.label
 
   // The best combo shows in the browser's tab too, for when the game is in front.
@@ -146,7 +153,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
       {tags.length > 0 && (
         <ul className="recruit-tags" aria-label="Tags read">
           {tags.map((t, i) => (
-            <li key={i} className={slots.includes(i) ? 'odd' : undefined}>
+            <li key={i} className={slots.includes(i) ? 'odd' : live && picked[i] ? 'picked' : undefined}>
               {t ?? 'Not readable'}
               {slots.includes(i) && t && <small>covered</small>}
             </li>
@@ -163,7 +170,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
               </TimerNote>
               <ul className="recruit-combos">
                 {combos.map((c) => (
-                  <ComboRow key={c.tags.join()} combo={c} gives={`${c.stars}★${c.pool.some((o) => o.stars > c.stars) ? ' or better' : ''}`} />
+                  <ComboRow key={c.tags.join()} combo={c} gives={`${c.stars}★${c.pool.some((o) => o.stars > c.stars) ? ' or better' : ''}`} picked={highlighted.includes(c)} />
                 ))}
               </ul>
             </>
@@ -175,7 +182,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
               </TimerNote>
               <ul className="recruit-combos">
                 {robots.map((c) => (
-                  <ComboRow key={c.tags.join()} combo={c} gives={onlyRobots(cfg, c) ? 'Robot' : `Robot or ${cfg.goodStars}★`} />
+                  <ComboRow key={c.tags.join()} combo={c} gives={onlyRobots(cfg, c) ? 'Robot' : `Robot or ${cfg.goodStars}★`} picked={highlighted.includes(c)} />
                 ))}
               </ul>
             </>
@@ -215,8 +222,8 @@ function TimerNote({ timer, live, check, setTo, heading, children }: { timer?: s
   )
 }
 
-/** One combo: its tags, what it `gives`, and who can come. */
-function ComboRow({ combo: c, gives }: { combo: Combo; gives: string }) {
+/** One combo: its tags, what it `gives`, and who can come. `picked`: made by the tags picked in the game. */
+function ComboRow({ combo: c, gives, picked }: { combo: Combo; gives: string; picked: boolean }) {
   const operators = (
     <ul className="recruit-pool">
       {c.pool.map((o) => (
@@ -227,7 +234,7 @@ function ComboRow({ combo: c, gives }: { combo: Combo; gives: string }) {
     </ul>
   )
   return (
-    <li className={`stars-${c.stars}`}>
+    <li className={`stars-${c.stars}${picked ? ' picked' : ''}`}>
       <div className="recruit-head">
         <b>{c.tags.join(' + ')}</b>
         <span className="recruit-stars">{gives}</span>
