@@ -54,6 +54,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `share.ts`: packing share links, currency conversion
 - `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
 - `events.ts`: event status, sections, monthly resets
+- `eventcards.ts`: which events the Overview shows, card order
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
 **`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
@@ -61,7 +62,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/lib/`**: money, dates, exchange rates, ids.
 
 **`src/ui/`**: React components.
-- `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview · `SettingsPage.tsx`: Backups & settings
+- `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `SortableCards.tsx`: cards that can be dragged into another order · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `EventsView.tsx`: the Events tab
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
@@ -93,6 +94,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Every calculation gets a unit test**, with made-up purchases (see Privacy). Wrong spreadsheet formulas are a big part of why this app exists.
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.
 - **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all` (hand-picked ones; delete the others and run the updater again).
+- **Text must never stick out of its box: it wraps instead.** In cards and other narrow boxes, keep short pieces together with the `unit` class (`index.css`), not `white-space: nowrap`. Nowrap is only for places that cut off with "…" or scroll. After layout changes, run the check over every page and width: `scripts/ui/overflow-check.js` (how is in the file).
 - Keep entry fast: smart defaults, remembered values, as few clicks as possible. That's the top UX priority.
 
 ## Repo hygiene

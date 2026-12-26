@@ -6,7 +6,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 ## Status (the only place it's kept)
 
-- **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview, monthly pass warnings, sharing, backups, delete data.
+- **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview (Spending and Events views, cards in any order), monthly pass warnings, sharing, backups, delete data.
 - **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ, Endfield and HI3, every day on GitHub.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
@@ -72,9 +72,9 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
 **Events and end game** (asked for 2026-12-24; the Events tabs of all six games are built, with a daily job: [docs/EVENTS.md](docs/EVENTS.md). The rest needs a design discussion first)
-- Overview view selector: main view (as it is now), events view, end game view, and so on. The extra views show the time left until in-game events end and end game modes expire or reset. They're toggles so the home screen stays easy to skim instead of holding too much at once.
+- The Overview's Events view is built (rules: "On the Overview" in [docs/EVENTS.md](docs/EVENTS.md)). Once its design has settled: settings for what it shows, and always ignoring from the cards. More views can be added to the switcher.
+- App-wide choice of which games to show, before adding more games. The default card order may need another look then too.
 - If that works out, a more detailed events tracker on each game's page: set reminders, and so on. (Marking events done or ignored, for good too, is built.)
-- Overview: a quick summary of event status for all games at once. Ignored events don't show there.
 
 **Automation**
 - Nice to have for now; until then, updates are done on request.

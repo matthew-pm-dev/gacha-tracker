@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { endingRows, inOrder, openRows } from '../calc/eventcards'
+import { markEvent, type EventMark, type ShownEvent } from '../calc/events'
 import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
@@ -8,23 +10,44 @@ import { purchaseAmounts } from '../calc/purchase'
 import { daysLeftText, lastOfCategory, passLevel, subscriptionStatus, summarize } from '../calc/summary'
 import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
-import { setGlobalSetting, useGlobalSetting } from '../db/settings'
+import { getGameSetting, setGameSetting, setGlobalSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
+import type { GameId } from '../games/types'
 import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
-import { useToday } from './hooks'
+import { useNow, useToday } from './hooks'
+import { EndingSoon, EventCard, UrgentEvents } from './OverviewEvents'
 import { OverviewSnapshot } from './OverviewSnapshot'
 import { ShareWindow } from './ShareDialog'
+import { SortableCards } from './SortableCards'
+import { TabBar } from './TabBar'
+import { UndoBar } from './UndoBar'
 
 const num = (n: number) => Math.round(n).toLocaleString('en-CA')
 /** "Equipment pulls (and AstralOps)" → "equipment". */
 const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pulls$/i, '').toLowerCase()
 
+/** How long the undo bar stays. */
+const TOAST_MS = 8000
+
+/** The Overview's views. The one that's open is in the address, so going back returns to it. */
+const VIEWS = [
+  { id: 'spending', label: 'Spending', to: '/' },
+  { id: 'events', label: 'Events', to: '/?view=events' },
+]
 
 export function HomePage() {
   const today = useToday()
+  const now = useNow()
+  const [params] = useSearchParams()
+  const view = VIEWS.find((v) => v.id === params.get('view'))?.id ?? 'spending'
+  const order = useGlobalSetting('overviewOrder')
+  /** The event just marked, for the undo bar. */
+  const [marked, setMarked] = useState<{ gameId: GameId; event: ShownEvent; mark: 'done' | 'ignored' } | null>(null)
+  const saveMark = async (gameId: GameId, event: ShownEvent, mark: 'done' | 'ignored' | null) =>
+    setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
   const customItems = useLiveQuery(() => db.customItems.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
@@ -88,8 +111,10 @@ export function HomePage() {
       planned: plannedPulls(game.bank!, bank!.planned),
     }
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
+    const marks = (gs.eventMarks as EventMark[] | undefined) ?? []
+    const events = game.events ? openRows(game.events, now, marks) : []
     // Money purchases only: B-Chip spends aren't purchases of their own.
-    return { game, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
+    return { game, marks, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
   })
   const total = stats.reduce((a, s) => ({ spent: a.spent + s.t.spent, discount: a.discount + s.t.discount }), {
     spent: 0,
@@ -133,8 +158,16 @@ export function HomePage() {
     <section>
       <header className="page-head">
         <h1>Overview</h1>
+        <TabBar current={view} role="navigation" aria-label="Overview views">
+          {VIEWS.map((v) => (
+            <Link key={v.id} to={v.to} replace className={v.id === view ? 'active' : undefined} aria-current={v.id === view ? 'page' : undefined}>
+              {v.label}
+            </Link>
+          ))}
+        </TabBar>
         {snapshot && (
-          <div className="head-actions">
+          // About spending only, but it keeps its space so nothing moves between views.
+          <div className="head-actions" inert={view !== 'spending'}>
             <label className="show-in">
               Show in{' '}
               <select
@@ -163,46 +196,63 @@ export function HomePage() {
           <OverviewSnapshot data={snapshot} />
         </ShareWindow>
       )}
-      {fxError && <p className="error small">{fxError}</p>}
-      {shown && (
-        <p className="muted small">
-          Shown in {shown.cur} at one rate: 1 {HOME_CURRENCY} = {shown.rate} {shown.cur} ({formatDate(shown.date)}). Goes back to{' '}
-          {HOME_CURRENCY} next visit.
-        </p>
-      )}
-      {overall.start && (
-        <div className="overall">
-          <p className="lead">
-            {money(total.spent)} spent across all games, {money(total.discount)} saved.
-          </p>
-          <OverallPerDayLine overall={overall} money={money}>
-            <p className="overall-perday">
-              <b>{money(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
-              <select
-                className="inline-select"
-                aria-label="Period for the current rate"
-                value={rateDays}
-                onChange={(e) => setGlobalSetting('overallRateDays', Number(e.target.value))}
-              >
-                {RATE_PERIODS.map(([days, label]) => (
-                  <option key={days} value={days}>
-                    {label}
-                  </option>
-                ))}
-              </select>{' '}
-              <span className="muted small">
-                ({money(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
-              </span>
+      {/* All views' texts share one spot, as tall as the tallest, so the cards stay put when switching. */}
+      <div className="view-tops">
+        <div inert={view !== 'spending'}>
+          {fxError && <p className="error small">{fxError}</p>}
+          {shown && (
+            <p className="muted small">
+              Shown in {shown.cur} at one rate: 1 {HOME_CURRENCY} = {shown.rate} {shown.cur} ({formatDate(shown.date)}). Goes back to{' '}
+              {HOME_CURRENCY} next visit.
             </p>
-          </OverallPerDayLine>
+          )}
+          {overall.start && (
+            <div className="overall">
+              <p className="lead">
+                {money(total.spent)} spent across all games, {money(total.discount)} saved.
+              </p>
+              <OverallPerDayLine overall={overall} money={money}>
+                <p className="overall-perday">
+                  <b>{money(Math.round(rate.perDay))} a day</b> lately, over the last{' '}
+                  <select
+                    className="inline-select"
+                    aria-label="Period for the current rate"
+                    value={rateDays}
+                    onChange={(e) => setGlobalSetting('overallRateDays', Number(e.target.value))}
+                  >
+                    {RATE_PERIODS.map(([days, label]) => (
+                      <option key={days} value={days}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>{' '}
+                  <span className="muted small">
+                    ({money(rate.spent)} since {formatDate(rate.windowStart)}; a game picked up in that time counts from its start)
+                  </span>
+                </p>
+              </OverallPerDayLine>
+            </div>
+          )}
         </div>
-      )}
-      <div className="game-cards">
-        {stats.map(({ game, count, t, last, pass, bp, livePatch, pulls }) => {
+        <div inert={view !== 'events'}>
+          <UrgentEvents games={stats.map((s) => ({ game: s.game, rows: s.events }))} now={now} />
+        </div>
+      </div>
+      <SortableCards
+        onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
+        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, events, count, t, last, pass, bp, livePatch, pulls }) => {
+          if (view === 'events') {
+            const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
+              void saveMark(game.id, event, mark)
+              setMarked({ gameId: game.id, event, mark })
+            }
+            return { id: game.id, name: game.name, card: <EventCard game={game} marks={marks} now={now} onMark={onMark} /> }
+          }
+          const ending = endingRows(events, now)
           const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
           const hasPlayer = (pass && pass.expiresOn) || bp || pulls
-          return (
-            <Link key={game.id} to={`/game/${game.id}`} className="game-card">
+          const card = (
+            <Link to={`/game/${game.id}`} className="game-card">
               <h2>{game.name}</h2>
               {count ? (
                 <>
@@ -213,19 +263,18 @@ export function HomePage() {
                   <dl className="card-stats">
                     <dt>Per day</dt>
                     <dd>
-                      {money(Math.round(t.spentPerDay))}
-                      <small> · {num(t.daysActive)} days</small>
+                      <span className="unit">{money(Math.round(t.spentPerDay))}</span> <small>· {num(t.daysActive)} days</small>
                     </dd>
                     <dt>{primary.name} bought</dt>
                     <dd>
-                      {num(t.currency)}
-                      <small> · {num(t.pulls)} pulls</small>
+                      <span className="unit">{num(t.currency)}</span> <small>· {num(t.pulls)} pulls</small>
                     </dd>
                   </dl>
                 </>
               ) : (
                 <span className="muted">No purchases yet</span>
               )}
+              {ending.length > 0 && <EndingSoon rows={ending} now={now} />}
               {hasPlayer && (
                 <dl className="card-stats player">
                   {pass && pass.expiresOn && (
@@ -313,8 +362,34 @@ export function HomePage() {
               )}
             </Link>
           )
+          return { id: game.id, name: game.name, card }
         })}
-      </div>
+      />
+      {order.length > 0 && (
+        <button type="button" className="link small reset-order" onClick={() => void setGlobalSetting('overviewOrder', [])}>
+          Reset card order
+        </button>
+      )}
+      {marked && (
+        <UndoBar change={marked} ms={TOAST_MS} onClose={() => setMarked(null)}>
+          <span>
+            {marked.mark === 'done' ? 'Done' : 'Hidden'}:{' '}
+            <b>
+              {marked.event.shopOnly && 'Shop: '}
+              {marked.event.name}
+            </b>
+          </span>
+          <button
+            className="link"
+            onClick={() => {
+              void saveMark(marked.gameId, marked.event, null)
+              setMarked(null)
+            }}
+          >
+            Undo
+          </button>
+        </UndoBar>
+      )}
     </section>
   )
 }

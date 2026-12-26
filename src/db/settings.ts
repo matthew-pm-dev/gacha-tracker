@@ -94,6 +94,8 @@ export interface GlobalSettings {
   overallUseStarted: boolean
   /** Days in the Overview's "current rate" window (30, 91, 182 or 365). */
   overallRateDays: number
+  /** Game ids in the user's order for the Overview's cards; empty = the sidebar's order. */
+  overviewOrder: string[]
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -104,6 +106,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   overallStartDate: null,
   overallUseStarted: true,
   overallRateDays: 182,
+  overviewOrder: [],
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

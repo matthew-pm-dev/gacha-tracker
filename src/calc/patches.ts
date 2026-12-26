@@ -1,4 +1,4 @@
-import { addDays } from '../lib/dates'
+import { addDays, daysBetween } from '../lib/dates'
 
 export type VersionList = [version: string, start: string][]
 
@@ -17,6 +17,20 @@ export function patchOn(versions: VersionList | undefined, date: string): string
   if (!found) return null
   if (found === versions.at(-1) && addDays(found[1], MAX_VERSION_DAYS) <= date) return null
   return found[0]
+}
+
+/**
+ * When the next version goes live: from the list if it's in there, else an estimate, going by how long
+ * the last few versions ran. Null without a list, or when the estimate has already passed.
+ */
+export function nextPatch(versions: VersionList | undefined, today: string): { date: string; estimated: boolean } | null {
+  const known = versions?.find((v) => v[1] > today)
+  if (known) return { date: known[1], estimated: false }
+  const starts = (versions ?? []).slice(-5).map((v) => v[1])
+  const lengths = starts.slice(1).map((d, i) => daysBetween(starts[i], d)).sort((a, b) => a - b)
+  if (!lengths.length) return null
+  const date = addDays(starts.at(-1)!, lengths[Math.floor(lengths.length / 2)])
+  return date > today ? { date, estimated: true } : null
 }
 
 /** Sort key for a version label: its position in the list, or -1 when unknown. */

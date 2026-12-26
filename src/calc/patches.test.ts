@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { VERSIONS } from '../games/versions'
-import { patchOn, versionIndex, type VersionList } from './patches'
+import { patchOn, versionIndex, type VersionList, nextPatch } from './patches'
 
 const list: VersionList = [
   ['1.0', '2024-07-04'],
@@ -40,5 +40,17 @@ describe('versionIndex', () => {
     const g = VERSIONS.genshin
     expect(versionIndex(g, 'Luna I')).toBeGreaterThan(versionIndex(g, '5.8'))
     expect(versionIndex(g, '7.0')).toBeGreaterThan(versionIndex(g, 'Luna VIII'))
+  })
+})
+
+describe('nextPatch', () => {
+  const list: [string, string][] = [['1.0', '2030-01-01'], ['1.1', '2030-02-12'], ['1.2', '2030-03-26'], ['1.3', '2030-05-14']]
+  it('uses the date in the list when there is one', () => {
+    expect(nextPatch(list, '2030-05-01')).toEqual({ date: '2030-05-14', estimated: false })
+  })
+  it('estimates from how long the last ones ran, until that has passed', () => {
+    expect(nextPatch(list, '2030-05-14')).toEqual({ date: '2030-06-25', estimated: true })
+    expect(nextPatch(list, '2030-06-25')).toBeNull()
+    expect(nextPatch(undefined, '2030-06-25')).toBeNull()
   })
 })

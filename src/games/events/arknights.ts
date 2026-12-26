@@ -12,6 +12,7 @@ export const arknightsEvents: EventsConfig = {
     { id: 'modes', name: 'Challenge and special modes' },
     { id: 'weekly', name: 'Weekly content' },
     { id: 'seasonal', name: 'Monthly and seasonal content' },
+    { id: 'shops', name: 'Shops' },
     { id: 'resin', name: 'Sanity bonuses' },
     { id: 'login', name: 'Log-in rewards' },
     { id: 'web', name: 'Web events' },
@@ -21,7 +22,7 @@ export const arknightsEvents: EventsConfig = {
   resets: [
     // Any Monday: the week starts over then, at 04:00 server time.
     { name: 'Annihilation', section: 'weekly', days: 7, from: '2026-12-21T04:00:00-07:00', reward: 'Up to 1,800 Orundum' },
-    { name: 'Certificate shop', section: 'seasonal', day: 1, hour: 4, order: 2, reward: 'Headhunting Permits restocked' },
+    { name: 'Certificate shop', section: 'shops', day: 1, hour: 4, reward: 'Headhunting Permits restocked' },
     // Monthly since July 2023, before that more often. The day is taken from its seasons, which
     // change on the 16th; not checked in game.
     { name: 'Stationary Security Service', section: 'seasonal', day: 16, hour: 4, order: 3, reward: 'Monthly rewards' },

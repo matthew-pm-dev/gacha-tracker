@@ -24,7 +24,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
           <h3>{s.name}</h3>
           <ul className="event-list">
             {s.events.map((e) => (
-              <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
+              <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} onNotDone={() => void setMark({ ...e, shopOnly: false }, null)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
             ))}
           </ul>
         </section>
@@ -46,11 +46,13 @@ interface RowProps {
   event: ShownEvent
   now: number
   onMark: (mark: MarkChoice | null) => void
+  /** Undoes being done with an event whose shop has taken its place. */
+  onNotDone: () => void
   phase: number
   onPhase: (phase: number) => void
 }
 
-function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
+function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase }: RowProps) {
   const ignored = e.mark === 'ignored' || e.mark === 'always'
   const end = closes(e)
   const time = e.startUnknown
@@ -77,8 +79,16 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         {e.reward && <div className="event-reward">{e.reward}</div>}
         {e.shop && (
           <div className="event-reward" title={`${e.shop.name} closes ${full(e.shop.end)}`}>
-            {e.shopOnly ? 'Event over, ' : ''}
+            {e.doneEarly ? 'Event done, ' : e.shopOnly ? 'Event over, ' : ''}
             {e.shop.name} open until {day(e.shop.end)}
+            {e.doneEarly && (
+              <>
+                {' · '}
+                <button type="button" className="link" onClick={onNotDone}>
+                  Event not done
+                </button>
+              </>
+            )}
           </div>
         )}
         {!!e.phases && !ignored && (
@@ -115,7 +125,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         ) : (
           <>
             {e.status !== 'upcoming' && (
-              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : undefined}>
+              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : e.shop && !e.shopOnly ? 'Done with the event. Its shop stays listed until you mark that done too.' : undefined}>
                 Done
               </button>
             )}

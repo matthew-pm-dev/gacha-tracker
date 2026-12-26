@@ -315,6 +315,10 @@ button.help {
   .popover { position-anchor: --help-anchor; inset: auto; left: anchor(left); bottom: anchor(top); margin: 0 0 8px; }
 }
 
+/* A short piece of text that stays together: without room it moves to the next line whole, and only breaks up when
+   it's wider than the box. Use this in cards rather than nowrap, which sticks out of the box instead. */
+.unit, .game-card .card-stats :is(small, .value) { display: inline-block; max-width: 100%; }
+
 /* ---- Home ---- */
 .overall { margin-bottom: 1.25rem; }
 .overall .lead { margin-bottom: 0.35rem; }
@@ -327,22 +331,74 @@ button.help {
 .toggle button + button { border-left: 1px solid var(--border); }
 .toggle button.on { background: var(--surface-2); color: var(--text); }
 .game-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1rem; }
+/* Every view's text in the same grid cell; the ones not showing still take up their height. */
+.view-tops { display: grid; }
+.view-tops > * { grid-area: 1 / 1; min-width: 0; }
+.view-tops > [inert], .head-actions[inert] { visibility: hidden; }
+.urgent-line { display: flex; align-items: baseline; margin: 0 0 0.2rem; white-space: nowrap; }
+.urgent-line b { color: var(--accent); flex: none; min-width: 4.8rem; font-variant-numeric: tabular-nums; }
+.urgent-line a { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text); text-decoration: none; }
+.urgent-line a:hover { text-decoration: underline; }
+.urgent-line .tag { flex: none; } /* long names are cut, never the game */
+.urgent-line .soon, .card-events .soon > .time, .soon > .fold-row .time { color: var(--urgent); }
+.urgent-line .last, .card-events .last > .time, .last > .fold-row .time { color: var(--bad); }
+.card-slot { position: relative; display: flex; }
+.card-slot > .game-card { flex: 1; min-width: 0; }
+.card-slot.dragged { z-index: 5; opacity: 0.92; }
+.card-slot.dragged > .game-card { border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.dragging-card, .dragging-card * { cursor: grabbing !important; user-select: none; }
+.card-grip { position: absolute; top: 0.6rem; right: 0.3rem; z-index: 2; display: flex; padding: 0.35rem 0.4rem; background: none; border: none; color: var(--muted); cursor: grab; touch-action: none; opacity: 0; }
+.card-slot:hover .card-grip, .card-grip:focus-visible, .dragged .card-grip { opacity: 0.7; }
+@media (hover: none) { .card-grip { opacity: 0.5; padding: 0.6rem; top: 0.35rem; right: 0.1rem; } }
+.reset-order { display: block; margin-top: 0.75rem; }
+.card-events { list-style: none; margin: 0.2rem 0; padding: 0; font-size: 0.9rem; }
+.card-events li { display: flex; align-items: center; gap: 0.5rem; min-height: 1.65rem; }
+.card-events .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
+.card-events .time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Several events in one row, which opens. */
+.card-events li.fold { display: block; }
+.fold-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 1.65rem; padding: 0; background: none; border: none; color: inherit; font: inherit; text-align: left; }
+.fold-row svg { flex: none; color: var(--muted); transition: transform 0.15s; }
+.fold-row:hover svg { color: var(--text); }
+.fold-row[aria-expanded='true'] svg { transform: rotate(180deg); }
+.fold-row .time { margin-left: auto; }
+.fold > ul { list-style: none; margin: 0 0 0.2rem 0.2rem; padding: 0 0 0 0.6rem; border-left: 1px solid var(--border); }
+.card-events .live > .time, .live > .fold-row .time { color: var(--accent); }
+.card-events.part { margin: 0; }
+.card-events.part + .part { border-top: 1px dashed var(--border); padding-top: 0.3rem; margin-top: 0.1rem; }
+.card-events :is(.soon, .last) > .time, :is(.soon, .last) > .fold-row .time { font-weight: 600; }
+.card-events .upcoming { color: var(--muted); }
+/* The heading's link covers the whole card; the rows sit on top of it. */
+.card-link { color: inherit; text-decoration: none; }
+.card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+.card-events .name, .mark-buttons { position: relative; z-index: 1; }
+/* Done and hide: only there when pointing at the row, so names get the whole width otherwise. */
+.mark-buttons { display: flex; gap: 0.2rem; }
+.mark-buttons button { padding: 0 0.4rem; font-size: 0.8rem; line-height: 1.35rem; color: var(--muted); }
+.mark-buttons button:first-child:hover { color: var(--good); border-color: var(--good); }
+.mark-buttons button:last-child:hover { color: var(--text); border-color: var(--text); }
+@media (hover: none) { .mark-buttons + .time { min-width: 3.9rem; text-align: right; } } /* always there, so in line */
+@media (hover: hover) {
+  .card-events li:not(.fold, :hover, :focus-within) .mark-buttons { width: 0; margin-left: -0.5rem; overflow: hidden; opacity: 0; }
+  .card-events li:not(.fold):hover, .fold-row:hover { background: linear-gradient(var(--surface-2), var(--surface-2)); box-shadow: -0.4rem 0 var(--surface-2), 0.4rem 0 var(--surface-2); }
+  .card-ending li:hover { background: none; box-shadow: none; }
+}
+.caught-up { color: var(--good); }
+.card-ending { border-top: 1px dashed var(--border); padding-top: 0.3rem; margin-top: 0.1rem; }
+.card-ending li { min-height: 1.4rem; }
 .game-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; }
 .game-card:hover { border-color: var(--accent); }
 .game-card b { font-size: 1.4rem; }
 .game-card .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .game-card .card-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.75rem; margin: 0.3rem 0; font-size: 0.9rem; }
 .game-card .card-stats dt { color: var(--muted); }
-.game-card .card-stats dt { white-space: nowrap; }
 .game-card .card-stats dd { margin: 0; text-align: right; min-width: 0; }
-.game-card .card-stats small { white-space: nowrap; }
 .game-card .card-stats small { color: var(--muted); }
 .game-card .card-stats.player { border-top: 1px dashed var(--border); padding-top: 0.45rem; margin-top: 0.1rem; }
 .game-card .card-stats .ok { color: var(--good); }
-.game-card .card-stats .value { white-space: nowrap; }
 .game-card .card-stats.player dd small { display: block; }
 .game-card .card-stats.player dd.wide { grid-column: 1 / -1; }
-.game-card .card-stats.player dd.wide small { display: inline; }
+.game-card .card-stats.player dd.wide small { display: inline-block; }
 
 /* ---- Settings ---- */
 .settings .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1rem; max-width: 760px; }
@@ -384,6 +440,7 @@ button.help {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   z-index: 10;
 }
+.toast-timer { position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform-origin: left; }
 .toast > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- "Other" source ---- */

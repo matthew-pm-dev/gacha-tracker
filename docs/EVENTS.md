@@ -6,6 +6,7 @@ events, sorts them by fixed rules and saves a list the app shows. Nothing in it 
 - `scripts/events/`: `update.ts` fetches (three to ten requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `arknights.ts` Arknights', `hi3.ts` HI3's, `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`, with game ids after it for only those games
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
+- `src/calc/eventcards.ts`, `src/ui/OverviewEvents.tsx`: the Overview's Events view ("On the Overview" below)
 - `src/ui/EventsView.tsx`: the tab. Sections with nothing in them are hidden, in every game
 - An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`).
 
@@ -63,13 +64,33 @@ they are now; a page for a new event can be thinner, so its section can change a
 ## Done and ignored
 
 Marks are kept per game in the `eventMarks` setting (so they're in backups). Done events turn green,
-ignored ones are dimmed. Neither moves: the list stays chronological. Both can be undone. Upcoming events can only be ignored.
+ignored ones are dimmed. Neither moves (except for shops, below): the list stays chronological. Both can be undone. Upcoming events can only be ignored.
 In the end game section, the time left of a done mode still turns orange, then red, as for events that aren't done: there the reset means a new round, so it still matters.
 
 - A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
 - What resets: done and ignored both last until the reset.
 - An ignored event offers **Always**: from then on every later run or reset starts ignored, until undone. It goes by the event's name, or its `series` where names change or several rows belong together (Stygian Onslaught, Return to Ridu, a side mode's two rows).
-- For the planned Overview summary of all games' events: leave out ignored ones (`mark` on what `eventSections` returns).
+- **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. Marking the event done puts its shop in its place, with "Event not done" to go back; the shop stays until it's marked too. Ignoring the event covers the shop.
+
+## On the Overview
+
+The Overview's Events view (`/?view=events`) has a card per game with what still takes the user's time. Rules in `src/calc/eventcards.ts`, drawn by `src/ui/OverviewEvents.tsx`. Done and ignored events never show.
+
+| Shows | What |
+|---|---|
+| Any time while running | Limited events, challenge modes, end game, weekly and seasonal content. Double drops and stamina bonuses too, and those are never cut off: they're easy to miss in game |
+| Last 3 days | Bingo and puzzles, long-term bonuses, web events, any shop whose event is over or done, and in-game shops that restock |
+| Never | Log-in and spending rewards, limited-time shops, returning-player events, anything not started yet |
+
+- Parts with a line between them: limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. A done event's shop moves there.
+- **Folds:** three or more weeklies left, three or more seasonal ones, or four or more end game modes share a row that opens. It shows the time of the first to end. With fewer they're plain rows: a click to see one or two things is a click too many. This is decided when the cards load and then stays, so nothing jumps while events are ticked off; a fold can go down to "(1 left)".
+- Ending soonest first in each part, up to 6 rows in all (weekly and seasonal ones and folds don't count and are never cut off) and then "+N more". What ends within 5 days always shows, even past 6: information goes before a tidy layout.
+- Long names are cut at the colon, then with "…". The tooltip has the whole name.
+- ✓ marks done, ✕ ignores this one time: the same marks as on the Events tab. Always ignoring is only on the tab for now.
+- With nothing left to do, a card shows what's coming up, or else the next patch: from `versions.ts`, or estimated from how long the last few patches ran ("around").
+- The text on top: the next three limited events to end in any game. End game, shops and weeklies are only on the cards. A game's events that end within an hour of each other share a line, or one patch end would fill it.
+- The Spending view's cards warn about limited events and shops in their last 2 days, orange, then red on the last day.
+- **The cards must not move when switching views.** All views' top texts share one grid cell (`.view-tops`), so it's always as tall as the tallest. A new view's text goes in there too.
 
 ## Adding another game
 
@@ -249,7 +270,8 @@ No patches: events follow each other, so nothing "ends with the patch". Addresse
 | Story events | Side stories, main story chapters, reruns and mini stories, with a label. Shops stay open 3 to 7 days longer |
 | Challenge and special modes | Contingency Contract (in a file of its own), Trials for Navigator, Vector Breakthrough, Stronghold Protocol, Duel Channel, Icebreaker Games, one-offs, limited mission sets, and unknown kinds, which are also reported |
 | Weekly | Annihilation: Monday 04:00, UTC-7 |
-| Monthly and seasonal | Integrated Strategies' monthly squad and contracts (newest theme, while it gets updates), certificate shop (1st), Stationary Security Service (16th), the rotating Annihilation map |
+| Monthly and seasonal | Integrated Strategies' monthly squad and contracts (newest theme, while it gets updates), Stationary Security Service (16th), the rotating Annihilation map |
+| Shops | Certificate shop (1st). On the Overview it's with the shops, for its last 3 days |
 | Sanity | All supply stages open; the last five came with Contingency Contract or Vector Breakthrough |
 | Log-in rewards | Sign-ins, lucky draws, birthdays, collabs without stages, free daily pulls on limited banners |
 | Web events | From the wiki only |

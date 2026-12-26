@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { NavLink, useParams } from 'react-router-dom'
 import { purchaseAmounts } from '../calc/purchase'
 import { db } from '../db/db'
@@ -17,6 +16,7 @@ import { PurchaseForm } from './PurchaseForm'
 import { SpendForm } from './SpendForm'
 import { SummaryView } from './SummaryView'
 import { TabBar } from './TabBar'
+import { UndoBar } from './UndoBar'
 
 export function GamePage() {
   const { gameId, tab = 'summary' } = useParams()
@@ -58,13 +58,6 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
     if (editing) dialog.current?.showModal()
     else dialog.current?.close()
   }, [editing])
-
-  // The undo bar hides itself after a while.
-  useEffect(() => {
-    if (!last) return
-    const t = setTimeout(() => setLast(null), TOAST_MS)
-    return () => clearTimeout(t)
-  }, [last])
 
   // Press N anywhere (outside a text field) to add a purchase.
   useEffect(() => {
@@ -185,35 +178,29 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
         )}
       </dialog>
 
-      {/* Outside the page, so it always sticks to the window. */}
-      {last &&
-        createPortal(
-          <div className="toast" role="status">
-            <span>
-              {last.kind === 'added' ? 'Added' : last.kind === 'edited' ? 'Saved changes to' : 'Deleted'}:{' '}
-              <b>{describe(last.purchase)}</b>
-            </span>
-            {last.kind !== 'deleted' && (
-              <button
-                className="link"
-                onClick={() => {
-                  const current = purchases.find((p) => p.id === last.purchase.id) ?? last.purchase
-                  setLast(null)
-                  setEditing(current)
-                }}
-              >
-                Edit
-              </button>
-            )}
-            <button className="link" onClick={undo}>
-              Undo
+      {last && (
+        <UndoBar change={last} ms={TOAST_MS} onClose={() => setLast(null)}>
+          <span>
+            {last.kind === 'added' ? 'Added' : last.kind === 'edited' ? 'Saved changes to' : 'Deleted'}:{' '}
+            <b>{describe(last.purchase)}</b>
+          </span>
+          {last.kind !== 'deleted' && (
+            <button
+              className="link"
+              onClick={() => {
+                const current = purchases.find((p) => p.id === last.purchase.id) ?? last.purchase
+                setLast(null)
+                setEditing(current)
+              }}
+            >
+              Edit
             </button>
-            <button className="icon" onClick={() => setLast(null)} aria-label="Dismiss">
-              ✕
-            </button>
-          </div>,
-          document.body,
-        )}
+          )}
+          <button className="link" onClick={undo}>
+            Undo
+          </button>
+        </UndoBar>
+      )}
     </section>
   )
 }

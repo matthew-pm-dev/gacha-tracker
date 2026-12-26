@@ -64,6 +64,8 @@ export interface EventMark {
   mark: 'done' | 'ignored'
   /** Counts for every later run or reset too, not just this one. */
   always?: boolean
+  /** About the event's shop, which is marked by itself: being done with the event doesn't mean being done buying. */
+  shop?: boolean
 }
 
 // A corrected start date shouldn't lose the mark, but the next run of a returning event is a new one.
@@ -71,10 +73,15 @@ const SAME_RUN_MS = 7 * DAY
 const KEEP_MARKS_MS = 365 * DAY
 
 /** `round`: its next run can be days away, so a mark is only for the exact same start. */
-type Marked = Pick<GameEvent, 'name' | 'start' | 'series'> & { round?: boolean }
+type Marked = Pick<GameEvent, 'name' | 'start' | 'series'> & { round?: boolean; shopOnly?: boolean }
 
+/** Ignoring an event covers its shop; marking it done doesn't. */
 const matches = (m: EventMark, e: Marked) =>
-  m.always ? m.name === (e.series ?? e.name) : m.name === e.name && Math.abs(Date.parse(m.start) - Date.parse(e.start)) < (e.round ? 1 : SAME_RUN_MS)
+  m.always
+    ? m.name === (e.series ?? e.name)
+    : m.name === e.name &&
+      Math.abs(Date.parse(m.start) - Date.parse(e.start)) < (e.round ? 1 : SAME_RUN_MS) &&
+      (!!m.shop === !!e.shopOnly || (!!e.shopOnly && m.mark === 'ignored'))
 
 /** What the user can say: done, ignored this time, or ignored from now on. */
 export type MarkChoice = EventMark['mark'] | 'always'
@@ -89,7 +96,7 @@ export function markOf(marks: EventMark[], e: Marked): MarkChoice | undefined {
 export function markEvent(marks: EventMark[], event: Marked, mark: MarkChoice | null, now: number): EventMark[] {
   const kept = marks.filter((m) => !matches(m, event) && (m.always || now - Date.parse(m.start) < KEEP_MARKS_MS))
   if (!mark) return kept
-  return [...kept, mark === 'always' ? { name: event.series ?? event.name, start: event.start, mark: 'ignored', always: true } : { name: event.name, start: event.start, mark }]
+  return [...kept, mark === 'always' ? { name: event.series ?? event.name, start: event.start, mark: 'ignored', always: true } : { name: event.name, start: event.start, mark, ...(event.shopOnly && { shop: true }) }]
 }
 
 /** The phase the user is on in each event that has them, by event name. */
@@ -108,16 +115,19 @@ export interface ShownEvent extends GameEvent {
   resets?: boolean
   /** Closed for a while after its end, then opens again. */
   round?: boolean
-  /** The event itself is over; only its shop is still open. */
+  /** The event itself is over or marked done; this is about its shop, which is still open. */
   shopOnly?: boolean
+  /** With `shopOnly`: the event is still running, but the user is done with it. */
+  doneEarly?: boolean
 }
 
-/** When there's nothing left to do: the event's end, or its shop's once the event is over. */
+/** When there's nothing left to do: the event's end, or its shop's once the event is over or done. */
 export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
 
 /**
  * Every section with its events: running ones first (ending soonest on top), then upcoming ones by
- * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it.
+ * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it,
+ * except that a done event makes way for its shop.
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
   const resets = cfg.resets.flatMap((r): (GameEvent & Pick<ShownEvent, 'resets' | 'round'> & Pick<WeeklyRounds, 'warn'>)[] => {
@@ -128,9 +138,11 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
   })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
-    if (status !== 'over') return [{ ...e, status, mark: markOf(marks, e) }]
+    const mark = markOf(marks, e)
     const shop = e.shop ? eventStatus({ start: e.start, end: e.shop.end }, now) : 'over'
-    return shop === 'over' ? [] : [{ ...e, status: shop, shopOnly: true, mark: markOf(marks, e) }]
+    const doneEarly = status !== 'over' && status !== 'upcoming' && mark === 'done' && shop !== 'over'
+    if (status !== 'over' && !doneEarly) return [{ ...e, status, mark }]
+    return shop === 'over' ? [] : [{ ...e, status: shop, shopOnly: true, ...(doneEarly && { doneEarly }), mark: markOf(marks, { ...e, shopOnly: true }) }]
   })
   const when = (e: ShownEvent) => (e.startUnknown ? Infinity : e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
