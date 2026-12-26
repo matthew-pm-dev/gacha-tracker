@@ -1,0 +1,99 @@
+# Reading a game's screen: lessons
+
+What building the recruitment helper (December 2026) taught us, for the next feature that reads the game live:
+pull autofill (4.6 in [PLAN.md](../PLAN.md)) and other utilities. How that helper itself works is in
+[UTILITIES.md](UTILITIES.md).
+
+## What to reuse
+
+| Piece | Where | Notes |
+|---|---|---|
+| Sharing a window | `shareWindow` in `src/lib/screen.ts` | Knows nothing about any game. Calls back 5 times a second, also while the app's tab is hidden |
+| Reading text | `readLine` in `src/lib/ocr.ts` | One line at a time; `only` limits the characters |
+| The loop | `src/ui/recruitReader.ts` | Made for recruitment. Copy its shape; pull out the shared parts once there's a second reader |
+| Finding things in a picture | `src/calc/recruitscreen.ts` | Pure functions on pixels, so they can be tested |
+| Messages | `setNotice`, and the "still sharing" popup in `RecruitHelper.tsx` | |
+
+## The shape that works
+
+1. **Glance** (5 times a second): compare small copies of only the parts that matter with the last ones. Cheap.
+   Anything told by color (picked, selected) comes straight from this, without reading text.
+2. **Wait until it settles**: when it looks different, wait until two glances in a row match. Otherwise it reads
+   halfway through a fade.
+3. **Read** the text once it has settled, and about once a second anyway.
+4. **Check** what was read against what the game can show. Reject everything else.
+5. **Report** only changes, and always say what is and isn't being read.
+
+Report the quick things first. Picks felt laggy only because they waited for the timer's text.
+
+## Speed
+
+Measured on one PC, so only a guide:
+
+- Text: about 20 to 30 ms per short line. Five tags took about 100 ms. The first read also loads about 7 MB.
+- Something told by color, from click to screen: 0.05 to 0.3 seconds.
+- New text on screen: about half a second after it stops moving.
+- Waiting for two equal readings a second apart is what costs time. Avoid needing it: see "Not tried yet".
+- Shrink the picture while drawing it (`grab(width)`). Copying a whole large window each time is slow.
+
+## Accuracy
+
+- **Known answers beat good reading.** Matching against a list of names, or accepting only possible values, fixes most
+  mistakes. Allow few wrong letters: half of one name can look like another (Supporter and Support).
+- **Find things by color and arrangement**, not fixed positions, so window size and title bar don't matter. Then place
+  the rest relative to what was found.
+- **Prepare each piece**: cut it out, enlarge it (text about 90 to 120 pixels high), make it black on white, leave a margin.
+- **Game screens move.** Dust drifting over the timer spoiled about 1 reading in 5. Keeping only shapes as tall as a
+  digit, moving them together, and allowing only digits brought it to about 1 in 75.
+- **Wide gaps make the reader invent characters.** Close them up.
+- **One reading is never proof.** A new value counts after two equal readings; "can't read" only after several misses.
+- **The mouse pointer is part of the game's picture**, so it can't be left out. Detect the covered part, keep the last
+  clear reading if the rest is unchanged, and tell the user.
+- **Never mix old and new.** After a change, forget what was read before instead of filling gaps with it. A wrong
+  answer is worse than none.
+
+## Testing
+
+- A clean fake window hides the real problems: the flickering timer passed every test and failed in the game. Fakes need
+  drifting specks, fades, a large window (2560×1440) and something covering a part.
+- Get a real screenshot early, and test by adding noise to it at several sizes.
+- Fake sharing by replacing `navigator.mediaDevices.getDisplayMedia` with a canvas's `captureStream()`. For a single
+  picture, use the screenshot button.
+- Record every state over 10 to 20 seconds. A single check misses flicker.
+- Tests can't replace a try in the real game.
+- Screenshots of a game can show account details. Keep them in `tmp/` and never commit them.
+
+## Technical traps
+
+- A hidden tab's timers are slowed down, so the loop's timer is in a worker, and pictures come from
+  `MediaStreamTrackProcessor` (Chromium only; elsewhere a `<video>`, which may stop while hidden).
+- Tesseract's files are served from our own site. The odd `?file=` in `ocr.ts` is needed, because the library adds a
+  file name to the address.
+- Results can arrive after sharing stopped. Number each run and drop late ones (`run` in the reader).
+- After several quick edits the dev server can serve half-written files: touch them and reload.
+
+## For the user
+
+- The browser asks which window to share every time. A minimized game sends no pictures. Phones can't share, but can
+  read a screenshot.
+- Stop sharing when leaving the page, and ask after a while if it seems forgotten. Keep the last results on screen.
+- Messages that change must not move the page: same size in every state.
+- The user looks at the game, not the app. Make the important thing readable at a glance; the tab's title helps too.
+- **Only look.** Never click, type or read the game's memory or files. Say that pictures stay on the device.
+
+## Not tried yet
+
+- **Comparing shapes instead of reading text**, for digits and fixed labels in a known font. Probably faster and steadier.
+- **Combining a few quick pictures** (the middle value of each pixel) to remove moving dust without waiting.
+- **Results on top of the game**, in a small always-on-top window.
+- **Several text readers at once**, for screens with many lines.
+
+## Before starting a new reader
+
+1. Get real screenshots: normal, with the pointer over it, in the middle of an animation, and at two window sizes.
+2. List what can be told by color or position alone, and what really needs reading.
+3. List every possible value, and how to spot an impossible one.
+4. Try a bare page that only reads and prints, in the real game, before building anything around it.
+
+For pull autofill also: the same result can be on screen for a while, or come up twice in a row for real, so decide how
+to tell a new pull from one already logged. Manual logging stays a full alternative ([PULL-TRACKER.md](PULL-TRACKER.md)).

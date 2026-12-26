@@ -13,6 +13,7 @@ Read only what the task needs.
 - [docs/OVERVIEW.md](docs/OVERVIEW.md): how the Overview's views work. Read before adding or changing one.
 - [docs/BANNERS.md](docs/BANNERS.md): how banner lists and versions update themselves. Read before changing the lists or their updater.
 - [docs/UTILITIES.md](docs/UTILITIES.md): the Utilities tab and its helpers (Arknights recruitment), reading the game's screen. Read before changing or adding one.
+- [docs/SCREEN-READING.md](docs/SCREEN-READING.md): lessons on reading a game's screen live. Read before building anything that does, like pull autofill.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
 - `private/NOTES.md` (git-ignored, only on the user's PC): personal details, open questions for the user, import status.

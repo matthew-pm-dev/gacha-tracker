@@ -29,7 +29,7 @@ Tabs were renamed 2026-12-24: Pulls is now **Pull savings**, Pull history is **P
 
 **First stats**: limited top-rarity units pulled, 50/50 and 75/25 losses and loss rate, total pulls and average pulls per featured unit per banner type, Endfield's guarantees hit and losses to limited. **Current pity and guarantee** per banner type also go to the Pulls tab ("enough for a guaranteed featured unit?"). The rest waits for phase 5.
 
-**Real-time capture (4.6), notes for later.** Choices: capture in the browser (`getDisplayMedia`, the user picks the game window) with OCR / image matching in JS, or a small Python helper that writes a file the site reads. Either way: one reference frame size, two agreeing reads before saving, check every read against known names, never send input to the game.
+**Real-time capture (4.6), notes for later.** Reading the screen in the browser works well (Arknights' recruitment helper): start from [SCREEN-READING.md](SCREEN-READING.md). Choices: capture in the browser (`getDisplayMedia`, the user picks the game window) with OCR / image matching in JS, or a small Python helper that writes a file the site reads. Either way: one reference frame size, two agreeing reads before saving, check every read against known names, never send input to the game.
 
 **Built so far (2026-12-16):**
 - Extra copies are tracked per item: normally past the max shows "R5+" / "C6+" (a maxed dupe), but for items worth several copies a new copy starts and shows as two tags, "x7" + "R2" (7th copy, at R2). Defaults in game settings (`copyItems`): Genshin's five Favonius weapons, HSR's Dance! Dance! Dance!; nothing for ZZZ or Arknights. The pull editor has a "Keep counting copies past R5" switch per item (`pullCopies` setting).
