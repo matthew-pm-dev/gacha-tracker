@@ -1,12 +1,13 @@
 # Events tab: design
 
-Status: built for Genshin, ZZZ and HSR 2026-12-25. A daily GitHub job (`.github/workflows/events.yml`) fetches the
+Status: built for Genshin, ZZZ, HSR and Endfield 2026-12-25. A daily GitHub job (`.github/workflows/events.yml`) fetches the
 events, sorts them by fixed rules and saves a list the app shows. Nothing in it needs a person or an AI.
 
-- `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `notes.ts` reads patch notes. By hand: `node scripts/events/update.ts`
+- `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `endfield.ts` Endfield's, `notes.ts` reads HoYo's patch notes. By hand: `node scripts/events/update.ts`
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
 - `src/ui/EventsView.tsx`: the tab
+- An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`). For any game: Arknights and HI3 need it too
 
 The job only saves and redeploys when something changed; an event merely finishing doesn't count. Daily
 because web events can be announced mid-patch and dates get corrected. If a game's wiki can't be read, that game's
@@ -116,7 +117,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 | --- | --- | --- | --- |
 | HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | **Built**: see "HSR" below |
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
-| Endfield | endfield.wiki.gg or the official news site; events not looked at | not tested | The wiki sometimes refuses requests. Ends can be words ("before the version update") |
+| Endfield | Patch notes from the official news feed, plus endfield.wiki.gg's `Events` table | both work | **Built**: see "Endfield" below |
 | Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
@@ -196,6 +197,39 @@ Untagged spending events should be caught by text too ("purchasing Monochromes",
 - **Phase count**: the wiki's `Enigma of the Labyrinth/Seasons` page, else the last known.
 - **Moved resets** (Shiyu Defense, Deadly Assault), saved in `zzz-resets.json`. Best source first: the patch notes ("The end time for Deadly Assault ... has been adjusted from ... to ...", 3.0, six weeks ahead; "Phase I ... will be updated on ...", 3.4, on the day), the round's wiki page (had 3.4's early end 3 days before), HoYoLAB's calendar. The resets after a moved one stay on schedule: true both times.
 - **Polychrome amounts**: HoYoLAB's event calendar, which has the same numbers as the in-game Polychrome Guide but only for the main events. HoYoLAB wants a login for it, so it's read through `api.ennead.cc`. The guide itself isn't published anywhere (looked 2026-12-25). Amounts only seen in game can go in `REWARDS` in `src/games/events/zzz.ts`; they show when the job finds none.
+
+**Endfield (built 2026-12-25)**
+
+*Sources*
+- **The patch notes are the main list**, from the official news feed (JSON, address in [REFERENCES.md](REFERENCES.md)). "New Events" has each event as "1. [Name] Kind Event" with "Event Time:"; "Event & Gameplay Updates" has Echoes of War's seasons and Umbral Monument's event. Same layout in all seven patches from 1.1 to 1.7: every event was read, with none unknown. They come out on patch day.
+- **Wiki, for what the notes leave out**: the Cargo table `Events` (name, kind, start and end per server group, in UTC) gives every event since launch in one request, 120 on 2026-12-25. Only the wiki has the 3-day sign-ins in a patch's last week. It gets a new patch's events 4 to 9 days early.
+- **Official per-event notices** (same feed) for one-offs missing from the notes: Party Together, Journey of the Long-Ear, Protocol Invitation.
+- GitHub's servers can read all of it (tested 2026-12-25, 3 rounds). If the wiki can't be read, what it gave before stays.
+- When they disagree, the notes win. The wiki had the wrong end for Roaming Wilderpaw (Jan 6; officially Dec 23), Corrupting Surge (Jun 4; officially May 22) and Northward to Peril (before its start). Its kinds are also spelled unevenly (`mail`, `camera` / `Camera`).
+- The wiki lacks future runs of Sanity Supply (the notes have them), as its page shows one run at a time.
+
+*Reading the notes*
+- Times are server time, America UTC-5. "Before version update and maintenance" and "Throughout the ... version" mean the patch's end, 17:00 the day before in America. The date is in the wiki's `Versions` table, an estimate until announced.
+- The date style changed from "2026/03/29 11:59" (1.1) to "Dec. 23, 2026 at 11:59". Months can be "June", "July" or "Sept.".
+- Traps: the kind can come before the name ("Typhoeus Narrative Event [..]"); "Limited-Time Sign-In" lacks the word "Event"; Sanity Supply lists several runs, and separate lines per server when a run meets the patch's end; 1.5 has "■ Event Time:" instead of "·".
+- Some events have a shop open longer than the event: Contingency Contract's Secret Sanctuary (up to 5 weeks after its start), AIC Support's Goods Exchange (about 6 days more).
+
+*Sections (`scripts/events/endfield.ts`), decided 2026-12-25*
+
+| Section | What goes in |
+| --- | --- |
+| In-game limited | Fun & Games, Challenge (all but the end game ones), Guide, Camera, Building, AIC Production, Supply, Space Exploration, Fest, puzzle sets (Delver of the Cryptic), and unknown kinds, which are also reported |
+| End game | Echoes of War (a season is 3 to 4 weeks, two per patch, back to back), Umbral Monument's reward event ("Monumental ...", 2 to 4 weeks, one per patch), Contingency Contract (June and November so far) |
+| Weekly | Weekly Routine (Monday 04:00, 500 Oroberyl) |
+| Sanity | Sanity Supply (about every 3 weeks, 7 days), Contingency Readiness |
+| Log-in rewards | Sign-In, Giveaway (a free 5★ operator), Celebration events that are check-ins; other Celebration ones are limited events |
+| Spending rewards | Tribute (monthly pass); one so far |
+| Web events | Events played on a web page. The notes call them Fun & Games; only the details say "web event" (OrbiPom, Prezzies). Inviting returning players: dimmed |
+
+- Hidden: banners and Combat Drills, Protocol Pass, permanent and beginner activities, Narrative events (their rewards stay after the event page goes, so there's no deadline), Return, giveaways by mail, Discord and other community events.
+- Weekly chores left out as minor, mostly done along with the dailies: Stock Bill shops. Etchspace Salvage is a defunct legacy mode.
+- **Delver of the Cryptic**: the stages are permanent, but a limited event comes with each new set. The notes give its start and no end; it's taken to end with the patch (decided 2026-12-25). Esoteric Mycology (1.7) is the last set; a new version is promised for 2.X, and the same rule should apply.
+- **Shattered Protocol** (coming in 2.X, permanent): tentatively a new seasonal section, like HoYo's modes of that kind. The job reports it when the patch notes first name it; see [TODO.md](../TODO.md).
 
 **Traps found with Genshin**
 - Wiki dates can be wrong, and its info box can disagree with its own text. Trust the notices for ends.

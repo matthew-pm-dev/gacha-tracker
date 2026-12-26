@@ -17,6 +17,8 @@ export interface GameEvent {
   order?: number
   /** Number of phases the user can keep track of. */
   phases?: number
+  /** A shop for the event's rewards that closes later than the event itself. */
+  shop?: { name: string; end: string }
 }
 
 /** An end game mode that starts over on the same day every month, so it needs no fetching. */
@@ -52,6 +54,6 @@ export interface EventsConfig {
   serverOffset: number
   resets: (MonthlyReset | CycleReset)[]
   /** Where the dates come from, credited on the page. */
-  source: { name: string; url: string }
+  source: { name: string; url: string; /** The other source; in-game notices unless it says otherwise. */ also?: string }
   list: GameEvent[]
 }

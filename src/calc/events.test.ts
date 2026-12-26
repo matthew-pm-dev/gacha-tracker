@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, type EventMark } from './events'
+import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, type EventMark } from './events'
 
 const SECTIONS: EventsConfig['sections'] = (['limited', 'endgame', 'weekly', 'resin', 'web'] as const).map((id) => ({ id, name: id }))
 const at = (s: string) => Date.parse(s)
@@ -97,6 +97,20 @@ describe('eventSections', () => {
   })
   it('adds the monthly resets', () => {
     expect(names('endgame')).toEqual(['Tower'])
+  })
+})
+
+describe('a shop that outlives its event', () => {
+  const event: GameEvent = { name: 'Contract', section: 'endgame', start: '2030-03-01T00:00:00Z', end: '2030-03-10T00:00:00Z', shop: { name: 'Shop', end: '2030-03-20T00:00:00Z' } }
+  const cfg: EventsConfig = { sections: SECTIONS, serverOffset: -5, resets: [], source: { name: '', url: '' }, list: [event] }
+  const at = (iso: string) => eventSections(cfg, Date.parse(iso)).flatMap((s) => s.events)[0]
+  it("counts down to the event's end, then to the shop's", () => {
+    expect(at('2030-03-09T12:00:00Z')).toMatchObject({ status: 'last' })
+    expect(closes(at('2030-03-09T12:00:00Z'))).toBe(event.end)
+    expect(at('2030-03-12T00:00:00Z')).toMatchObject({ status: 'live', shopOnly: true })
+    expect(closes(at('2030-03-12T00:00:00Z'))).toBe('2030-03-20T00:00:00Z')
+    expect(at('2030-03-19T12:00:00Z')).toMatchObject({ status: 'last', shopOnly: true })
+    expect(at('2030-03-20T00:00:00Z')).toBeUndefined()
   })
 })
 

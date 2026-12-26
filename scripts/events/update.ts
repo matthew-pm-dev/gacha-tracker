@@ -1,6 +1,7 @@
 // Keeps the event lists up to date. Run by .github/workflows/events.yml every day, or by hand:
 // `node scripts/events/update.ts`. Three to six requests per game: the wiki's event list, those
-// events' pages, the official in-game notices (for end dates), and for HSR and ZZZ a few extras. The rules are in docs/EVENTS.md.
+// events' pages, the official in-game notices (for end dates), and for HSR and ZZZ a few extras.
+// Endfield's come from its patch notes and the wiki's event table. The rules are in docs/EVENTS.md.
 //
 // A game whose wiki can't be read keeps its list, and is named in tmp/events-failed.txt. What needs
 // a person goes in tmp/events-problems.md.
@@ -8,9 +9,10 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { GameEvent, MovedReset } from '../../src/games/events/types.ts'
 import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
+import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
 import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, type HsrCalendar } from './hsr.ts'
 import { noticeText, patchNotes } from './notes.ts'
-import { applyNotices, listedEvents, nextList, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
+import { applyNotices, isOver, listedEvents, nextList, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
 import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
 
 async function json<T>(url: string): Promise<T> {
@@ -63,6 +65,7 @@ async function fromCategories(wiki: string): Promise<WikiPage[]> {
   return [...pages.values()]
 }
 
+/** A game read from its wiki's event pages. */
 interface Game {
   id: string
   pages: () => Promise<WikiPage[]>
@@ -142,7 +145,46 @@ const finishHsr: Game['finish'] = async (events, { pages, notices, old, problems
   return [...addHsrRewards(merged.events, calendar ?? {}, listed, old), arbitration, ...hsrSeasons(pages, patch, old, now)]
 }
 
-const GAMES: Game[] = [
+const ENDFIELD_NEWS = 'https://web-news.gryphline.com/api/bulletin'
+const ENDFIELD_LANG = 'lang=en-us&code=arknights_endfield_official'
+const readBulletin = async (cid: string) => bulletinLines((await json<{ data: { data: string } }>(`${ENDFIELD_NEWS}/${encodeURIComponent(cid)}?${ENDFIELD_LANG}`)).data.data)
+const endfieldTable = async <T>(table: string, fields: string, order: string) =>
+  (
+    await json<{ cargoquery: { title: T }[] }>(
+      `https://endfield.wiki.gg/api.php?format=json&action=cargoquery&limit=500&tables=${table}&fields=${fields}&order_by=${encodeURIComponent(`${order} DESC`)}`,
+    )
+  ).cargoquery.map((r) => r.title)
+
+/** Endfield's list, from the patch notes first. */
+async function listEndfield(old: GameEvent[], problems: string[]): Promise<GameEvent[]> {
+  const news = (await json<{ data: { list: Bulletin[] } }>(`${ENDFIELD_NEWS}?${ENDFIELD_LANG}&page=1&pageSize=20`)).data.list
+  const notes = latestNotes(news)
+  if (!notes) throw new Error("the patch notes aren't in the news feed")
+  const [lines, rows, versions] = await Promise.all([
+    readBulletin(notes.cid),
+    optional("The wiki's events", endfieldTable<WikiEvent>('Events', 'Event,Type,AmeuStartTime,AmeuEndTime', 'AmeuStartTime')),
+    optional("The wiki's versions", endfieldTable<WikiVersion>('Versions', 'Version,NewsNumber,StartTime,EndTime', 'StartTime')),
+  ])
+  const patch = endfieldPatch(lines, versions?.find((v) => v.NewsNumber === notes.cid || notes.title.startsWith(`[${v.Version}]`)))
+  if (!patch) throw new Error("the patch's start wasn't found")
+  const listed = endfieldNotes(lines, patch)
+  if (!listed.events.length) throw new Error('no events found in the patch notes: has their layout changed?')
+  const extra = wikiOnly(rows ?? [], listed.names, patch, now)
+
+  const known = [...listed.names, ...extra.events.map((e) => e.name)]
+  const single: GameEvent[] = []
+  for (const b of news.filter((n) => n.displayTime * 1000 >= Date.parse(patch.start) - 7 * 86_400_000)) {
+    const about = eventNotice(b)
+    if (!about || known.includes(about.name)) continue
+    const event = sortEventNotice(about.name, about.kind, (await optional(b.title, readBulletin(b.cid))) ?? [], patch)
+    if (event) single.push(event)
+  }
+  for (const l of [...listed.log, ...extra.log]) console.log(l)
+  problems.push(...listed.problems, ...extra.problems)
+  return keepOld([...listed.events, ...extra.events, ...single], old, !!rows && !!versions, now).filter((e) => !isOver(e, now))
+}
+
+const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
   {
     id: 'genshin',
     pages: () => fromEventPage('https://genshin-impact.fandom.com/api.php?format=json&'),
@@ -164,6 +206,7 @@ const GAMES: Game[] = [
     notices: ZZZ_NOTICES('getAnnList'),
     finish: finishZzz,
   },
+  { id: 'endfield', list: listEndfield },
 ]
 
 async function readNotices(url: string): Promise<Notice[]> {
@@ -173,12 +216,10 @@ async function readNotices(url: string): Promise<Notice[]> {
   return groups.flatMap((g) => g.list).map((n) => ({ ...n, subtitle: n.subtitle.replace(/ Event Details$/, '') }))
 }
 
-/** Updates one game's list. Returns what needs a look. */
-async function update(game: Game): Promise<string[]> {
-  const file = `src/games/events/${game.id}.json`
+/** The events of a game read from its wiki's pages. */
+async function listFromWiki(game: Game, old: GameEvent[], problems: string[]): Promise<GameEvent[]> {
   const pages = await game.pages()
   if (!pages.length) throw new Error("the wiki's event list is empty: has the page changed?")
-  const problems: string[] = []
   const found: GameEvent[] = []
   for (const p of pages) {
     const sorted = game.sort(p)
@@ -198,15 +239,22 @@ async function update(game: Game): Promise<string[]> {
     // Keep end dates that an earlier run corrected; the next run checks them again.
     console.warn(`The in-game notices couldn't be read, so end dates weren't checked: ${String(e)}`)
   }
-  const old = JSON.parse(readFileSync(file, 'utf8')) as GameEvent[]
   const checked = applyNotices(found, notices)
   if (!notices.length) checked.events = checked.events.map((e) => ({ ...e, end: old.find((o) => o.name === e.name && o.start === e.start)?.end ?? e.end }))
   for (const c of checked.changes) console.log(`Corrected: ${c}`)
-  if (game.finish) checked.events = await game.finish(checked.events, { pages, notices, old, problems })
+  console.log(`${pages.length} events on the wiki.`)
+  return game.finish ? game.finish(checked.events, { pages, notices, old, problems }) : checked.events
+}
 
-  const list = nextList(old, checked.events, now)
+/** Updates one game's list. Returns what needs a look. */
+async function update(game: (typeof GAMES)[number]): Promise<string[]> {
+  const file = `src/games/events/${game.id}.json`
+  const problems: string[] = []
+  const old = JSON.parse(readFileSync(file, 'utf8')) as GameEvent[]
+  const events = 'list' in game ? await game.list(old, problems) : await listFromWiki(game, old, problems)
+  const list = nextList(old, events, now)
   writeFileSync(file, list.length ? `[\n${list.map((e) => `  ${JSON.stringify(e)}`).join(',\n')}\n]\n` : '[]\n')
-  console.log(`${pages.length} events on the wiki, ${checked.events.length} shown.`)
+  console.log(`${events.length} shown.`)
   return problems
 }
 

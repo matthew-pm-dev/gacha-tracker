@@ -94,7 +94,12 @@ export interface ShownEvent extends GameEvent {
   mark?: MarkChoice
   /** Starts over at its end. */
   resets?: boolean
+  /** The event itself is over; only its shop is still open. */
+  shopOnly?: boolean
 }
+
+/** When there's nothing left to do: the event's end, or its shop's once the event is over. */
+export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
 
 /**
  * Every section with its events: running ones first (ending soonest on top), then upcoming ones by
@@ -108,9 +113,11 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
   })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
-    return status === 'over' ? [] : [{ ...e, status, mark: markOf(marks, e) }]
+    if (status !== 'over') return [{ ...e, status, mark: markOf(marks, e) }]
+    const shop = e.shop ? eventStatus({ start: e.start, end: e.shop.end }, now) : 'over'
+    return shop === 'over' ? [] : [{ ...e, status: shop, shopOnly: true, mark: markOf(marks, e) }]
   })
-  const when = (e: ShownEvent) => (e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(e.end) : Infinity)
+  const when = (e: ShownEvent) => (e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
   const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
   return cfg.sections.map((s) => ({ ...s, events: shown.filter((e) => e.section === s.id).sort(order) }))

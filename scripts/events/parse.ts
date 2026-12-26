@@ -173,15 +173,18 @@ export function applyNotices(events: GameEvent[], notices: Notice[]): { events: 
   return { events: fixed, changes }
 }
 
+/** Over for good: its shop has closed too. */
+export const isOver = (e: GameEvent, now: number) => !!e.end && Date.parse(e.shop?.end ?? e.end) <= now
+
 /**
  * The list to save. If all that happened is that finished events left the wiki's list, the old list
  * stays: the app already hides those, and saving would only redeploy the site for nothing.
  */
 export function nextList(old: GameEvent[], found: GameEvent[], now: number): GameEvent[] {
-  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.reward, e.lowPriority, e.link, e.series, e.phases])
+  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.reward, e.lowPriority, e.link, e.series, e.phases, e.shop])
   const before = new Set(old.map(key))
   const after = new Set(found.map(key))
   const gone = old.filter((e) => !after.has(key(e)))
-  const same = found.every((e) => before.has(key(e))) && gone.every((e) => e.end && Date.parse(e.end) <= now)
+  const same = found.every((e) => before.has(key(e))) && gone.every((e) => isOver(e, now))
   return same ? old : [...found].sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.name.localeCompare(b.name, 'en'))
 }

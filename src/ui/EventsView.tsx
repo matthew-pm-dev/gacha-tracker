@@ -1,4 +1,4 @@
-import { eventSections, formatTimeLeft, markEvent, phaseOf, type MarkChoice, type ShownEvent } from '../calc/events'
+import { closes, eventSections, formatTimeLeft, markEvent, phaseOf, type MarkChoice, type ShownEvent } from '../calc/events'
 import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
 import type { EventsConfig } from '../games/events/types'
 import type { GameId } from '../games/types'
@@ -36,7 +36,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
         <a href={cfg.source.url} target="_blank" rel="noreferrer">
           {cfg.source.name}
         </a>{' '}
-        and in-game notices, checked daily.
+        and {cfg.source.also ?? 'in-game notices'}, checked daily.
       </p>
     </div>
   )
@@ -54,11 +54,12 @@ interface RowProps {
 
 function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
   const ignored = e.mark === 'ignored' || e.mark === 'always'
+  const end = closes(e)
   const time =
     e.status === 'upcoming'
       ? `Starts in ${formatTimeLeft(Date.parse(e.start) - now)}`
-      : e.end
-        ? `${e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(e.end) - now)}`
+      : end
+        ? `${e.shopOnly ? 'Shop closes' : e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
   return (
     <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
@@ -74,6 +75,12 @@ function EventRow({ event: e, now, onMark, phase, onPhase }: RowProps) {
         </span>
         {e.lowPriority && <span className="tag">returning players</span>}
         {e.reward && <div className="event-reward">{e.reward}</div>}
+        {e.shop && (
+          <div className="event-reward" title={`${e.shop.name} closes ${full(e.shop.end)}`}>
+            {e.shopOnly ? 'Event over, ' : ''}
+            {e.shop.name} open until {day(e.shop.end)}
+          </div>
+        )}
         {!!e.phases && !ignored && (
           <div className="event-phases" role="group" aria-label="Phase you're on">
             Phase

@@ -1,0 +1,10 @@
+[
+  {"name":"Array Building: Mend the Old Gash","section":"limited","start":"2026-11-24T23:00:00-05:00","end":"2027-01-06T22:00:00+00:00"},
+  {"name":"Echoes of War: Season of Wariness","section":"endgame","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"300 Oroberyl","series":"Echoes of War"},
+  {"name":"Lucky Carrot's Games of Wonder","section":"limited","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"1,000 Oroberyl"},
+  {"name":"RISE! MEGA ARENA!","section":"limited","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"1,200 Oroberyl"},
+  {"name":"Workers' Guards: Roll Call","section":"login","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"Free 5★: Mimino"},
+  {"name":"Endmin! Let's Sort the Prezzies!","section":"web","start":"2026-12-23T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"300 Oroberyl"},
+  {"name":"Delver of the Cryptic: Esoteric Mycology","section":"limited","start":"2026-12-27T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"600 Oroberyl","series":"Delver of the Cryptic"},
+  {"name":"Sanity Supply","section":"resin","start":"2026-12-31T04:00:00-05:00","end":"2027-01-06T17:00:00-05:00","reward":"Free Sanity for daily missions"}
+]

@@ -38,7 +38,7 @@ Downloads made from these sources sit in the git-ignored `tmp/wiki/` (raw API an
 
 What an updater could read for each game. "Tested" means a plain request from a PC with a generic
 User-Agent returned the data on 2026-12-24. **From GitHub's servers**, which some sites
-refuse, the Genshin, HSR and ZZZ wikis and notice boards all worked on 2026-12-25; the rest is untried. Decisions and things to check are in [TODO.md](../TODO.md).
+refuse, the Genshin, HSR and ZZZ wikis and notice boards and Endfield's news feed and wiki all worked on 2026-12-25; the rest is untried. Decisions and things to check are in [TODO.md](../TODO.md).
 
 | Game | Best source for dates | Second source / names | Verdict |
 | --- | --- | --- | --- |
@@ -75,7 +75,11 @@ refuse, the Genshin, HSR and ZZZ wikis and notice boards all worked on 2026-12-2
 - endfield.wiki.gg `Headhunting/Banners/2026`, `Arsenal_Exchange/Issues/2026` (`action=parse&prop=wikitext`), and `action=cargoquery&tables=Versions&fields=Version,StartTime,EndTime`. Tested (it refused requests on 2026-12-20, so it may again). Dates for both server groups. Its editors mark some weapon ends "not final". Cargo times are UTC. A `2027` page will be needed from January.
 - The current version ends Jan 7 (Asia) / Jan 6 (America, Europe) according to the wiki. No 1.8 date or banners found from any official source.
 - Reruns (`RE-Factor Headhunting` on the wiki, 2026-12-24): pity is shared only between reruns of the same operator, never with Chartered banners; 120 for the featured one; losses are standard 6★s only. The rerun weapon issue has the same dates as the operator, unlike first runs (3 Chartered banners).
-- No public game data or notice-board address was found.
+- **Official news as JSON** (tested 2026-12-25): `https://web-news.gryphline.com/api/bulletin?lang=en-us&code=arknights_endfield_official&page=1&pageSize=20` (20 at most per page, 148 notices back to 2023; `tab` is `notices`, `news` or `events`), and `/api/bulletin/<cid>` with the same `lang` and `code` for the text. Easier than reading the news pages.
+- Patch notes by version (`cid`): 1.1 8907, 1.2 0751, 1.3 0758, 1.4 5200, 1.5 5208, 1.6 9560, 1.7 0740. The wiki's `Versions` table has them as `NewsNumber`. None found for 1.0.
+- GitHub's servers can read the news feed and the wiki's tables (tested 2026-12-25).
+- Events: the wiki's Cargo table `Events` (`Event,Type,AmeuStartTime,AmeuEndTime,AsiaStartTime,AsiaEndTime`, UTC). How it compares with the patch notes: "Endfield" in [EVENTS.md](EVENTS.md).
+- No public game data or in-game notice-board address was found.
 
 **Arknights**
 - `https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel/gacha_table.json`: `gachaPoolClient` has each banner's `openTime` / `endTime` (Unix time). Tested, updated the same day. Extracted from the global game's own files, so it includes banners up to about two weeks ahead (to Jan 15). `activity_table.json` next to it has the events. The older, better known `Kengxxiao/ArknightsGameData_YoStar` **stopped in November 2025**: don't use it.

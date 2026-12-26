@@ -1,3 +1,4 @@
+import { endfieldEvents } from './events/endfield'
 import type { CatalogItem, Channel, GameConfig } from './types'
 
 // Arknights: Endfield. Official CAD prices are shown before tax; the store adds sales tax
@@ -30,6 +31,7 @@ export const endfield: GameConfig = {
   name: 'Arknights: Endfield',
   shortName: 'Endfield',
   available: true,
+  events: endfieldEvents,
   primaryCurrency: 'oroberyl',
   currencies: [
     { id: 'oroberyl', name: 'Oroberyl', value: 1 },

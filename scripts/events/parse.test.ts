@@ -118,6 +118,13 @@ describe('nextList', () => {
     const old = [a, b]
     expect(nextList(old, [b], now)).toBe(old)
   })
+  it('waits for the shop of a finished event', () => {
+    const shop: GameEvent = { ...a, shop: { name: 'Shop', end: '2030-03-15T00:00:00Z' } }
+    expect(nextList([shop, b], [b], now)).toEqual([b])
+    expect(nextList([a, b], [shop, b], now)).toEqual([shop, b])
+    const old = [shop, b]
+    expect(nextList(old, [b], Date.parse('2030-03-16T00:00:00Z'))).toBe(old)
+  })
   it('saves new, changed and cancelled events, by start', () => {
     const c: GameEvent = { ...b, name: 'C', start: '2030-03-01T12:00:00Z' }
     expect(nextList([a, b], [b, c], now)).toEqual([c, b])
