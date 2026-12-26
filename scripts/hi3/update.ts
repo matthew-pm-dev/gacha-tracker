@@ -7,12 +7,19 @@
 // - Which weapon and stigmata "X Equipment" or "X DLC" (a new Divine Key) means: the HI3 wiki, or
 //   HoYo's post until the wiki has it. Kept in gear.json.
 //
+// - A picture for every item that doesn't have one yet: HoYo's debut posts, or the wiki. Fetched by
+//   scripts/art/banner-art.py (needs Python with Pillow).
+//
 // Anything it can't work out is left out and listed in tmp/hi3-problems.md. It never guesses.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   addDays,
   applyOfficialEnds,
+  artItems,
+  artJob,
   calendarVersions,
+  debutPost,
   gearFromItems,
   gearFromPost,
   mergeGear,
@@ -23,6 +30,7 @@ import {
   toBanners,
   type Banner,
   type Gear,
+  type Post,
 } from './parse.ts'
 
 const DATA = 'src/games/pulldata/hi3.json'
@@ -31,6 +39,9 @@ const VERSIONS = 'src/games/versions.ts'
 const PROBLEMS = 'tmp/hi3-problems.md'
 const WIKI = 'https://honkaiimpact3.fandom.com/api.php?format=json&'
 const HOYOLAB = 'https://bbs-api-os.hoyolab.com/community/post/wapi/'
+const SEARCH = 'https://bbs-api-os.hoyolab.com/community/search/wapi/search/post?game_id=1&page_size=20&keyword='
+const ART = 'src/assets/banners/hi3'
+const ART_JOBS = 'tmp/hi3-art-jobs.json'
 const OFFICIAL_ACCOUNT = '147839994'
 
 interface Data {
@@ -95,6 +106,42 @@ async function hoyoPosts(): Promise<string[]> {
       return plainText(r.data.post.post.content)
     }),
   )
+}
+
+/** HoYo's posts that mention a name. */
+async function searchPosts(name: string): Promise<Post[]> {
+  type Found = { data: { list: { post: { uid: string; subject: string; created_at: number }; image_list?: Post['images'] }[] } }
+  const r = await json<Found>(SEARCH + encodeURIComponent(name))
+  return r.data.list
+    .filter((x) => String(x.post.uid) === OFFICIAL_ACCOUNT)
+    .map((x) => ({ subject: plainText(x.post.subject), date: new Date(x.post.created_at * 1000).toISOString(), images: x.image_list ?? [] }))
+}
+
+/** Fetches the pictures that are missing. Problems here never stop the banner update. */
+async function updateArt() {
+  const missing = () => artItems(data.banners).filter((i) => !existsSync(`${ART}/${artJob(i).file}.webp`))
+  const items = missing()
+  if (!items.length) return
+  const jobs = []
+  for (const item of items) {
+    const name = item.kind === 'weapon' ? data.owners[item.name] : item.name
+    const kind = item.kind === 'weapon' ? 'battlesuit' : item.kind
+    const set = gear.find((g) => g.weapon === item.name)
+    let post: Post | undefined
+    try {
+      if (name) post = debutPost(name, kind, await searchPosts(name))
+      // A later weapon (a Divine Key) isn't in its battlesuit's post.
+      const out = versionStarts.get(set?.version ?? '') ?? data.banners.find((b) => b[3][0] === item.name)![1]
+      if (item.kind === 'weapon' && post && post.date < addDays(out, -45)) post = undefined
+    } catch (e) {
+      console.warn(`HoYoLAB couldn't be searched for ${name}: ${String(e)}`)
+    }
+    jobs.push(artJob(item, post, set?.stigmata))
+  }
+  writeFileSync(ART_JOBS, JSON.stringify(jobs, null, 2))
+  const run = spawnSync('python', ['scripts/art/banner-art.py', '--jobs', ART_JOBS], { stdio: 'inherit' })
+  if (run.error) problems.push(`The pictures couldn't be fetched: ${run.error.message}`)
+  problems.push(...missing().map((i) => `${i.name}: no picture found. Add one to scripts/art/banner-art.json as ${artJob(i).file}.`))
 }
 
 const old = read<Data>(DATA)
@@ -195,6 +242,7 @@ writeFileSync(DATA, format(data))
 writeFileSync(GEAR, `[\n${gear.map((g) => `  ${JSON.stringify(g)}`).join(',\n')}\n]\n`)
 writeFileSync(VERSIONS, versionsFile)
 mkdirSync('tmp', { recursive: true })
+await updateArt()
 writeFileSync(PROBLEMS, problems.map((p) => `- ${p}\n`).join(''))
 console.log(`${data.banners.length} banners, versions ${wanted.join(', ')} checked.`)
 if (problems.length) console.log(`Needs a look:\n${problems.join('\n')}`)

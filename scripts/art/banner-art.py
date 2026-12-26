@@ -6,16 +6,22 @@
                                               the ones the banner updater asks for (docs/BANNERS.md)
 
 Needs Pillow and curl. New banners of Genshin, HSR, ZZZ and Endfield get theirs through --jobs, every
-day on GitHub. What was picked by hand is in banner-art.json next to this file, and wins:
+day on GitHub; HI3's come with its own updater (scripts/hi3/). What was picked by hand is in banner-art.json next to this file, and wins:
     game, file  -> src/assets/banners/<game>/<file>.webp. The name has to be the one the app looks
-                   for: <type>-<start date>-<banner name>, or just the type for standard banners
-                   (bannerArtKey in src/games/bannerart.ts; a test checks them).
+                   for: <type>-<start date>-<banner name>, or just the type for standard banners,
+                   or just an item's name for all banners of it (HI3)
+                   (src/games/bannerartkey.ts; a test checks them).
     url         -> the picture, or
     wiki, title -> a picture on a wiki, by its file name
     figure      -> true for a character picture without a background: put on the right of an empty card
 
     part        -> [left, right] as fractions of the width: only show that part, on the right of the
                    card. For art with its subject on the left, where the card's text covers it
+
+    box         -> HI3 equipment, the weapon on the right and its stigmata next to it: "panel" for the
+                   last picture of a debut post (weapon in the left panel, then the stigmata), which only
+                   needs swapping around. Or where the weapon is, [left, top, right, bottom] as fractions,
+    stigmata    -> and with that, the names of their pictures on the wiki, or a url and the boxes in it
 
 SIZE: cards on the banner picker are about 260 to 450 px wide, so 640x360 stays sharp on most
 screens. Change it, and run with --all, whenever the cards change size.
@@ -24,7 +30,7 @@ import argparse, io, json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import quote
-from PIL import Image, ImageChops, ImageOps
+from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
 SIZE = (640, 360)
 QUALITY = 72
@@ -58,8 +64,73 @@ def right_side(im):
     return card
 
 
-def shrink(data, figure, part):
+def panel(im):
+    """HI3's weapon panel: it ends where the first stigma starts, at the strongest vertical line there."""
+    g = im.convert('L').resize((800, 400))
+    def line(x):
+        return ImageStat.Stat(ImageChops.difference(g.crop((x, 90, x + 1, 310)), g.crop((x + 2, 90, x + 3, 310)))).mean[0]
+    return max(range(195, 280), key=line) / 800
+
+
+def cut(im, box):
+    return im.crop((int(im.width * box[0]), int(im.height * box[1]), int(im.width * box[2]), int(im.height * box[3])))
+
+
+def high(im, h=SIZE[1]):
+    return im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
+
+
+def on_dark(im):
+    """Without see-through parts."""
+    flat = Image.new('RGBA', im.size, (34, 38, 48, 255))
+    flat.alpha_composite(im.convert('RGBA'))
+    return flat
+
+
+def alone(im):
+    """A weapon cut out of a bigger picture, on a blurred background in its own colors."""
+    w, h = 236, SIZE[1]
+    im = on_dark(im)
+    scale = min(w / im.width, 330 / im.height)
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    back = im.resize((w, h)).filter(ImageFilter.GaussianBlur(45))
+    # Its edges fade into the background.
+    mask = Image.new('L', im.size, 0)
+    mask.paste(255, (10, 10, im.width - 10, im.height - 10))
+    back.paste(im, ((w - im.width) // 2, round(h * 0.45) - im.height // 2), mask.filter(ImageFilter.GaussianBlur(5)))
+    return back
+
+
+def equipment(im, box, stigmata):
+    """The weapon on the right of the card and its stigmata next to it, under the text."""
+    if box == 'panel':
+        end = panel(im)
+        right, left = high(on_dark(cut(im, [0.01, 0.04, end, 0.96]))), high(on_dark(cut(im, [end, 0.04, 0.975, 0.96])))
+    else:
+        right, left = alone(cut(im.convert('RGBA'), box)), None
+        if stigmata:
+            tiles = [ImageOps.fit(on_dark(t), (150, SIZE[1]), Image.LANCZOS) for t in stigmata]
+            left = Image.new('RGBA', (156 * len(tiles), SIZE[1]), right.getpixel((3, 180)))
+            for i, t in enumerate(tiles):
+                left.paste(t, (156 * i, 0))
+    # White backgrounds are toned down: they outshine the weapon, and the text that reaches them.
+    light = ImageStat.Stat(right.convert('L')).mean[0]
+    if light > 150:
+        right = ImageEnhance.Brightness(right).enhance(150 / light)
+    card = Image.new('RGBA', SIZE, right.getpixel((3, 180)))
+    x = SIZE[0] - right.width
+    if left:
+        card.paste(left, (x - left.width + 6, 0))
+    mask = Image.new('L', right.size, 0)
+    mask.paste(255, (12, 0, right.width, right.height))
+    card.paste(right, (x, 0), mask.filter(ImageFilter.BoxBlur((6, 0))))
+    return card.convert('RGB')
+
+
+def shrink(data, figure=None, part=None, box=None, stigmata=()):
     im = Image.open(io.BytesIO(data))
+    if box:
+        return equipment(im, box, stigmata)
     if part:
         im = im.convert('RGBA').crop((int(im.width * part[0]), 0, int(im.width * part[1]), im.height))
         return right_side(im.resize((round(im.width * SIZE[1] / im.height), SIZE[1]), Image.LANCZOS))
@@ -78,13 +149,26 @@ class NotThere(RuntimeError):
 
 
 def picture(a):
-    """The first of the updater's choices that's on the wiki, and its part."""
+    """The first of the updater's choices that's there, and its address."""
     for p in a['pictures']:
         try:
-            return wiki_url(a['wiki'], p['title']), p.get('part')
+            return p, p.get('url') or wiki_url(a['wiki'], p['title'])
         except NotThere:
             pass
     raise NotThere('no picture on the wiki yet')
+
+
+def stigmata(s):
+    """Their pictures: by their names on HI3's wiki, or parts of one picture. The card does without if there are none."""
+    if not s:
+        return []
+    if isinstance(s, dict):
+        im = Image.open(io.BytesIO(get(s['url'])))
+        return [cut(im, b) for b in s['boxes']]
+    try:
+        return [Image.open(io.BytesIO(get(wiki_url('honkaiimpact3.fandom.com', f'{n}.png')))) for n in s]
+    except NotThere:
+        return []
 
 
 def one(a, folder, again):
@@ -92,11 +176,8 @@ def one(a, folder, again):
     if out.exists() and not again:
         return None
     try:
-        if 'pictures' in a:
-            url, part = picture(a)
-        else:
-            url, part = a.get('url') or wiki_url(a['wiki'], a['title']), a.get('part')
-        im = shrink(get(url), a.get('figure'), part)
+        p, url = picture(a) if 'pictures' in a else (a, a.get('url') or wiki_url(a['wiki'], a['title']))
+        im = shrink(get(url), p.get('figure'), p.get('part'), p.get('box'), stigmata(p.get('stigmata')))
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out, 'WEBP', quality=QUALITY, method=6)
         return f"{a['game']}/{out.name}: {out.stat().st_size // 1024} kB"

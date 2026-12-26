@@ -109,14 +109,14 @@ export function BannerPicker({
 
 function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: string; cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
   const t = bannerType(cfg, choice.type)
-  const owners = ownersText(cfg, data, choice.featured)
+  const owners = ownersText(cfg, data, choice.featured, t?.weaponArt)
   const cycles = data ? cyclesLeft(cfg, data, choice, todayISO()) : undefined
   const run = findRun(cfg, runs, choice)
   const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls)
   const pity = 'pity' in state ? state.pity : state.startPity
   const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
   return (
-    <button className={art ? 'banner-choice art' : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
+    <button className={art ? `banner-choice art${t?.weaponArt ? ' weapon-art' : ''}` : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
       {/* Cut off with … on a narrow card; pointing at it shows the whole name. */}
       <strong title={shownName(cfg, choice.name)}>{shownName(cfg, choice.name)}</strong>
       {owners && <span className="owners small" title={owners}>{owners}</span>}

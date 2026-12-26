@@ -526,6 +526,12 @@ table.pulls-table .pull-outcome { width: 13rem; }
     var(--art) right 25% / cover no-repeat var(--surface-2);
   text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg);
 }
+/* The weapon stands clear on the right; what's next to it fades out behind the text. */
+.banner-choice.art.weapon-art {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--bg) 92%, transparent) 25%, color-mix(in srgb, var(--bg) 86%, transparent) 50%, color-mix(in srgb, var(--bg) 12%, transparent) 78%),
+    var(--art) right 42% / cover no-repeat var(--surface-2);
+}
 .banner-choice.art .muted, .banner-choice.art .owners { color: var(--text); }
 .session .row select { width: auto; }
 .counter { display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap; }

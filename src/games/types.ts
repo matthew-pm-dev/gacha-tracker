@@ -165,6 +165,8 @@ export interface BannerType {
   freePulls?: number
   /** Ends with the n-th banner of another type, counted from the one it starts with (Endfield's weapon issues: 3 Chartered banners). */
   lasts?: { banners: number; of: string }
+  /** Its cards' art has the weapon on the right (HI3): the shade over it is lighter there, and the owner's line short enough to stay off it. */
+  weaponArt?: boolean
   /** Pull bank group that pays for it (Pull savings tab). Default: the first group. One that doesn't exist ('none'): the bank can't tell. */
   bankGroup?: string
   /** Nothing of note drops but the banner's own items (HI3 part 2), so the quick picks offer only those. */

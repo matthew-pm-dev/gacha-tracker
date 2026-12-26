@@ -37,6 +37,14 @@ all usable. **If one looks bad:** delete the file, add an entry with another pic
 `scripts/art/banner-art.json`, and run `python scripts/art/banner-art.py`. If a game changes its layout, change its crop.
 Art of finished banners is kept (about 25 kB each).
 
+**HI3** has one picture per battlesuit, weapon and AstralOp instead (`vita.webp`), because the same ones keep coming
+back. `scripts/hi3/update.ts` fetches the ones that are missing and lists what it couldn't find. Weapon cards have
+the weapon on the right and its stigmata next to it, fading out behind the text (`equipment` in `banner-art.py`; the
+shade is `.weapon-art` in `index.css`). HoYo's debut posts have it the other way around, so the script swaps the two.
+A Divine Key (a weapon that came after its battlesuit) gets the wiki's small icon and the wiki's stigmata; for a sharper
+weapon, delete the file and add its HoYoLAB picture to `banner-art.json` with a `box` and `stigmata`.
+A picture made for one banner still wins over its item's.
+
 ## What it never does
 
 - **Change the first day or the top rate-ups of a banner that started.** Saved pulls are matched to a banner by

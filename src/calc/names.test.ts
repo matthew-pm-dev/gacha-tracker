@@ -22,6 +22,7 @@ describe('weapon owners', () => {
     expect(ownersText(G, data, ['Splendor of Tranquil Waters'])).toBe("Furina's weapon")
     expect(ownersText(G, data, ['Elegy for the End', 'The Daybreak Chronicles'])).toBe("Venti's weapons")
     expect(ownersText(G, data, ['Splendor of Tranquil Waters', 'Nobody’s Sword'])).toBe("Splendor of Tranquil Waters: Furina's")
+    expect(ownersText(G, data, ['Splendor of Tranquil Waters'], true)).toBe('Furina')
     expect(ownersText(G, data, ['Furina'])).toBe('')
     expect(ownersText(G, null, ['Silverdawn'])).toBe('')
     expect(ownersText(hsr.pulls!, await loadPullData('hsr'), ['Along the Passing Shore'])).toBe("Acheron's Light Cone")

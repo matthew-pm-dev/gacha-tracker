@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyOfficialEnds,
+  artItems,
+  artJob,
   calendarVersions,
+  debutPost,
   findGear,
   gearFromItems,
   gearFromPost,
@@ -13,6 +16,7 @@ import {
   toBanners,
   type Banner,
   type Gear,
+  type Post,
 } from './parse.ts'
 
 // A made-up patch, laid out like the calendar page.
@@ -127,5 +131,44 @@ describe('end dates from HoYo', () => {
   it('picks the year nearest to the patch', () => {
     expect(nearestDate('FEB', 5, '2026-12-24')).toBe('2027-02-05')
     expect(nearestDate('Dec', 30, '2027-01-02')).toBe('2026-12-30')
+  })
+})
+
+describe('banner art', () => {
+  const image = (url: string, width = 800, height = 400) => ({ url, width, height })
+  const post = (subject: string, date: string, images = [image('title'), image('alone'), image('fight'), image('gear')]): Post => ({ subject, date, images })
+
+  it('needs one picture per item, however often it comes back', () => {
+    const b = (type: string, name: string): Banner => [type, '2030-01-01', '2030-01-20', [name], [], '']
+    expect(artItems([b('battlesuit', 'Test: Knight'), b('ascension', 'Test: Knight'), b('armament', 'Blade'), b('astralop', 'Vita')])).toEqual([
+      { name: 'Test: Knight', kind: 'battlesuit' },
+      { name: 'Blade', kind: 'weapon' },
+      { name: 'Vita', kind: 'astralop' },
+    ])
+  })
+
+  it("finds the debut post, not an outfit's or another item's", () => {
+    const first = post('New S-rank Battlesuit "Test: Knight" debuts!', '2030-01-01')
+    const posts = [
+      post('S-rank battlesuit Test: Knight debuts again!', '2031-01-01'),
+      first,
+      post("Battlesuit Test: Knight's Outfit Coming Soon", '2029-12-01'),
+      post('v1.0 Update Announcement', '2029-11-01'),
+    ]
+    expect(debutPost('Test: Knight', 'battlesuit', posts)).toBe(first)
+    expect(debutPost('Test: Knight', 'astralop', posts)).toBeUndefined()
+  })
+
+  it('shows a weapon from its panel, or its wiki icon', () => {
+    const blade = { name: 'Blade: One', kind: 'weapon' } as const
+    expect(artJob(blade, post('x', '2030-01-01'))).toMatchObject({ file: 'blade-one', pictures: [{ url: 'gear', box: 'panel' }, { title: 'Blade One (5) (Icon).png' }] })
+    expect(artJob(blade, undefined, ['Some: Song (T)']).pictures).toMatchObject([{ stigmata: ['Some Song (T)'] }])
+  })
+
+  it('leaves out pictures with another shape', () => {
+    const knight = { name: 'Test: Knight', kind: 'battlesuit' } as const
+    expect(artJob(knight, post('x', '2030-01-01')).pictures.map((p) => p.url ?? p.title)).toEqual(['alone', 'Test Knight.png'])
+    expect(artJob(knight, post('x', '2030-01-01', [image('title'), image('collage', 800, 600)])).pictures.map((p) => p.url ?? p.title)).toEqual(['Test Knight.png'])
+    expect(artJob({ name: 'Vita', kind: 'astralop' }, undefined).pictures.map((p) => p.title)).toEqual(['Vita (AstralOp).png', 'Vita.png'])
   })
 })

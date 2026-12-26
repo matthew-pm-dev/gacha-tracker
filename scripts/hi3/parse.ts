@@ -1,4 +1,5 @@
 // Reading the pages the HI3 banner updater uses (see update.ts). Pure functions, tested on made-up pages.
+import { itemArtKey } from '../../src/games/bannerartkey.ts'
 
 /** A supply as Marisa's calendar shows it: which row, what it's called there, and its days. */
 export interface CalendarEntry {
@@ -311,4 +312,55 @@ export function applyOfficialEnds(banners: Banner[], ends: { line: string; end: 
     return [b[0], b[1], said.end, b[3], b[4], b[5]]
   })
   return { banners: out, changed }
+}
+
+// ---- Banner art ----
+
+/** One of HoYo's posts on HoYoLAB, with its pictures in order. */
+export interface Post {
+  subject: string
+  date: string
+  images: { url: string; width: number; height: number }[]
+}
+
+/** A picture for scripts/art/banner-art.py to fetch: the first of these that's there. */
+export interface ArtJob {
+  game: 'hi3'
+  file: string
+  wiki: string
+  pictures: { url?: string; title?: string; part?: number[]; figure?: true; box?: 'panel' | number[]; stigmata?: string[] }[]
+}
+
+/** Every item the banners feature, with what it is. The same ones keep coming back, so each has one picture. */
+export function artItems(banners: Banner[]): { name: string; kind: 'battlesuit' | 'weapon' | 'astralop' }[] {
+  const kinds = { battlesuit: 'battlesuit', ascension: 'battlesuit', equipment: 'weapon', armament: 'weapon', astralop: 'astralop' } as const
+  return [...new Map(banners.flatMap((b) => b[3].map((name) => [name, { name, kind: kinds[b[0] as keyof typeof kinds] }] as const))).values()]
+}
+
+/** The post that introduced a battlesuit or AstralOp. Later ones show its outfits or reruns. */
+export function debutPost(name: string, kind: 'battlesuit' | 'astralop', posts: Post[]): Post | undefined {
+  return posts
+    .filter((p) => {
+      const s = plain(p.subject)
+      return s.includes(plain(name)) && s.includes(kind) && /debut|coming ?soon/.test(s) && !s.includes('outfit')
+    })
+    .sort((a, b) => a.date.localeCompare(b.date))[0]
+}
+
+/** Where an item's picture can be, best first. `post`: its debut post, for a weapon its battlesuit's. `stigmata`: a weapon's. */
+export function artJob({ name, kind }: ReturnType<typeof artItems>[number], post?: Post, stigmata: string[] = []): ArtJob {
+  // The wiki leaves colons out of file names.
+  const file = name.replaceAll(':', '')
+  const wide = (i: Post['images'][number] | undefined) => (i && i.width / i.height > 1.7 ? i.url : undefined)
+  // Always the same order: a title picture, the character alone, screenshots, the weapon with its stigmata.
+  const second = wide(post?.images[1])
+  const last = post && post.images.length > 2 ? wide(post.images.at(-1)) : undefined
+  const alone: ArtJob['pictures'] = second ? [{ url: second, part: [0, 0.75] }] : []
+  const pictures: ArtJob['pictures'] =
+    kind === 'weapon'
+      ? [...(last ? [{ url: last, box: 'panel' as const }] : []), { title: `${file} (5) (Icon).png`, box: [0, 0, 1, 1], stigmata: stigmata.map((s) => s.replaceAll(':', '')) }]
+      : kind === 'battlesuit'
+        ? [...alone, { title: `${file}.png`, figure: true }]
+        : [{ title: `${file} (AstralOp).png`, figure: true }, { title: `${file}.png`, figure: true }, ...alone]
+  return { game: 'hi3', file: itemArtKey(name), wiki: 'honkaiimpact3.fandom.com', pictures }
 }

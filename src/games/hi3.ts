@@ -113,7 +113,7 @@ export const hi3: GameConfig = {
       { id: 'battlesuit', name: 'Battlesuit Supply', kind: 'character', hardPity: 90, featuredPity: true, onlyFeatured: true, newFirst: true, bankGroup: 'expansion' },
       // Featured weapon within 60; its stigmata are listed as featured too but don't reset the count.
       // Numbered by total pulls: players pull until the weapon comes, and stigmata are common.
-      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', hardPity: 60, featuredPity: true, onlyFeatured: true, newFirst: true, numberBy: 'banner', bankGroup: 'focused' },
+      { id: 'equipment', name: 'Equipment Supply', kind: 'weapon', weaponArt: true, hardPity: 60, featuredPity: true, onlyFeatured: true, newFirst: true, numberBy: 'banner', bankGroup: 'focused' },
       {
         id: 'astralop',
         name: 'AstralOp Supply',
@@ -129,7 +129,7 @@ export const hi3: GameConfig = {
       // count doesn't carry over to the next one. Ascension takes its own cards, which the bank
       // doesn't track, so it has no bank group; Armament takes Equipment Supply Cards.
       { id: 'ascension', name: 'Ascension Supply', kind: 'character', hardPity: 90, featuredPity: true, onlyFeatured: true, carries: false, bankGroup: 'none' },
-      { id: 'armament', name: 'Armament Ascension', kind: 'weapon', hardPity: 60, featuredPity: true, onlyFeatured: true, carries: false, numberBy: 'banner', bankGroup: 'focused' },
+      { id: 'armament', name: 'Armament Ascension', kind: 'weapon', weaponArt: true, hardPity: 60, featuredPity: true, onlyFeatured: true, carries: false, numberBy: 'banner', bankGroup: 'focused' },
       // Part 1 supplies (before 7.3).
       { id: 'expansion', name: 'Expansion Supply (part 1)', kind: 'character', hardPity: 100, featuredPity: true, bankGroup: 'expansion', retired: true },
       // An on-banner item (weapon or stigma, any of them) within 50, and each one resets the count. The 50
