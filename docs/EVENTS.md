@@ -119,7 +119,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | Patch notes from the official news feed, plus endfield.wiki.gg's `Events` table | both work | **Built**: see "Endfield" below |
 | Arknights | The game's data files on GitHub, plus arknights.wiki.gg's `Event` page | works | **Built**: see "Arknights" below |
-| HI3 | The fandom wiki's newest event pages, plus the official patch notes | **not tested**; other fandom wikis work | **Built**: see "HI3" below |
+| HI3 | The fandom wiki's newest event pages, plus the official patch notes | works | **Built**: see "HI3" below |
 
 **HSR (built 2026-12-25)**
 
