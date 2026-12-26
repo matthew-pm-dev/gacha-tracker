@@ -134,7 +134,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 - A mode in the notes that isn't known is reported.
 
 *Weekly and seasonal*
-- Weekly points: since 4.2 Currency Wars and Simulated / Divergent Universe share one track, so either does. Then Echo of War, 3 runs.
+- Weekly roguelike points (the game only says "points"; both modes are thought of as roguelikes): since 4.2 Currency Wars and Simulated / Divergent Universe share one track, so either does. Then Echo of War, 3 runs.
 - Currency Wars: one row per patch, as it gets something new every patch (its in-game countdown is the patch's end too). The season's name is from the wiki.
 - Divergent Universe: a season runs about a year and ends with the x.0 patch (wiki: The Human Comedy until 3.0, Protean Hero until 4.0). No source gives the current one's end; the in-game countdown matches the end of 5.0, 2027-03-17. **Typed in by hand** (`SEASONS` in `src/games/events/hsr.ts`); a new season shows without an end until one is added.
 

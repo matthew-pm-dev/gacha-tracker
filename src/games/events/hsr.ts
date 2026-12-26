@@ -45,7 +45,7 @@ export const hsrEvents: EventsConfig = {
     ...mode('Memory of Chaos', '900 Stellar Jade'),
     ...mode('Pure Fiction', '900 Stellar Jade', { end: HANDOVER }),
     ...mode("Isee's Odyssey", 'Up to 1,000 Stellar Jade', { start: isee?.start ?? HANDOVER }, HANDOVER),
-    { ...WEEKLY, name: 'Weekly points', order: 1, reward: 'Currency Wars or Divergent Universe' },
+    { ...WEEKLY, name: 'Weekly roguelike points', order: 1, reward: 'Currency Wars or Divergent Universe' },
     { ...WEEKLY, name: 'Echo of War', order: 2, reward: '3 boss runs' },
   ],
   source: { name: 'Honkai: Star Rail Wiki', url: 'https://honkai-star-rail.fandom.com/wiki/Events' },
