@@ -10,6 +10,7 @@ Read only what the task needs.
 - [TODO.md](TODO.md): the running log of fixes and changes to make later. The user adds to it when they notice something but aren't working on the app. Asked to note something for later: write it there and don't build it yet. At the start of a work session, or when asked what's next: offer the open entries. When an entry ships: remove it in the same commit. Don't start other to-do lists.
 - [docs/PULL-TRACKER.md](docs/PULL-TRACKER.md): pull tracker design. Read before changing pull history, live logging or pity.
 - [docs/EVENTS.md](docs/EVENTS.md): events tab design. Read before changing how events are fetched or sorted.
+- [docs/OVERVIEW.md](docs/OVERVIEW.md): how the Overview's views work. Read before adding or changing one.
 - [docs/BANNERS.md](docs/BANNERS.md): how banner lists and versions update themselves. Read before changing the lists or their updater.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
