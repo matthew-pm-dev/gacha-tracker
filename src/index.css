@@ -335,7 +335,8 @@ button.help {
    wider than three in a row are: 370px is a third of the widest page. */
 .game-cards { display: grid; gap: 1rem; }
 @container page (min-width: 496px) { .game-cards { grid-template-columns: repeat(var(--of-2), minmax(0, 370px)); } }
-@container page (min-width: 752px) { .game-cards { grid-template-columns: repeat(var(--of-3), minmax(0, 370px)); } }
+/* More than the page has when the sidebar has just moved to the top (at 810px), or narrowing the window would go from two back to three. */
+@container page (min-width: 790px) { .game-cards { grid-template-columns: repeat(var(--of-3), minmax(0, 370px)); } }
 /* Every view's text in the same grid cell; the ones not showing still take up their height. */
 .view-tops { display: grid; }
 .view-tops > * { grid-area: 1 / 1; min-width: 0; }
@@ -410,7 +411,9 @@ button.help {
 .settings .card p { margin: 0.5rem 0; }
 .settings label { max-width: 16rem; }
 
-@media (max-width: 700px) {
+/* Just before two of the Overview's cards (496px) stop fitting beside the sidebar. Later, and narrowing the window would go
+   from two cards to one and back to two. */
+@media (max-width: 810px) {
   .layout { flex-direction: column; }
   /* The sidebar becomes a bar at the top (name and a dropdown of the Overview and games) and one at the bottom (backups and settings). */
   :root { --bottom-bar: 2.9rem; }
