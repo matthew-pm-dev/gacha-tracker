@@ -1,9 +1,9 @@
 # Events tab: design
 
-Status: built for Genshin and ZZZ 2026-12-25. A daily GitHub job (`.github/workflows/events.yml`) fetches the
+Status: built for Genshin, ZZZ and HSR 2026-12-25. A daily GitHub job (`.github/workflows/events.yml`) fetches the
 events, sorts them by fixed rules and saves a list the app shows. Nothing in it needs a person or an AI.
 
-- `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's. By hand: `node scripts/events/update.ts`
+- `scripts/events/`: `update.ts` fetches (three to six requests a day per game), `parse.ts` has the shared parts and Genshin's rules, `zzz.ts` ZZZ's, `hsr.ts` HSR's, `notes.ts` reads patch notes. By hand: `node scripts/events/update.ts`
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days), order. Worked out from the viewer's clock, so it needs no job
 - `src/ui/EventsView.tsx`: the tab
@@ -73,7 +73,7 @@ ignored ones are dimmed. Neither moves: the list stays chronological. Both can b
 
 The plan is the same for every game: same tab, same section order, same daily job, with small tweaks
 per game. Written 2026-12-25 from building Genshin's and ZZZ's; what's marked "not checked" is a guess.
-For HSR, start from ZZZ's setup, not Genshin's: the games have the same kinds of content.
+ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 
 **What carries over (decided with the user)**
 - Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, and no weekly, log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
@@ -107,40 +107,43 @@ For HSR, start from ZZZ's setup, not Genshin's: the games have the same kinds of
 - `scripts/events/<game>.ts`: sorting rules, like `zzz.ts`. Tests next to it.
 - `src/games/events/<game>.ts` + `.json` (start it as `[]`): sections, resets (monthly, or every so many days), and `events:` in the game's settings (the tab then appears by itself).
 - Already generic: the tab, statuses, countdowns, sorting within sections, marks and Always ignore, phases, resets every so many days (`within` a season, `moved`), `nextList`, the issue reporting.
-- In `scripts/events/zzz.ts` but reusable for HoYo games: `noticeText`, `patchNotes`, `movedResets`, `addRewards`. Move them to a shared file when a second game needs them.
+- Shared by HoYo games: `notes.ts`. Still in `zzz.ts` or `hsr.ts` but reusable: `movedResets`, `addRewards`, `notesEvents`, `noteLines`.
 
 **Per game** (addresses in [REFERENCES.md](REFERENCES.md))
 
 | Game | Event list | From GitHub | Known so far |
 | --- | --- | --- | --- |
-| HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | See "HSR" below |
+| HSR | Patch notes on the notice board, plus the fandom page `Events` | wiki and notices work | **Built**: see "HSR" below |
 | ZZZ | fandom categories `Ongoing Events` + `Upcoming Events`, **not** the `Event` page | wiki and notices work | **Built**: see "ZZZ" below |
 | Endfield | endfield.wiki.gg or the official news site; events not looked at | not tested | The wiki sometimes refuses requests. Ends can be words ("before the version update") |
 | Arknights | `activity_table.json` in the game data on GitHub | not tested, likely fine | Real start and end times, about two weeks ahead. No version numbers |
 | HI3 | Marisa's calendar covers the whole patch; events not looked at | **refused (403)** | Needs another way: a PC, or HoYoLAB posts |
 
-**HSR: sources and kinds (checked 2026-12-25, nothing built)**
+**HSR (built 2026-12-25)**
 
 *Sources*
-- **Patch notes are the main list** (`getAnnContent` on the notice board; older ones as HoYoLAB posts). Read for 4.0 to 4.8: every one has "New Events", each event as "■ name" with an "Event Period:" line (sometimes "Availability:" or "Claim Period:"). Ends are a time, "end of Version X", "Before the end of Version X" or "During Version X". The HoYoLAB copy names the zones, the notice board's text drops them: 03:59 on the patch's last day is UTC+8, other 04:00 / 03:59 / 12:00 times are server time.
-- **Wiki, for what the notes leave out**: stamina bonuses, spending and web events, outfit sales. The `Events` page builds its list from a template, so read the rendered page (`action=parse`). It misses events: on 2026-12-25 "En-nah" Arcadia Symphony!, Containment Starts With a Roll and Ready to Move Out had no page. The categories `Ongoing Events` and `Upcoming Events` are empty. Times in the box can be mistyped ("3:59:").
-- **HoYoLAB's calendar** (`api.ennead.cc`, `starrail`): Stellar Jade amounts, stamina bonuses, end game rounds. Its server times are Europe's clock. It can call an event by its story's name ("Planarcadia Reverie" is "En-nah" Arcadia Symphony!).
+- **The patch notes are the main list** (`getAnnContent` on the notice board; without them the last list stays and the job fails). "New Events" has each event as "■ name" with an "Event Period:" line. On the board only a hidden tag says which clock a time is on: `t_lc` is the server's, `t_gl` is UTC+8. The HoYoLAB copy of the notes writes it out.
+- **Wiki, for what the notes leave out**: stamina bonuses, spending and web events. The rendered `Event` page has the list (it redirects to `Events`). It misses events: on 2026-12-25 three of 4.8's had no page. The categories `Ongoing Events` and `Upcoming Events` are empty.
+- **HoYoLAB's calendar** (`api.ennead.cc`, `starrail`): reward amounts and running end game rounds. Its server times are Europe's clock. It can call an event by its story's name ("Planarcadia Reverie" is "En-nah" Arcadia Symphony!).
+- Tried on the notes of 4.0 to 4.7 with those patches' wiki pages: every event landed where it was decided, with no unknown kinds, and all end game rounds were read.
 
 *End game*
-- Apocalyptic Shadow, Pure Fiction and Memory of Chaos normally run 42 days, a new one every 14 days, at 04:00 server time. The patch notes list the rounds with start and end, under Gameplay.
-- **A short patch shifts all later rounds**, unlike in ZZZ: around 4.5 each mode had one round of 35 days, and the rounds after it stayed a week earlier. So count from the latest round in the patch notes, not from a fixed date. One round (Memory of Chaos, 2026-09-28) started with the patch instead of at 04:00.
-- Anomaly Arbitration changes with every patch; its theme is in the notes ("This Period's Theme").
+- Apocalyptic Shadow, Pure Fiction and Memory of Chaos run 42 days, a new one every 14 days, Monday 04:00 server time. **A short patch shifts all later rounds**, unlike in ZZZ: around 4.5 each mode had one of 35 days. So the job saves the announced rounds (`hsr-rounds.json`) and the app counts on from the last one (`rounds.ts`).
+- **5.0 replaces Pure Fiction with Isee's Odyssey**, in the same place in the rotation, six weeks a round. Source: HoYoverse's Developer Radio, 2026-12-14 (HoYoLAB post 47788144, a picture). Its week 1 is Apocalyptic Shadow's round of 2027-02-08, so Pure Fiction's last round ends 2027-02-22. Already in the app; if the notes give other dates, those win. The post says it may still change: check with 5.0's notes.
+- Anomaly Arbitration is like Genshin's Stygian Onslaught, and harder than the rotating modes: one per patch, first day to last. Its theme is in the notes.
+- A mode in the notes that isn't known is reported.
 
 *Weekly and seasonal*
-- Since 4.2, Currency Wars and Simulated / Divergent Universe **share one weekly points track** (Monday 04:00 server time).
-- Currency Wars seasons are long: Zero-Sum Game ran from 3.7 to the end of 4.6, Voyage Into the Canvas started with 4.7 and has no known end.
+- Weekly points: since 4.2 Currency Wars and Simulated / Divergent Universe share one track, so either does. Then Echo of War, 3 runs.
+- Currency Wars: one row per patch, as it gets something new every patch (its in-game countdown is the patch's end too). The season's name is from the wiki.
+- Divergent Universe: a season runs about a year and ends with the x.0 patch (wiki: The Human Comedy until 3.0, Protean Hero until 4.0). No source gives the current one's end; the in-game countdown matches the end of 5.0, 2027-03-17. **Typed in by hand** (`SEASONS` in `src/games/events/hsr.ts`); a new season shows without an end until one is added.
 
-*Kinds on the 173 wiki pages from December 2025 on*
-- Clear by tag: Cyclical Extrapolation (Divergent Universe's weekly page), Nameless Honor (battle pass), Aptitude Showcase (trials, tagged after all), Login, Store (spending), Web, Collaboration alone (umbrella pages), no end (permanent).
-- Clear only by name, tagged just "In-Game": Planar Fissure, Garden of Plenty, Realm of the Strange (stamina bonuses, sometimes "300%"), Fashion Guide of the Cosmos (outfit sales), Come With Me, Take the Journey (web, returnees).
-- Free characters are not tagged Login: Commencement Reception, Fate Contract: Renewal, Intersecting Melodies. Their text says "log in to the game to claim".
-- 4.7's "Grab Your Opening Gifts" is one event in the notes but six login pages on the wiki.
-- To decide with the user: Ready to Move Out, Treasure Hunt, Relic Recon, Novaflare trials, Phantasia Showstage, Gift of Tempered Blade, and the weekly and seasonal rows.
+*Rules (`scripts/events/hsr.ts`), decided 2026-12-25*
+- Hidden: battle pass, character trials (Aptitude Showcase, Novaflare), outfit sales (Fashion Guide of the Cosmos), outfit draws (Cosmic Aesthetics; see TODO.md), collaboration overview pages, streams, permanent events.
+- Stamina: Planar Fissure, Garden of Plenty, Realm of the Strange, Treasure Hunt, and Ready to Move Out (next version's relics early, plus daily Trailblaze Power).
+- Log-in: check-ins and free characters. Spending: top-ups, pull counts, and gifts for pulling a certain character.
+- Limited: everything else, Relic Recon included.
+- Parts of one event ("X: Y" after "X", or listed as `"Y":` in its text) are one row, like 4.7's "Grab Your Opening Gifts". An expandable row, done when all its parts are, is for the next time one comes around (anniversaries and the like).
 
 **ZZZ (built 2026-12-25)**
 

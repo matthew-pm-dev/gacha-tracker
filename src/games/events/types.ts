@@ -41,7 +41,7 @@ export interface CycleReset extends Pick<GameEvent, 'name' | 'reward' | 'series'
   /** The start of any one round; the others are counted from it. */
   from: string
   /** Only runs inside this period. The last round is cut short when it ends. */
-  within?: { start: string; end: string }
+  within?: { start?: string; end?: string }
   moved?: MovedReset[]
 }
 

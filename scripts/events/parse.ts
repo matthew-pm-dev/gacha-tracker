@@ -41,9 +41,9 @@ const RESIN: [RegExp, string][] = [
   [/^Overflowing /, 'Double rewards'],
 ]
 
-/** Page titles under "Current" and "Upcoming" on the wiki's Event page. */
-export function listedEvents(html: string): string[] {
-  const parts = ['Current', 'Upcoming'].map((id) => {
+/** Page titles under these headings on the wiki's Event page. */
+export function listedEvents(html: string, headings = ['Current', 'Upcoming']): string[] {
+  const parts = headings.map((id) => {
     const from = html.indexOf(`id="${id}"`)
     if (from < 0) return ''
     const to = html.indexOf('</table>', from)

@@ -1,3 +1,4 @@
+import { hsrEvents } from './events/hsr'
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
@@ -7,6 +8,7 @@ export const hsr: GameConfig = {
   name: 'Honkai: Star Rail',
   shortName: 'HSR',
   available: true,
+  events: hsrEvents,
   primaryCurrency: 'jade',
   currencies: [
     { id: 'jade', name: 'Stellar Jade', value: 1 },

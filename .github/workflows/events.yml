@@ -1,6 +1,6 @@
 name: Update events
 
-# Once a day: reads Genshin's and ZZZ's events (scripts/events/update.ts, three requests each), and if something
+# Once a day: reads the games' events (scripts/events/update.ts, a few requests each), and if something
 # changed, checks it, saves it to main and deploys. New kinds of events go in one GitHub issue.
 on:
   schedule:

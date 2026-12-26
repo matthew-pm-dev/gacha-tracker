@@ -1,14 +1,17 @@
 // Keeps the event lists up to date. Run by .github/workflows/events.yml every day, or by hand:
 // `node scripts/events/update.ts`. Three to six requests per game: the wiki's event list, those
-// events' pages, the official in-game notices (for end dates), and for ZZZ a few extras. The rules are in docs/EVENTS.md.
+// events' pages, the official in-game notices (for end dates), and for HSR and ZZZ a few extras. The rules are in docs/EVENTS.md.
 //
 // A game whose wiki can't be read keeps its list, and is named in tmp/events-failed.txt. What needs
 // a person goes in tmp/events-problems.md.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import type { GameEvent, MovedReset } from '../../src/games/events/types.ts'
+import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
+import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, type HsrCalendar } from './hsr.ts'
+import { noticeText, patchNotes } from './notes.ts'
 import { applyNotices, listedEvents, nextList, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
-import { addRewards, enigmaSeason, movedInNotes, movedResets, noticeText, patchNotes, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
+import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
 
 async function json<T>(url: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -32,10 +35,11 @@ interface Pages {
 const REVISIONS = 'action=query&prop=revisions&rvprop=content&rvslots=main'
 const readPages = (r: Pages): WikiPage[] => Object.values(r.query?.pages ?? {}).map((p) => ({ title: p.title, text: p.revisions?.[0]?.slots.main['*'] ?? '' }))
 
-/** The events in the tables of the wiki's Event page. */
-async function fromEventPage(wiki: string): Promise<WikiPage[]> {
-  const page = await json<{ parse?: { text: { '*': string } } }>(`${wiki}action=parse&prop=text&page=Event`)
-  const titles = listedEvents(page.parse?.text['*'] ?? '')
+/** The events in the tables of the wiki's Event page, and those under "Permanent" that match. */
+async function fromEventPage(wiki: string, permanent?: RegExp): Promise<WikiPage[]> {
+  const page = await json<{ parse?: { text: { '*': string } } }>(`${wiki}action=parse&prop=text&redirects=1&page=Event`)
+  const html = page.parse?.text['*'] ?? ''
+  const titles = [...listedEvents(html), ...(permanent ? listedEvents(html, ['Permanent']).filter((t) => permanent.test(t)) : [])]
   // The wiki takes 50 pages per request.
   if (titles.length > 50) throw new Error(`${titles.length} events listed, which can't be right: has the page changed?`)
   return titles.length ? readPages(await json<Pages>(`${wiki}${REVISIONS}&redirects=1&titles=${encodeURIComponent(titles.join('|'))}`)) : []
@@ -65,7 +69,7 @@ interface Game {
   sort: (page: WikiPage) => Sorted
   notices: string
   /** What the game needs besides the wiki's events: gets the list so far, returns the whole list. */
-  finish?: (events: GameEvent[], from: { pages: WikiPage[]; notices: Notice[]; old: GameEvent[] }) => Promise<GameEvent[]>
+  finish?: (events: GameEvent[], from: { pages: WikiPage[]; notices: Notice[]; old: GameEvent[]; problems: string[] }) => Promise<GameEvent[]>
 }
 
 /** A source that's nice to have: without it, the job goes on with what it saved before. */
@@ -105,6 +109,39 @@ const finishZzz: Game['finish'] = async (events, { pages, notices, old }) => {
   return addRewards([...events, ...season], calendar ?? {}, old)
 }
 
+const HSR_NOTICES = (what: string) =>
+  `https://sg-hkrpg-api.hoyoverse.com/common/hkrpg_global/announcement/api/${what}?game=hkrpg&game_biz=hkrpg_global&bundle_id=hkrpg_global&region=prod_official_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1`
+const HSR_ROUNDS = 'src/games/events/hsr-rounds.json'
+
+/** Adds what the patch notes list, the seasons and rewards, and saves the end game rounds. */
+const finishHsr: Game['finish'] = async (events, { pages, notices, old, problems }) => {
+  const [contents, calendar] = await Promise.all([
+    json<{ data: { list: { ann_id: number; content: string }[] } }>(HSR_NOTICES('getAnnContent')),
+    optional('The event calendar', json<HsrCalendar>('https://api.ennead.cc/mihoyo/starrail/calendar')),
+  ])
+  // Here the full title is in the notice's title.
+  const board = notices.map((n) => ({ ...n, subtitle: n.title }))
+  const dates = patchNotes(board, now)
+  const version = /^Version (\d+\.\d+)/.exec(board.find((n) => n.ann_id === dates?.id)?.title ?? '')?.[1]
+  const lines = noteLines(contents.data.list.find((n) => n.ann_id === dates?.id)?.content ?? '')
+  // They're the main list, so without them the last list stays.
+  if (!dates || !version || !lines.length) throw new Error("the patch notes aren't on the notice board")
+  const patch = { version, start: dates.start, end: dates.end }
+  const listed = notesEvents(lines, patch)
+  if (!listed.length) throw new Error('no events found in the patch notes: has their layout changed?')
+  const merged = mergeNotes(listed, events, pages, now)
+  for (const l of merged.log) console.log(l)
+
+  const { rounds, unknown } = roundsInNotes(lines, patch)
+  if (!rounds.length) problems.push(`No end game rounds found in the notes of ${version}: has their layout changed? The usual schedule is used.`)
+  for (const m of unknown) problems.push(`"${m}" in the notes of ${version} looks like a new end game mode. Left out until it's added.`)
+  const saved = mergeRounds(rounds, roundsOnHsrCalendar(calendar ?? {}), JSON.parse(readFileSync(HSR_ROUNDS, 'utf8')) as Round[])
+  writeFileSync(HSR_ROUNDS, saved.length ? `[\n${saved.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n` : '[]\n')
+
+  const arbitration: GameEvent = { name: 'Anomaly Arbitration', section: 'endgame', start: patch.start, end: patch.end, reward: arbitrationTheme(lines) }
+  return [...addHsrRewards(merged.events, calendar ?? {}, listed, old), arbitration, ...hsrSeasons(pages, patch, old, now)]
+}
+
 const GAMES: Game[] = [
   {
     id: 'genshin',
@@ -112,6 +149,13 @@ const GAMES: Game[] = [
     sort: sortEvent,
     notices:
       'https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/getAnnList?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1',
+  },
+  {
+    id: 'hsr',
+    pages: () => fromEventPage('https://honkai-star-rail.fandom.com/api.php?format=json&', /^(Currency Wars|Divergent Universe): /),
+    sort: sortHsrEvent,
+    notices: HSR_NOTICES('getAnnList'),
+    finish: finishHsr,
   },
   {
     id: 'zzz',
@@ -158,7 +202,7 @@ async function update(game: Game): Promise<string[]> {
   const checked = applyNotices(found, notices)
   if (!notices.length) checked.events = checked.events.map((e) => ({ ...e, end: old.find((o) => o.name === e.name && o.start === e.start)?.end ?? e.end }))
   for (const c of checked.changes) console.log(`Corrected: ${c}`)
-  if (game.finish) checked.events = await game.finish(checked.events, { pages, notices, old })
+  if (game.finish) checked.events = await game.finish(checked.events, { pages, notices, old, problems })
 
   const list = nextList(old, checked.events, now)
   writeFileSync(file, list.length ? `[\n${list.map((e) => `  ${JSON.stringify(e)}`).join(',\n')}\n]\n` : '[]\n')

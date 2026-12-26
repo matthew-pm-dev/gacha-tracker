@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import { noticeText, patchNotes } from './notes.ts'
 import type { Notice } from './parse.ts'
-import { addRewards, enigmaSeason, movedInNotes, movedResets, noticeText, patchNotes, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent } from './zzz.ts'
+import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent } from './zzz.ts'
 
 // Made-up events, laid out like the wiki's pages.
 const page = (fields: Record<string, string>, body = '', title = fields.name ?? 'Made-Up Event') => ({

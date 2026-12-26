@@ -26,7 +26,7 @@ export function currentSeason(day: number, hour: number, serverOffset: number, n
 /** The running round of something that starts over every so many days, or null outside its period. */
 export function currentRound(cycle: Pick<CycleReset, 'days' | 'from' | 'within' | 'moved'>, now: number): { start: string; end: string; resets: boolean } | null {
   const { from, days, within } = cycle
-  if (within && (now < Date.parse(within.start) || now >= Date.parse(within.end))) return null
+  if ((within?.start && now < Date.parse(within.start)) || (within?.end && now >= Date.parse(within.end))) return null
   const length = days * DAY
   const reset = (round: number) => {
     const due = Date.parse(from) + round * length
@@ -38,8 +38,9 @@ export function currentRound(cycle: Pick<CycleReset, 'days' | 'from' | 'within' 
   else if (now >= reset(round + 1)) round++
   const start = reset(round)
   const end = reset(round + 1)
-  const cut = !!within && Date.parse(within.end) <= end
-  return { start: new Date(start).toISOString(), end: cut ? within.end : new Date(end).toISOString(), resets: !cut }
+  const last = within?.end
+  const cut = !!last && Date.parse(last) <= end
+  return { start: new Date(start).toISOString(), end: cut ? last : new Date(end).toISOString(), resets: !cut }
 }
 
 /** What the user said about an event. */
