@@ -284,7 +284,7 @@ No patches: events follow each other, so nothing "ends with the patch". Addresse
 
 *End game times* (server time)
 - These modes close between rounds, so they're `rounds` in the settings instead of resets: "Ends in" while open, "Opens in" while closed. A mark counts for one round only.
-- Superstring Dimension opens Monday and Friday at 15:00 (wiki, `Q-Manifold`). It ends Wednesday and Sunday, at **21:00 or 22:00**: the first was reported from the game, the second is the wiki's. The app uses the earlier one until it's checked.
+- Superstring Dimension: Monday 15:00 to Wednesday 22:00, and Friday 15:00 to Sunday 22:00 (wiki, `Q-Manifold`).
 - Memorial Arena: Tuesday 04:00 to Monday 04:00.
 - Their colors change later than the usual 3 days and 1 day (`warn`), or they'd nearly always be orange: Superstring Dimension at 36 and 12 hours, Memorial Arena at 48 and 18.
 - Elysian Realm opens some hours after Monday's reset; the hour isn't known, so the app doesn't mention it.
