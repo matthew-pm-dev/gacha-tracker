@@ -33,6 +33,12 @@ export interface PullData {
    * banner type. Absent: not known, so any second-rarity item goes.
    */
   midPool?: Record<string, string[]>
+  /** In place of midPool, for games whose banner types draw from different pools (BannerType.pool): as they are today. */
+  midPools?: Record<string, string[]>
+  /** Other top-rarity items worth offering on one banner, by "type|first day" (Arknights: older limited operators). */
+  also?: Record<string, string[]>
+  /** Older units in a banner's spark shop, by "type|first day", then cost. The rate-ups are sold too (BannerType.shop). */
+  shops?: Record<string, Record<number, string[]>>
   /** Second-rarity items only the standard banner gives, on top of midPool. */
   midStandard?: string[]
   /** The character each featured weapon is the signature weapon of. Missing: not known. */

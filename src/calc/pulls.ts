@@ -57,7 +57,7 @@ export function bannerType(cfg: PullConfig, id: string): BannerType | undefined 
  * run. HI3's supplies have no 50/50 odds either, but they are limited banners.
  */
 export function isStandard(type: BannerType | undefined): boolean {
-  return type?.rateUp == null && !type?.featuredPity && !type?.retired
+  return type?.rateUp == null && !type?.featuredPity && !type?.retired && !type?.dated && !type?.outside
 }
 
 export function pityGroup(cfg: PullConfig, typeId: string): string {
@@ -72,6 +72,22 @@ export function nameKey(name: string): string {
 /** Runs oldest first. */
 export function sortRuns(runs: Banner[]): Banner[] {
   return [...runs].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+}
+
+/** The first day a run was pulled on, as far as is known: its first dated pull, else the banner's first day. */
+export function firstDay(run: Banner, pulls: Pull[]): string {
+  let day = ''
+  for (const p of pulls) if (p.bannerId === run.id && p.date && (!day || p.date < day)) day = p.date
+  return day > run.startDate ? day : run.startDate
+}
+
+/**
+ * Runs in the order they were started on. Banners that share pity can overlap and start on different
+ * days (Arknights), so the one that began last isn't always the one pulled on last.
+ */
+export function inPulledOrder(runs: Banner[], pulls: Pull[]): Banner[] {
+  const day = new Map(runs.map((r) => [r.id, firstDay(r, pulls)]))
+  return sortRuns(runs).sort((a, b) => day.get(a.id)!.localeCompare(day.get(b.id)!) || (a.startDate !== b.startDate ? a.createdAt.localeCompare(b.createdAt) : 0))
 }
 
 /** Pulls in the order they happened: by pull number; a free pull comes after the counted pull with its number. */
@@ -186,6 +202,8 @@ export function pullNumber(cfg: PullConfig, run: Banner, rows: PullRow[], n: num
 
 /** "pity 25", or "pull 25" where pulls are numbered by their place on the banner; "free pull". */
 export function pullLabel(cfg: PullConfig, row: Pick<PullRow, 'pull' | 'run' | 'number'>): string {
+  if (bannerType(cfg, row.run.type)?.outside) return bannerType(cfg, row.run.type)!.name.toLowerCase()
+  if (row.pull.spark != null) return `bought for ${row.pull.spark} spark`
   if (row.pull.free) return 'free pull'
   return `${bannerType(cfg, row.run.type)?.numberBy === 'banner' ? 'pull' : 'pity'} ${row.number}`
 }
@@ -210,6 +228,46 @@ interface RunResult {
   end: PityState
 }
 
+/** Pulls to go until the next top-rarity pull is a sure featured one (BannerType.focus), or null if none is left. */
+function focusAt(type: BannerType, got: number, pulls: number): number | null {
+  const at = type.focus?.[got]
+  return at == null ? null : Math.max(0, at - pulls)
+}
+
+/** The featured units a run got, not counting one it was given. */
+function gotOn(cfg: PullConfig, run: Banner, pulls: Pull[]): Set<string> {
+  const featured = new Set(run.featured.map(nameKey))
+  return new Set(pulls.filter((p) => p.bannerId === run.id && !p.free && p.rarity === cfg.rarities[0] && featured.has(nameKey(p.name))).map((p) => nameKey(p.name)))
+}
+
+/** Where a run stands with its banner's focus (see focusAt). */
+export function focusLeft(cfg: PullConfig, run: Banner, pulls: Pull[]): number | null {
+  const type = bannerType(cfg, run.type)
+  return type ? focusAt(type, gotOn(cfg, run, pulls).size, run.pulls) : null
+}
+
+/** Pulls to go until the banner gives its free featured unit; null if it has none or it was taken. */
+export function claimLeft(cfg: PullConfig, run: Banner, pulls: Pull[]): number | null {
+  const at = bannerType(cfg, run.type)?.claim
+  if (at == null || pulls.some((p) => p.bannerId === run.id && p.free && p.spark == null && p.rarity === cfg.rarities[0])) return null
+  return Math.max(0, at - run.pulls)
+}
+
+/** What's left to spend in the banner's spark shop: one per pull, minus what was bought. Below 0: the pull count is too low. */
+export function sparkLeft(run: Banner, pulls: Pull[]): number {
+  return pulls.reduce((left, p) => (p.bannerId === run.id ? left - (p.spark ?? 0) : left), run.pulls)
+}
+
+/** The featured unit a banner gives at a set number of pulls (BannerType.claim). */
+export function isClaim(cfg: PullConfig, pull: Pull, run: Banner): boolean {
+  return !!pull.free && pull.spark == null && pull.rarity === cfg.rarities[0] && bannerType(cfg, run.type)?.claim != null
+}
+
+/** Whether the next top-rarity pull is a featured one for sure. */
+export function nextIsFeatured(cfg: PullConfig, run: Banner, pulls: Pull[]): boolean {
+  return (bannerType(cfg, run.type)?.rateUp ?? 0) >= 1 || focusLeft(cfg, run, pulls) === 0 || runEnd(cfg, run, pulls).guaranteed
+}
+
 /** Pity and outcomes inside one run. Pulls must be in order. */
 function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
   const type = bannerType(cfg, run.type)
@@ -220,12 +278,14 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
   // Pull number of the last top-rarity pull; before any, pity carried in counts as pulls before 0.
   let lastTop = -run.startPity
   let guaranteed = run.startGuaranteed
-  let gotFeatured = false
+  const got = new Set<string>()
+  let lastFeatured = 0
   const rows: Omit<PullRow, 'dupe'>[] = []
   for (const p of pulls) {
     const name = p.name.toLowerCase()
     // HI3 counts pity to the featured item itself; everywhere else to the top rarity.
     const isTop = type?.featuredPity ? featured.has(name) : p.rarity === top
+    const claimed = isClaim(cfg, p, run)
     const number = type?.numberBy === 'banner' ? p.n : p.n - lastTop
     let pity: number | null = null
     let outcome: Outcome | null = null
@@ -235,11 +295,16 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
     }
     if (isTop && type?.rateUp != null) {
       if (featured.has(name)) {
-        if (type.spark != null && !gotFeatured && p.n >= type.spark && !p.free) outcome = 'spark'
-        else outcome = guaranteed ? 'guaranteed' : 'win'
-        gotFeatured = true
-        guaranteed = false
-      } else {
+        const sparked = type.spark != null && !p.free && (type.sparkAgain || !got.size) && p.n - lastFeatured >= type.spark
+        if (sparked || p.spark != null) outcome = 'spark'
+        else outcome = claimed || guaranteed || type.rateUp >= 1 || focusAt(type, got.size, p.n - 1) === 0 ? 'guaranteed' : 'win'
+        // One given or bought says nothing about the odds.
+        if (!claimed && p.spark == null) {
+          got.add(name)
+          lastFeatured = p.n
+          guaranteed = false
+        }
+      } else if (p.spark == null) {
         outcome = standard && !standard.has(name) ? 'lostLimited' : 'lost'
         if (type.guarantee) guaranteed = true
       }
@@ -298,7 +363,7 @@ export function runEnd(cfg: PullConfig, run: Banner, pulls: Pull[]): PityState {
  */
 export function currentPity(cfg: PullConfig, runs: Banner[], pulls: Pull[]): Map<string, PityState> {
   const out = new Map<string, PityState>()
-  for (const run of sortRuns(runs)) {
+  for (const run of inPulledOrder(runs, pulls)) {
     const end = runEnd(cfg, run, pulls)
     const carries = bannerType(cfg, run.type)?.carries ?? true
     out.set(pityGroup(cfg, run.type), carries ? end : { pity: 0, guaranteed: end.guaranteed })
@@ -324,10 +389,14 @@ export function laterStartFixes(cfg: PullConfig, runs: Banner[], pulls: Pull[], 
   const changed = runs.find((r) => r.id === runId)
   if (!changed) return []
   const group = pityGroup(cfg, changed.type)
-  const chain = sortRuns(runs.filter((r) => pityGroup(cfg, r.type) === group))
+  const chain = inPulledOrder(runs.filter((r) => pityGroup(cfg, r.type) === group), pulls)
   const out: StartFix[] = []
   let prev = changed
   for (const next of chain.slice(chain.findIndex((r) => r.id === runId) + 1)) {
+    // Pulled on again after the next one was started: that one's start was right when it began.
+    const began = firstDay(next, pulls)
+    const before = prev.id
+    if (pulls.some((p) => p.bannerId === before && p.date && p.date >= began && p.createdAt > next.createdAt)) break
     const end = runEnd(cfg, prev, pulls)
     const carries = bannerType(cfg, prev.type)?.carries ?? true
     const startPity = carries ? end.pity : 0
@@ -440,6 +509,7 @@ export interface BannerTypeStats {
 
 export function bannerStats(cfg: PullConfig, runs: Banner[], rows: PullRow[]): BannerTypeStats[] {
   return cfg.bannerTypes
+    .filter((t) => !t.outside)
     .map((t) => {
       const myRuns = runs.filter((r) => r.type === t.id)
       const mine = rows.filter((r) => r.run.type === t.id && r.top)

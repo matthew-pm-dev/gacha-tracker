@@ -28,21 +28,24 @@ How each game's shop and currencies work, where it isn't obvious from `src/games
 
 - 1 Originite Prime = 180 Orundum, 600 per pull. Store prices are USD, converted at the day's rate.
 
-**Headhunting** (from Arkpedia's simulator, 2026-12-24; not checked against the in-game details yet, and not built)
-- Base rates 6★ 2%, 5★ 8%, 4★ 50%, 3★ 40%. After 50 pulls without a 6★, each pull adds 2 points, so 6★ by pull 99. A 5★ or better within the first 10 pulls of each banner.
+**Headhunting** (checked 2026-12-27 against the wiki's `Headhunting/Banners` page and the rule texts in the game's data; not in game yet)
+- Base rates 6★ 2%, 5★ 8%, 4★ 50%, 3★ 40%. After 50 pulls without a 6★, each pull adds 2 points, so 6★ by pull 99. A 5★ or better within the first 10 pulls of each banner, once.
 - Usually 3 to 5 banners run at once: one standard and one kernel always (each changes every two weeks, on different days), plus event banners.
 
 | Banner | Featured | Guarantee on that banner | 6★ pity |
 | --- | --- | --- | --- |
-| Standard | two 6★ (25% each of 6★s), three 5★ (half of 5★s) | from the kernel tutorial, probably the same: after 150 pulls the next 6★ is a featured one, after 300 the other | shared (A) |
-| Featured (one new or rerun operator) | one 6★ (50%), 5★s share half | after 150 without it, the next 6★ is the featured one; once | shared (A) |
+| Standard | two 6★ (25% each of 6★s), three 5★ (half of 5★s) | after 150 pulls without either, the next 6★ is one of the two; after 300 it's the other. Once per banner | shared (A) |
+| Event (the wiki's "Limited-Time": one new or rerun operator) | one 6★ (50%), 5★s share half | after 150 without it, the next 6★ is the featured one; once | shared (A) |
 | Joint Operation | four 6★ and six 5★, nothing else of those rarities | none | shared (A) |
-| Orienteering | six 6★ candidates; details not confirmed (no tutorial opened) | not confirmed | shared (A) |
-| The Front That Was | three 6★, no others | none | shared (A) |
-| Kernel | two 6★ (25% each), three 5★ (half) | after 150 the next 6★ is one of the two, after 300 the other | shared (B) |
-| Kernel Locating | the player picks two of twelve 6★ and three of twenty-four 5★ | not stated | shared (B) |
+| Orienteering | the player picks three of six 6★ and three of six 5★; no other 6★s, 60% of 5★s | none | shared (A) |
+| The Front That Was | three 6★, no others; 60% of 5★s | none | shared (A) |
+| Kernel | two 6★ (25% each), three 5★ (half) | same as Standard | shared (B) |
+| Kernel Locating | the player picks two of twelve 6★ and three of twenty-four 5★ | none found | shared (B) |
 | Limited | two 6★ (35% each), one of them limited; returning limited ones can have 5x weight | the limited 6★ is given at 300 pulls, once, without touching pity | its own, never carried |
-| Crossover (collab) | not looked at | 120 pulls | its own |
-| Celebration | pool of listed 6★s | the first 6★ is one the player doesn't own | its own |
+| Crossover (collab) | one 6★ | the 6★ within 120 pulls; since November 2026 again after each one | its own |
+| Celebration, and Celebration - Kernel | pool of listed 6★s | the first 6★ is one the player doesn't own | its own |
 
+- **Spark shop (Limited only):** each pull gives one Headhunting Data Contract. The rate-up 6★s cost 300, the 5★ 75, and older limited operators of the same series 300, or 200 once they are about 4 years old (Festival: 5). Celebration's shop leaves out the operator of the banner just before. What's unspent is converted when the banner ends. This is separate from the limited operator given at 300 pulls: 300 pulls give both that one and 300 to spend.
+- Not in the app: Starter's (20 pulls, new accounts) and Returning (returning players), as they depend on the account.
+- Kernel Headhunting Permits only work on group B's banners; Orundum works on all.
 - Pity is shared inside group A and inside group B, never between them.

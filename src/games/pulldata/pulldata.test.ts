@@ -10,11 +10,20 @@ describe('built-in banner lists', () => {
       const top = game.pulls!.rarities[0]
       const tops = new Set(Object.values(data.items).flatMap((byRarity) => byRarity[top] ?? []))
       const name = (b: (typeof data.banners)[number]) => `${b[1]} ${b[5]}`
-      expect(data.banners.filter((b) => !b[3].length || b[3].some((n) => !tops.has(n))).map(name)).toEqual([])
+      // Arknights' next standard banner is listed before its operators are known.
+      const waiting = (b: (typeof data.banners)[number]) => game.id === 'arknights' && b[0] === 'standard' && !b[3].length
+      expect(data.banners.filter((b) => (!b[3].length && !waiting(b)) || b[3].some((n) => !tops.has(n))).map(name)).toEqual([])
       // HI3's lower ones are stigmata, as rare as the weapon.
       if (game.id !== 'hi3') expect(data.banners.filter((b) => b[4].some((n) => tops.has(n))).map(name)).toEqual([])
     })
   }
+
+  it("Arknights' chosen rate-ups: the lists have enough to choose from", async () => {
+    const { bannerTypes } = GAMES.find((g) => g.id === 'arknights')!.pulls!
+    const banners = (await loadPullData('arknights'))!.banners.flatMap((b) => bannerTypes.filter((t) => t.id === b[0] && t.choose).map((t) => ({ b, choose: t.choose! })))
+    expect(banners.length).toBeGreaterThan(0)
+    expect(banners.filter(({ b, choose }) => b[3].length <= choose[0] || b[4].length <= choose[1])).toEqual([])
+  })
 
   // Only finished ones: the wiki fills in coming banners bit by bit, and that mustn't stop an update.
   it('Genshin weapon banners feature two 5★s and five 4★s', async () => {

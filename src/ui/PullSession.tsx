@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
-import { bannerType, isStandard, kindInfo, kindsOf, pullNumber, rarityName, type PullRow } from '../calc/pulls'
+import { bannerType, claimLeft, focusLeft, isStandard, kindInfo, kindsOf, nextIsFeatured, pullNumber, rarityName, sparkLeft, type PullRow } from '../calc/pulls'
 import { ownersText, shownName } from '../calc/names'
 import {
   allBanners,
@@ -15,6 +15,7 @@ import {
   runNow,
   searchItems,
   setPity,
+  sparkChoices,
   standardChoices,
   type BannerChoice,
   type ItemInfo,
@@ -25,11 +26,14 @@ import type { Banner, Pull } from '../db/types'
 import { bannerArt } from '../games/bannerart'
 import type { PullData } from '../games/pulldata'
 import { VERSIONS } from '../games/versions'
-import type { GameConfig, PullConfig, PullKind } from '../games/types'
+import type { BannerType, GameConfig, PullConfig, PullKind } from '../games/types'
 import { formatDate, todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { FoldedCards } from './FoldedCards'
 import { KindMark } from './KindMark'
+import { ChooseRateUps } from './ChooseRateUps'
+import { OutsideUnit } from './OutsideUnit'
+import { SparkShop } from './SparkShop'
 import { startRun, type Session, type Slot } from './pullSessionState'
 import { pullClass } from './pullStyle'
 
@@ -40,7 +44,7 @@ const slotKey = (s: Slot) => (s.free != null ? `f${s.n}-${s.free}` : `${s.n}`)
 /** The logged pull in a slot, if any. Free pulls at the same number are matched in the order they were logged. */
 function pullInSlot(runPulls: Pull[], slot: Slot): Pull | undefined {
   if (slot.free == null) return runPulls.find((p) => p.n === slot.n && !p.free)
-  const free = runPulls.filter((p) => p.n === slot.n && p.free).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const free = runPulls.filter((p) => p.n === slot.n && p.free && p.spark == null).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   return free[slot.free]
 }
 
@@ -53,6 +57,7 @@ export function BannerPicker({
   runs,
   pulls,
   onStart,
+  onOutside,
 }: {
   game: GameConfig
   cfg: PullConfig
@@ -60,20 +65,36 @@ export function BannerPicker({
   runs: Banner[]
   pulls: Pull[]
   onStart: (run: Banner, isNew: boolean) => void
+  /** A unit that didn't come from a banner was logged, on this tab. */
+  onOutside: (tab: string) => void
 }) {
   const today = todayISO()
   const now = data ? bannersNow(cfg, data, today) : [...recentRuns(cfg, runs, VERSIONS[game.id], today), ...standardChoices(cfg)]
   const older = data ? allBanners(cfg, data).filter((b) => b.startDate <= today && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
   const [manual, setManual] = useState(now.length === 0)
+  const [adding, setAdding] = useState<BannerType | null>(null)
+  const [choosing, setChoosing] = useState<BannerChoice | null>(null)
 
-  const start = (c: BannerChoice) => {
+  const start = (c: BannerChoice, chosen = false) => {
+    if (!chosen && c.title && bannerType(cfg, c.type)?.choose && !findRun(cfg, runs, c)) return setChoosing(c)
     const { run, isNew } = startRun(game, cfg, c, runs, pulls)
     onStart(run, isNew)
   }
 
+  if (adding) return <OutsideUnit game={game} cfg={cfg} type={adding} onClose={() => setAdding(null)} onAdded={() => onOutside(cfg.tabs?.find((t) => t.types.includes(adding.id))?.id ?? adding.id)} />
+  if (choosing) {
+    return <ChooseRateUps key={`${choosing.type}|${choosing.startDate}`} cfg={cfg} choice={choosing} onCancel={() => setChoosing(null)} onDone={(c) => start(c, true)} />
+  }
   return (
     <div className="session picker">
-      <h2>What are you pulling on?</h2>
+      <div className="form-head">
+        <h2>What are you pulling on?</h2>
+        {cfg.bannerTypes.map((t) => t.outside && (
+          <button key={t.id} onClick={() => setAdding(t)}>
+            {t.outside.button}
+          </button>
+        ))}
+      </div>
       <FoldedCards
         className="banner-choices"
         noun="banners"
@@ -102,7 +123,7 @@ export function BannerPicker({
           {manual ? 'Hide' : 'Not listed? Add it by hand'}
         </button>
       </div>
-      {manual && <ManualBanner cfg={cfg} onAdd={start} />}
+      {manual && <ManualBanner cfg={cfg} onAdd={(c) => start(c)} />}
     </div>
   )
 }
@@ -112,15 +133,19 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
   const owners = ownersText(cfg, data, choice.featured, t?.weaponArt)
   const cycles = data ? cyclesLeft(cfg, data, choice, todayISO()) : undefined
   const run = findRun(cfg, runs, choice)
-  const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls)
+  const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls, todayISO())
   const pity = 'pity' in state ? state.pity : state.startPity
-  const guaranteed = 'guaranteed' in state ? state.guaranteed : state.startGuaranteed
+  const guaranteed = run ? nextIsFeatured(cfg, run, pulls) : 'startGuaranteed' in state && state.startGuaranteed
+  // What a banner named by its title features: the player's own choice once it's made.
+  const who = t?.titled && !t.dated ? (t.choose && !run ? `choose ${t.choose[0]} of ${choice.featured.length} ${rarityName(cfg, cfg.rarities[0])}` : (run ?? choice).featured.map((n) => shownName(cfg, n)).join(', ')) : ''
   return (
     <button className={art ? `banner-choice art${t?.weaponArt ? ' weapon-art' : ''}` : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
       {/* Cut off with … on a narrow card; pointing at it shows the whole name. */}
       <strong title={shownName(cfg, choice.name)}>{shownName(cfg, choice.name)}</strong>
       {owners && <span className="owners small" title={owners}>{owners}</span>}
-      <span className="muted small">{t?.name ?? choice.type}</span>
+      {who && <span className="owners small" title={who}>{who}</span>}
+      {t?.name !== choice.name && <span className="muted small">{t?.name ?? choice.type}</span>}
+      {!choice.featured.length && t?.rateUp != null && <span className="estimate small">rate-ups not known yet</span>}
       {/* On its own line, so it stays on the dark side of the art. */}
       {choice.endDate ? (
         <span className="muted small nowrap">
@@ -141,7 +166,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
 }
 
 function ManualBanner({ cfg, onAdd }: { cfg: PullConfig; onAdd: (c: BannerChoice) => void }) {
-  const types = cfg.bannerTypes.filter((t) => !isStandard(t) && !t.retired)
+  const types = cfg.bannerTypes.filter((t) => !isStandard(t) && !t.retired && !t.outside)
   const [type, setType] = useState(types[0]?.id ?? '')
   const [featured, setFeatured] = useState('')
   const [minor, setMinor] = useState('')
@@ -213,6 +238,10 @@ export function PullSessionPanel({
   const owners = ownersText(cfg, data, run.featured)
   const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
   const now = runNow(cfg, run, pulls)
+  const sure = nextIsFeatured(cfg, run, pulls)
+  const focus = focusLeft(cfg, run, pulls)
+  const claim = claimLeft(cfg, run, pulls)
+  const [shopping, setShopping] = useState(false)
   const [active, setActive] = useState<string | null>(null)
   const [pityText, setPityText] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -223,9 +252,11 @@ export function PullSessionPanel({
   const activeSlot = session.slots.find((s) => slotKey(s) === active) ?? emptySlots[0] ?? null
   const gotFeatured = rows.some((r) => r.run.id === run.id && (r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark'))
 
+  const lastFeatured = Math.max(0, ...rows.filter((r) => r.run.id === run.id && r.outcome && r.outcome !== 'lost').map((r) => r.pull.n))
+
   async function add(count: number, free = false) {
     if (free) {
-      const used = runPulls.filter((p) => p.n === run.pulls && p.free).length
+      const used = runPulls.filter((p) => p.n === run.pulls && p.free && p.spark == null).length
       setSession({ ...session, slots: Array.from({ length: count }, (_, i) => ({ n: run.pulls, free: used + i })), added: 0, done: false })
     } else {
       const slots = openSlots(run, count).map((n) => ({ n }))
@@ -234,6 +265,32 @@ export function PullSessionPanel({
     }
     setActive(null)
     setSearch('')
+  }
+
+  /** Logs a unit that wasn't pulled: bought with spark, or given at a set number of pulls. */
+  async function log(item: ItemInfo, n: number, spark?: number) {
+    const date = pullDate(cfg, data, run, pulls, n, todayISO())
+    if (session.draft) await saveRun(run)
+    await db.pulls.put({
+      id: newId(),
+      gameId: game.id,
+      bannerId: run.id,
+      n,
+      free: true,
+      ...(spark != null ? { spark } : {}),
+      name: item.name,
+      rarity: item.rarity,
+      kind: item.kind,
+      ...(date ? { date } : {}),
+      createdAt: new Date().toISOString(),
+    })
+  }
+
+  async function takeClaim() {
+    const at = t!.claim!
+    setSession({ ...session, slots: [{ n: at, free: runPulls.filter((p) => p.n === at && p.free && p.spark == null).length }], added: 0, done: false })
+    // The first featured unit is the one given; with none known, the slot stays open to pick from.
+    if (run.featured[0]) await log({ name: run.featured[0], rarity: top, kind: t!.kind }, at)
   }
 
   async function undo() {
@@ -381,11 +438,22 @@ export function PullSessionPanel({
           <span>
             Pull <b>{run.pulls}</b> on this banner
           </span>
-          {t?.rateUp != null && <span>Next {rarityName(cfg, top)}: {now.guaranteed ? <b className="good">guaranteed</b> : `a ${Math.round(t.rateUp * 100)}/${100 - Math.round(t.rateUp * 100)}`}</span>}
+          {t?.rateUp != null && <span>Next {rarityName(cfg, top)}: {sure ? <b className="good">guaranteed</b> : `a ${Math.round(t.rateUp * 100)}/${100 - Math.round(t.rateUp * 100)}`}</span>}
           <span className="muted">
             {rarityName(cfg, top)} by {t?.hardPity ?? '?'} ({Math.max(0, (t?.hardPity ?? 0) - now.pity)} to go)
           </span>
-          {t?.spark != null && !gotFeatured && (
+          {focus ? <span className="muted">Guaranteed after {focus} more pulls</span> : null}
+          {claim ? (
+            <span className="muted">
+              {run.featured[0] ? shownName(cfg, run.featured[0]) : `Limited ${rarityName(cfg, top)}`} at pull {t?.claim} ({claim} to go)
+            </span>
+          ) : null}
+          {t?.sparkAgain && t.spark != null && (
+            <span className="muted">
+              Featured within {t.spark} ({Math.max(0, t.spark + lastFeatured - run.pulls)} to go)
+            </span>
+          )}
+          {t?.spark != null && !t.sparkAgain && !gotFeatured && (
             <span className="muted">
               Featured by pull {t.spark} ({Math.max(0, t.spark - run.pulls)} to go)
             </span>
@@ -396,6 +464,16 @@ export function PullSessionPanel({
           <button className="primary" onClick={() => void add(step ?? 10)}>
             +{step ?? 10}
           </button>
+          {claim === 0 && (
+            <button onClick={() => void takeClaim()} title="An extra you claim in game at this many pulls, on top of what you pulled. Doesn't change your pity">
+              Claim at {t?.claim}
+            </button>
+          )}
+          {t?.shop && (
+            <button aria-expanded={shopping} onClick={() => setShopping(!shopping)}>
+              Buy with spark
+            </button>
+          )}
           {t?.freePulls != null && (
             <button onClick={() => void add(t.freePulls!, true)} title="Doesn't count toward pity">
               Free {t.freePulls}
@@ -408,6 +486,10 @@ export function PullSessionPanel({
           )}
         </div>
       </div>
+
+      {shopping && t?.shop && (
+        <SparkShop cfg={cfg} choices={sparkChoices(cfg, data, run)} left={sparkLeft(run, pulls)} bought={runPulls.filter((p) => p.spark != null)} onBuy={(item, cost) => void log(item, run.pulls, cost)} onClose={() => setShopping(false)} />
+      )}
 
       {session.slots.length > 0 && (
         <>

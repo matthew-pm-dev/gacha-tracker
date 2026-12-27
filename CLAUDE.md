@@ -76,10 +76,10 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
-- `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
+- `PullSession.tsx`: banner picker and live logger · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
-**`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ and Endfield, run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
+**`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ, Endfield and Arknights (`arknights.ts`), run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
 
 **`scripts/hi3/`**: updater for HI3's banners, versions and art, run daily by GitHub (`hi3-banners.yml`) or by hand: `node scripts/hi3/update.ts`. It rewrites the current patch and the next one in `src/games/pulldata/hi3.json`; hand fixes to older patches are kept. Rules: "HI3" in [docs/BANNERS.md](docs/BANNERS.md).
 
@@ -87,7 +87,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/recruit/`**: updater for the recruitment helper's operator list, run daily by GitHub (`recruit.yml`) or by hand: `node scripts/recruit/update.ts`. Rules in [docs/UTILITIES.md](docs/UTILITIES.md).
 
-**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ and Endfield get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
+**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 

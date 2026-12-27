@@ -7,6 +7,7 @@ import {
   kindsOf,
   knownLevels,
   impossiblePity,
+  isClaim,
   pullNumber,
   laterStartFixes,
   levelLabel,
@@ -24,6 +25,7 @@ import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
 import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
+import { dropEmptyRun } from '../db/runs'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import type { Banner } from '../db/types'
 import type { GameConfig, PullConfig, PullKind } from '../games/types'
@@ -47,6 +49,13 @@ interface Props {
 function odds(rateUp: number): string {
   const p = Math.round(rateUp * 100)
   return `${p}/${100 - p}`
+}
+
+/** The tag for how a pull went, if it gets one. */
+function outcomeTag(row: PullRow, cfg: PullConfig): string | null {
+  if (row.pull.spark != null) return `Spark ${row.pull.spark}`
+  if (isClaim(cfg, row.pull, row.run)) return `Given at ${bannerType(cfg, row.run.type)?.claim}`
+  return row.outcome ? outcomeText(row.outcome, row.run, cfg) : null
 }
 
 function outcomeText(o: Outcome, run: Banner, cfg: PullConfig): string {
@@ -83,7 +92,8 @@ export function PullHistoryView({ game, cfg }: Props) {
   // Banner types flip with buttons; HI3 ('kinds' view) keeps one list with an on/off button per kind.
   const byKinds = cfg.view === 'kinds'
   const allKinds = Object.keys(cfg.kinds) as PullKind[]
-  const type = byKinds ? '' : cfg.bannerTypes.some((t) => t.id === saved.tab) ? saved.tab! : cfg.bannerTypes[0].id
+  const tabs = cfg.tabs ?? cfg.bannerTypes.map((t) => ({ id: t.id, name: t.name, types: [t.id] }))
+  const tab = byKinds ? null : (tabs.find((t) => t.id === saved.tab) ?? tabs[0])
   const filters: PullFilters = {
     minRarity: saved.minRarity ?? cfg.rarities[1] ?? cfg.rarities[0],
     hiddenNames: saved.hiddenNames,
@@ -174,7 +184,7 @@ export function PullHistoryView({ game, cfg }: Props) {
         onFinished={(id) => void checkLater(id)}
       />
     ) : (
-      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} />
+      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => saveFilters({ tab })} />
     )
   const editor = (
     <PullEditor
@@ -187,7 +197,11 @@ export function PullHistoryView({ game, cfg }: Props) {
         saveFilters({ hiddenNames: hide ? [...filters.hiddenNames, name] : filters.hiddenNames.filter((x) => x.toLowerCase() !== name.toLowerCase()) })
       }
       onClose={() => setEditing(null)}
-      onDeleted={(runId) => void checkLater(runId)}
+      onDeleted={(runId) => {
+        // An entry that isn't a banner goes with its only unit.
+        if (bannerType(cfg, runs.find((r) => r.id === runId)?.type ?? '')?.outside) void dropEmptyRun(runId)
+        else void checkLater(runId)
+      }}
     />
   )
   if (runs.length === 0) {
@@ -203,7 +217,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   const q = search.trim()
   const shownRuns = sortRuns(runs)
     .reverse()
-    .filter((r) => !type || r.type === type)
+    .filter((r) => !tab || tab.types.includes(r.type))
     .filter((r) => !byKinds || (kindsOf(bannerType(cfg, r.type)) ?? allKinds).some((k) => filters.kinds!.includes(k)))
   // Units the filler would like confirmed maxed, for the banners in view.
   const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed, settled)
@@ -227,11 +241,11 @@ export function PullHistoryView({ game, cfg }: Props) {
     <div className="pull-history">
       {live}
       {!byKinds && (
-        <TabBar current={type} className="seg banner-tabs" role="tablist">
-          {cfg.bannerTypes.map((t) => (
-            <button key={t.id} role="tab" aria-selected={t.id === type} className={t.id === type ? 'active' : ''} onClick={() => saveFilters({ tab: t.id })}>
+        <TabBar current={tab?.id ?? ''} className="seg banner-tabs" role="tablist">
+          {tabs.map((t) => (
+            <button key={t.id} role="tab" aria-selected={t.id === tab?.id} className={t.id === tab?.id ? 'active' : ''} onClick={() => saveFilters({ tab: t.id })}>
               {t.name}
-              <span className="muted small"> {runs.filter((r) => r.type === t.id).length}</span>
+              <span className="muted small"> {runs.filter((r) => t.types.includes(r.type)).length}</span>
             </button>
           ))}
         </TabBar>
@@ -384,6 +398,27 @@ function RunSection({
   onLog: () => void
 }) {
   const t = bannerType(cfg, run.type)
+  if (t?.outside) {
+    const row = all[0]
+    if (!row) return null
+    return (
+      <section className="run" id={`run-${run.id}`}>
+        <header className="run-head">
+          <div>
+            <h2 className={pullClass(cfg, row.pull.rarity, row.pull.kind, kindsOf(t))}>
+              {shownName(cfg, row.pull.name)} {row.dupe.label && <span className={`dupe ${row.dupe.isNew ? 'new' : ''}`}>{row.dupe.label}</span>}
+            </h2>
+            <div className="muted small">
+              {t.name} · {formatDate(run.startDate)}
+            </div>
+          </div>
+          <button className="link subtle" onClick={() => onEdit(row)}>
+            Edit
+          </button>
+        </header>
+      </section>
+    )
+  }
   const tops = all.filter((r) => r.top)
   const logged = all.some((r) => !r.filler)
   return (
@@ -394,6 +429,7 @@ function RunSection({
           {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
             {t?.name ?? run.type} · {formatDate(run.startDate)}
+            {t?.choose && run.featured.length > 0 && <> · {run.featured.map((n) => shownName(cfg, n)).join(', ')}</>}
             {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
           </div>
         </div>
@@ -426,7 +462,7 @@ function RunSection({
             <span key={r.pull.id} className={`chip rarity-${rarityColor(cfg, r.pull.rarity)} outcome-${r.outcome ?? 'none'}`}>
               {shownName(cfg, r.pull.name)}
               {r.pity != null && <> · {r.pity}</>}
-              {r.outcome && <> · {outcomeText(r.outcome, run, cfg)}</>}
+              {outcomeTag(r, cfg) && <> · {outcomeTag(r, cfg)}</>}
             </span>
           ))}
         </div>
@@ -435,7 +471,8 @@ function RunSection({
         <div className="wide">
           <table className="data pulls-table">
             <tbody>
-              {[...list].reverse().map((r) => (
+              {/* Newest first; what was bought in the spark shop stays on top. */}
+              {[...list].reverse().sort((a, b) => Number(b.pull.spark != null) - Number(a.pull.spark != null)).map((r) => (
                 <tr
                   key={r.pull.id}
                   className={r.filler ? 'filler' : `clickable ${hidden(r) ? 'dim' : ''}`}
@@ -458,7 +495,7 @@ function RunSection({
                   </td>
                   <td className="pull-outcome">
                     {r.top && r.pity != null && <span className="muted">{r.pity} pity</span>}
-                    {r.outcome && <span className={`badge outcome-${r.outcome}`}>{outcomeText(r.outcome, run, cfg)}</span>}
+                    {outcomeTag(r, cfg) && <span className={`badge outcome-${r.outcome ?? 'spark'}`}>{outcomeTag(r, cfg)}</span>}
                   </td>
                 </tr>
               ))}

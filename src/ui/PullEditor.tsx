@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { shownName } from '../calc/names'
-import { joinCopies, kindInfo, pullLabel, rarityName, splitCopies, type PullRow } from '../calc/pulls'
+import { bannerType, joinCopies, kindInfo, pullLabel, rarityName, splitCopies, type PullRow } from '../calc/pulls'
 import { db } from '../db/db'
 import type { DupeOverride, Pull } from '../db/types'
 import type { PullConfig } from '../games/types'
@@ -48,6 +48,9 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
   const start = shown != null ? splitCopies(rule, shown, tracked) : { copy: 1, level: rule.start }
   const [copy, setCopy] = useState(start.copy)
   const [level, setLevel] = useState(start.level)
+  const type = bannerType(cfg, row.run.type)
+  const [cost, setCost] = useState(String(p.spark ?? ''))
+  const [date, setDate] = useState(row.run.startDate)
   const isHidden = hiddenNames.some((n) => n.toLowerCase() === p.name.toLowerCase())
   const levels: number[] = []
   for (let l = rule.start; l <= rule.max + (tracked ? 0 : 1); l++) levels.push(l)
@@ -60,7 +63,12 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
     const next: Pull = { ...p }
     if (dupe === undefined) delete next.dupe
     else next.dupe = dupe
-    await db.pulls.put(next)
+    if (p.spark != null) next.spark = Math.max(0, Math.round(Number(cost) || 0))
+    if (type?.outside && date) next.date = date
+    await db.transaction('rw', db.banners, db.pulls, async () => {
+      await db.pulls.put(next)
+      if (type?.outside && date) await db.banners.update(p.bannerId, { startDate: date, updatedAt: new Date().toISOString() })
+    })
     onClose()
   }
 
@@ -80,9 +88,21 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
         </button>
       </div>
       <p className="muted small">
-        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {shownName(cfg, row.run.name)} · {label}
+        {rarityName(cfg, p.rarity)} {kindInfo(cfg, p.kind).name.toLowerCase()} · {!type?.outside && `${shownName(cfg, row.run.name)} · `}{label}
         {!p.free && row.number !== p.n && ` (pull ${p.n} on this banner)`}
       </p>
+      {p.spark != null && (
+        <label>
+          Spark cost
+          <input type="number" min={0} value={cost} onChange={(e) => setCost(e.target.value)} />
+        </label>
+      )}
+      {type?.outside && (
+        <label>
+          Date
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+      )}
       <fieldset className="dupe-choice">
         <legend>Copies</legend>
         <label>
@@ -151,7 +171,7 @@ function PullEditorBody({ row, cfg, hiddenNames, copies, onTrackCopies, onHide, 
         <button onClick={onClose}>Cancel</button>
         <span className="spacer" />
         <button className="link subtle" onClick={() => void remove()}>
-          Delete pull
+          Delete {type?.outside ? 'entry' : p.spark != null ? 'purchase' : 'pull'}
         </button>
       </div>
     </div>

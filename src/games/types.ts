@@ -93,7 +93,7 @@ export interface Channel {
 
 export type { PullKind }
 
-export type RarityColor = 'red' | 'gold' | 'purple' | 'blue' | 'green'
+export type RarityColor = 'orange' | 'red' | 'gold' | 'purple' | 'blue' | 'green'
 
 /** How copies of the same thing are written: Genshin C0–C6 for characters (first copy C0), R1–R5 for weapons. */
 export interface DupeRule {
@@ -115,6 +115,8 @@ export interface DropRates {
   mid: number
   /** One of that rarity or better is certain within this many pulls (10). */
   midEvery: number
+  /** Only the first `midEvery` pulls of a banner promise one, not every so many (Arknights). */
+  midOnce?: boolean
   /** Chance a second-rarity pull is one of the banner's featured ones (0.5; 0.75 on weapon banners). */
   midRateUp?: number
   /** Kinds a second-rarity pull can be. Default: every kind the game has. */
@@ -139,12 +141,33 @@ export interface BannerType {
   hardPity: number
   /** Pull from which the top-rarity chance starts rising. */
   softPity?: number
-  /** Chance a top-rarity pull is a featured one (0.5 = 50/50, 0.75 = 75/25). Absent: nothing is featured (standard banner). */
+  /** Chance a top-rarity pull is a featured one (0.5 = 50/50, 0.75 = 75/25, 1 = nothing else of that rarity). Absent: nothing is featured (standard banner). */
   rateUp?: number
   /** Losing the rate-up makes the next top-rarity pull a featured one. */
   guarantee?: boolean
   /** A featured unit is certain by this many pulls on one banner; resets each banner (Endfield's 120). */
   spark?: number
+  /** The spark counts again from each featured unit, instead of once per banner (Arknights collabs). */
+  sparkAgain?: boolean
+  /**
+   * After this many pulls on one banner without a featured unit, the next top-rarity pull is one. A second number is
+   * for the other featured unit, when only one came by then. Never carries (Arknights: 150, 300).
+   */
+  focus?: number[]
+  /** The first featured unit is given as an extra at this many pulls on one banner, once, whatever was pulled. No effect on pity (Arknights limited: 300). */
+  claim?: number
+  /** The banner has a spark shop: every pull gives one of its currency. What its featured units cost there, by rarity (Arknights limited). */
+  shop?: { top: number; mid: number }
+  /** Not a banner: another way to get units (Arknights' recruitment). Each entry is one unit, picked from `units`. */
+  outside?: { button: string; units: string[] }
+  /** The player chooses the banner's featured units from the listed ones: how many top-rarity and second-rarity ones. */
+  choose?: [top: number, mid: number]
+  /** Goes by its title, as it features too many units to be named after them (Joint Operation). */
+  titled?: boolean
+  /** Has dates though nothing on it is featured: what the list calls featured is all it can give (Arknights' Celebration). */
+  dated?: boolean
+  /** Which of the pull data's midPools it gives at random. */
+  pool?: string
   /**
    * What a pull's number on the history means: 'pity' (default, pulls since the last top-rarity
    * one, with the pity carried in) or 'banner' (its place on the banner, where the total is what
@@ -194,6 +217,8 @@ export interface PullConfig {
    */
   view?: 'banners' | 'kinds'
   bannerTypes: BannerType[]
+  /** The Pull tracker's buttons, where one per banner type would be too many. Every type belongs to one. */
+  tabs?: { id: string; name: string; types: string[] }[]
   /** Names shown with a title (Anastasya → Tsaritsa Anastasya). Display only: the data keeps the plain name. */
   displayNames?: Record<string, string>
   /** Things banners give that aren't units or gear (upgrade materials): copies mean nothing, so no dupe tag. */

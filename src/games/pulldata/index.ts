@@ -8,6 +8,7 @@ const loaders: Partial<Record<GameId, () => Promise<{ default: PullData }>>> = {
   zzz: () => import('./zzz'),
   endfield: () => import('./endfield'),
   hi3: () => import('./hi3'),
+  arknights: () => import('./arknights'),
 }
 
 export async function loadPullData(gameId: GameId): Promise<PullData | null> {

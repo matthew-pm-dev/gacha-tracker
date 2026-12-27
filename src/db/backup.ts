@@ -11,7 +11,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 5
+export const BACKUP_FORMAT = 6
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -87,6 +87,7 @@ const pullSchema = z.object({
   bannerId: z.string(),
   n: z.number().int().nonnegative(),
   free: z.boolean().optional(),
+  spark: z.number().int().nonnegative().optional(),
   name: z.string(),
   rarity: z.number().int(),
   kind: z.enum(['character', 'weapon', 'stigmata', 'astralop']),
@@ -243,11 +244,12 @@ async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
     }
   }
   const ids = new Set((await db.pulls.toCollection().primaryKeys()) as string[])
-  const keys = new Set((await db.pulls.toArray()).map((p) => `${p.bannerId}|${p.n}|${p.name}|${p.free ?? false}`))
+  const key = (p: Pull) => `${p.bannerId}|${p.n}|${p.name}|${p.free ?? false}|${p.spark ?? ''}`
+  const keys = new Set((await db.pulls.toArray()).map(key))
   const newPulls = pulls
     .filter((p) => target.has(p.bannerId))
     .map((p) => ({ ...p, bannerId: target.get(p.bannerId)! }))
-    .filter((p) => !ids.has(p.id) && !keys.has(`${p.bannerId}|${p.n}|${p.name}|${p.free ?? false}`))
+    .filter((p) => !ids.has(p.id) && !keys.has(key(p)))
   await db.banners.bulkAdd(fresh)
   await db.pulls.bulkAdd(newPulls)
   return newPulls.length

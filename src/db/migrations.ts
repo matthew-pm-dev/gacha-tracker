@@ -62,5 +62,7 @@ export function migrateBackup(raw: unknown): unknown {
     r.banners = (r.banners ?? []).map(migrateBannerV5)
     b.format = 5
   }
+  // v5 → v6: optional field added (pull.spark); nothing to change.
+  if (b.format === 5) b.format = 6
   return raw
 }

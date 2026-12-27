@@ -1,4 +1,4 @@
-// Keeps the banner lists and versions of Genshin, HSR, ZZZ and Endfield up to date. Run by
+// Keeps the banner lists of Genshin, HSR, ZZZ, Endfield and Arknights up to date, and their versions (not Arknights'). Run by
 // .github/workflows/banners.yml every day, or by hand: `node scripts/banners/update.ts` (add game
 // ids to do only those). A few requests per game. The rules are in docs/BANNERS.md; HI3 has its own
 // updater, scripts/hi3/.
@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import type { PullData } from '../../src/games/pulldata/types.ts'
 import { noticeText, patchNotes } from '../events/notes.ts'
 import type { Notice, WikiPage } from '../events/parse.ts'
+import { arknightsBanners, type Operator, type Pool } from './arknights.ts'
 import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found } from './parse.ts'
 
 const VERSIONS = 'src/games/versions.ts'
@@ -19,7 +20,7 @@ const today = new Date(now).toISOString().slice(0, 10)
 async function json<T>(url: string): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'gacha-tracker-import/1.0' }, signal: AbortSignal.timeout(30_000) })
+      const r = await fetch(url, { headers: { 'User-Agent': 'gacha-tracker-import/1.0' }, signal: AbortSignal.timeout(90_000) })
       if (!r.ok) throw new Error(`${r.status} from ${new URL(url).host}`)
       return (await r.json()) as T
     } catch (e) {
@@ -39,6 +40,8 @@ const pagesNamed = async (api: string, titles: string[]) => readPages(await json
 /** What a game's sources gave: its banners, and the version that's out. */
 interface Read {
   found: Found[]
+  /** Lists that come ready-made, in place of the ones in the file. */
+  extra?: Partial<PullData>
   version?: { number: string; start: string }
   problems: string[]
   log: string[]
@@ -128,11 +131,36 @@ const endfield: Game = {
   },
 }
 
+const ARKNIGHTS = 'https://arknights.wiki.gg/api.php'
+const ARKNIGHTS_DATA = 'https://raw.githubusercontent.com/ArknightsAssets/ArknightsGamedata/master/en/gamedata/excel'
+const arknights: Game = {
+  top: 6,
+  api: ARKNIGHTS,
+  pools: false,
+  read: async () => {
+    const year = Number(today.slice(0, 4))
+    // The next year's page can be there before its first day.
+    const years = [year - 1, year, year + 1].filter((y) => y >= 2026)
+    const [gacha, characters, pages, series, standard] = await Promise.all([
+      json<{ gachaPoolClient: Pool[] }>(`${ARKNIGHTS_DATA}/gacha_table.json`),
+      json<Record<string, Operator>>(`${ARKNIGHTS_DATA}/character_table.json`),
+      pagesNamed(ARKNIGHTS, years.map((y) => `Headhunting/Banners/${y}`)),
+      pagesNamed(ARKNIGHTS, ['Operator/Limited']),
+      json<{ query: { categorymembers: { title: string }[] } }>(`${ARKNIGHTS}?format=json&action=query&list=categorymembers&cmlimit=500&cmtitle=${encodeURIComponent('Category:Standard Headhunting Operators')}`),
+    ])
+    const { found, extra, problems } = arknightsBanners(gacha.gachaPoolClient, characters, pages.map((p) => p.text).join('\n'), standard.query.categorymembers.map((m) => m.title), series.map((p) => p.text).join('\n'), today)
+    if (found.length < 10) throw new Error(`only ${found.length} banners found: has the game's data changed?`)
+    for (const [pool, names] of Object.entries(extra.midPools!)) if (names.length < 20) throw new Error(`only ${names.length} 5★s in the ${pool} pool`)
+    return { found, extra, problems, log: [] }
+  },
+}
+
 const GAMES: Record<string, Game> = {
   genshin: hoyoGame('genshin', 'genshin-impact', { character: 'Character Event Wishes', weapon: 'Weapon Event Wishes' }, 'sg-hk4e-api.hoyoverse.com/common/hk4e_global?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa'),
   hsr: hoyoGame('hsr', 'honkai-star-rail', { character: 'Character Event Warps', weapon: 'Light Cone Event Warps' }, 'sg-hkrpg-api.hoyoverse.com/common/hkrpg_global?game=hkrpg&game_biz=hkrpg_global&bundle_id=hkrpg_global&region=prod_official_usa'),
   zzz: hoyoGame('zzz', 'zenless-zone-zero', { character: 'Exclusive Channel Signal Searches', weapon: 'W-Engine Channel Signal Searches' }, 'sg-announcement-static.hoyoverse.com/common/nap_global?game=nap&game_biz=nap_global&bundle_id=nap_global&region=prod_gf_us'),
   endfield,
+  arknights,
 }
 
 /** Finds who new weapons belong to. */
@@ -162,6 +190,7 @@ async function update(id: string, game: Game): Promise<string[]> {
   const used = read.found.filter((f) => merged.banners.some((b) => b[0] === f.banner[0] && b[1] === f.banner[1] && b[5] === f.banner[5]))
   const items = mergeItems({ ...old, banners: merged.banners }, used, game.top, game.pools)
   const problems = [...read.problems, ...merged.problems, ...items.problems]
+  Object.assign(items.data, read.extra)
   await addOwners(id, game, items.data, problems)
   for (const l of [...read.log, ...merged.log, ...items.log]) console.log(l)
   if (read.version) {

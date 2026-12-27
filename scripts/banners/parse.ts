@@ -1,7 +1,7 @@
 // The rules for keeping the banner lists up to date, explained in docs/BANNERS.md. No fetching here,
 // so everything can be tested.
 import type { DataBanner, EndNote, PullData } from '../../src/games/pulldata/types.ts'
-import { bannerArtKey } from '../../src/games/bannerartkey.ts'
+import { bannerArtKey, TITLED } from '../../src/games/bannerartkey.ts'
 import type { WikiPage } from '../events/parse.ts'
 
 type Kind = 'character' | 'weapon'
@@ -174,6 +174,8 @@ export function endfieldBanners(bannerPages: string, issuePages: string, today: 
 // ---- Putting them in the lists ----
 
 const describe = (b: DataBanner) => `${b[5]} (${b[3].join(', ')}), ${b[1]} to ${b[2] || '?'}`
+/** Kinds whose dates are known before their rate-ups, and that run one at a time (Arknights). They're listed without until then. */
+const DATED_FIRST = new Set(['standard'])
 /** Banners that ended this long ago aren't touched anymore. */
 const SETTLED_DAYS = 30
 
@@ -187,7 +189,7 @@ export function mergeBanners(old: DataBanner[], found: DataBanner[], today: stri
   const upcoming = (b: DataBanner) => b[1] > addDays(today, 1)
   const settled = (b: DataBanner) => !!b[2] && b[2] < addDays(today, -SETTLED_DAYS)
   const first = old.map((b) => b[1]).sort()[0] ?? ''
-  const left = found.filter((f) => f[3].length && f[1] >= first)
+  const left = found.filter((f) => (f[3].length || DATED_FIRST.has(f[0])) && f[1] >= first)
   const take = (is: (f: DataBanner) => boolean): DataBanner | undefined => {
     const i = left.findIndex(is)
     return i < 0 ? undefined : left.splice(i, 1)[0]
@@ -204,8 +206,9 @@ export function mergeBanners(old: DataBanner[], found: DataBanner[], today: stri
   for (const b of old) {
     let f = exact.get(b)
     if (!f) {
-      f = take((x) => x[0] === b[0] && Math.abs(Date.parse(x[1]) - Date.parse(b[1])) <= 7 * 86_400_000 && (sameList(x[3], b[3]) || (x[5] === b[5] && x[1] === b[1])))
-      if (f && !upcoming(b)) {
+      f = take((x) => x[0] === b[0] && Math.abs(Date.parse(x[1]) - Date.parse(b[1])) <= 7 * 86_400_000 && (sameList(x[3], b[3]) || (x[1] === b[1] && (x[5] === b[5] || !b[3].length || !x[3].length))))
+      // With no rate-ups yet, there's nothing to match by but the day.
+      if (f && !upcoming(b) && b[3].length && f[3].length) {
         if (!settled(b)) problems.push(`${describe(b)}: the source now says ${describe(f)}. Left as it was, because saved pulls are matched by the first day and rate-ups.`)
         f = undefined
       }
@@ -222,7 +225,7 @@ export function mergeBanners(old: DataBanner[], found: DataBanner[], today: stri
     }
     // Missing isn't a correction: the page may be half done.
     const end = f[2] || b[2]
-    const next: DataBanner = [b[0], f[1], end, f[3], f[4].length ? f[4] : b[4], f[5] || b[5]]
+    const next: DataBanner = [b[0], f[1], end, f[3].length ? f[3] : b[3], f[4].length ? f[4] : b[4], f[5] || b[5]]
     const note = f[2] ? f[6] : (b[6] ?? (end ? undefined : 'unknown'))
     if (note) next.push(note)
     // The order of names doesn't matter, so it's not a change.
@@ -288,17 +291,19 @@ export interface ArtJob {
 }
 
 /** Where the subject is, in each game's pictures. Without a part, it's already on the right. */
-const ART: Record<string, { wiki: string; character?: [number, number]; weapon?: [number, number] }> = {
+const ART: Record<string, { wiki: string } & Partial<Record<'character' | 'weapon' | 'event' | 'kernel', [number, number]>>> = {
   genshin: { wiki: 'genshin-impact.fandom.com', character: [0.28, 0.8] },
   // Characters: a screenshot of the game's banner, without its menu. Only used when there's no splash art.
   hsr: { wiki: 'honkai-star-rail.fandom.com', character: [0.3, 0.98] },
   zzz: { wiki: 'zenless-zone-zero.fandom.com', character: [0, 0.7] },
+  // The other kinds have someone on the right already.
+  arknights: { wiki: 'arknights.wiki.gg', event: [0.28, 0.86], kernel: [0.1, 0.68] },
   endfield: { wiki: 'endfield.wiki.gg', character: [0, 0.5], weapon: [0, 0.62] },
 }
 
 /** Whether a banner is running or coming, so the picker shows its card. */
 const showsCard = (b: DataBanner, today: string) => !b[2] || b[2] >= today
-export const artKey = (b: DataBanner) => bannerArtKey({ type: b[0], startDate: b[1], name: b[3].join(' & '), featured: b[3] })
+export const artKey = (b: DataBanner) => bannerArtKey({ type: b[0], startDate: b[1], name: TITLED.has(b[0]) && b[5] ? b[5] : b[3].join(' & '), featured: b[3] })
 
 /** The pictures to get, for running and coming banners that don't have one yet (`have`: file names without .webp). */
 export function artJobs(game: string, banners: DataBanner[], found: Found[], have: Set<string>, today: string): ArtJob[] {
@@ -307,7 +312,8 @@ export function artJobs(game: string, banners: DataBanner[], found: Found[], hav
     const file = artKey(b)
     const image = found.find((f) => f.banner[0] === b[0] && sameList(f.banner[3], b[3]) && Math.abs(Date.parse(f.banner[1]) - Date.parse(b[1])) <= 86_400_000)?.image
     if (!showsCard(b, today) || have.has(file) || !image) return []
-    const part = parts[b[0] === 'weapon' ? 'weapon' : 'character']
+    const type = b[0] as keyof typeof parts
+    const part = game === 'arknights' ? parts[type] : parts[type === 'weapon' ? 'weapon' : 'character']
     const pictures: ArtJob['pictures'] = [part ? { title: image, part } : { title: image }]
     if (game === 'hsr' && b[0] === 'character') pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
     return [{ game, file, wiki, pictures }]

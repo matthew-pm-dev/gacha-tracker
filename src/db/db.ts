@@ -48,6 +48,8 @@ export class TrackerDB extends Dexie {
         const banners = await tx.table<Banner>('banners').toArray()
         await tx.table<Banner>('banners').bulkPut(banners.map(migrateBannerV5))
       })
+    // v6: pulls bought in a spark shop (spark). Optional, so existing data needs no change.
+    this.version(6).stores(withPulls)
   }
 }
 

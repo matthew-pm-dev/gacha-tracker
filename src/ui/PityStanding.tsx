@@ -51,6 +51,8 @@ export function PityStanding({
           const hasRuns = runs.some((r) => r.type === type.id)
           const running = live.filter((b) => b.type === type.id && b.featured.length > 0)
           const runningNow = running.length > 0
+          // With this many kinds, only the ones running now (Arknights).
+          if (cfg.tabs && !runningNow) return null
           if (type.retired || (type.rateUp == null && !hasRuns)) return null
           const s = standing(cfg, type, runs, pulls, current)
           const group = type.bankGroup ?? firstGroup
@@ -88,13 +90,23 @@ export function PityStanding({
                   Featured by pull {type.spark} on {current || runningNow ? 'this' : 'the next'} banner: {s.toSpark} to go
                 </div>
               )}
+              {s.toFocus ? (
+                <div className="small muted">
+                  Next {top} is a featured one after <b>{s.toFocus}</b> more pulls
+                </div>
+              ) : null}
+              {s.toClaim != null && (
+                <div className="small muted">
+                  Extra limited {top} at {type.claim} pulls: {s.toClaim} to go
+                </div>
+              )}
               {verdict && (
                 <div className={`pity-verdict small ${verdict.level}`}>
                   {type.featuredPity ? 'The featured one is' : `Featured ${top}`} certain within <b>{s.toFeatured}</b> pulls.{' '}
                   {verdict.text}
                 </div>
               )}
-              {type.rateUp != null && s.toFeatured == null && <div className="small muted">Already got the featured unit on this banner.</div>}
+              {(type.spark != null || type.focus != null || type.claim != null) && s.toFeatured == null && <div className="small muted">Already got the featured unit on this banner.</div>}
             </section>
           )
         })}

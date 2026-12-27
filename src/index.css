@@ -15,6 +15,7 @@
   --urgent: #ff9a4d; /* between --warn and --bad */
   /* Pull history: top rarity (5★ / S / 6★) and the one below it. */
   --rarity-red: #ff6b5e;
+  --rarity-orange: #ff8a3d;
   --rarity-gold: #f2b544;
   --rarity-purple: #b996ff;
   --rarity-blue: #6aa8ff;
@@ -580,6 +581,7 @@ table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
 table.pulls-table .pull-name { min-width: 0; white-space: normal; }
 table.pulls-table .pull-outcome { width: 13rem; }
 .rarity-red { color: var(--rarity-red); }
+.rarity-orange { color: var(--rarity-orange); }
 .rarity-gold { color: var(--rarity-gold); }
 .rarity-purple { color: var(--rarity-purple); }
 .rarity-blue { color: var(--rarity-blue); }
@@ -654,6 +656,7 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .picks { display: flex; flex-direction: column; gap: 0.5rem; }
 .pick-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .pick { padding: 0.3rem 0.65rem; font-size: 0.9rem; white-space: nowrap; }
+.pick.chosen { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 600; }
 .pick { border-color: currentColor; }
 .pick.top { font-weight: 600; }
 .session.done .chip-btn { display: inline-flex; gap: 0.35rem; align-items: center; }

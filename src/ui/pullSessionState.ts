@@ -97,7 +97,7 @@ export function startRun(game: GameConfig, cfg: PullConfig, choice: BannerChoice
   const now = new Date().toISOString()
   const standard = isStandard(bannerType(cfg, choice.type))
   const run: Banner = {
-    ...newRun(cfg, choice, runs, pulls),
+    ...newRun(cfg, choice, runs, pulls, todayISO()),
     ...(standard ? { startDate: todayISO() } : {}),
     id: newId(),
     gameId: game.id,

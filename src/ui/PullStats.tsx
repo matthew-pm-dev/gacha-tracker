@@ -11,7 +11,7 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
   if (!stats.length) return null
   const top = rarityName(cfg, cfg.rarities[0])
   const anyLimited = cfg.bannerTypes.some((t) => t.lossToLimited)
-  const anySpark = cfg.bannerTypes.some((t) => t.spark != null)
+  const anySpark = cfg.bannerTypes.some((t) => t.spark != null || t.shop)
   // Games without rate-up odds (HI3: pity counts to the featured item) skip the win/loss columns.
   const odds = cfg.bannerTypes.some((t) => t.rateUp != null)
   return (
@@ -46,13 +46,13 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
                   <th className="n" title="Share of the rate-ups left to chance that were lost">
                     Loss rate
                   </th>
-                  <th className="n" title="Featured because the last one was lost">
+                  <th className="n" title="Featured for certain, by the banner's rules">
                     Guaranteed
                   </th>
                 </>
               )}
               {anySpark && (
-                <th className="n" title="Featured from the spark count">
+                <th className="n" title="Featured from the spark count, or bought in the spark shop">
                   Spark
                 </th>
               )}
@@ -85,10 +85,10 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
                       <td className="n">{rateUp ? s.wins : '–'}</td>
                       <td className="n">{rateUp ? s.losses : '–'}</td>
                       <td className="n">{rateUp ? pct(s.losses, s.rateUpTries) : '–'}</td>
-                      <td className="n">{rateUp && t?.guarantee ? s.guaranteed : '–'}</td>
+                      <td className="n">{rateUp && (t?.guarantee || t?.focus || t?.claim || t?.rateUp === 1) ? s.guaranteed : '–'}</td>
                     </>
                   )}
-                  {anySpark && <td className="n">{t?.spark != null ? s.sparks : '–'}</td>}
+                  {anySpark && <td className="n">{t?.spark != null || t?.shop ? s.sparks : '–'}</td>}
                   {anyLimited && <td className="n">{t?.lossToLimited ? `${s.lostLimited} / ${s.losses - s.lostLimited}` : '–'}</td>}
                 </tr>
               )

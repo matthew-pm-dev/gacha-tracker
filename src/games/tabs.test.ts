@@ -17,7 +17,7 @@ describe('gameTabs', () => {
 
 describe('the Utilities tab', () => {
   it('is there only for games with utilities', () => {
-    expect(gameTabs(getGame('arknights')!).map((t) => t.id)).toEqual(['summary', 'pulls', 'history', 'events', 'utilities', 'prices'])
+    expect(gameTabs(getGame('arknights')!).map((t) => t.id)).toEqual(['summary', 'pulls', 'pull-history', 'history', 'events', 'utilities', 'prices'])
     expect(gamePath(full, 'utilities')).toBe('/game/genshin')
   })
   it('has an icon in the sidebar', () => {

@@ -118,6 +118,8 @@ export interface Pull {
   n: number
   /** Free pull: doesn't count toward pity (Endfield's free 10-pull). */
   free?: boolean
+  /** Bought in the banner's spark shop, for this much of its currency. Such a pull is also `free`. */
+  spark?: number
   name: string
   rarity: number
   kind: PullKind
