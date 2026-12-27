@@ -71,7 +71,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `EventsView.tsx`: the Events tab
 - `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo
-- `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper
+- `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog

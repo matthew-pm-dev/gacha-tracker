@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { bestPicked, checkTimer, goodCombos, onlyRobots, robotCombos, type Combo, type TimerCheck } from '../calc/recruit'
 import type { Box } from '../calc/recruitscreen'
@@ -7,6 +7,7 @@ import type { RecruitConfig } from '../games/recruit/types'
 import type { GameId } from '../games/types'
 import { canShareScreen } from '../lib/screen'
 import { setNotice } from './notices'
+import { ScreenshotButton } from './ScreenshotButton'
 import { RecruitReader, type ReaderState } from './recruitReader'
 
 const MANY = 12 // pools bigger than this start folded
@@ -103,6 +104,10 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
     setState((old) => toIdle(old))
     setSharing(false)
   }
+  const readPicture = useCallback((picture: Blob) => {
+    setSharing(false)
+    void reader.current?.readFile(picture)
+  }, [])
   const message = describe(state, sharing)
   const tags = ('tags' in state && state.tags) || []
   const slots = 'slots' in state ? state.slots : []
@@ -121,20 +126,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
             Share game window
           </button>
         )}
-        <label className="button-like">
-          Read a screenshot
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              e.target.value = ''
-              if (!file) return
-              setSharing(false)
-              void reader.current?.readFile(file)
-            }}
-          />
-        </label>
+        <ScreenshotButton onPicture={readPicture} />
       </div>
       <div className="recruit-options">
         <label className="check">

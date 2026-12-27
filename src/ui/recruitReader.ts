@@ -242,11 +242,14 @@ export class RecruitReader {
       this.onState({ kind: 'nothing' })
       return
     }
-    // Every time, not only when it looks different: one digit is a small change, and it reads quickly.
-    const timer = readTimer(this.cfg, await readLine(cropTimer(frame, time!), '0123456789'))
-    if (run !== this.run) return
-    this.timer = nextTimer(this.timer, timer)
-    this.onTimer(this.shared ? this.timer.shown : timer) // a screenshot is read only once
+    // A clipped screenshot can leave the timer out.
+    if (time!.y >= 0) {
+      // Every time, not only when it looks different: one digit is a small change, and it reads quickly.
+      const timer = readTimer(this.cfg, await readLine(cropTimer(frame, time!), '0123456789'))
+      if (run !== this.run) return
+      this.timer = nextTimer(this.timer, timer)
+      this.onTimer(this.shared ? this.timer.shown : timer) // a screenshot is read only once
+    }
     const crops = boxes.map((b) => cropTag(frame, b))
     const look = crops.map(thumbnail)
     // Together with the tags, so new tags never show up with the old ones' picks.

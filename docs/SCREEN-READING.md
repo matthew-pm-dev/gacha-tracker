@@ -12,6 +12,7 @@ pull autofill (4.6 in [PLAN.md](../PLAN.md)) and other utilities. How that helpe
 | Reading text | `readLine` in `src/lib/ocr.ts` | One line at a time; `only` limits the characters |
 | The loop | `src/ui/recruitReader.ts` | Made for recruitment. Copy its shape; pull out the shared parts once there's a second reader |
 | Finding things in a picture | `src/calc/recruitscreen.ts` | Pure functions on pixels, so they can be tested |
+| Screenshots instead of sharing | `src/ui/ScreenshotButton.tsx` | Picked as a file or pasted with Ctrl+V. Give every reader this, for people who don't want to share. Clips can be any size, and leave things out |
 | Messages | `setNotice`, and the "still sharing" popup in `RecruitHelper.tsx` | |
 
 ## The shape that works

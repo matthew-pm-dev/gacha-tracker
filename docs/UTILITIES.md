@@ -66,6 +66,10 @@ minutes without new tags a popup asks whether to stop, and again after another 1
 
 **Limits.** The window has to be picked again for each session (browsers don't remember it). The game can't be minimized. Phones can't share a window, but can read a screenshot.
 
+**Screenshots** (`ScreenshotButton`, for any helper): picked as a file, or pasted with Ctrl+V anywhere on the page. A clip of just the
+tags is enough; without the timer in it, nothing is said about the timer. Reading one ends the sharing. If one tab ever has
+two helpers with this button, decide which one gets the paste (for example the one under the mouse).
+
 **Updater:** `scripts/recruit/update.ts`, daily on GitHub (`recruit.yml`) or by hand. It takes the list in the
 in-game "Recruit Rules" text and each operator's tags. If a name, tag or rule doesn't add up it changes nothing
 and the job fails: a wrong list would promise guarantees that aren't there.
