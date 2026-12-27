@@ -37,6 +37,24 @@ Measured on one PC, so only a guide:
 - Waiting for two equal readings a second apart is what costs time. Avoid needing it: see "Not tried yet".
 - Shrink the picture while drawing it (`grab(width)`). Copying a whole large window each time is slow.
 
+## What it costs
+
+The recruitment helper while sharing, measured December 2026 on a 6-core desktop processor from 2014. The screen was
+made up, so the browser's own work capturing a real game, and any effect on its frame rate, aren't included.
+
+| | 1920×1080 | 2560×1440 |
+|---|---|---|
+| Processor, by Windows' count (it misses short bursts) | about 6% of one core | about 8% of one core |
+| Processor at worst (counts waiting as work) | about 28% of one core | about 40% of one core (estimate) |
+| A glance, 5 times a second | 38 ms | 57 ms |
+| A full check, once a second | 120 ms | about 150 ms (estimate) |
+
+- Memory: very roughly 50 to 100 MB. The text reader's part is freed by `closeOcr`, on leaving the page, not when
+  sharing stops.
+- It grows with the size of the game's window, and with every line of text: 20 lines take about a second.
+- Things on screen for less than about half a second can be missed.
+- Run one reader at a time, and only while it's needed.
+
 ## Accuracy
 
 - **Known answers beat good reading.** Matching against a list of names, or accepting only possible values, fixes most
@@ -68,6 +86,11 @@ Measured on one PC, so only a guide:
 
 - A hidden tab's timers are slowed down, so the loop's timer is in a worker, and pictures come from
   `MediaStreamTrackProcessor` (Chromium only; elsewhere a `<video>`, which may stop while hidden).
+- Turning a canvas into a file (`toBlob`, `convertToBlob`) can wait a full second in a hidden tab, and Tesseract does
+  that with any canvas it's given: new tags took 6 seconds. `readLine` hands it a simple gray picture file made by hand
+  instead (PGM, `src/lib/pgm.ts`): 17 to 36 ms a line, hidden or not. Not a BMP: the library converts those, slowly.
+- That wait comes and goes. When testing it, time `toBlob` in the same run to be sure it's happening.
+- Switching to another browser tab hides the app but doesn't stop the sharing; leaving the page inside the app does.
 - Tesseract's files are served from our own site. The odd `?file=` in `ocr.ts` is needed, because the library adds a
   file name to the address.
 - Results can arrive after sharing stopped. Number each run and drop late ones (`run` in the reader).

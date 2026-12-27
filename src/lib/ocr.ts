@@ -4,6 +4,7 @@ import dataUrl from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?ur
 import coreUrl from 'tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url'
 import type { Worker as Reader } from 'tesseract.js'
 import workerUrl from 'tesseract.js/dist/worker.min.js?url'
+import { toPgm } from './pgm'
 
 const full = (url: string) => new URL(url, document.baseURI).href
 
@@ -34,7 +35,10 @@ export function loadOcr(): Promise<Reader> {
 export async function readLine(picture: HTMLCanvasElement, only = ''): Promise<string> {
   const reader = await loadOcr()
   await reader.setParameters({ tessedit_char_whitelist: only })
-  return (await reader.recognize(picture)).data.text.trim()
+  // Not the canvas itself: the library would turn it into a PNG, which browsers put off for a second in a hidden tab.
+  const { width, height } = picture
+  const pixels = picture.getContext('2d')!.getImageData(0, 0, width, height).data
+  return (await reader.recognize(new Blob([toPgm(pixels, width, height)]))).data.text.trim()
 }
 
 /** Frees the memory. */
