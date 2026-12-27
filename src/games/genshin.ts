@@ -1,4 +1,5 @@
 import { genshinEvents } from './events/genshin'
+import { genshinGear } from './gear/genshin'
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
@@ -55,6 +56,7 @@ export const genshin: GameConfig = {
     ),
   },
   events: genshinEvents,
+  utilities: { gear: genshinGear },
   pullName: 'Intertwined Fate',
   channels: HOYO_CHANNELS,
   catalog: [

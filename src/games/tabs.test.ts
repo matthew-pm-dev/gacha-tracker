@@ -3,11 +3,11 @@ import { getGame } from '.'
 import { gamePath, gameTabs, overviewPath, overviewView } from './tabs'
 
 const full = getGame('genshin')!
-const bare = { ...full, bank: undefined, pulls: undefined, events: undefined }
+const bare = { ...full, bank: undefined, pulls: undefined, events: undefined, utilities: undefined }
 
 describe('gameTabs', () => {
   it('lists every tab a game has, in order', () => {
-    expect(gameTabs(full).map((t) => t.id)).toEqual(['summary', 'pulls', 'pull-history', 'history', 'events', 'prices'])
+    expect(gameTabs(full).map((t) => t.id)).toEqual(['summary', 'pulls', 'pull-history', 'history', 'events', 'utilities', 'prices'])
   })
   it('leaves out what a game does not have', () => {
     expect(gameTabs(bare).map((t) => t.id)).toEqual(['summary', 'history', 'prices'])
@@ -18,7 +18,7 @@ describe('gameTabs', () => {
 describe('the Utilities tab', () => {
   it('is there only for games with utilities', () => {
     expect(gameTabs(getGame('arknights')!).map((t) => t.id)).toEqual(['summary', 'pulls', 'pull-history', 'history', 'events', 'utilities', 'prices'])
-    expect(gamePath(full, 'utilities')).toBe('/game/genshin')
+    expect(gamePath(bare, 'utilities')).toBe('/game/genshin')
   })
   it('has an icon in the sidebar', () => {
     expect(gameTabs(getGame('arknights')!).find((t) => t.id === 'utilities')?.quick).toBe(true)

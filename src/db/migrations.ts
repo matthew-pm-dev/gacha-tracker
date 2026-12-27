@@ -64,5 +64,12 @@ export function migrateBackup(raw: unknown): unknown {
   }
   // v5 → v6: optional field added (pull.spark); nothing to change.
   if (b.format === 5) b.format = 6
+  // v6 → v7: gear and loadouts added.
+  if (b.format === 6) {
+    const r = b as RawBackup & { gear?: unknown[]; loadouts?: unknown[] }
+    r.gear ??= []
+    r.loadouts ??= []
+    b.format = 7
+  }
   return raw
 }

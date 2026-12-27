@@ -71,6 +71,14 @@ made up, so the browser's own work capturing a real game, and any effect on its 
 - **Never mix old and new.** After a change, forget what was read before instead of filling gaps with it. A wrong
   answer is worse than none.
 
+## Learned from the artifact builds
+
+- **Combining pictures works.** White text with bright things drifting by: keep the darkest value of every pixel. Five pictures at 15 a second
+  cleared every line that couldn't be read alone.
+- **Several text readers at once** (`openReaders`): three read six lines in about 0.1 seconds. Let them read something first; the first few lines are slow.
+- **Copy only the part that's needed** (`grabPart`): a tenth of a 2560×1440 window takes 4 ms.
+- **A player's recording is the best test:** play it in a `<video>` and share its `captureStream()`. Keep the page visible, or it slows down.
+
 ## Testing
 
 - A clean fake window hides the real problems: the flickering timer passed every test and failed in the game. Fakes need
@@ -108,9 +116,7 @@ made up, so the browser's own work capturing a real game, and any effect on its 
 ## Not tried yet
 
 - **Comparing shapes instead of reading text**, for digits and fixed labels in a known font. Probably faster and steadier.
-- **Combining a few quick pictures** (the middle value of each pixel) to remove moving dust without waiting.
 - **Results on top of the game**, in a small always-on-top window.
-- **Several text readers at once**, for screens with many lines.
 
 ## Before starting a new reader
 

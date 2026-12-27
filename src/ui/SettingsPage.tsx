@@ -67,6 +67,7 @@ export function SettingsPage() {
       const what = [
         parsed.purchases.length || !parsed.pulls.length ? `${parsed.purchases.length} purchases` : '',
         parsed.pulls.length ? `${parsed.pulls.length} pulls (on ${parsed.banners.length} banners)` : '',
+        parsed.loadouts.length ? `${parsed.loadouts.length} artifact builds` : '',
       ]
         .filter(Boolean)
         .join(' and ')

@@ -12,6 +12,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Overview event cards:** named sections, and sections only fold when a card is full (built 2026-12-26).
 - **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
+- **Artifact builds (Genshin):** saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Built 2026-12-27, being tried out; not live yet.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Arknights pull tracker:** all its banner kinds, their guarantees and pity cards, spark shop purchases, and 6★s from recruitment (built 2026-12-27).
 - **Next:** separate entries when switching between banners that share pity, for all games, then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).

@@ -128,3 +128,30 @@ export interface Pull {
   date?: string
   createdAt: string
 }
+
+/** One maxed piece of gear (an artifact), as read off the game. */
+export interface GearPiece {
+  id: string
+  gameId: GameId
+  /** Slot, set and stat ids from the game's gear settings. */
+  slot: string
+  set: string
+  main: string
+  stars: number
+  /** In the game's order. Values as shown: 7.4 for "7.4%". */
+  substats: { id: string; value: number }[]
+  createdAt: string
+}
+
+/** A saved build: which piece a character wears in each slot. */
+export interface Loadout {
+  id: string
+  gameId: GameId
+  character: string
+  /** What it's for, like a team. Can be empty. */
+  name: string
+  /** Piece ids by slot. The same piece can be in several builds. */
+  pieces: Record<string, string>
+  createdAt: string
+  updatedAt: string
+}

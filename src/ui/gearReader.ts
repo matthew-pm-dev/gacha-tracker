@@ -1,0 +1,400 @@
+import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, matchSlot, readSubstat, verdict, type Lines, type Substat } from '../calc/gear'
+import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
+import type { Box } from '../calc/recruitscreen'
+import type { GearConfig } from '../games/gear/types'
+import { openReaders } from '../lib/ocr'
+import { shareWindow, type SharedWindow } from '../lib/screen'
+
+const PER_SECOND = 20 // how often it looks
+const BLEND = 30 // pictures combined to remove what drifts by
+const READERS = 3
+const GONE_AFTER = 10 // looks without the panel before saying so
+const DETAILS_EVERY_MS = 200 // when something in them wasn't clear, with more pictures combined
+const DETAILS_TRIES = 6
+const FORGOTTEN_MS = 10 * 60_000 // sharing without anything to read
+const SET_AFTER_MS = 350 // on a wrong piece, before its set is read again in a slot where the last one was right
+const SET_TRIES = 3
+const TRIES = 12 // readings of one piece before giving up on it
+
+export interface PieceDetails {
+  /** From the game's lists, never as read. Null while it isn't clear. */
+  piece: { set: string; slot: string; name: string } | null
+  main: string | null
+  /** Whether the character on screen wears it. Null while it isn't clear. */
+  own: boolean | null
+  /** Whoever wears it, empty for nobody. */
+  wornBy: string
+  /** The substats were read the same twice, and can be together on one piece. */
+  checked: boolean
+  /** Everything is certain. */
+  done: boolean
+  /** It won't get any better than this. */
+  final: boolean
+}
+
+/** One piece while it's on screen. */
+export interface SeenPiece {
+  n: number
+  stars: number
+  level: number | null
+  lines: Lines
+  /** The slot it's for. */
+  slot: string | null
+  /** The slot of the wanted piece it is, for a match. */
+  found?: string
+  /** The most lines it has in common with a wanted piece. */
+  alike?: number
+  /** Read after the substats, and only when they're wanted for keeping. */
+  details?: PieceDetails
+  /** When it came up, and how long until it was read or judged. */
+  since: number
+  took?: number
+  /** Readings it needed. */
+  tries: number
+  answer?: 'match' | 'miss' | 'read' | 'not maxed' | 'gave up'
+  /** For a miss: which piece it is. */
+  is?: { set: string; slot: string }
+  /** For a match, watched while it's on screen: whether the character wears it. */
+  own?: boolean
+  /** It was put on while the app watched. */
+  putOn?: boolean
+  /** The panel, with what drifts by removed. */
+  picture: ImageData
+}
+
+export type GearState =
+  | { kind: 'idle'; note?: string }
+  | { kind: 'starting' }
+  | { kind: 'nothing' }
+  | { kind: 'paused' }
+  | { kind: 'error'; message: string }
+  /** `late`: the player has already gone on to another piece. */
+  | { kind: 'answered'; piece: SeenPiece; late: boolean }
+
+interface Current extends SeenPiece {
+  starsY: number
+  scale: number
+  blended: number
+  /** The substat line that differed from the wanted piece on its own, and how often. */
+  odd: number
+  reading: boolean
+  detailsAt: number
+  detailsTries: number
+}
+
+type Readers = Awaited<ReturnType<typeof openReaders>>
+
+/** `keep`: read worn pieces completely, to save them. `find`: only tell whether a piece is one of these. */
+export type GearJob = { kind: 'off' } | { kind: 'keep' } | { kind: 'find'; wanted: { slot: string; set: string; substats: Substat[] }[] }
+
+/** Reads one piece of gear after another from a shared window, and says whether each is one that's looked for. */
+export class GearReader {
+  private job: GearJob = { kind: 'off' }
+  private rightSetIn: string | null = null // the slot where the last piece was of the right set
+  private used = 0 // when something was last read
+  private shared: SharedWindow | null = null
+  private readers: Promise<Readers> | null = null
+  private run = 0
+  private count = 0
+  private missing = 0
+  private ready = false // the text readers are loaded and warmed up
+  private current: Current | null = null
+  private last: Current | null = null // the last one answered
+  private cfg: GearConfig
+  private onState: (s: GearState) => void
+  private onDetails: (p: SeenPiece) => void
+
+  constructor(cfg: GearConfig, onState: (s: GearState) => void, onDetails: (p: SeenPiece) => void) {
+    this.cfg = cfg
+    this.onState = onState
+    this.onDetails = onDetails
+  }
+
+  async start(): Promise<boolean> {
+    this.stop()
+    const run = this.run
+    try {
+      const shared = await shareWindow(
+        () => this.tick(),
+        () => {
+          this.stop()
+          this.onState({ kind: 'idle', note: 'Sharing ended.' })
+        },
+        PER_SECOND,
+      )
+      if (run !== this.run) {
+        shared.stop()
+        return false
+      }
+      this.shared = shared
+      this.used = performance.now()
+      this.onState({ kind: 'starting' })
+      this.readers ??= openReaders(READERS)
+      await this.readers
+      if (run !== this.run) return false
+      this.ready = true
+      return true
+    } catch (e) {
+      if (run !== this.run) return false
+      this.stop()
+      this.readers = null
+      const cancelled = e instanceof DOMException && e.name === 'NotAllowedError'
+      this.onState(cancelled ? { kind: 'idle', note: 'No window was shared.' } : { kind: 'error', message: `Sharing didn't work: ${e instanceof Error ? e.message : String(e)}` })
+      return false
+    }
+  }
+
+  stop() {
+    this.run++
+    this.shared?.stop()
+    this.shared = null
+    this.current = this.last = null
+    this.missing = 0
+  }
+
+  get sharing() {
+    return !!this.shared
+  }
+
+  /** What to do from now on. What's on screen now is read again. */
+  do(job: GearJob) {
+    this.job = job
+    this.current = this.last = null
+    this.missing = 0
+    this.used = performance.now()
+    this.rightSetIn = null
+  }
+
+  /** The last piece it saw, for a picture of what went wrong. */
+  get lastSeen(): SeenPiece | null {
+    return this.current ?? this.last
+  }
+
+  close(): boolean {
+    const sharing = !!this.shared
+    this.stop()
+    this.readers?.then((r) => r.close()).catch(() => {})
+    this.readers = null
+    this.ready = false
+    return sharing
+  }
+
+  private tick() {
+    if (!this.shared || !this.ready) return
+    if (performance.now() - this.used > FORGOTTEN_MS) {
+      this.stop()
+      this.onState({ kind: 'idle', note: 'Sharing stopped by itself, because nothing was read for 10 minutes.' })
+      return
+    }
+    if (this.job.kind === 'off') return
+    if (this.shared.paused()) {
+      this.current = null
+      this.onState({ kind: 'paused' })
+      return
+    }
+    const began = performance.now()
+    const got = this.shared.grabPart(PANEL)
+    if (!got) return
+    const { picture } = got
+    const scale = got.windowHeight / FULL_HEIGHT
+    const stars = findStars(picture.data, picture.width, picture.height, scale)
+    if (!stars) {
+      if (++this.missing === GONE_AFTER) {
+        this.current = null
+        this.onState({ kind: 'nothing' })
+      }
+      return
+    }
+    this.missing = 0
+    const cur = this.current
+    const { width, height } = picture
+    const moved = !cur || Math.abs(cur.starsY - stars.y) > 4 * scale || cur.picture.width !== width
+    if (moved || textReplaced(cur.picture.data, picture.data, width, height, panelLines(cur.starsY, scale).substats)) {
+      const next: Current = {
+        n: 0, stars: stars.count, level: null, slot: null, lines: Array.from({ length: this.cfg.substatCount }, () => null), since: began, tries: 0,
+        picture, starsY: stars.y, scale, blended: 1, odd: 0, reading: false, detailsAt: 0, detailsTries: 0,
+      }
+      this.current = next
+      this.used = began
+      void this.read(next)
+    } else {
+      // Never fewer stars than there are: something bright can only hide them.
+      cur.stars = Math.max(cur.stars, stars.count)
+      if (cur.blended++ < BLEND) keepDarkest(cur.picture.data, picture.data)
+      if (!cur.answer && !cur.reading) void this.read(cur)
+      if (cur.answer === 'read' && !cur.details?.final && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS)
+        void this.readDetails(cur)
+      if (cur.answer === 'match' && !cur.own && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS) void this.checkWorn(cur)
+      // Reading the name takes the readers' time, so while the filter seems right it waits until the player stops at a piece.
+      if (cur.answer === 'miss' && !cur.is && !cur.reading && cur.detailsTries < SET_TRIES && began - cur.detailsAt > DETAILS_EVERY_MS && (cur.slot !== this.rightSetIn || began - cur.since > SET_AFTER_MS))
+        void this.readSet(cur)
+    }
+  }
+
+  /** Reads what's still missing of a piece, then answers if that's enough. */
+  private async read(p: Current) {
+    const run = this.run
+    const { cfg } = this
+    p.reading = true
+    p.tries++
+    try {
+      const readers = await this.readers!
+      const { data, width, height } = p.picture
+      const at = panelLines(p.starsY, p.scale)
+      const text = (box: (typeof at)['level']) => readers.read(cutLine(data, width, height, box))
+      await Promise.all([
+        ...at.substats.map(async (box, i) => {
+          if (!p.lines[i]) p.lines[i] = readSubstat(cfg, await text(box), p.stars)
+        }),
+        p.slot === null && text(at.slot).then((t) => (p.slot = matchSlot(cfg, t))),
+        p.level === null &&
+          text(at.level).then((t) => {
+            const m = /^\W*(\d{1,2})$/.exec(t.trim())
+            if (m && Number(m[1]) <= 20) p.level = Number(m[1])
+          }),
+      ])
+      if (run !== this.run) return
+      this.judge(p)
+    } catch (e) {
+      if (run === this.run) this.onState({ kind: 'error', message: `Reading didn't work, trying again: ${e instanceof Error ? e.message : String(e)}` })
+    } finally {
+      p.reading = false
+      // Gone from the screen before it was done: one more try with the pictures there are.
+      if (run === this.run && !p.answer && this.current !== p && p.tries < 3) void this.read(p)
+    }
+  }
+
+  private judge(p: Current) {
+    if (p.answer) return
+    const full = p.lines.every((l) => l !== null)
+    // Something large drifting by can look like another piece for a moment.
+    if (this.last) {
+      const { same, different } = compareLines(p.lines, this.last.lines)
+      if (!different && same >= 2) {
+        if (full || p.tries >= TRIES) {
+          p.answer = this.last.answer
+          p.n = this.last.n
+          p.found = this.last.found
+          p.own = this.last.own
+          p.is = this.last.is
+        }
+        return
+      }
+    }
+    const lowLevel = p.level !== null && p.level !== this.cfg.maxLevel[p.stars]
+    if (this.job.kind === 'keep') {
+      if (lowLevel) return this.answer(p, 'not maxed')
+      if (full && p.level !== null) return this.answer(p, 'read')
+    } else if (this.job.kind === 'find') {
+      // Without a readable slot, it's compared with all of them.
+      const here = this.job.wanted.filter((w) => w.slot === p.slot)
+      const compared = (here.length ? here : this.job.wanted).map((w) => ({ ...w, ...compareLines(p.lines, w.substats), verdict: verdict(p.lines, w.substats) }))
+      const match = compared.find((c) => c.verdict === 'match')
+      p.alike = Math.max(0, ...compared.map((c) => c.same))
+      if (match) {
+        p.found = match.slot
+        return this.answer(p, 'match')
+      }
+      if (compared.every((c) => c.verdict === 'miss' || (c.different && lowLevel))) return this.answer(p, 'miss')
+      const close = compared.find((c) => c.different === 1 && c.same === c.substats.length - 1)
+      if (close) {
+        // Only one line is off: read it again before saying so.
+        if (p.odd++ >= 2) return this.answer(p, 'miss')
+        p.lines[close.odd[0]] = null
+      }
+    }
+    if (!p.answer && p.tries >= TRIES) this.answer(p, 'gave up')
+  }
+
+  private answer(p: Current, answer: NonNullable<SeenPiece['answer']>) {
+    p.answer = answer
+    p.took = performance.now() - p.since
+    p.n = ++this.count
+    this.last = p
+    this.onState({ kind: 'answered', piece: p, late: this.current !== p })
+  }
+
+  /** Reads one line outside the panel. */
+  private async readPart(part: typeof WORN_BY, dark = false): Promise<string> {
+    const got = this.shared?.grabPart(part)?.picture
+    return got ? (await this.readers!).read(cutLine(got.data, got.width, got.height, { x: 0, y: 0, w: got.width, h: got.height }, dark)) : ''
+  }
+
+  private readOwn = async () => matchOwn(this.cfg, await this.readPart(WEAR_BUTTON, true))
+  private readWearer = async () => /Equipped\W+(.*\w)/.exec(await this.readPart(WORN_BY))?.[1] ?? ''
+
+  private async readName(p: Current) {
+    const [readers, sets] = await Promise.all([this.readers!, this.cfg.sets()])
+    const { data, width, height } = p.picture
+    const lines = panelLines(p.starsY, p.scale).name.filter((b) => b.y + b.h / 2 > 0)
+    return matchPiece(sets, (await Promise.all(lines.map((b) => readers.read(cutLine(data, width, height, b))))).join(' '))
+  }
+
+  /** Which set a wrong piece is of, in case the filter isn't set. */
+  private async readSet(p: Current) {
+    const { run, job } = this
+    p.reading = true
+    p.detailsAt = performance.now()
+    p.detailsTries++
+    try {
+      const piece = await this.readName(p)
+      if (run !== this.run || job !== this.job || job.kind !== 'find' || this.current !== p || !piece) return
+      p.is = piece
+      this.rightSetIn = job.wanted.some((w) => w.slot === piece.slot && w.set === piece.set) ? piece.slot : null
+      this.onDetails(p)
+    } finally {
+      p.reading = false
+    }
+  }
+
+  /** Whether a match is worn, or was just put on. */
+  private async checkWorn(p: Current) {
+    const run = this.run
+    p.reading = true
+    p.detailsAt = performance.now()
+    try {
+      const own = await this.readOwn()
+      if (run !== this.run || this.current !== p || own === null) return
+      p.putOn = own && p.own === false
+      p.own = own
+      if (own) this.onDetails(p)
+    } finally {
+      p.reading = false
+    }
+  }
+
+  /** The rest of the panel, and the substats a second time. Not needed to tell pieces apart, so it comes after the answer. */
+  private async readDetails(p: Current) {
+    const { run, cfg } = this
+    p.reading = true
+    p.detailsAt = performance.now()
+    p.detailsTries++
+    try {
+      const readers = await this.readers!
+      const { data, width, height } = p.picture
+      const at = panelLines(p.starsY, p.scale)
+      const text = (box: Box) => readers.read(cutLine(data, width, height, box))
+      const old = p.details
+      const [again, piece, label, value, own, wornBy] = await Promise.all([
+        old?.checked ? p.lines : Promise.all(at.substats.map(async (box) => readSubstat(cfg, await text(box), p.stars))),
+        old?.piece ?? this.readName(p),
+        old?.main ? '' : text(at.mainName),
+        old?.main ? '' : text(at.mainValue),
+        old?.own ?? this.readOwn(),
+        old?.wornBy || this.readWearer(),
+      ])
+      if (run !== this.run || this.current !== p) return
+      const main = old?.main ?? (piece && matchMain(cfg, label, value, piece.slot, p.stars))
+      const { same } = compareLines(again, p.lines)
+      const checked = same === cfg.substatCount && fitsTogether(cfg, p.lines as Substat[], p.stars, main ?? undefined)
+      // The later reading is from more pictures. It has to come out the same once more.
+      if (!checked && again.every((l) => l)) p.lines = again
+      // Without a name, nobody wears it or it couldn't be read: one more look.
+      const done = !!piece && !!main && checked && own !== null && (!!wornBy || (!own && p.detailsTries > 1))
+      p.details = { piece, main, own, wornBy, checked, done, final: done || p.detailsTries >= DETAILS_TRIES }
+      this.onDetails(p)
+    } finally {
+      p.reading = false
+    }
+  }
+}
