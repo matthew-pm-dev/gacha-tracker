@@ -39,7 +39,8 @@ const MORE = 'more'
 const PRESETS = [1, 7, 14]
 
 /** What a date and time field takes, in the user's time. */
-const toField = (iso: string) => {
+const toField = (iso: string | null | undefined) => {
+  if (!iso) return ''
   const d = new Date(iso)
   return `${toISODate(d)}T${d.toTimeString().slice(0, 5)}`
 }
@@ -185,7 +186,7 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
         Subtitle (optional)
         <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} placeholder="Rewards, a reminder…" />
       </label>
-      <div className="row">
+      <div className="row event-times">
         <label>
           Repeats
           <select value={choice} onChange={(e) => setChoice(e.target.value as Choice)}>
@@ -205,25 +206,28 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
             <input type="number" min={1} max={3650} value={days} onChange={(e) => setDays(e.target.value)} />
           </label>
         )}
-        {timed && (
+        {(timed || untilPatch) && (
           <>
+            {/* With the patch, they stay and show its end, so the checkbox doesn't move when it's ticked. */}
             <label>
               Time left
-              <input value={left} onChange={(e) => typeLeft(e.target.value)} placeholder="12d 4h" />
+              <input value={!untilPatch ? left : patch.end ? formatTimeLeft(Date.parse(patch.end) - now) : ''} disabled={untilPatch} onChange={(e) => typeLeft(e.target.value)} placeholder={untilPatch ? 'Not known yet' : '12d 4h'} />
             </label>
-            <label>
-              or ends on
-              <input type="datetime-local" value={end ? toField(end) : ''} onChange={(e) => pickEnd(e.target.value)} />
-            </label>
+            <div className="ends-on">
+              <label>
+                or ends on
+                <input type="datetime-local" value={toField(untilPatch ? patch.end : end)} disabled={untilPatch} onChange={(e) => pickEnd(e.target.value)} />
+              </label>
+              {choice === 'once' && patch && (
+                <label className="check">
+                  <input type="checkbox" checked={withPatch} onChange={(e) => setWithPatch(e.target.checked)} />
+                  Ends with the patch
+                </label>
+              )}
+            </div>
           </>
         )}
       </div>
-      {choice === 'once' && patch && (
-        <label className="check">
-          <input type="checkbox" checked={withPatch} onChange={(e) => setWithPatch(e.target.checked)} />
-          Ends with the patch
-        </label>
-      )}
       <label>
         {choice === 'event' ? 'Event' : 'Part of an event (optional)'}
         <select ref={hostSelect} value={host} onChange={(e) => pickHost(e.target.value)}>
