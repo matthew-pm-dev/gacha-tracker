@@ -9,6 +9,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview (Spending and Events views, cards in any order), monthly pass warnings, sharing, backups, delete data.
 - **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ, Endfield and HI3, every day on GitHub.
 - **Main story:** each patch's story quest is on top of the Events tabs and the Overview's cards (built 2026-12-26).
+- **Overview event cards:** named sections, and sections only fold when a card is full (built 2026-12-26).
 - **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.

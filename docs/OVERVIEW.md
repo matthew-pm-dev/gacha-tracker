@@ -22,7 +22,8 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 - **At a glance first.** Show what needs doing and leave out what's done. Six cards should fit on a desktop screen, but information goes before a tidy layout.
 - **Three cards in a row at most.** Four looked compressed. With other numbers of games the rows are kept even (`cardsPerRow`): 2 + 2 rather than 3 + 1. Cards never get wider than three in a row are; stretched over the page, the times end up far from their names.
 - **Parts of a card get a dashed line between them**, also when they're one row each. Mixing kinds of things in one part was misread: a shop next to a weekly looked like the weekly's shop.
-- **Folds only from three items.** Opening one to see a single thing is a wasted click. Choose folded or not when the cards load, never while the user is clicking.
+- **Part names are small, all one color, and sit in the dashed lines**, a few dashes in, so they're not in line with the events. Icons and colored bars for each part were tried first: they drew the eye before the events did, which made the cards harder to scan.
+- **Folds only when a card is full, and only from three items.** Folding while there was room hid things for nothing, and opening one to see a single thing is a wasted click. Choose folded or not when the cards load, never while the user is clicking.
 - **Time left:** blue is fine, orange is soon, red is the last day, grey hasn't started. Grey for running events was confusing.
 - **Buttons on a row** show on hover, and always on touch screens. Anything that makes a row disappear needs `UndoBar`, which closes by itself.
 - **Text wraps rather than sticking out**: see "Conventions" in [CLAUDE.md](../CLAUDE.md), and run `scripts/ui/overflow-check.js`. It doesn't open dialogs.

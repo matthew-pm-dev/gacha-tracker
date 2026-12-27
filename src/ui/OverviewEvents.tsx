@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cardParts, cardRows, foldRows, foldsFor, groupRows, isStory, LATE_MS, openRows, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
+import { cardParts, cardRows, foldRows, foldsFor, groupRows, LATE_MS, openRows, PART_NAMES, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
 import { formatTimeLeft, LAST_MS, type EventMark, type ShownEvent } from '../calc/events'
 import { nextPatch } from '../calc/patches'
 import type { EventsConfig } from '../games/events/types'
@@ -32,12 +32,12 @@ const rowKey = (r: CardRow) => r.event?.custom?.id ?? `${r.full} ${r.event?.star
 
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 
-/** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. */
+/** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. Give it another `key` when `size` changes, so it folds for the new one. */
 export function EventCard({ game, events, marks, now, size, onMark }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent }) {
   const to = gamePath(game, 'events')
   const open = events ? groupRows(openRows(events, now, marks), now) : []
   // Only chosen when the card loads: ticking things off shouldn't turn a fold into rows, or rows into a fold.
-  const [folds] = useState(() => foldsFor(open))
+  const [folds] = useState(() => foldsFor(open, now, size.rows))
   /** Everything on the card, until the next visit. */
   const [expanded, setExpanded] = useState(false)
   const all = foldRows(open, folds, now)
@@ -52,11 +52,16 @@ export function EventCard({ game, events, marks, now, size, onMark }: { game: Ga
       </h2>
       {rows.length ? (
         cardParts(rows).map((part) => (
-          <ul key={part.id} className="card-events part">
-            {part.rows.map((r) => (
-              <Group key={r.fold?.id ?? rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
-            ))}
-          </ul>
+          <div key={part.id} className="part">
+            <div className="part-name" aria-hidden="true">
+              {PART_NAMES[part.id]}
+            </div>
+            <ul className="card-events" aria-label={PART_NAMES[part.id]}>
+              {part.rows.map((r) => (
+                <Group key={r.fold?.id ?? rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
+              ))}
+            </ul>
+          </div>
         ))
       ) : (
         <CaughtUp game={game} events={events} marks={marks} now={now} />
@@ -128,7 +133,6 @@ function Row({ row, to, now, onMark }: RowProps) {
         {row.context === 'done' && '✓ '}
         {row.name}
       </Link>
-      {isStory(row) && !row.parent && <span className="tag">Story</span>}
       {event && !row.context && (
         <span className="mark-buttons">
           {!upcoming && (

@@ -347,7 +347,7 @@ button.help {
 .toggle button.on { background: var(--surface-2); color: var(--text); }
 /* At most three in a row, more looks cramped. With fewer, evenly spread over the rows (cardsPerRow), cards don't get
    wider than three in a row are: 370px is a third of the widest page. */
-.game-cards { display: grid; gap: 1rem; }
+.game-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; } /* long names never widen a card */
 @container page (min-width: 496px) { .game-cards { grid-template-columns: repeat(var(--of-2), minmax(0, 370px)); } }
 /* More than the page has when the sidebar has just moved to the top (at 810px), or narrowing the window would go from two back to three. */
 @container page (min-width: 790px) { .game-cards { grid-template-columns: repeat(var(--of-3), minmax(0, 370px)); } }
@@ -384,8 +384,11 @@ button.help {
 .fold-row .time { margin-left: auto; }
 .fold > ul { list-style: none; margin: 0 0 0.2rem 0.2rem; padding: 0 0 0 0.6rem; border-left: 1px solid var(--border); }
 .card-events .live > .time, .live > .fold-row .time { color: var(--accent); }
-.card-events.part { margin: 0; }
-.card-events.part + .part { border-top: 1px dashed var(--border); padding-top: 0.3rem; margin-top: 0.1rem; }
+/* A part, with its name in the line above it. The name starts a few dashes in, so it isn't in line with the events. */
+.part > .card-events { margin: 0; }
+.part-name { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.1rem; font-size: 0.72rem; line-height: 1.2; color: var(--accent); }
+.part-name::before, .part-name::after { content: ''; width: 1.1rem; border-top: 1px dashed var(--border); }
+.part-name::after { flex: 1; }
 .card-events :is(.soon, .last) > .time, :is(.soon, .last) > .fold-row .time { font-weight: 600; }
 .card-events .upcoming { color: var(--muted); }
 .card-events .sub { padding-left: 1.1rem; }
@@ -412,7 +415,7 @@ button.help {
 @media (hover: hover) {
   .mark-buttons { position: absolute; right: 0; padding-left: 0.4rem; background: var(--surface-2); }
   .card-events li:not(:hover, :focus-within) > .mark-buttons { opacity: 0; pointer-events: none; }
-  .card-events li:is(:hover, :focus-within):has(> .mark-buttons) > :is(.time, .tag) { opacity: 0; }
+  .card-events li:is(:hover, :focus-within):has(> .mark-buttons) > .time { opacity: 0; }
   .card-events li:not(.fold):hover, .fold-row:hover { background: linear-gradient(var(--surface-2), var(--surface-2)); box-shadow: -0.4rem 0 var(--surface-2), 0.4rem 0 var(--surface-2); }
   .card-ending li:hover { background: none; box-shadow: none; }
 }

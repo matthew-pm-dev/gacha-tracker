@@ -32,15 +32,26 @@ describe('openRows', () => {
 
 describe('folds', () => {
   const many = (section: EventSection, n: number) => Array.from({ length: n }, (_, i) => ev(`${section} ${i + 1}`, i + 1, section))
-  const folds = (...list: GameEvent[]) => foldsFor(openRows(cfg(...list), now))
+  const folds = (max: number, ...list: GameEvent[]) => foldsFor(openRows(cfg(...list), now), now, max)
   it('folds weeklies and seasonal content from three left, end game from four', () => {
-    expect(folds(...many('weekly', 2), ...many('seasonal', 2), ...many('endgame', 3), ...many('limited', 9))).toEqual([])
-    expect(folds(...many('weekly', 3), ...many('seasonal', 3), ...many('endgame', 4))).toEqual(['endgame', 'weekly', 'seasonal'])
+    expect(folds(1, ...many('weekly', 2), ...many('seasonal', 2), ...many('endgame', 3), ...many('limited', 9))).toEqual([])
+    expect(folds(1, ...many('weekly', 3), ...many('seasonal', 3), ...many('endgame', 4)).sort()).toEqual(['endgame', 'seasonal', 'weekly'])
+  })
+  it('folds nothing while everything fits', () => {
+    const list = [...many('weekly', 3), ...many('seasonal', 5), ...many('limited', 4)]
+    expect(folds(12, ...list)).toEqual([])
+    expect(folds(11, ...list)).toHaveLength(1)
+  })
+  it('folds no more than needed, the most time left first', () => {
+    const list = [ev('W1', 2, 'weekly'), ev('W2', 2, 'weekly'), ev('W3', 2, 'weekly'), ev('S1', 20, 'seasonal'), ev('S2', 30, 'seasonal'), ev('S3', 0, 'seasonal', { end: undefined })]
+    expect(folds(5, ...list)).toEqual(['seasonal'])
+    expect(folds(4, ...list)).toEqual(['seasonal'])
+    expect(folds(3, ...list)).toEqual(['seasonal', 'weekly'])
   })
   it('counts only what is left', () => {
     const c = cfg(...many('weekly', 3))
     const marks = markEvent([], eventSections(c, now).find((s) => s.id === 'weekly')!.events[0], 'done', now)
-    expect(foldsFor(openRows(c, now, marks))).toEqual([])
+    expect(foldsFor(openRows(c, now, marks), now, 1)).toEqual([])
   })
   it('puts a fold where its first to end would be', () => {
     const rows = foldRows(openRows(cfg(ev('A', 0.5), ev('B', 2), ...many('weekly', 3)), now), ['weekly'], now)
@@ -168,7 +179,7 @@ describe('entries that are part of an event', () => {
     const weeklies = [ev('W1', 5, 'weekly'), ev('W2', 5, 'weekly')]
     const c = withCustom({ cfg: cfg(...weeklies) }, [part(0, { link: { section: 'weekly', name: 'W1', start: inDays(-10) } })], now)
     const done = markEvent([], eventSections(c, now).flatMap((s) => s.events).find((e) => e.name === 'W1')!, 'done', now)
-    expect(foldsFor(groupRows(openRows(c, now), now))).toEqual(['weekly'])
+    expect(foldsFor(groupRows(openRows(c, now), now), now, 1)).toEqual(['weekly'])
     expect(foldRows(groupRows(openRows(c, now, done), now), ['weekly'], now)[0].name).toBe('Weeklies (2 left)')
   })
 })

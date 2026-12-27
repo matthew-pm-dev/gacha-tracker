@@ -60,7 +60,7 @@ function kindOf(e: ShownEvent, inSection: ShownEvent[]): 'task' | 'bonus' | 'lat
 
 export type FoldId = 'endgame' | 'weekly' | 'seasonal'
 
-/** Sections that share one row, which opens to show them, when at least this many are left as the cards load. */
+/** Sections that can share one row, which opens to show them, when a card is too full and at least this many are left. */
 const FOLDS: { id: FoldId; name: string; from: number }[] = [
   { id: 'endgame', name: 'End game', from: 4 },
   { id: 'weekly', name: 'Weeklies', from: 3 },
@@ -156,8 +156,24 @@ const countRows = (rows: CardRow[]) => rows.reduce((n, r) => n + inside(r).lengt
 /** Pinned events stay out of folds: they're meant to be seen. */
 const inFold = (r: CardRow, id: FoldId) => r.event?.section === id && !r.event.shopOnly && !hasPin(r)
 
-/** Which sections to fold. Decided once, when the cards load, so nothing jumps while events are being ticked off. */
-export const foldsFor = (groups: CardRow[]): FoldId[] => FOLDS.filter((f) => countRows(groups.filter((r) => inFold(r, f.id))) >= f.from).map((f) => f.id)
+/**
+ * Which sections to fold: none while everything fits, then one at a time until it does, the one with the most time
+ * left first. Decided once, when the cards load, so nothing jumps while events are being ticked off.
+ */
+export function foldsFor(groups: CardRow[], now: number, max = CARD_ROWS): FoldId[] {
+  let length = countRows(groups)
+  const folds: FoldId[] = []
+  const sections = FOLDS.map((f) => {
+    const rows = groups.filter((r) => inFold(r, f.id))
+    return { ...f, count: countRows(rows), left: Math.min(...rows.map((r) => endOf(r, now))) }
+  }).filter((f) => f.count >= f.from)
+  for (const f of sections.sort((a, b) => (a.left === b.left ? 0 : b.left - a.left))) {
+    if (length <= max) break
+    folds.push(f.id)
+    length -= f.count - 1
+  }
+  return folds
+}
 
 /** The rows with these sections folded, for as long as anything is left in them. */
 export function foldRows(groups: CardRow[], ids: FoldId[], now: number): CardRow[] {
@@ -190,6 +206,18 @@ const isLimited = (r: CardRow) => !r.event?.shopOnly && (r.event?.section === 'l
 
 const PARTS = ['story', 'events', 'custom', 'endgame', 'weekly', 'seasonal', 'other', 'shops'] as const
 type Part = (typeof PARTS)[number]
+
+/** In the line above each part, so they're kept short. */
+export const PART_NAMES: Record<Part, string> = {
+  story: 'Story',
+  events: 'Events',
+  custom: 'Custom',
+  endgame: 'End game',
+  weekly: 'Weekly',
+  seasonal: 'Seasonal',
+  other: 'Extras',
+  shops: 'Shops',
+}
 
 function partOf(r: CardRow): Part {
   if (r.fold) return r.fold.id

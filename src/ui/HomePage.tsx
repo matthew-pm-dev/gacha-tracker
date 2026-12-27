@@ -251,7 +251,7 @@ export function HomePage() {
               void saveMark(game.id, event, mark)
               setMarked({ gameId: game.id, event, mark })
             }
-            return { id: game.id, name: game.name, card: <EventCard game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} /> }
+            return { id: game.id, name: game.name, card: <EventCard key={cardSize.rows} game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} /> }
           }
           const ending = endingRows(events, now)
           const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
