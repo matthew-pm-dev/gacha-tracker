@@ -35,7 +35,7 @@ export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 /** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. Give it another `key` when `size` changes, so it folds for the new one. */
 export function EventCard({ game, events, marks, now, size, onMark }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent }) {
   const to = gamePath(game, 'events')
-  const open = events ? groupRows(openRows(events, now, marks), now) : []
+  const open = events ? groupRows(openRows(events, now, marks, VERSIONS[game.id]), now) : []
   // Only chosen when the card loads: ticking things off shouldn't turn a fold into rows, or rows into a fold.
   const [folds] = useState(() => foldsFor(open, now, size.rows))
   /** Everything on the card, until the next visit. */

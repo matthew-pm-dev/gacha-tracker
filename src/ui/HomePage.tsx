@@ -114,7 +114,7 @@ export function HomePage() {
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
     const marks = (gs.eventMarks as EventMark[] | undefined) ?? []
     const eventsCfg = game.events && withCustom({ cfg: withPins(game.events, (gs.eventPins as string[] | undefined) ?? []), versions: VERSIONS[game.id] }, (gs.customEvents as CustomEvent[] | undefined) ?? [], now)
-    const events = eventsCfg ? openRows(eventsCfg, now, marks) : []
+    const events = eventsCfg ? openRows(eventsCfg, now, marks, VERSIONS[game.id]) : []
     // Money purchases only: B-Chip spends aren't purchases of their own.
     return { game, marks, eventsCfg, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
   })

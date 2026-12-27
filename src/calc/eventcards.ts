@@ -1,5 +1,7 @@
 import type { EventsConfig, EventSection } from '../games/events/types'
+import { livePatch } from './customevents'
 import { closes, eventSections, isPinned, parentOf, type EventMark, type ShownEvent } from './events'
+import type { VersionList } from './patches'
 
 // What the Overview says about a game's events: what still takes the user's time, most urgent first.
 // The rules and why: "On the Overview" in docs/EVENTS.md.
@@ -27,9 +29,10 @@ export const WARN_MS = 2 * DAY
 
 /**
  * How a section counts: 'task' any time, 'bonus' any time and never cut off (easy to miss in game),
- * 'late' only near the end. Sections not listed (logins, spending) never show.
+ * 'late' only near the end, 'patch' from the start of the patch it ends in. Sections not listed (logins, spending) never show.
  */
-const KINDS: Partial<Record<EventSection, 'task' | 'bonus' | 'late'>> = {
+type Kind = 'task' | 'bonus' | 'late' | 'patch'
+const KINDS: Partial<Record<EventSection, Kind>> = {
   story: 'bonus',
   limited: 'task',
   modes: 'task',
@@ -38,13 +41,13 @@ const KINDS: Partial<Record<EventSection, 'task' | 'bonus' | 'late'>> = {
   weekly: 'task',
   seasonal: 'task',
   minor: 'late',
-  longterm: 'late',
+  longterm: 'patch',
   web: 'late',
 }
 
 /** An event's shop, whatever kind of event it belongs to, or one that restocks. Shops that sell for real money don't count. */
 const isShop = (e: ShownEvent | undefined) => !!e && (!!e.shopOnly || (e.section === 'shops' && !!e.resets))
-function kindOf(e: ShownEvent, inSection: ShownEvent[]): 'task' | 'bonus' | 'late' | undefined {
+function kindOf(e: ShownEvent, inSection: ShownEvent[]): Kind | undefined {
   if (isPinned(e)) return 'bonus'
   if (e.custom) {
     if (e.custom.overview !== 'event') return undefined
@@ -112,13 +115,17 @@ const timeLeft = (end: string | undefined, now: number) => (end ? Date.parse(end
 
 const soonest = (now: number) => (a: { end?: string }, b: { end?: string }) => timeLeft(a.end, now) - timeLeft(b.end, now) || 0
 
-/** Everything a game still asks for, ending soonest first. */
-export function openRows(cfg: EventsConfig, now: number, marks: EventMark[] = []): CardRow[] {
+/** Everything a game still asks for, ending soonest first. Without `versions`, long-term bonuses only show near their end. */
+export function openRows(cfg: EventsConfig, now: number, marks: EventMark[] = [], versions?: VersionList): CardRow[] {
+  const patchEnd = livePatch({ cfg, versions }, now)?.end
+  // A day of room: what ends with the patch doesn't always end at the same minute.
+  const patchLeft = patchEnd ? timeLeft(patchEnd, now) + DAY : 0
+  const inTime = (kind: Kind, e: ShownEvent) => kind === 'task' || kind === 'bonus' || timeLeft(closes(e), now) <= (kind === 'patch' ? Math.max(patchLeft, LATE_MS) : LATE_MS)
   const open = eventSections(cfg, now, marks)
     .flatMap((s) =>
       s.events.filter((e) => {
         const kind = kindOf(e, s.events)
-        return !e.mark && (e.status !== 'upcoming' || isPinned(e)) && !!kind && (kind !== 'late' || timeLeft(closes(e), now) <= LATE_MS)
+        return !e.mark && (e.status !== 'upcoming' || isPinned(e)) && !!kind && inTime(kind, e)
       }).map((event) => ({ event, parent: parentOf(event, s.events) })),
     )
   return toRows(open).sort(soonest(now))
@@ -151,6 +158,9 @@ const firstEnd = (now: number) => (a: CardRow, b: CardRow) => endOf(a, now) - en
 const hasPin = (r: CardRow) => inside(r).some((x) => isPinned(x.event))
 /** The main story, which is always on the card, like pinned events. */
 export const isStory = (r: CardRow) => r.event?.section === 'story' && !r.event.shopOnly
+const isLongTerm = (r: CardRow) => r.event?.section === 'longterm' && !r.event.shopOnly
+/** Long-term bonuses are the first to go when a card is full, until their last 7 days. */
+const goesFirst = (r: CardRow, now: number) => isLongTerm(r) && !hasPin(r) && endOf(r, now) >= PRESSING_MS
 const countRows = (rows: CardRow[]) => rows.reduce((n, r) => n + inside(r).length, 0)
 
 /** Pinned events stay out of folds: they're meant to be seen. */
@@ -158,10 +168,11 @@ const inFold = (r: CardRow, id: FoldId) => r.event?.section === id && !r.event.s
 
 /**
  * Which sections to fold: none while everything fits, then one at a time until it does, the one with the most time
- * left first. Decided once, when the cards load, so nothing jumps while events are being ticked off.
+ * left first. Long-term bonuses don't count: they go under "+N more" before anything is folded for them.
+ * Decided once, when the cards load, so nothing jumps while events are being ticked off.
  */
 export function foldsFor(groups: CardRow[], now: number, max = CARD_ROWS): FoldId[] {
-  let length = countRows(groups)
+  let length = countRows(groups.filter((r) => !goesFirst(r, now)))
   const folds: FoldId[] = []
   const sections = FOLDS.map((f) => {
     const rows = groups.filter((r) => inFold(r, f.id))
@@ -193,12 +204,16 @@ export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows
   const must = (r: CardRow) => hasPin(r) || isStory(r) || r.event?.section === 'resin' || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS))
   const length = (r: CardRow) => inside(r).length
   let room = size.rows - groups.filter(must).reduce((n, r) => n + length(r), 0)
-  const shown = groups.filter((r) => {
+  const fits = (r: CardRow) => {
     if (must(r)) return true
     if (length(r) > room) return false
     room -= length(r)
     return true
-  })
+  }
+  // In their last 7 days, long-term bonuses get a place before anything else: it's the last chance after a long time.
+  const place = (r: CardRow) => (goesFirst(r, now) ? 2 : isLongTerm(r) ? 0 : 1)
+  const kept = new Set([...groups].sort((a, b) => place(a) - place(b)).filter(fits))
+  const shown = groups.filter((r) => kept.has(r))
   const left = groups.filter((r) => !shown.includes(r)).flatMap((r) => (r.fold ? r.fold.rows.flatMap(inside) : inside(r)))
   return { rows: shown, more: left.length, moreSoon: left.filter((r) => timeLeft(r.end, now) < PRESSING_MS).length }
 }

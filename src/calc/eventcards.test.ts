@@ -8,7 +8,7 @@ const DAY = 86_400_000
 const now = Date.parse('2030-03-10T12:00:00Z')
 const inDays = (d: number) => new Date(now + d * DAY).toISOString()
 const ev = (name: string, days: number, section: EventSection = 'limited', more: Partial<GameEvent> = {}): GameEvent => ({ name, section, start: inDays(-10), end: inDays(days), ...more })
-const IDS: EventSection[] = ['limited', 'endgame', 'weekly', 'seasonal', 'resin', 'login', 'spending', 'web', 'story']
+const IDS: EventSection[] = ['limited', 'endgame', 'weekly', 'seasonal', 'resin', 'login', 'spending', 'web', 'story', 'longterm']
 const cfg = (...list: GameEvent[]): EventsConfig => ({ sections: IDS.map((id) => ({ id, name: id })), serverOffset: -5, resets: [], source: { name: '', url: '' }, list })
 const names = (c: EventsConfig, marks: EventMark[] = [], when = now) => openRows(c, when, marks).map((r) => r.name)
 
@@ -137,6 +137,47 @@ describe('cardRows', () => {
   it('keeps pinned events out of folds', () => {
     const c = withPins(cfg(...many(6, 4, 'weekly')), ['weekly 6-2'])
     expect(foldRows(openRows(c, now), ['weekly'], now).map((r) => r.name)).toEqual(['6-2', 'Weeklies (3 left)'])
+  })
+})
+
+describe('long-term bonuses', () => {
+  const day = (d: number) => inDays(d).slice(0, 10)
+  const versions: [string, string][] = [['1.0', day(-20)], ['1.1', day(20)], ['1.2', day(62)]]
+  const rows = (when: number, ...list: GameEvent[]) => openRows({ ...cfg(...list), patchTime: 'T12:00:00Z' }, when, [], versions)
+  const many = (n: number, section?: EventSection) => Array.from({ length: n }, (_, i) => ev(`${section} ${i}`, 15, section))
+  it('show from the start of the patch they end in', () => {
+    const roots = ev('Roots', 61.9, 'longterm')
+    expect(rows(now, roots)).toEqual([])
+    expect(rows(now + 19.9 * DAY, roots)).toEqual([])
+    expect(rows(now + 20 * DAY, roots).map((r) => r.name)).toEqual(['Roots'])
+  })
+  it('only show for the last 3 days when it is not known which patch that is', () => {
+    expect(names(cfg(ev('Roots', 10, 'longterm')))).toEqual([])
+    expect(names(cfg(ev('Roots', 2.9, 'longterm')))).toEqual(['Roots'])
+    expect(rows(now, ev('No end', 0, 'longterm', { end: undefined }))).toEqual([])
+  })
+  it('are the first to go when the card is full, even when others end later', () => {
+    const open = rows(now, ev('Roots', 10, 'longterm'), ...many(3))
+    expect(cardRows(open, now, { rows: 4, fixed: false }).rows.map((r) => r.name)).toContain('Roots')
+    const { rows: shown, more } = cardRows(open, now, { rows: 3, fixed: false })
+    expect([shown.map((r) => r.name).includes('Roots'), shown.length, more]).toEqual([false, 3, 1])
+  })
+  it('go before anything is folded for them', () => {
+    const open = rows(now, ev('Roots', 10, 'longterm'), ...many(3, 'weekly'))
+    expect(foldsFor(open, now, 3)).toEqual([])
+    expect(foldsFor(open, now, 2)).toEqual(['weekly'])
+  })
+  it('get a place before events that end sooner in their last 7 days, even with a fixed size', () => {
+    const soon = Array.from({ length: 3 }, (_, i) => ev(`Soon ${i}`, 1))
+    const shown = (days: number) => cardRows(rows(now, ev('Roots', days, 'longterm'), ...soon), now, { rows: 2, fixed: true }).rows.map((r) => r.name)
+    expect(shown(6.9)).toEqual(['Soon 0', 'Roots'])
+    expect(shown(7.1)).toEqual(['Soon 0', 'Soon 1'])
+  })
+  it('stay within their last 7 days, or when pinned', () => {
+    const one = { rows: 1, fixed: false }
+    expect(cardRows(rows(now, ev('Roots', 6, 'longterm'), ...many(3)), now, one).rows.map((r) => r.name)).toEqual(['Roots'])
+    const pinned = withPins(cfg(ev('Roots', 100, 'longterm'), ...many(3)), ['longterm Roots'])
+    expect(cardRows(openRows(pinned, now), now, one).rows.map((r) => r.name)).toEqual(['Roots'])
   })
 })
 
