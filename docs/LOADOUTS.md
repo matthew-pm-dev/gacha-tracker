@@ -92,6 +92,6 @@ Three text readers work at once (about 50 MB each). Looks must never pile up: `s
   - The game has an "Artifact Recommendations" button on the same screen. What it shows hasn't been looked at.
 
 - **Teams:** group characters into the teams the player uses, to equip builds on all four without looking up each one.
-- Other games: their rules, panel layout and names; check first what loadouts they have themselves.
+- Other games: [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md).
 - Other window shapes than 16:9, HDR, and languages other than English.
 - An always-on-top window.

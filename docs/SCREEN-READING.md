@@ -8,9 +8,9 @@ pull autofill (4.6 in [PLAN.md](../PLAN.md)) and other utilities. How that helpe
 
 | Piece | Where | Notes |
 |---|---|---|
-| Sharing a window | `shareWindow` in `src/lib/screen.ts` | Knows nothing about any game. Calls back 5 times a second, also while the app's tab is hidden |
+| Sharing a window | `shareWindow` in `src/lib/screen.ts` | Knows nothing about any game. Calls back 5 times a second (or as often as asked), also while the app's tab is hidden |
 | Reading text | `readLine` in `src/lib/ocr.ts` | One line at a time; `only` limits the characters |
-| The loop | `src/ui/recruitReader.ts` | Made for recruitment. Copy its shape; pull out the shared parts once there's a second reader |
+| The loop | `src/ui/recruitReader.ts` | Made for recruitment. `gearReader.ts` is the second one: quicker, with several text readers and combined pictures. The better start for text that changes fast |
 | Finding things in a picture | `src/calc/recruitscreen.ts` | Pure functions on pixels, so they can be tested |
 | Screenshots instead of sharing | `src/ui/ScreenshotButton.tsx` | Picked as a file or pasted with Ctrl+V. Give every reader this, for people who don't want to share. Clips can be any size, and leave things out |
 | Messages | `setNotice`, and the "still sharing" popup in `RecruitHelper.tsx` | |
