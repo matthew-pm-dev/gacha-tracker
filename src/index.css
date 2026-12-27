@@ -907,7 +907,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box .subs { display: grid; align-content: space-evenly; min-width: 0; padding: 0.25rem 0.45rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .piece-box .subs > span { display: flex; align-items: center; gap: 0.35rem; }
 .stat-icon { flex: none; width: 17px; height: 17px; object-fit: contain; }
-.stat-icon.ring { padding: 1px; border: 1.5px solid currentColor; border-radius: 50%; }
+.stat-icon.ring { padding: 1px; border: 1.5px solid var(--gear-text); border-radius: 50%; } /* white like the icon, also on gold text */
 .main-stat .stat-icon { width: 13px; height: 13px; }
 .piece-box.empty { flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem; padding: 0.4rem; text-align: center; color: var(--muted); background: none; border: 1px dashed var(--border); }
 .piece-box.empty img { width: 34px; opacity: 0.45; }
