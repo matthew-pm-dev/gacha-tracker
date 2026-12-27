@@ -1,4 +1,4 @@
-export type EventSection = 'limited' | 'modes' | 'minor' | 'shops' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web'
+export type EventSection = 'limited' | 'modes' | 'minor' | 'shops' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web' | 'custom'
 
 /** One event, as saved by scripts/events/update.ts. Times carry their UTC offset. */
 export interface GameEvent {
@@ -23,10 +23,38 @@ export interface GameEvent {
   phases?: number
   /** A shop for the event's rewards that closes later than the event itself. */
   shop?: { name: string; end: string }
+  /** An entry the user added, not from the saved list. */
+  custom?: CustomInfo
+  /** The user wants it on the Overview, whatever the rules there say. */
+  pinned?: boolean
+  /** The user's own entry about this event, merged into it. */
+  own?: { id: string; note?: string; overview: boolean }
 }
 
+export interface CustomInfo {
+  id: string
+  /** On the Overview: always while it runs, never, or by the same rules as the event it's part of. */
+  overview: boolean | 'event'
+  /** "every 7 days" */
+  repeats?: string
+  /** The end is a guess, like a patch day that isn't announced yet. */
+  estimated?: boolean
+  /** The run of the listed event it belongs to: shown right under that. */
+  under?: { name: string; start: string }
+}
+
+/** An event with what's otherwise only worked out for resets. */
+export type ListedEvent = GameEvent & {
+  /** Starts over at its end. */
+  resets?: boolean
+  /** Closed for a while after its end, then opens again. */
+  round?: boolean
+} & Pick<WeeklyRounds, 'warn'>
+
+type ResetInfo = Pick<GameEvent, 'name' | 'reward' | 'series' | 'order' | 'own' | 'pinned'>
+
 /** Something that starts over on the same day every month, in the end game section unless it says otherwise. */
-export interface MonthlyReset extends Pick<GameEvent, 'name' | 'reward' | 'series' | 'order'> {
+export interface MonthlyReset extends ResetInfo {
   section?: EventSection
   day: number
   hour: number
@@ -41,7 +69,7 @@ export interface MovedReset {
 }
 
 /** Something that starts over every so many days, in the end game section unless it says otherwise. */
-export interface CycleReset extends Pick<GameEvent, 'name' | 'reward' | 'series' | 'order'> {
+export interface CycleReset extends ResetInfo {
   section?: EventSection
   days: number
   /** The start of any one round; the others are counted from it. */
@@ -52,7 +80,7 @@ export interface CycleReset extends Pick<GameEvent, 'name' | 'reward' | 'series'
 }
 
 /** Something open at the same times every week and closed in between, in the end game section unless it says otherwise. */
-export interface WeeklyRounds extends Pick<GameEvent, 'name' | 'reward' | 'series' | 'order'> {
+export interface WeeklyRounds extends ResetInfo {
   section?: EventSection
   /** Each round of any one week; the other weeks are counted from it. */
   rounds: { opens: string; closes: string }[]
@@ -70,5 +98,7 @@ export interface EventsConfig {
   resets: (MonthlyReset | CycleReset | WeeklyRounds)[]
   /** Where the dates come from, credited on the page. */
   source: { name: string; url: string; /** The other source; in-game notices unless it says otherwise. */ also?: string }
-  list: GameEvent[]
+  /** When a patch goes live on its date in versions.ts, as the end of an ISO time. Missing if the game has no versions. */
+  patchTime?: string
+  list: ListedEvent[]
 }

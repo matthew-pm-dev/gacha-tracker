@@ -91,7 +91,7 @@ main.swiping { overflow-x: clip; } /* the page slides sideways with the finger (
    the buttons stay top right. Widths are the page's own (container), not the window's. */
 .page-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'title tabs actions'; align-items: center; gap: 0.6rem 1.5rem; margin-bottom: 1.25rem; }
 .page-head h1 { grid-area: title; margin: 0; line-height: 1.2; }
-.page-head .head-actions { grid-area: actions; display: flex; gap: 0.5rem; white-space: nowrap; }
+.page-head .head-actions { grid-area: actions; display: flex; justify-content: flex-end; gap: 0.5rem; white-space: nowrap; }
 .page-head .show-in { flex-direction: row; align-items: center; gap: 0.4rem; white-space: nowrap; }
 .page-head .show-in .inline-select { width: auto; padding: 0.25rem 0.4rem; }
 .page-head .scroll-wrap { grid-area: tabs; }
@@ -219,17 +219,18 @@ table.data tr.dim td { opacity: 0.5; }
 .pass.out { --pass: var(--bad); }
 dd.pass, .reminder.pass .left { color: var(--pass, inherit); }
 .reminder.pass { border-left-color: var(--pass, var(--accent)); }
+.corner-notices { position: fixed; bottom: calc(var(--bottom-bar) + 1.5rem); right: 1.5rem; z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: 0.75rem; }
 .pass-notice {
-  position: fixed; bottom: calc(var(--bottom-bar) + 1.5rem); right: 1.5rem; z-index: 20;
   width: max-content; max-width: min(24rem, calc(100vw - 2rem));
   display: flex; flex-direction: column; gap: 0.6rem;
   padding: 0.9rem 1.1rem;
   background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--bad); border-radius: var(--radius);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
 }
+.duplicate-notice { border-left-color: var(--accent); }
 .pass-notice ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 .pass-notice li { display: flex; flex-direction: column; }
-.pass-notice button { align-self: flex-end; }
+.pass-notice > button { align-self: flex-end; }
 .chips { display: flex; gap: 0.35rem; margin-top: 0.4rem; flex-wrap: wrap; }
 .chip { font-size: 0.75rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border); }
 .chip.open { border-color: var(--good); color: var(--good); }
@@ -321,6 +322,14 @@ button.help {
   .popover { position-anchor: --help-anchor; inset: auto; left: anchor(left); bottom: anchor(top); margin: 0 0 8px; }
 }
 
+.popover.card-size { max-width: 17rem; white-space: normal; }
+.popover.card-size label { margin-bottom: 0.6rem; }
+.popover .warn { color: var(--urgent); }
+@supports (anchor-name: --a) {
+  .card-size-button { anchor-name: --card-size; }
+  .popover.card-size { position-anchor: --card-size; right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 8px 0 0; }
+}
+
 /* A short piece of text that stays together: without room it moves to the next line whole, and only breaks up when
    it's wider than the box. Use this in cards rather than nowrap, which sticks out of the box instead. */
 .unit, .game-card .card-stats :is(small, .value) { display: inline-block; max-width: 100%; }
@@ -379,6 +388,13 @@ button.help {
 .card-events.part + .part { border-top: 1px dashed var(--border); padding-top: 0.3rem; margin-top: 0.1rem; }
 .card-events :is(.soon, .last) > .time, :is(.soon, .last) > .fold-row .time { font-weight: 600; }
 .card-events .upcoming { color: var(--muted); }
+.card-events .sub { padding-left: 1.1rem; }
+/* An event that's only there for what's under it. */
+.card-events .context, .card-events .context.context > .time { color: var(--muted); font-weight: inherit; }
+.card-events .context.done, .card-events .context.done > .time { color: var(--good); }
+.card-more { position: relative; z-index: 1; align-self: flex-start; padding: 0.15rem 0; background: none; border: none; color: var(--muted); font-size: 0.85rem; text-align: left; }
+.card-more:hover { color: var(--text); text-decoration: underline; }
+.more-soon { color: var(--urgent); }
 /* The heading's link covers the whole card; the rows sit on top of it. */
 .card-link { color: inherit; text-decoration: none; }
 .card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
@@ -694,9 +710,14 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 
 /* ---- Events tab ---- */
 .events section:first-child h3 { margin-top: 0; }
+.events .section-head { align-items: flex-start; gap: 1rem; margin-top: 0; }
+.events .section-head h3 { margin-bottom: 0.6rem; }
+.events .section-head button { flex: none; margin-bottom: 0.6rem; }
+.event-summary { margin: -0.3rem 0 0; }
 .hint + .events { margin-top: 1rem; }
 .event-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
-.event { display: grid; grid-template-columns: minmax(0, 5fr) minmax(9rem, 2fr) minmax(8.5rem, 1.8fr) 8.5rem; align-items: center; gap: 0.2rem 1.5rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); }
+.event { display: grid; grid-template-columns: minmax(0, 5fr) minmax(9rem, 2fr) minmax(8.5rem, 1.8fr) 10.8rem; align-items: center; gap: 0.2rem 1.5rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); }
+.event.under { margin-left: 1.5rem; } /* the user's entry that belongs to the event above it */
 .event.soon { border-left-color: var(--urgent); }
 .event.last { border-left-color: var(--bad); }
 .event.upcoming { border-left-color: var(--border); }
@@ -708,6 +729,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .event-actions button { font-size: 0.8rem; padding: 0.25rem 0.6rem; color: var(--muted); }
 .event-actions button:hover { color: var(--text); }
 .event.done .event-actions .on { color: var(--good); }
+.event-actions .pin { display: inline-flex; align-items: center; padding: 0.25rem 0.4rem; }
+.event-actions .pin[aria-pressed='true'] { color: var(--accent); border-color: var(--accent); }
+.event-actions .pin[aria-pressed='true'] path { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
 .event-name { font-weight: 600; }
 .event-name a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.2em; }
 .event-reward, .event-dates { color: var(--muted); font-size: 0.85rem; }

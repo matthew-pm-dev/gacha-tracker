@@ -19,6 +19,7 @@ export const hi3Events: EventsConfig = {
     { id: 'web', name: 'Web events' },
   ],
   serverOffset: -5,
+  patchTime: 'T04:00:00-05:00',
   resets: [
     {
       name: 'Superstring Dimension',

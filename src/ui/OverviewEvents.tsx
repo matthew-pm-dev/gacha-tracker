@@ -1,8 +1,9 @@
-import { useId, useState } from 'react'
+import { Fragment, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cardParts, cardRows, foldRows, foldsFor, LATE_MS, openRows, upcomingRows, urgentLines, type CardRow } from '../calc/eventcards'
+import { cardParts, cardRows, foldRows, foldsFor, groupRows, LATE_MS, openRows, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
 import { formatTimeLeft, LAST_MS, type EventMark, type ShownEvent } from '../calc/events'
 import { nextPatch } from '../calc/patches'
+import type { EventsConfig } from '../games/events/types'
 import { gamePath } from '../games/tabs'
 import type { GameConfig } from '../games/types'
 import { VERSIONS } from '../games/versions'
@@ -22,17 +23,26 @@ const timeTo = (iso: string, now: number) => {
   return ms >= WEEK ? `${Math.floor(ms / DAY)}d` : formatTimeLeft(ms)
 }
 
+const opensIn = (e: ShownEvent, now: number) => (e.startUnknown ? 'date unknown' : `in ${timeTo(e.start, now)}`)
+
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/** Two of the user's own entries can have the same name. */
+const rowKey = (r: CardRow) => r.event?.custom?.id ?? `${r.full} ${r.event?.start}`
 
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 
 /** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. */
-export function EventCard({ game, marks, now, onMark }: { game: GameConfig; marks: EventMark[]; now: number; onMark: MarkEvent }) {
+export function EventCard({ game, events, marks, now, size, onMark }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent }) {
   const to = gamePath(game, 'events')
-  const open = game.events ? openRows(game.events, now, marks) : []
+  const open = events ? groupRows(openRows(events, now, marks), now) : []
   // Only chosen when the card loads: ticking things off shouldn't turn a fold into rows, or rows into a fold.
   const [folds] = useState(() => foldsFor(open))
-  const { rows, more } = cardRows(foldRows(open, folds, now), now)
+  /** Everything on the card, until the next visit. */
+  const [expanded, setExpanded] = useState(false)
+  const all = foldRows(open, folds, now)
+  const { rows: some, more, moreSoon } = cardRows(all, now, size)
+  const rows = expanded ? all : some
   return (
     <div className="game-card">
       <h2>
@@ -44,14 +54,24 @@ export function EventCard({ game, marks, now, onMark }: { game: GameConfig; mark
         cardParts(rows).map((part) => (
           <ul key={part.id} className="card-events part">
             {part.rows.map((r) => (
-              <Row key={r.fold?.id ?? `${r.full} ${r.event!.start}`} row={r} to={to} now={now} onMark={onMark} />
+              <Group key={r.fold?.id ?? rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
             ))}
           </ul>
         ))
       ) : (
-        <CaughtUp game={game} marks={marks} now={now} />
+        <CaughtUp game={game} events={events} marks={marks} now={now} />
       )}
-      {more > 0 && <span className="muted small">+{more} more</span>}
+      {more > 0 && (
+        <button type="button" className="card-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? (
+            'Show less'
+          ) : (
+            <>
+              +{more} more{moreSoon > 0 && <span className="more-soon">, {moreSoon} ending within 7 days</span>}
+            </>
+          )}
+        </button>
+      )}
     </div>
   )
 }
@@ -69,7 +89,7 @@ function Fold({ row, fold, to, now, onMark }: RowProps & { fold: NonNullable<Car
   const id = useId()
   return (
     <li className={`fold ${row.status}`}>
-      <button type="button" className="fold-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} title={fold.rows.map((r) => r.full).join('\n')}>
+      <button type="button" className="fold-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} title={fold.rows.flatMap((r) => [r.full, ...(r.subs ?? []).map((s) => s.full)]).join('\n')}>
         <span className="fold-name">{row.name}</span>
         <svg viewBox="0 0 16 10" width="10" height="7" aria-hidden="true">
           <path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -78,40 +98,56 @@ function Fold({ row, fold, to, now, onMark }: RowProps & { fold: NonNullable<Car
       </button>
       <ul id={id} hidden={!open}>
         {fold.rows.map((r) => (
-          <Row key={`${r.full} ${r.event!.start}`} row={r} to={to} now={now} onMark={onMark} />
+          <Group key={rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
         ))}
       </ul>
     </li>
   )
 }
 
+/** An event with the user's entries that are part of it. */
+function Group({ row, ...rest }: RowProps) {
+  return (
+    <Fragment>
+      <Row row={row} {...rest} />
+      {row.subs?.map((s) => (
+        <Row key={rowKey(s)} row={s} {...rest} />
+      ))}
+    </Fragment>
+  )
+}
+
 function Row({ row, to, now, onMark }: RowProps) {
   const { event } = row
   if (row.fold) return <Fold row={row} fold={row.fold} to={to} now={now} onMark={onMark} />
-  const title = [row.full, event?.reward, row.end && `Until ${full(row.end)}`].filter(Boolean).join('\n')
+  const upcoming = row.status === 'upcoming'
+  const title = [row.full, row.context === 'done' && 'Done, but not everything under it', event?.reward, upcoming && !event?.startUnknown && `From ${full(event!.start)}`, row.end && `Until ${full(row.end)}`].filter(Boolean).join('\n')
   return (
-    <li className={row.status}>
+    <li className={`${row.status}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`}>
       <Link to={to} className="name" title={title}>
+        {row.context === 'done' && '✓ '}
         {row.name}
       </Link>
-      {event && (
+      {event && !row.context && (
         <span className="mark-buttons">
-          <button type="button" onClick={() => onMark(event, 'done')} title="Done" aria-label={`Done: ${row.full}`}>
-            ✓
-          </button>
-          <button type="button" onClick={() => onMark(event, 'ignored')} title="Hide (this time only)" aria-label={`Hide: ${row.full}`}>
+          {!upcoming && (
+            <button type="button" onClick={() => onMark(event, 'done')} title="Done" aria-label={`Done: ${row.full}`}>
+              ✓
+            </button>
+          )}
+          <button type="button" onClick={() => onMark(event, 'ignored')} title={event.custom ? 'Take off the Overview (it stays on the Events tab)' : 'Hide (this time only)'} aria-label={`${event.custom ? 'Take off the Overview' : 'Hide'}: ${row.full}`}>
             ✕
           </button>
         </span>
       )}
-      <span className="time">{row.end ? timeTo(row.end, now) : 'no end date'}</span>
+      <span className="time">{upcoming ? opensIn(event!, now) : row.end ? timeTo(row.end, now) : 'no end date'}</span>
     </li>
   )
 }
 
 /** Nothing left to do: what's coming, or else when the next patch is. */
-function CaughtUp({ game, marks, now }: { game: GameConfig; marks: EventMark[]; now: number }) {
-  const coming = game.events ? upcomingRows(game.events, now, marks) : []
+function CaughtUp({ game, events, marks, now }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number }) {
+  const coming = events ? upcomingRows(events, now, marks) : []
   const patch = coming.length ? null : nextPatch(VERSIONS[game.id], todayISO())
   return (
     <>
@@ -121,11 +157,11 @@ function CaughtUp({ game, marks, now }: { game: GameConfig; marks: EventMark[]; 
           <span className="muted small">Coming up</span>
           <ul className="card-events">
             {coming.map((r) => (
-              <li key={`${r.full} ${r.event!.start}`} className="upcoming">
+              <li key={rowKey(r)} className="upcoming">
                 <span className="name" title={r.full}>
                   {r.name}
                 </span>
-                <span className="time">{r.event!.startUnknown ? 'date unknown' : `in ${timeTo(r.event!.start, now)}`}</span>
+                <span className="time">{opensIn(r.event!, now)}</span>
               </li>
             ))}
           </ul>
@@ -145,9 +181,9 @@ export function EndingSoon({ rows, now }: { rows: CardRow[]; now: number }) {
     <div className="card-ending">
       <ul className="card-events">
         {shown.map((r) => (
-          <li key={`${r.full} ${r.event?.start}`} className={r.status === 'last' ? 'last' : 'soon'}>
+          <li key={rowKey(r)} className={r.status === 'last' ? 'last' : 'soon'}>
             <span className="name" title={r.full}>
-              {r.name}
+              {r.parent ? r.full : r.name}
             </span>
             <span className="time">{timeTo(r.end!, now)}</span>
           </li>

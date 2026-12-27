@@ -32,6 +32,7 @@ export const zzzEvents: EventsConfig = {
     { id: 'web', name: 'Web events' },
   ],
   serverOffset: -5,
+  patchTime: 'T06:00:00+08:00',
   resets: [
     ...ZZZ_CYCLES.map((c) => ({ ...c, moved: (moved as MovedReset[]).filter((m) => m.name === c.name) })),
     { ...WEEKLY, name: 'Weekly bounty', order: 1, reward: 'Operation Bagel or Hollow Zero' },

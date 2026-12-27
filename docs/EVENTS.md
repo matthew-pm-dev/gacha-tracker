@@ -7,6 +7,7 @@ events, sorts them by fixed rules and saves a list the app shows. Nothing in it 
 - `src/games/events/<game>.json`: the saved list, written by the job; don't edit it. `<game>.ts` next to it: section names and order, resets on a fixed cycle, credits
 - `src/calc/events.ts`: upcoming, live, ending soon (last 3 days, orange), last day (red), order. Worked out from the viewer's clock, so it needs no job
 - `src/calc/eventcards.ts`, `src/ui/OverviewEvents.tsx`: the Overview's Events view ("On the Overview" below)
+- `src/calc/customevents.ts`, `src/ui/CustomEventForm.tsx`, `src/ui/DuplicateNotice.tsx`: the user's own entries ("The user's own entries" below)
 - `src/ui/EventsView.tsx`: the tab. Sections with nothing in them are hidden, in every game
 - An event whose shop closes later has a `shop` (name, end). The row says until when it's open; once the event is over it stays, counting down to the shop's end. The updater keeps it into the next patch (`isOver`, `keepOld`).
 
@@ -72,19 +73,45 @@ In the end game section, the time left of a done mode still turns orange, then r
 - An ignored event offers **Always**: from then on every later run or reset starts ignored, until undone. It goes by the event's name, or its `series` where names change or several rows belong together (Stygian Onslaught, Return to Ridu, a side mode's two rows).
 - **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. Marking the event done puts its shop in its place, with "Event not done" to go back; the shop stays until it's marked too. Ignoring the event covers the shop.
 
+## The user's own entries
+
+"+ Add your own" on the tab tracks something the list doesn't have: a name, a subtitle, when it ends, a category, and whether it's on the Overview (yes unless changed). Kept per game in the `customEvents` setting, so they're in backups and the daily job can't touch them.
+
+- `withCustom` puts them among the game's events. Everything that shows events has to start from its result, not from `game.events`.
+- Without a category they go in a "Custom" section right after limited events. With one they're sorted in there with a "Custom" tag; in sections ordered by importance they go last.
+- **Repeats:** every so many days, every month (server's clock, a missing 31st is the month's last day), every new patch, or whenever an event does. Patches come from `versions.ts` at the game's `patchTime`; an estimated end says "about". Games without versions don't offer it.
+- **Part of an event** (`link`), repeating or not: for an extra task inside an event, marked done separately. Shown right under it and indented, always in its category, whatever its own end. The event is found again by its `series` if it has one, else by name.
+  - Not repeating: for that run only. It ends with the event unless it has an earlier end of its own. If the event drops off the list early, the entry goes on by itself until then.
+  - "When an event does": has the event's times every run, and is hidden while the event is away. The form offers events that usually come back (`likelyToReturn`: resets, series, and the end game, weekly, seasonal and stamina sections); "Show other events…" at the end of the dropdown adds the rest, since the guess can be wrong.
+  - Other repeats run on their own time, but only while the event does.
+- Repeats shorter than a week turn orange and red later (a quarter and a twelfth of the round), or a daily one would always be red.
+- Marks go by the entry's id, not its name, and by round. There's no Ignore: Edit has Delete instead, with undo.
+- One-time entries are cleared out 30 days after their end, the next time any entry is saved.
+
+**On the Overview**, an entry that's part of an event follows the rules for that event below, unless set to always or never. It has its own Done, so it stays when the event is done; ignoring the event hides it too. For the others (and "always"), "yes" beats the section's rules below: shown for as long as it runs, never cut off or folded. Untagged ones get their own part under limited events. Only ones tagged as limited events or challenge modes count in the text on top and the Spending cards' warnings. ✕ turns the entry's Overview switch off; it stays on the tab.
+
+**Duplicates:** when the list has something that looks like an entry, a notice on every page asks to merge or keep both.
+- Same name (capitals, accents and punctuation don't count): asked if the times overlap. Close names (a typo, part of the listed name, most words the same): only if the ends are within 3 days too.
+- A longer name than the listed one isn't a match: "Spiral Abyss floor 12" is a task of its own. Entries that are part of an event are never asked about, nor ones like an ignored event.
+- Merging keeps the listed event and its dates, with the user's subtitle, a "yes" for the Overview and a done mark. The entry stays saved (`merged`), so Unmerge brings it back, and so does the event vanishing from the list before its end.
+- Keep both and Unmerge are remembered (`separate`).
+
 ## On the Overview
 
 The Overview's Events view (`/?view=events`) has a card per game with what still takes the user's time. Rules in `src/calc/eventcards.ts`, drawn by `src/ui/OverviewEvents.tsx`. Done and ignored events never show.
 
 | Shows | What |
 |---|---|
-| Any time while running | Limited events, challenge modes, end game, weekly and seasonal content. Double drops and stamina bonuses too, and those are never cut off: they're easy to miss in game |
+| Any time while running | Limited events, challenge modes, end game, weekly and seasonal content. Double drops and stamina bonuses too: they're easy to miss in game |
 | Last 3 days | Bingo and puzzles, long-term bonuses, web events, any shop whose event is over or done, and in-game shops that restock |
 | Never | Log-in and spending rewards, limited-time shops, returning-player events, anything not started yet |
 
 - Parts with a line between them: limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. A done event's shop moves there.
 - **Folds:** three or more weeklies left, three or more seasonal ones, or four or more end game modes share a row that opens. It shows the time of the first to end. With fewer they're plain rows: a click to see one or two things is a click too many. This is decided when the cards load and then stays, so nothing jumps while events are ticked off; a fold can go down to "(1 left)".
-- Ending soonest first in each part, up to 6 rows in all (weekly and seasonal ones and folds don't count and are never cut off) and then "+N more". What ends within 5 days always shows, even past 6: information goes before a tidy layout.
+- Ending soonest first in each part. **Card size** (button on the page, `eventCardSize`): a target of 12 rows unless changed, a fold counting as one, then "+N more", which opens the whole card until the next visit. Two rows of cards that long fit without scrolling at 2560×1440 and 100% scaling, with the browser's bars and the text on top counted (15 would just fit; at 125% it's 9).
+- The target gives way to what matters: anything ending within 7 days in the sections above, stamina bonuses, folds and pinned events always show. "Never go past it" makes it a hard limit that only pinned events break; "+N more" then says how many of those end within 7 days.
+- **Pins** (on every event on the tab, `eventPins`): always on the Overview until done, whatever the section and also before it starts. A pin goes by section and series or name, so it holds for later runs too. For the user's own entries it's their "always" setting. Pinned events stay out of folds. Ignoring wins over a pin.
+- **Entries that are part of an event** are indented under it (`groupRows`), and the two are shown or left out together. If the event is done it's there in green, or in grey if it isn't on the Overview by itself; neither counts for the card size. Where such an entry stands alone (the text on top, the Spending cards) the event's name follows in brackets.
 - Long names are cut at the colon, then with "…". The tooltip has the whole name.
 - ✓ marks done, ✕ ignores this one time: the same marks as on the Events tab. Always ignoring is only on the tab for now.
 - With nothing left to do, a card shows what's coming up, or else the next patch: from `versions.ts`, or estimated from how long the last few patches ran ("around").

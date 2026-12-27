@@ -1,4 +1,6 @@
 import type { EventMark, EventPhases } from '../calc/events'
+import { dropOld, type CustomEvent } from '../calc/customevents'
+import { CARD_ROWS, type CardSize } from '../calc/eventcards'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
@@ -57,6 +59,10 @@ export interface GameSettings {
   eventMarks: EventMark[]
   /** The phase the user is on, for events that come in phases. */
   eventPhases: EventPhases
+  /** Events always shown on the Overview (pinKey in calc/events). */
+  eventPins: string[]
+  /** The user's own entries on the Events tab. */
+  customEvents: CustomEvent[]
   /** What the recruitment helper lists besides the good combos. */
   recruitShow: { robots: boolean; threeStars: boolean }
 }
@@ -81,6 +87,8 @@ export const GAME_DEFAULTS: GameSettings = {
   passNoticeSeen: null,
   eventMarks: [],
   eventPhases: {},
+  eventPins: [],
+  customEvents: [],
   recruitShow: { robots: true, threeStars: false },
 }
 
@@ -103,6 +111,8 @@ export interface GlobalSettings {
   overallRateDays: number
   /** Game ids in the user's order for the Overview's cards; empty = the sidebar's order. */
   overviewOrder: string[]
+  /** How long the Overview's event cards get. */
+  eventCardSize: CardSize
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -116,6 +126,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   overallUseStarted: true,
   overallRateDays: 182,
   overviewOrder: [],
+  eventCardSize: { rows: CARD_ROWS, fixed: false },
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */
@@ -150,6 +161,13 @@ export async function setGameSetting<K extends keyof GameSettings>(
   value: GameSettings[K],
 ): Promise<void> {
   await db.settings.put({ key: gameKey(gameId, key), value })
+}
+
+/** Changes the user's own events. Old ones are cleared out along the way. */
+export async function updateCustomEvents(gameId: GameId, change: (events: CustomEvent[]) => CustomEvent[]): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    await setGameSetting(gameId, 'customEvents', dropOld(change(await getGameSetting(gameId, 'customEvents')), Date.now()))
+  })
 }
 
 export function useGameSettings(gameId: GameId): GameSettings {

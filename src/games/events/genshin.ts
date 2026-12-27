@@ -11,6 +11,7 @@ export const genshinEvents: EventsConfig = {
     { id: 'web', name: 'Web events' },
   ],
   serverOffset: -5,
+  patchTime: 'T06:00:00+08:00',
   resets: [
     { name: 'Spiral Abyss', day: 16, hour: 4 },
     { name: 'Imaginarium Theater', day: 1, hour: 4 },

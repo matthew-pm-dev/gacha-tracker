@@ -1,8 +1,13 @@
-import { closes, eventSections, formatTimeLeft, markEvent, phaseOf, type MarkChoice, type ShownEvent } from '../calc/events'
-import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
+import { useState } from 'react'
+import { keepSeparate, withCustom, type CustomEvent } from '../calc/customevents'
+import { closes, eventSections, formatTimeLeft, isPinned, markEvent, phaseOf, pinKey, withPins, type MarkChoice, type ShownEvent } from '../calc/events'
+import { getGameSetting, setGameSetting, updateCustomEvents, useGameSettings } from '../db/settings'
 import type { EventsConfig } from '../games/events/types'
 import type { GameId } from '../games/types'
+import { VERSIONS } from '../games/versions'
+import { CustomEventForm } from './CustomEventForm'
 import { useNow } from './hooks'
+import { UndoBar } from './UndoBar'
 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
 const full = (iso: string) => new Date(iso).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })
@@ -10,21 +15,60 @@ const full = (iso: string) => new Date(iso).toLocaleString('en-CA', { dateStyle:
 /** What's running and coming up in the game. Dates are saved in the app; the clock does the rest. */
 export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig }) {
   const now = useNow()
-  const { eventMarks, eventPhases } = useGameSettings(gameId)
+  const { eventMarks, eventPhases, customEvents, eventPins } = useGameSettings(gameId)
   const setMark = async (event: ShownEvent, mark: MarkChoice | null) =>
     setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
   const setPhase = async (event: ShownEvent, phase: number) =>
     setGameSetting(gameId, 'eventPhases', { ...(await getGameSetting(gameId, 'eventPhases')), [event.name]: { start: event.start, phase } })
-  const sections = eventSections(cfg, now, eventMarks).filter((s) => s.events.length)
+  const ctx = { cfg, versions: VERSIONS[gameId] }
+  const sections = eventSections(withCustom({ ...ctx, cfg: withPins(cfg, eventPins) }, customEvents, now), now, eventMarks).filter((s) => s.events.length)
+  const [editing, setEditing] = useState<CustomEvent | 'new' | null>(null)
+  const [deleted, setDeleted] = useState<CustomEvent | null>(null)
+  const editingEnd = editing && editing !== 'new' ? sections.flatMap((s) => s.events).find((e) => e.custom?.id === editing.id)?.end : undefined
+  /** Puts an entry in the list, in place of its earlier version. */
+  const saveCustom = (event: CustomEvent) =>
+    updateCustomEvents(gameId, (all) => (all.some((c) => c.id === event.id) ? all.map((c) => (c.id === event.id ? event : c)) : [...all, event]))
+  const byId = (id: string | undefined) => customEvents.find((c) => c.id === id)
+  const unmerge = (event: ShownEvent) => {
+    const custom = byId(event.own?.id)
+    if (custom) void saveCustom(keepSeparate(custom, event))
+  }
+  const togglePin = async (event: ShownEvent) => {
+    const pinned = isPinned(event)
+    const custom = byId(event.custom?.id ?? event.own?.id)
+    // An entry has its own setting for this. Unpinned, one that's part of an event goes by that again.
+    if (custom && (event.custom || pinned)) await saveCustom({ ...custom, overview: !pinned || (!!event.custom && !!custom.link && 'event') })
+    if (event.custom) return
+    const pins = await getGameSetting(gameId, 'eventPins')
+    const key = pinKey(event)
+    await setGameSetting(gameId, 'eventPins', pinned ? pins.filter((p) => p !== key) : [...pins, key])
+  }
+  const add = (
+    <button type="button" onClick={() => setEditing('new')} title="Track something that isn't on the list">
+      + Add your own
+    </button>
+  )
   return (
     <div className="events">
-      {!sections.length && <p className="hint">None announced right now.</p>}
-      {sections.map((s) => (
+      {!sections.length && (
+        <>
+          <p className="hint">None announced right now.</p>
+          {add}
+        </>
+      )}
+      {sections.map((s, i) => (
         <section key={s.id}>
-          <h3>{s.name}</h3>
+          {i ? (
+            <h3>{s.name}</h3>
+          ) : (
+            <div className="section-head">
+              <h3>{s.name}</h3>
+              {add}
+            </div>
+          )}
           <ul className="event-list">
             {s.events.map((e) => (
-              <EventRow key={`${e.name} ${e.start}`} event={e} now={now} onMark={(mark) => void setMark(e, mark)} onNotDone={() => void setMark({ ...e, shopOnly: false }, null)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
+              <EventRow key={e.custom?.id ?? `${e.name} ${e.start}`} event={e} onEdit={() => setEditing(byId(e.custom?.id) ?? null)} onUnmerge={() => unmerge(e)} onPin={() => void togglePin(e)} now={now} onMark={(mark) => void setMark(e, mark)} onNotDone={() => void setMark({ ...e, shopOnly: false }, null)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
             ))}
           </ul>
         </section>
@@ -36,6 +80,38 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
         </a>{' '}
         and {cfg.source.also ?? 'in-game notices'}, checked daily.
       </p>
+      <CustomEventForm
+        editing={editing}
+        currentEnd={editingEnd}
+        ctx={ctx}
+        now={now}
+        onClose={() => setEditing(null)}
+        onSave={(event) => {
+          void saveCustom(event)
+          setEditing(null)
+        }}
+        onDelete={(event) => {
+          void updateCustomEvents(gameId, (all) => all.filter((c) => c.id !== event.id))
+          setDeleted(event)
+          setEditing(null)
+        }}
+      />
+      {deleted && (
+        <UndoBar change={deleted} ms={8000} onClose={() => setDeleted(null)}>
+          <span>
+            Deleted: <b>{deleted.name}</b>
+          </span>
+          <button
+            className="link"
+            onClick={() => {
+              void saveCustom(deleted)
+              setDeleted(null)
+            }}
+          >
+            Undo
+          </button>
+        </UndoBar>
+      )}
     </div>
   )
 }
@@ -50,9 +126,14 @@ interface RowProps {
   onNotDone: () => void
   phase: number
   onPhase: (phase: number) => void
+  /** For the user's own entries. */
+  onEdit: () => void
+  /** Takes the user's merged entry back out of this event. */
+  onUnmerge: () => void
+  onPin: () => void
 }
 
-function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase }: RowProps) {
+function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, onUnmerge, onPin }: RowProps) {
   const ignored = e.mark === 'ignored' || e.mark === 'always'
   const end = closes(e)
   const time = e.startUnknown
@@ -60,10 +141,10 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase }: RowProps
     : e.status === 'upcoming'
       ? `${e.round ? 'Opens' : 'Starts'} in ${formatTimeLeft(Date.parse(e.start) - now)}`
       : end
-        ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : 'Ends'} in ${formatTimeLeft(Date.parse(end) - now)}`
+        ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : 'Ends'} in ${e.custom?.estimated ? 'about ' : ''}${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
   return (
-    <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
+    <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${e.custom?.under ? ' under' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
       <div className="event-main">
         <span className="event-name">
           {e.link ? (
@@ -76,7 +157,17 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase }: RowProps
         </span>
         {e.tag && <span className="tag">{e.tag}</span>}
         {e.lowPriority && <span className="tag">returning players</span>}
-        {e.reward && <div className="event-reward">{e.reward}</div>}
+        {e.custom && e.section !== 'custom' && <span className="tag">Custom</span>}
+        {(e.reward || e.custom?.repeats) && <div className="event-reward">{[e.reward, e.custom?.repeats && `Repeats ${e.custom.repeats}`].filter(Boolean).join(' · ')}</div>}
+        {e.own && (
+          <div className="event-reward">
+            {e.own.note ? `Your note: ${e.own.note}` : 'Merged with your entry'}
+            {' · '}
+            <button type="button" className="link" onClick={onUnmerge} title="Makes your entry separate again">
+              Unmerge
+            </button>
+          </div>
+        )}
         {e.shop && (
           <div className="event-reward" title={`${e.shop.name} closes ${full(e.shop.end)}`}>
             {e.doneEarly ? 'Event done, ' : e.shopOnly ? 'Event over, ' : ''}
@@ -129,10 +220,20 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase }: RowProps
                 Done
               </button>
             )}
-            <button aria-pressed="false" onClick={() => onMark('ignored')} title="This time only. After this you can choose to always ignore it.">
-              Ignore
-            </button>
+            {!e.custom && (
+              <button aria-pressed="false" onClick={() => onMark('ignored')} title="This time only. After this you can choose to always ignore it.">
+                Ignore
+              </button>
+            )}
           </>
+        )}
+        {e.custom && <button onClick={onEdit}>Edit</button>}
+        {!ignored && !e.shopOnly && (
+          <button className="pin" aria-pressed={isPinned(e)} aria-label="Always show on the Overview" title={isPinned(e) ? 'Always on the Overview until done. Click to go back to the usual rules.' : 'Always show on the Overview until done, however full it is'} onClick={onPin}>
+            <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <path d="M5.5 1.5h5l-.7 4.7 2.7 2.6v1.4h-9V8.8l2.7-2.6zM8 10.2v4.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+          </button>
         )}
       </div>
     </li>

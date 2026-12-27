@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, EventSection, GameEvent } from '../games/events/types'
-import { cardsPerRow, cardParts, cardRows, endingRows, foldRows, foldsFor, inOrder, openRows, shortEventName, upcomingRows, urgentLines } from './eventcards'
-import { eventSections, markEvent, type EventMark } from './events'
+import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, foldRows, foldsFor, groupRows, inOrder, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
+import { withCustom, type CustomEvent } from './customevents'
+import { eventSections, markEvent, withPins, type EventMark } from './events'
 
 const DAY = 86_400_000
 const now = Date.parse('2030-03-10T12:00:00Z')
@@ -82,24 +83,70 @@ describe('an event and its shop', () => {
 describe('cardRows', () => {
   const many = (days: number, n: number, section?: EventSection) => Array.from({ length: n }, (_, i) => ev(`${days}-${i}`, days, section))
   const card = (...list: GameEvent[]) => cardRows(openRows(cfg(...list), now), now)
-  it('stops at 6 and counts the rest', () => {
-    const { rows, more } = card(...many(9, 8))
-    expect([rows.length, more]).toEqual([6, 2])
+  it('stops at its size and counts the rest', () => {
+    const { rows, more, moreSoon } = card(...many(9, CARD_ROWS + 2))
+    expect([rows.length, more, moreSoon]).toEqual([CARD_ROWS, 2, 0])
   })
-  it('goes past 6 for what ends within 5 days', () => {
-    const { rows, more } = card(...many(4, 8), ...many(9, 2))
-    expect([rows.length, more]).toEqual([8, 2])
+  it('goes past it for what ends within 7 days, in any section', () => {
+    const { rows, more } = card(...many(6, CARD_ROWS), ev('Tower', 6.9, 'endgame'), ...many(9, 2))
+    expect([rows.length, more]).toEqual([CARD_ROWS + 1, 2])
   })
-  it("doesn't count or cut off weekly and seasonal content, folded or not", () => {
-    const list = openRows(cfg(...many(9, 7), ...many(20, 3, 'weekly'), ...many(30, 2, 'seasonal')), now)
-    const { rows, more } = cardRows(foldRows(list, ['weekly'], now), now)
-    expect(rows.slice(-3).map((r) => r.name)).toEqual(['Weeklies (3 left)', '30-0', '30-1'])
-    expect([rows.length, more]).toEqual([9, 1])
+  it('always has folds and bonuses, and counts a fold as one row', () => {
+    const list = openRows(cfg(...many(9, 7), ...many(20, 3, 'seasonal'), ev('Double drops', 12, 'resin')), now)
+    const { rows, more } = cardRows(foldRows(list, ['seasonal'], now), now, { rows: 4, fixed: false })
+    expect(rows.map((r) => r.name)).toEqual(['9-0', '9-1', 'Double drops', 'Seasonal (3 left)'])
+    expect(more).toBe(5)
   })
-  it('never cuts off a bonus', () => {
-    const { rows, more } = card(...many(9, 7), ev('Double drops', 12, 'resin'))
-    expect(rows.at(-1)!.name).toBe('Double drops')
-    expect([rows.length, more]).toEqual([6, 2])
+  it('never goes past a fixed size, and says when that leaves out something ending soon', () => {
+    const { rows, more, moreSoon } = cardRows(openRows(cfg(...many(6, 5), ...many(9, 2)), now), now, { rows: 4, fixed: true })
+    expect([rows.length, more, moreSoon]).toEqual([4, 3, 1])
+  })
+  it('has pinned events even then, from any section, started or not', () => {
+    const list = [...many(6, 5), ev('Login', 39, 'login'), ev('Next', 40, 'limited', { start: inDays(9) })]
+    const c = withPins(cfg(...list), ['login Login', 'limited Next'])
+    const { rows } = cardRows(openRows(c, now), now, { rows: 1, fixed: true })
+    expect(rows.map((r) => [r.name, r.status])).toEqual([['Login', 'live'], ['Next', 'upcoming']])
+    expect(urgentLines([{ game: 'x', rows: openRows(c, now) }]).flatMap((l) => l.rows.map((r) => r.name))).not.toContain('Next')
+  })
+  it('keeps pinned events out of folds', () => {
+    const c = withPins(cfg(...many(6, 4, 'weekly')), ['weekly 6-2'])
+    expect(foldRows(openRows(c, now), ['weekly'], now).map((r) => r.name)).toEqual(['6-2', 'Weeklies (3 left)'])
+  })
+})
+
+describe('entries that are part of an event', () => {
+  const list = [ev('A', 5), ev('Tower', 12, 'endgame'), ev('Login', 9, 'login')]
+  const part = (of: number, more: Partial<CustomEvent> = {}): CustomEvent => ({ id: 'a', name: 'Hard mode', overview: 'event', start: inDays(0), link: { section: list[of].section, name: list[of].name, start: list[of].start }, ...more })
+  const groups = (customs: CustomEvent[], marks: EventMark[] = []) => groupRows(openRows(withCustom({ cfg: cfg(...list) }, customs, now), now, marks), now)
+  const mark = (name: string, m: 'done') => markEvent([], eventSections(cfg(...list), now).flatMap((s) => s.events).find((e) => e.name === name)!, m, now)
+  const shape = (rows: CardRow[]) => rows.map((r) => [r.name, r.context, (r.subs ?? []).map((s) => s.name)])
+  it('are under it', () => {
+    expect(shape(groups([part(1)]))).toEqual([['A', undefined, []], ['Tower', undefined, ['Hard mode']]])
+  })
+  it('bring it along when it is done, without counting it', () => {
+    const rows = groups([part(1)], mark('Tower', 'done'))
+    expect(shape(rows)).toEqual([['A', undefined, []], ['Tower', 'done', ['Hard mode']]])
+    expect(cardRows(rows, now, { rows: 2, fixed: true }).more).toBe(0)
+    expect(cardParts(rows).map((p) => p.id)).toEqual(['events', 'endgame'])
+  })
+  it('bring it along when it is not on the Overview by itself', () => {
+    expect(shape(groups([part(2, { overview: true })]))).toContainEqual(['Login', 'other', ['Hard mode']])
+  })
+  it('move it up when they end first, and are shown or left out together', () => {
+    const rows = groups([part(1, { end: inDays(1) })])
+    expect(shape(rows)[0]).toEqual(['Tower', undefined, ['Hard mode']])
+    expect(cardRows(rows, now, { rows: 1, fixed: true })).toMatchObject({ rows: [{ name: 'A' }], more: 2 })
+  })
+  it('say what they are part of where they stand alone', () => {
+    const rows = openRows(withCustom({ cfg: cfg(...list) }, [part(0)], now), now)
+    expect(rows.map((r) => r.full)).toContain('Hard mode (A)')
+  })
+  it('count for a fold, done events do not', () => {
+    const weeklies = [ev('W1', 5, 'weekly'), ev('W2', 5, 'weekly')]
+    const c = withCustom({ cfg: cfg(...weeklies) }, [part(0, { link: { section: 'weekly', name: 'W1', start: inDays(-10) } })], now)
+    const done = markEvent([], eventSections(c, now).flatMap((s) => s.events).find((e) => e.name === 'W1')!, 'done', now)
+    expect(foldsFor(groupRows(openRows(c, now), now))).toEqual(['weekly'])
+    expect(foldRows(groupRows(openRows(c, now, done), now), ['weekly'], now)[0].name).toBe('Weeklies (2 left)')
   })
 })
 

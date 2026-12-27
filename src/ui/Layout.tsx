@@ -8,6 +8,7 @@ import { db } from '../db/db'
 import { getGlobalSetting, setGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
 import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '../games/tabs'
+import { DuplicateNotice } from './DuplicateNotice'
 import { Notice } from './Notice'
 import { PassNotice } from './PassNotice'
 import { neighbour, useSwitchGames, type Direction } from './switchGames'
@@ -210,7 +211,10 @@ export function Layout() {
           <Outlet />
         </div>
       </main>
-      <PassNotice />
+      <div className="corner-notices">
+        <DuplicateNotice />
+        <PassNotice />
+      </div>
       <Notice />
     </div>
   )

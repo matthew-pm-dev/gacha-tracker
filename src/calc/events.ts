@@ -1,4 +1,4 @@
-import type { CycleReset, EventSection, EventsConfig, GameEvent, WeeklyRounds } from '../games/events/types'
+import type { CycleReset, EventSection, EventsConfig, GameEvent, ListedEvent, WeeklyRounds } from '../games/events/types'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -58,6 +58,8 @@ export function weeklyRound(rounds: WeeklyRounds['rounds'], now: number): { star
 
 /** What the user said about an event. */
 export interface EventMark {
+  /** For the user's own entries, which go by this instead of the name: renaming one keeps its mark. */
+  id?: string
   /** The event's name; for `always`, its series. */
   name: string
   start: string
@@ -73,11 +75,16 @@ const SAME_RUN_MS = 7 * DAY
 const KEEP_MARKS_MS = 365 * DAY
 
 /** `round`: its next run can be days away, so a mark is only for the exact same start. */
-type Marked = Pick<GameEvent, 'name' | 'start' | 'series'> & { round?: boolean; shopOnly?: boolean }
+type Marked = Pick<GameEvent, 'name' | 'start' | 'end' | 'series' | 'custom'> & { round?: boolean; shopOnly?: boolean }
+
+/** The user's own entries can repeat as often as daily, so half a round decides whether it's the same one. */
+const customRunMs = (e: Marked) => (e.end ? Math.min(SAME_RUN_MS, (Date.parse(e.end) - Date.parse(e.start)) / 2) : SAME_RUN_MS)
 
 /** Ignoring an event covers its shop; marking it done doesn't. */
 const matches = (m: EventMark, e: Marked) =>
-  m.always
+  m.id || e.custom
+    ? !!e.custom && m.id === e.custom.id && Math.abs(Date.parse(m.start) - Date.parse(e.start)) < customRunMs(e)
+    : m.always
     ? m.name === (e.series ?? e.name)
     : m.name === e.name &&
       Math.abs(Date.parse(m.start) - Date.parse(e.start)) < (e.round ? 1 : SAME_RUN_MS) &&
@@ -96,8 +103,21 @@ export function markOf(marks: EventMark[], e: Marked): MarkChoice | undefined {
 export function markEvent(marks: EventMark[], event: Marked, mark: MarkChoice | null, now: number): EventMark[] {
   const kept = marks.filter((m) => !matches(m, event) && (m.always || now - Date.parse(m.start) < KEEP_MARKS_MS))
   if (!mark) return kept
-  return [...kept, mark === 'always' ? { name: event.series ?? event.name, start: event.start, mark: 'ignored', always: true } : { name: event.name, start: event.start, mark, ...(event.shopOnly && { shop: true }) }]
+  return [...kept, mark === 'always' ? { name: event.series ?? event.name, start: event.start, mark: 'ignored', always: true } : { ...(event.custom && { id: event.custom.id }), name: event.name, start: event.start, mark, ...(event.shopOnly && { shop: true }) }]
 }
+
+/** What pinning an event goes by: every later run too. A series can have a row in several sections. */
+export const pinKey = (e: Pick<GameEvent, 'name' | 'section' | 'series'>) => `${e.section} ${e.series ?? e.name}`
+
+/** The game's events with the user's pins on them. */
+export function withPins(cfg: EventsConfig, pins: string[]): EventsConfig {
+  if (!pins.length) return cfg
+  const pin = <T extends { name: string; section?: EventSection; series?: string }>(e: T) => (pins.includes(pinKey({ ...e, section: e.section ?? 'endgame' })) ? { ...e, pinned: true } : e)
+  return { ...cfg, list: cfg.list.map(pin), resets: cfg.resets.map(pin) }
+}
+
+/** On the Overview whatever the rules there say. A shop left over from a pinned event goes by the usual rules. */
+export const isPinned = (e: ShownEvent | undefined) => !!e && !e.shopOnly && (!!e.pinned || e.custom?.overview === true || !!e.own?.overview)
 
 /** The phase the user is on in each event that has them, by event name. */
 export type EventPhases = Record<string, { start: string; phase: number }>
@@ -108,13 +128,9 @@ export function phaseOf(phases: EventPhases, e: Marked): number {
   return saved && Math.abs(Date.parse(saved.start) - Date.parse(e.start)) < SAME_RUN_MS ? saved.phase : 1
 }
 
-export interface ShownEvent extends GameEvent {
+export interface ShownEvent extends ListedEvent {
   status: Exclude<EventStatus, 'over'>
   mark?: MarkChoice
-  /** Starts over at its end. */
-  resets?: boolean
-  /** Closed for a while after its end, then opens again. */
-  round?: boolean
   /** The event itself is over or marked done; this is about its shop, which is still open. */
   shopOnly?: boolean
   /** With `shopOnly`: the event is still running, but the user is done with it. */
@@ -130,11 +146,12 @@ export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
  * except that a done event makes way for its shop.
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
-  const resets = cfg.resets.flatMap((r): (GameEvent & Pick<ShownEvent, 'resets' | 'round'> & Pick<WeeklyRounds, 'warn'>)[] => {
-    if ('rounds' in r) return [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, round: true, warn: r.warn, ...weeklyRound(r.rounds, now) }]
-    if ('day' in r) return [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
+  const resets = cfg.resets.flatMap((r): ListedEvent[] => {
+    const base = { name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, own: r.own, pinned: r.pinned }
+    if ('rounds' in r) return [{ ...base, round: true, warn: r.warn, ...weeklyRound(r.rounds, now) }]
+    if ('day' in r) return [{ ...base, resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
     const round = currentRound(r, now)
-    return round ? [{ name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, ...round }] : []
+    return round ? [{ ...base, ...round }] : []
   })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
@@ -147,7 +164,19 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
   const when = (e: ShownEvent) => (e.startUnknown ? Infinity : e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
   const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
-  return cfg.sections.map((s) => ({ ...s, events: shown.filter((e) => e.section === s.id).sort(order) }))
+  return cfg.sections.map((s) => ({ ...s, events: tuckUnder(shown.filter((e) => e.section === s.id).sort(order)) }))
+}
+
+/** The listed event that one of the user's entries is part of, from the events of its section. */
+export function parentOf(e: ShownEvent, events: ShownEvent[]): ShownEvent | undefined {
+  const under = e.custom?.under
+  return under && events.find((p) => !p.custom && p.name === under.name && p.start === under.start)
+}
+
+/** Puts the user's entries that belong to an event right under it, whatever their own time. */
+function tuckUnder(events: ShownEvent[]): ShownEvent[] {
+  const top = events.filter((e) => !parentOf(e, events))
+  return top.length === events.length ? events : top.flatMap((p) => [p, ...events.filter((e) => parentOf(e, events) === p)])
 }
 
 /** "12d 4h", "5h 20m" or "20m". */

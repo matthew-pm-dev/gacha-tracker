@@ -1,15 +1,25 @@
 import type { EventsConfig, EventSection } from '../games/events/types'
-import { closes, eventSections, type EventMark, type ShownEvent } from './events'
+import { closes, eventSections, isPinned, parentOf, type EventMark, type ShownEvent } from './events'
 
 // What the Overview says about a game's events: what still takes the user's time, most urgent first.
 // The rules and why: "On the Overview" in docs/EVENTS.md.
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
-/** Rows on a card, not counting weekly and seasonal ones and folds, unless more than this are pressing. */
-export const CARD_ROWS = 6
+/**
+ * How many rows a card aims for, a fold being one. Two rows of cards this long fit without scrolling in a
+ * browser with tabs, address and bookmarks bars on a 2560×1440 screen.
+ */
+export const CARD_ROWS = 12
+/** What the user can choose from. */
+export const CARD_SIZES = [4, 6, 8, 10, 12, 15, 20, 30]
+export interface CardSize {
+  rows: number
+  /** Never longer, except for pinned events. Otherwise it's a target, and what matters goes past it. */
+  fixed: boolean
+}
 /** Ending this soon, an event is shown however full the card is. */
-export const PRESSING_MS = 5 * DAY
+export const PRESSING_MS = 7 * DAY
 /** Shops, web events and the like only show up this long before the end. */
 export const LATE_MS = 3 * DAY
 /** The warning on the spending cards. */
@@ -33,7 +43,19 @@ const KINDS: Partial<Record<EventSection, 'task' | 'bonus' | 'late'>> = {
 
 /** An event's shop, whatever kind of event it belongs to, or one that restocks. Shops that sell for real money don't count. */
 const isShop = (e: ShownEvent | undefined) => !!e && (!!e.shopOnly || (e.section === 'shops' && !!e.resets))
-const kindOf = (e: ShownEvent) => (isShop(e) ? 'late' : e.lowPriority ? undefined : KINDS[e.section])
+function kindOf(e: ShownEvent, inSection: ShownEvent[]): 'task' | 'bonus' | 'late' | undefined {
+  if (isPinned(e)) return 'bonus'
+  if (e.custom) {
+    if (e.custom.overview !== 'event') return undefined
+    // Like its event, which can be done already: the entry has its own Done. Ignoring the event covers it, though.
+    const parent = parentOf(e, inSection)
+    if (parent?.mark === 'ignored' || parent?.mark === 'always') return undefined
+    if (isPinned(parent)) return 'bonus'
+    if (parent?.lowPriority) return undefined
+    return e.section === 'shops' ? (parent?.resets ? 'late' : undefined) : KINDS[e.section]
+  }
+  return isShop(e) ? 'late' : e.lowPriority ? undefined : KINDS[e.section]
+}
 
 export type FoldId = 'endgame' | 'weekly' | 'seasonal'
 
@@ -54,6 +76,12 @@ export interface CardRow {
   end?: string
   /** The event to mark; missing on a fold. */
   event?: ShownEvent
+  /** The event this one is part of. */
+  parent?: ShownEvent
+  /** Rows of the user's entries that are part of this event, shown under it. */
+  subs?: CardRow[]
+  /** Only there for the rows under it: the event is done, or not on the Overview by itself. It doesn't count. */
+  context?: 'done' | 'other'
   /** A row that opens to show these. */
   fold?: { id: FoldId; rows: CardRow[] }
 }
@@ -67,12 +95,15 @@ export function shortEventName(name: string, max = MAX_NAME): string {
   return name.length > max && colon > 0 ? name.slice(0, colon) : name
 }
 
-function toRows(events: ShownEvent[]): CardRow[] {
+function toRows(items: { event: ShownEvent; parent?: ShownEvent }[]): CardRow[] {
+  const events = items.map((i) => i.event)
   const short = events.map((e) => prefix(e) + shortEventName(e.name, MAX_NAME - prefix(e).length))
   return events.map((e, i) => {
-    const full = prefix(e) + e.name
+    const { parent } = items[i]
+    // By itself, the name of a part doesn't always say what it's about.
+    const full = prefix(e) + e.name + (parent ? ` (${parent.name})` : '')
     // Two that would look the same keep their whole names.
-    return { name: short.filter((s) => s === short[i]).length > 1 ? full : short[i], full, status: e.status, end: closes(e), event: e }
+    return { name: short.filter((s) => s === short[i]).length > 1 ? prefix(e) + e.name : short[i], full, status: e.status, end: closes(e), event: e, ...(parent && { parent }) }
   })
 }
 
@@ -83,48 +114,87 @@ const soonest = (now: number) => (a: { end?: string }, b: { end?: string }) => t
 /** Everything a game still asks for, ending soonest first. */
 export function openRows(cfg: EventsConfig, now: number, marks: EventMark[] = []): CardRow[] {
   const open = eventSections(cfg, now, marks)
-    .flatMap((s) => s.events)
-    .filter((e) => {
-      const kind = kindOf(e)
-      return !e.mark && e.status !== 'upcoming' && !!kind && (kind !== 'late' || timeLeft(closes(e), now) <= LATE_MS)
-    })
+    .flatMap((s) =>
+      s.events.filter((e) => {
+        const kind = kindOf(e, s.events)
+        return !e.mark && (e.status !== 'upcoming' || isPinned(e)) && !!kind && (kind !== 'late' || timeLeft(closes(e), now) <= LATE_MS)
+      }).map((event) => ({ event, parent: parentOf(event, s.events) })),
+    )
   return toRows(open).sort(soonest(now))
 }
 
-const inFold = (r: CardRow, id: FoldId) => r.event?.section === id && !r.event.shopOnly
-
-/** Which sections to fold. Decided once, when the cards load, so nothing jumps while events are being ticked off. */
-export const foldsFor = (rows: CardRow[]): FoldId[] => FOLDS.filter((f) => rows.filter((r) => inFold(r, f.id)).length >= f.from).map((f) => f.id)
-
-/** The rows with these sections folded, for as long as anything is left in them. */
-export function foldRows(rows: CardRow[], ids: FoldId[], now: number): CardRow[] {
-  const folds = FOLDS.filter((f) => ids.includes(f.id)).flatMap((f): CardRow[] => {
-    const inside = rows.filter((r) => inFold(r, f.id))
-    return inside.length ? [{ name: `${f.name} (${inside.length} left)`, full: f.name, status: inside[0].status, end: inside[0].end, fold: { id: f.id, rows: inside } }] : []
-  })
-  return [...rows.filter((r) => !ids.some((id) => inFold(r, id))), ...folds].sort(soonest(now))
+/**
+ * The rows with the user's entries under the event they're part of. An event that has none of its own to show
+ * comes along if one of its parts does, so it's clear what the part is about.
+ */
+export function groupRows(rows: CardRow[], now: number): CardRow[] {
+  const isParent = (r: CardRow, parent: ShownEvent) => !r.parent && !r.event?.shopOnly && r.event?.name === parent.name && r.event.start === parent.start && r.event.section === parent.section
+  const groups: CardRow[] = rows.filter((r) => !r.parent)
+  for (const sub of rows) {
+    const { parent } = sub
+    if (!parent) continue
+    const at = groups.findIndex((r) => isParent(r, parent))
+    if (at >= 0) groups[at] = { ...groups[at], subs: [...(groups[at].subs ?? []), sub] }
+    else {
+      const event: ShownEvent = { ...parent, shopOnly: undefined, doneEarly: undefined }
+      const context = parent.mark === 'done' || parent.doneEarly || parent.shopOnly ? 'done' : 'other'
+      groups.push({ name: shortEventName(parent.name), full: parent.name, status: parent.status, end: parent.end, event, context, subs: [sub] })
+    }
+  }
+  return groups.sort(firstEnd(now))
 }
 
-/** The rows that go on a card, and how many are left off. */
-export function cardRows(rows: CardRow[], now: number): { rows: CardRow[]; more: number } {
-  const extra = (r: CardRow) => !!r.fold || inFold(r, 'weekly') || inFold(r, 'seasonal')
-  const must = (r: CardRow) => extra(r) || timeLeft(r.end, now) < PRESSING_MS || r.event?.section === 'resin'
-  let room = CARD_ROWS - rows.filter((r) => must(r) && !extra(r)).length
-  const shown = rows.filter((r) => must(r) || room-- > 0)
-  return { rows: shown, more: rows.length - shown.length }
+/** What a row has left to do: itself, unless it's only there for context, and the rows under it. */
+const inside = (r: CardRow): CardRow[] => [...(r.context ? [] : [r]), ...(r.subs ?? [])]
+const endOf = (r: CardRow, now: number) => Math.min(...inside(r).map((x) => timeLeft(x.end, now)))
+const firstEnd = (now: number) => (a: CardRow, b: CardRow) => endOf(a, now) - endOf(b, now) || 0
+const hasPin = (r: CardRow) => inside(r).some((x) => isPinned(x.event))
+const countRows = (rows: CardRow[]) => rows.reduce((n, r) => n + inside(r).length, 0)
+
+/** Pinned events stay out of folds: they're meant to be seen. */
+const inFold = (r: CardRow, id: FoldId) => r.event?.section === id && !r.event.shopOnly && !hasPin(r)
+
+/** Which sections to fold. Decided once, when the cards load, so nothing jumps while events are being ticked off. */
+export const foldsFor = (groups: CardRow[]): FoldId[] => FOLDS.filter((f) => countRows(groups.filter((r) => inFold(r, f.id))) >= f.from).map((f) => f.id)
+
+/** The rows with these sections folded, for as long as anything is left in them. */
+export function foldRows(groups: CardRow[], ids: FoldId[], now: number): CardRow[] {
+  const folds = FOLDS.filter((f) => ids.includes(f.id)).flatMap((f): CardRow[] => {
+    const rows = groups.filter((r) => inFold(r, f.id))
+    if (!rows.length) return []
+    const first = rows.flatMap(inside).sort(soonest(now))[0]
+    return [{ name: `${f.name} (${countRows(rows)} left)`, full: f.name, status: first.status, end: first.end, fold: { id: f.id, rows } }]
+  })
+  return [...groups.filter((r) => !ids.some((id) => inFold(r, id))), ...folds].sort(firstEnd(now))
+}
+
+/** The rows that go on a card, how many events are left off, and how many of those are ending soon. */
+export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows: CARD_ROWS, fixed: false }): { rows: CardRow[]; more: number; moreSoon: number } {
+  // With a target, sections that are easy to lose track of are always there too: folds are one short row, and bonuses easy to miss in game.
+  const must = (r: CardRow) => hasPin(r) || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS || r.event?.section === 'resin'))
+  const length = (r: CardRow) => inside(r).length
+  let room = size.rows - groups.filter(must).reduce((n, r) => n + length(r), 0)
+  const shown = groups.filter((r) => {
+    if (must(r)) return true
+    if (length(r) > room) return false
+    room -= length(r)
+    return true
+  })
+  const left = groups.filter((r) => !shown.includes(r)).flatMap((r) => (r.fold ? r.fold.rows.flatMap(inside) : inside(r)))
+  return { rows: shown, more: left.length, moreSoon: left.filter((r) => timeLeft(r.end, now) < PRESSING_MS).length }
 }
 
 const isLimited = (r: CardRow) => !r.event?.shopOnly && (r.event?.section === 'limited' || r.event?.section === 'modes')
 
-const PARTS = ['events', 'endgame', 'weekly', 'seasonal', 'other', 'shops'] as const
+const PARTS = ['events', 'custom', 'endgame', 'weekly', 'seasonal', 'other', 'shops'] as const
 type Part = (typeof PARTS)[number]
 
 function partOf(r: CardRow): Part {
   if (r.fold) return r.fold.id
-  if (isShop(r.event)) return 'shops'
+  if (isShop(r.event) || r.event?.section === 'shops') return 'shops'
   if (isLimited(r)) return 'events'
   const section = r.event?.section
-  return section === 'endgame' || section === 'weekly' || section === 'seasonal' ? section : 'other'
+  return section === 'custom' || section === 'endgame' || section === 'weekly' || section === 'seasonal' ? section : 'other'
 }
 
 /** A card's rows in its parts, in order; 'other' has bonuses, web events and the like. Empty parts are left out. */
@@ -135,15 +205,14 @@ export const cardParts = (rows: CardRow[]): { id: Part; rows: CardRow[] }[] =>
 export function upcomingRows(cfg: EventsConfig, now: number, marks: EventMark[] = [], max = 3): CardRow[] {
   const starts = (e: ShownEvent) => (e.startUnknown ? Infinity : Date.parse(e.start))
   const events = eventSections(cfg, now, marks)
-    .flatMap((s) => s.events)
-    .filter((e) => e.status === 'upcoming' && !e.mark && kindOf(e))
-    .sort((a, b) => (starts(a) === starts(b) ? 0 : starts(a) - starts(b)))
+    .flatMap((s) => s.events.filter((e) => e.status === 'upcoming' && !e.mark && kindOf(e, s.events)).map((event) => ({ event, parent: parentOf(event, s.events) })))
+    .sort(({ event: a }, { event: b }) => (starts(a) === starts(b) ? 0 : starts(a) - starts(b)))
   return toRows(events.slice(0, max))
 }
 
 /** The warning on the spending cards: limited events and shops about to close. */
 export const endingRows = (rows: CardRow[], now: number) =>
-  rows.filter((r) => (r.event?.shopOnly || isLimited(r)) && timeLeft(r.end, now) < WARN_MS)
+  rows.filter((r) => r.status !== 'upcoming' && (r.event?.shopOnly || isLimited(r)) && timeLeft(r.end, now) < WARN_MS)
 
 export interface UrgentLine<G> {
   game: G
@@ -160,7 +229,7 @@ export function urgentLines<G>(games: { game: G; rows: CardRow[] }[], max = Infi
   for (const { game, rows } of games) {
     let line: UrgentLine<G> | undefined
     for (const row of rows) {
-      if (!isLimited(row) || !row.end) continue
+      if (!isLimited(row) || !row.end || row.status === 'upcoming') continue
       if (line && Date.parse(row.end) - Date.parse(line.end) <= HOUR) line.rows.push(row)
       else lines.push((line = { game, rows: [row], end: row.end }))
     }

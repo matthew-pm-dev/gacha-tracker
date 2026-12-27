@@ -58,6 +58,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `share.ts`: packing share links, currency conversion
 - `pulls.ts`: pity, 50/50 outcomes, dupe chain, maxed units, filters, stats
 - `events.ts`: event status, sections, monthly resets
+- `customevents.ts`: the user's own events, their repeats, duplicates of listed ones
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
 - `backupstatus.ts`: when the last backup is too old
@@ -68,9 +69,9 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 **`src/lib/`**: money, dates, exchange rates, ids, looking at a shared window (`screen.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
 **`src/ui/`**: React components.
-- `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `SortableCards.tsx`: cards that can be dragged into another order · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings
+- `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `CardSizeButton.tsx`: how long its cards get · `SortableCards.tsx`: cards that can be dragged into another order · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
-- `EventsView.tsx`: the Events tab
+- `EventsView.tsx`: the Events tab · `CustomEventForm.tsx`: adds and edits the user's own entries · `DuplicateNotice.tsx`: asks, on every page, whether one is the same as a listed event
 - `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo
 - `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency

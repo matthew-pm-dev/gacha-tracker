@@ -40,6 +40,7 @@ export const hsrEvents: EventsConfig = {
     { id: 'web', name: 'Web events' },
   ],
   serverOffset: -5,
+  patchTime: 'T06:00:00+08:00',
   resets: [
     ...mode('Apocalyptic Shadow', '900 Stellar Jade'),
     ...mode('Memory of Chaos', '900 Stellar Jade'),

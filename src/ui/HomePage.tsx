@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { endingRows, inOrder, openRows } from '../calc/eventcards'
-import { markEvent, type EventMark, type ShownEvent } from '../calc/events'
+import { withCustom, type CustomEvent } from '../calc/customevents'
+import { markEvent, withPins, type EventMark, type ShownEvent } from '../calc/events'
 import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
@@ -10,7 +11,7 @@ import { purchaseAmounts } from '../calc/purchase'
 import { daysLeftText, lastOfCategory, passLevel, subscriptionStatus, summarize } from '../calc/summary'
 import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
-import { getGameSetting, setGameSetting, setGlobalSetting, useGlobalSetting } from '../db/settings'
+import { getGameSetting, setGameSetting, setGlobalSetting, updateCustomEvents, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
 import { OVERVIEW_VIEWS, overviewView } from '../games/tabs'
 import type { GameId } from '../games/types'
@@ -18,6 +19,7 @@ import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
+import { CardSizeButton } from './CardSizeButton'
 import { useNow, useToday } from './hooks'
 import { EndingSoon, EventCard, UrgentEvents } from './OverviewEvents'
 import { OverviewSnapshot } from './OverviewSnapshot'
@@ -39,10 +41,14 @@ export function HomePage() {
   const [params] = useSearchParams()
   const view = overviewView(params).id
   const order = useGlobalSetting('overviewOrder')
+  const cardSize = useGlobalSetting('eventCardSize')
   /** The event just marked, for the undo bar. */
   const [marked, setMarked] = useState<{ gameId: GameId; event: ShownEvent; mark: 'done' | 'ignored' } | null>(null)
-  const saveMark = async (gameId: GameId, event: ShownEvent, mark: 'done' | 'ignored' | null) =>
-    setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
+  const saveMark = async (gameId: GameId, event: ShownEvent, mark: 'done' | 'ignored' | null, undoes?: 'done' | 'ignored') => {
+    // Hiding one of the user's own entries here takes it off the Overview; it isn't ignored on its tab.
+    if (event.custom && (mark ?? undoes) === 'ignored') return updateCustomEvents(gameId, (all) => all.map((c) => (c.id === event.custom!.id ? { ...c, overview: mark ? false : event.custom!.overview } : c)))
+    return setGameSetting(gameId, 'eventMarks', markEvent(await getGameSetting(gameId, 'eventMarks'), event, mark, Date.now()))
+  }
   const purchases = useLiveQuery(() => db.purchases.toArray(), [])
   const customItems = useLiveQuery(() => db.customItems.toArray(), [])
   const customStart = useGlobalSetting('overallStartDate')
@@ -107,9 +113,10 @@ export function HomePage() {
     }
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
     const marks = (gs.eventMarks as EventMark[] | undefined) ?? []
-    const events = game.events ? openRows(game.events, now, marks) : []
+    const eventsCfg = game.events && withCustom({ cfg: withPins(game.events, (gs.eventPins as string[] | undefined) ?? []), versions: VERSIONS[game.id] }, (gs.customEvents as CustomEvent[] | undefined) ?? [], now)
+    const events = eventsCfg ? openRows(eventsCfg, now, marks) : []
     // Money purchases only: B-Chip spends aren't purchases of their own.
-    return { game, marks, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
+    return { game, marks, eventsCfg, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
   })
   const total = stats.reduce((a, s) => ({ spent: a.spent + s.t.spent, discount: a.discount + s.t.discount }), {
     spent: 0,
@@ -160,6 +167,9 @@ export function HomePage() {
             </Link>
           ))}
         </TabBar>
+        <div className="head-actions" inert={view !== 'events'}>
+          <CardSizeButton />
+        </div>
         {snapshot && (
           // About spending only, but it keeps its space so nothing moves between views.
           <div className="head-actions" inert={view !== 'spending'}>
@@ -235,13 +245,13 @@ export function HomePage() {
       </div>
       <SortableCards
         onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
-        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, events, count, t, last, pass, bp, livePatch, pulls }) => {
+        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
           if (view === 'events') {
             const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
               void saveMark(game.id, event, mark)
               setMarked({ gameId: game.id, event, mark })
             }
-            return { id: game.id, name: game.name, card: <EventCard game={game} marks={marks} now={now} onMark={onMark} /> }
+            return { id: game.id, name: game.name, card: <EventCard game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} /> }
           }
           const ending = endingRows(events, now)
           const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
@@ -368,7 +378,7 @@ export function HomePage() {
       {marked && (
         <UndoBar change={marked} ms={TOAST_MS} onClose={() => setMarked(null)}>
           <span>
-            {marked.mark === 'done' ? 'Done' : 'Hidden'}:{' '}
+            {marked.mark === 'done' ? 'Done' : marked.event.custom ? 'Off the Overview' : 'Hidden'}:{' '}
             <b>
               {marked.event.shopOnly && 'Shop: '}
               {marked.event.name}
@@ -377,7 +387,7 @@ export function HomePage() {
           <button
             className="link"
             onClick={() => {
-              void saveMark(marked.gameId, marked.event, null)
+              void saveMark(marked.gameId, marked.event, null, marked.mark)
               setMarked(null)
             }}
           >
