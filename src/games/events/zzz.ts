@@ -22,6 +22,7 @@ const seasonalOrder = (e: GameEvent) => (e.name === 'Season commissions' ? 1 : e
 
 export const zzzEvents: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'In-game limited events' },
     { id: 'endgame', name: 'End game resets' },
     { id: 'weekly', name: 'Weekly content' },

@@ -23,7 +23,6 @@ const HIDDEN = new Set([
   'Test Run',
   "The Forge Realm's Temper",
   'Heated Battle Mode',
-  'Archon Quest',
   'To Temper Thyself and Journey Far',
   'Submission',
   'Repertoire of Myriad Melodies Update',
@@ -75,6 +74,9 @@ export function officialLink(...urls: string[]): string | undefined {
   return urls.find((u) => /^https:\/\/([\w-]+\.)*(hoyolab|hoyoverse|mihoyo)\.com\/[^\s"'<>]*$/.test(u))
 }
 
+/** On every story quest, so that "always ignore" and pins hold for the later ones too. */
+export const STORY_SERIES = 'Main story'
+
 export type Sorted = { event: GameEvent; unknownGroup?: string } | { hidden: string } | { problem: string }
 
 export function sortEvent(page: WikiPage): Sorted {
@@ -104,6 +106,8 @@ export function sortEvent(page: WikiPage): Sorted {
     section = 'web'
     lowPriority = /returning/i.test(text) && /\binvit/i.test(text) && /draw/i.test(text)
   } else if (group === 'Stygian Onslaught') section = 'endgame'
+  // The quest is permanent, but these rewards for it aren't.
+  else if (group === 'Archon Quest') section = 'story'
   else if (group === 'Exploration Mission') section = 'longterm'
   else if (group === PICK_5) {
     // The later reruns are only for accounts made after a certain patch.
@@ -135,6 +139,7 @@ export function sortEvent(page: WikiPage): Sorted {
   if (link) event.link = link
   // Its seasons have names of their own.
   if (section === 'endgame') event.series = group
+  if (section === 'story') event.series = STORY_SERIES
   return { event, unknownGroup }
 }
 
@@ -181,7 +186,7 @@ export const isOver = (e: GameEvent, now: number) => !!e.end && Date.parse(e.sho
  * stays: the app already hides those, and saving would only redeploy the site for nothing.
  */
 export function nextList(old: GameEvent[], found: GameEvent[], now: number): GameEvent[] {
-  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.reward, e.tag, e.lowPriority, e.link, e.series, e.phases, e.shop, e.startUnknown])
+  const key = (e: GameEvent) => JSON.stringify([e.name, e.section, e.start, e.end, e.stays, e.reward, e.tag, e.lowPriority, e.link, e.series, e.phases, e.shop, e.startUnknown])
   const before = new Set(old.map(key))
   const after = new Set(found.map(key))
   const gone = old.filter((e) => !after.has(key(e)))

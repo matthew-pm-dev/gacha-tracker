@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cardParts, cardRows, foldRows, foldsFor, groupRows, LATE_MS, openRows, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
+import { cardParts, cardRows, foldRows, foldsFor, groupRows, isStory, LATE_MS, openRows, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
 import { formatTimeLeft, LAST_MS, type EventMark, type ShownEvent } from '../calc/events'
 import { nextPatch } from '../calc/patches'
 import type { EventsConfig } from '../games/events/types'
@@ -121,13 +121,14 @@ function Row({ row, to, now, onMark }: RowProps) {
   const { event } = row
   if (row.fold) return <Fold row={row} fold={row.fold} to={to} now={now} onMark={onMark} />
   const upcoming = row.status === 'upcoming'
-  const title = [row.full, row.context === 'done' && 'Done, but not everything under it', event?.reward, upcoming && !event?.startUnknown && `From ${full(event!.start)}`, row.end && `Until ${full(row.end)}`].filter(Boolean).join('\n')
+  const title = [row.full, row.context === 'done' && 'Done, but not everything under it', event?.reward, upcoming && !event?.startUnknown && `From ${full(event!.start)}`, row.end && `${event?.stays ? 'Patch ends' : 'Until'} ${full(row.end)}`].filter(Boolean).join('\n')
   return (
     <li className={`${row.status}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`}>
       <Link to={to} className="name" title={title}>
         {row.context === 'done' && '✓ '}
         {row.name}
       </Link>
+      {isStory(row) && !row.parent && <span className="tag">Story</span>}
       {event && !row.context && (
         <span className="mark-buttons">
           {!upcoming && (

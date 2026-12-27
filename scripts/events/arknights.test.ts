@@ -18,7 +18,7 @@ describe("the game's data", () => {
     const kind = (type: string, displayType = 'NONE', isReplicate = false) => activityKind({ type, displayType, isReplicate })
     expect(kind('TYPE_ACT9D0', 'SIDESTORY')).toEqual({ section: 'limited', tag: 'Side story' })
     expect(kind('TYPE_ACT42SIDE', 'NONE', true)).toEqual({ section: 'limited', tag: 'Rerun' })
-    expect(kind('TYPE_MAINSS')).toEqual({ section: 'limited', tag: 'Main story' })
+    expect(kind('TYPE_MAINSS')).toEqual({ section: 'story' })
     expect(kind('MINISTORY', 'MINISTORY')).toEqual({ section: 'limited', tag: 'Mini story' })
     for (const t of ['CHECKIN_ONLY', 'PRAY_ONLY', 'SWITCH_ONLY', 'GRID_GACHA_V2']) expect(kind(t)).toEqual({ section: 'login' })
     for (const t of ['BOSS_RUSH', 'VEC_BREAK_V2', 'AUTOCHESS_SEASON', 'MULTIPLAY_V3', 'COLLECTION']) expect(kind(t)).toEqual({ section: 'modes' })

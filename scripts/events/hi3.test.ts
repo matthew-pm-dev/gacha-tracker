@@ -39,7 +39,7 @@ describe('the wiki pages', () => {
   })
 
   it('names chapters and reruns', () => {
-    expect(sorted('Part 2 Chapter XX Debut', tag('Debut Events'))).toMatchObject({ name: 'Part 2 Chapter XX', tag: 'Story chapter' })
+    expect(sorted('Part 2 Chapter XX Debut', tag('Debut Events'))).toMatchObject({ name: 'Part 2 Chapter XX', section: 'story', series: 'Main story' })
     expect(sorted('Sand Castle/Rerun', tag('Featured Events'))).toMatchObject({ name: 'Sand Castle', tag: 'Rerun' })
   })
 
@@ -89,7 +89,7 @@ describe('the patch notes', () => {
 
   it('reads the events', () => {
     expect(events.map((e) => e.name)).toEqual(['The Long Sea', 'Toy House', 'Card Cup', 'First Gift', 'Second Gift', 'Third ~ Gift', 'Carnival Spend Bonuses'])
-    expect(get('The Long Sea')).toMatchObject({ startUnknown: true, tag: 'Story chapter' })
+    expect(get('The Long Sea')).toMatchObject({ startUnknown: true, section: 'story' })
     expect(get('Card Cup')).toMatchObject({ startUnknown: true, tag: 'Rerun' })
     expect(get('Toy House')).toEqual({ name: 'Toy House', section: 'limited', tag: 'Featured', start: PATCH.start, end: PATCH.end })
     expect(get('Carnival Spend Bonuses')).toMatchObject({ section: 'spending', end: '2030-12-04T12:00:00-05:00' })

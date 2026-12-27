@@ -15,7 +15,7 @@ export const CARD_ROWS = 12
 export const CARD_SIZES = [4, 6, 8, 10, 12, 15, 20, 30]
 export interface CardSize {
   rows: number
-  /** Never longer, except for pinned events. Otherwise it's a target, and what matters goes past it. */
+  /** Never longer, except for pinned events and the main story. Otherwise it's a target, and what matters goes past it. */
   fixed: boolean
 }
 /** Ending this soon, an event is shown however full the card is. */
@@ -30,6 +30,7 @@ export const WARN_MS = 2 * DAY
  * 'late' only near the end. Sections not listed (logins, spending) never show.
  */
 const KINDS: Partial<Record<EventSection, 'task' | 'bonus' | 'late'>> = {
+  story: 'bonus',
   limited: 'task',
   modes: 'task',
   endgame: 'task',
@@ -149,6 +150,8 @@ const inside = (r: CardRow): CardRow[] => [...(r.context ? [] : [r]), ...(r.subs
 const endOf = (r: CardRow, now: number) => Math.min(...inside(r).map((x) => timeLeft(x.end, now)))
 const firstEnd = (now: number) => (a: CardRow, b: CardRow) => endOf(a, now) - endOf(b, now) || 0
 const hasPin = (r: CardRow) => inside(r).some((x) => isPinned(x.event))
+/** The main story, which is always on the card, like pinned events. */
+export const isStory = (r: CardRow) => r.event?.section === 'story' && !r.event.shopOnly
 const countRows = (rows: CardRow[]) => rows.reduce((n, r) => n + inside(r).length, 0)
 
 /** Pinned events stay out of folds: they're meant to be seen. */
@@ -171,7 +174,7 @@ export function foldRows(groups: CardRow[], ids: FoldId[], now: number): CardRow
 /** The rows that go on a card, how many events are left off, and how many of those are ending soon. */
 export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows: CARD_ROWS, fixed: false }): { rows: CardRow[]; more: number; moreSoon: number } {
   // With a target, sections that are easy to lose track of are always there too: folds are one short row, and bonuses easy to miss in game.
-  const must = (r: CardRow) => hasPin(r) || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS || r.event?.section === 'resin'))
+  const must = (r: CardRow) => hasPin(r) || isStory(r) || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS || r.event?.section === 'resin'))
   const length = (r: CardRow) => inside(r).length
   let room = size.rows - groups.filter(must).reduce((n, r) => n + length(r), 0)
   const shown = groups.filter((r) => {
@@ -184,14 +187,15 @@ export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows
   return { rows: shown, more: left.length, moreSoon: left.filter((r) => timeLeft(r.end, now) < PRESSING_MS).length }
 }
 
-const isLimited = (r: CardRow) => !r.event?.shopOnly && (r.event?.section === 'limited' || r.event?.section === 'modes')
+const isLimited = (r: CardRow) => !r.event?.shopOnly && (r.event?.section === 'limited' || r.event?.section === 'modes' || (r.event?.section === 'story' && !r.event.stays))
 
-const PARTS = ['events', 'custom', 'endgame', 'weekly', 'seasonal', 'other', 'shops'] as const
+const PARTS = ['story', 'events', 'custom', 'endgame', 'weekly', 'seasonal', 'other', 'shops'] as const
 type Part = (typeof PARTS)[number]
 
 function partOf(r: CardRow): Part {
   if (r.fold) return r.fold.id
   if (isShop(r.event) || r.event?.section === 'shops') return 'shops'
+  if (isStory(r)) return 'story'
   if (isLimited(r)) return 'events'
   const section = r.event?.section
   return section === 'custom' || section === 'endgame' || section === 'weekly' || section === 'seasonal' ? section : 'other'

@@ -8,7 +8,7 @@ const DAY = 86_400_000
 const now = Date.parse('2030-03-10T12:00:00Z')
 const inDays = (d: number) => new Date(now + d * DAY).toISOString()
 const ev = (name: string, days: number, section: EventSection = 'limited', more: Partial<GameEvent> = {}): GameEvent => ({ name, section, start: inDays(-10), end: inDays(days), ...more })
-const IDS: EventSection[] = ['limited', 'endgame', 'weekly', 'seasonal', 'resin', 'login', 'spending', 'web']
+const IDS: EventSection[] = ['limited', 'endgame', 'weekly', 'seasonal', 'resin', 'login', 'spending', 'web', 'story']
 const cfg = (...list: GameEvent[]): EventsConfig => ({ sections: IDS.map((id) => ({ id, name: id })), serverOffset: -5, resets: [], source: { name: '', url: '' }, list })
 const names = (c: EventsConfig, marks: EventMark[] = [], when = now) => openRows(c, when, marks).map((r) => r.name)
 
@@ -111,6 +111,26 @@ describe('cardRows', () => {
   it('keeps pinned events out of folds', () => {
     const c = withPins(cfg(...many(6, 4, 'weekly')), ['weekly 6-2'])
     expect(foldRows(openRows(c, now), ['weekly'], now).map((r) => r.name)).toEqual(['6-2', 'Weeklies (3 left)'])
+  })
+})
+
+describe('the main story', () => {
+  const list = [ev('Soon', 1), ev('Later', 5), ev('Quest', 30, 'story', { stays: true })]
+  it('is always there and on top, however short the card is', () => {
+    const { rows } = cardRows(groupRows(openRows(cfg(...list), now), now), now, { rows: 1, fixed: true })
+    expect(cardParts(rows).map((p) => [p.id, p.rows.map((r) => r.name)])).toEqual([['story', ['Quest']]])
+    expect(cardParts(openRows(cfg(...list), now))[0].id).toBe('story')
+  })
+  it('goes once done, and later ones too when always ignored', () => {
+    const story = (name: string) => cfg(ev(name, 1, 'story', { series: 'Main story' }))
+    const event = eventSections(story('Quest'), now).find((s) => s.id === 'story')!.events[0]
+    expect(names(story('Quest'), markEvent([], event, 'done', now))).toEqual([])
+    expect(names(story('Next'), markEvent([], event, 'done', now))).toEqual(['Next'])
+    expect(names(story('Next'), markEvent([], event, 'always', now))).toEqual([])
+  })
+  it('only counts as ending when something goes away', () => {
+    const ending = (more: Partial<GameEvent>) => endingRows(openRows(cfg(ev('Quest', 1, 'story', more)), now), now).length
+    expect([ending({}), ending({ stays: true })]).toEqual([1, 0])
   })
 })
 

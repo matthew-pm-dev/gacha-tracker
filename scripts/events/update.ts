@@ -12,11 +12,11 @@ import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
 import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknightsWikiOnly, wikiRows, type Activity, type GameData } from './arknights.ts'
 import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
-import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, type HsrCalendar } from './hsr.ts'
+import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, storyInNotes as hsrStory, type HsrCalendar } from './hsr.ts'
 import { hi3Notes, hi3Patch, htmlLines, keepUnread, latestPatchNotes, notesOnly, pageVersion, previewStarts, sortHi3Event, type NewsItem } from './hi3.ts'
 import { noticeText, patchNotes } from './notes.ts'
 import { applyNotices, isOver, listedEvents, nextList, plain, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
-import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, type Calendar } from './zzz.ts'
+import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, storyInNotes as zzzStory, type Calendar } from './zzz.ts'
 
 async function read(url: string, seconds = 20): Promise<string> {
   for (let attempt = 1; ; attempt++) {
@@ -96,7 +96,7 @@ const ZZZ_NOTICES = (what: string) =>
 const ZZZ_RESETS = 'src/games/events/zzz-resets.json'
 
 /** Adds Operation Bagel's season and missing rewards, and saves resets that aren't on schedule. */
-const finishZzz: Game['finish'] = async (events, { pages, notices, old }) => {
+const finishZzz: Game['finish'] = async (events, { pages, notices, old, problems }) => {
   const [contents, seasons, calendar] = await Promise.all([
     optional('The patch notes', json<{ data: { list: { ann_id: number; content: string }[] } }>(ZZZ_NOTICES('getAnnContent'))),
     optional("The wiki's season page", json<Pages>(`${ZZZ_WIKI}${REVISIONS}&titles=${encodeURIComponent('Enigma of the Labyrinth/Seasons')}`)),
@@ -110,11 +110,14 @@ const finishZzz: Game['finish'] = async (events, { pages, notices, old }) => {
   const season = patch && notes ? enigmaSeason(patch, notes, phases) : before
   if (season.length === 1) console.log('No side mode found for this season.')
 
+  const story = patch && notes ? zzzStory(patch, notes) : old.filter((e) => e.section === 'story' && !isOver(e, now))
+  if (patch && notes && !story.length) problems.push("No main story found in ZZZ's patch notes: has their layout changed?")
+
   const saved = JSON.parse(readFileSync(ZZZ_RESETS, 'utf8')) as MovedReset[]
   const moved = movedResets(ZZZ_CYCLES, saved, [...movedInNotes(notes), ...roundsOnWiki(pages), ...roundsOnCalendar(calendar ?? {})], now)
   writeFileSync(ZZZ_RESETS, moved.length ? `[\n${moved.map((m) => `  ${JSON.stringify(m)}`).join(',\n')}\n]\n` : '[]\n')
   for (const m of moved) console.log(`Off schedule: ${m.name} due ${m.from} is at ${m.to}`)
-  return addRewards([...events, ...season], calendar ?? {}, old)
+  return addRewards([...story, ...events, ...season], calendar ?? {}, old)
 }
 
 const HSR_NOTICES = (what: string) =>
@@ -140,6 +143,9 @@ const finishHsr: Game['finish'] = async (events, { pages, notices, old, problems
   const merged = mergeNotes(listed, events, pages, now)
   for (const l of merged.log) console.log(l)
 
+  const story = hsrStory(lines, patch)
+  if (!story.length) problems.push(`No main story found in the notes of ${version}: has their layout changed?`)
+
   const { rounds, unknown } = roundsInNotes(lines, patch)
   if (!rounds.length) problems.push(`No end game rounds found in the notes of ${version}: has their layout changed? The usual schedule is used.`)
   for (const m of unknown) problems.push(`"${m}" in the notes of ${version} looks like a new end game mode. Left out until it's added.`)
@@ -147,7 +153,7 @@ const finishHsr: Game['finish'] = async (events, { pages, notices, old, problems
   writeFileSync(HSR_ROUNDS, saved.length ? `[\n${saved.map((r) => `  ${JSON.stringify(r)}`).join(',\n')}\n]\n` : '[]\n')
 
   const arbitration: GameEvent = { name: 'Anomaly Arbitration', section: 'endgame', start: patch.start, end: patch.end, reward: arbitrationTheme(lines) }
-  return [...addHsrRewards(merged.events, calendar ?? {}, listed, old), arbitration, ...hsrSeasons(pages, patch, old, now)]
+  return [...story, ...addHsrRewards(merged.events, calendar ?? {}, listed, old), arbitration, ...hsrSeasons(pages, patch, old, now)]
 }
 
 const ENDFIELD_NEWS = 'https://web-news.gryphline.com/api/bulletin'

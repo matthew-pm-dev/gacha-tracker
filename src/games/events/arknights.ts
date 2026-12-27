@@ -8,6 +8,7 @@ const ORDER: Record<string, number> = { 'Integrated Strategies': 1, 'Annihilatio
 
 export const arknightsEvents: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'Story events' },
     { id: 'modes', name: 'Challenge and special modes' },
     { id: 'weekly', name: 'Weekly content' },

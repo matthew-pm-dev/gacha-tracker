@@ -5,7 +5,7 @@
   {"name":"Ready or Not, It's Showtime!","section":"limited","start":"2026-12-24T04:00:00-05:00","end":"2027-02-25T03:59:00-05:00","tag":"Featured","shop":{"name":"Stage Office","end":"2027-03-04T03:59:00-05:00"}},
   {"name":"A Delightful Visit From Feathers","section":"login","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00"},
   {"name":"A Visitor from the Past","section":"login","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00"},
-  {"name":"Further Tales From the Planets, Chapter 1: The Soliloquy of a Cosmic Wraith","section":"limited","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","tag":"Story chapter","startUnknown":true},
+  {"name":"Further Tales From the Planets, Chapter 1: The Soliloquy of a Cosmic Wraith","section":"story","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","series":"Main story","startUnknown":true},
   {"name":"Starry Wishes","section":"spending","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T05:00:00-05:00"},
   {"name":"Strike It Rich!","section":"limited","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","startUnknown":true}
 ]

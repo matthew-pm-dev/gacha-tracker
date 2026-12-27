@@ -15,6 +15,25 @@ The job only saves and redeploys when something changed; an event merely finishi
 because web events can be announced mid-patch and dates get corrected. If a game's wiki can't be read, that game's
 last list stays, the others still update, and the job fails.
 
+## Main story (every game, decided 2026-12-26)
+
+The patch's story quest has its own section at the top of the tab, and is always the first row of the game's Overview card
+until it's marked done. The point is keeping up with the game, even where the rewards are permanent.
+
+| Game | What counts | Until |
+|---|---|---|
+| Genshin | Events with `group` Archon Quest: bonus Primogems for finishing in time. The wiki's end can be wrong, the notice's wins | the bonus ends |
+| HSR | Patch notes, "New Story": the Trailblaze Missions, or the Trailblaze Continuances if there's no Mission | the patch ends |
+| ZZZ | Patch notes: `Main Story Season X Chapter Y "Name"` | the patch ends |
+| Endfield | Patch notes: "Main Missions" (the last process) and every Narrative event. A patch without main missions has a side story in that role, hours long and leading through the new map (1.5, 1.7). If a patch has both, both are listed | the patch ends |
+| HI3 | Chapters: "Debut" pages on the wiki, "Main Story" and "Story Event" in the notes. They mostly open 1 to 3 weeks into the patch; until the date is known it's "Date not announced", so not on the Overview yet | its limited missions end |
+| Arknights | Main story chapters. Side stories stay under "Story events" | the event ends |
+
+- `stays`: the quest is permanent and `end` is only the patch's. The tab then says "Patch ends in", and it doesn't count as a limited event in the text on top or on the Spending cards.
+- An unfinished quest goes when the next patch's takes over.
+- All share the series "Main story", so "Always" ignores the later ones too. No pin button: it's always shown.
+- The job reports it when HSR's, ZZZ's or Endfield's notes have no story. Checked on the notes of HSR 4.2 to 4.8, ZZZ 3.0 to 3.4 and Endfield 1.1 to 1.7: each has one.
+
 ## Sections, in display order (Genshin; ZZZ's are further down)
 
 1. **In-game limited events**
@@ -24,7 +43,7 @@ last list stays, the others still update, and the job fails.
 5. **Web events**: main ones first, returnee/invite ones after them as low priority
 
 Not shown: wish banners and their test runs, battle pass, To Temper Thyself and Journey Far, Genius
-Invokation, community/HoYoLAB/social media events, Archon Quest rewards, Miliastra Wonderland, outfit sales, mail gifts.
+Invokation, community/HoYoLAB/social media events, Miliastra Wonderland, outfit sales, mail gifts.
 
 ## Sources
 
@@ -41,9 +60,9 @@ The official event calendar is only a picture, so it isn't used.
 
 ## Sorting rules (first match wins)
 
-1. Hidden: `group` is Battle Pass, Miliastra Pass, Miliastra Wonderland, Test Run, The Forge Realm's Temper, Heated Battle Mode, Archon Quest, To Temper Thyself and Journey Far, Submission, Repertoire of Myriad Melodies Update, Sub (part of another event), Indefinite, Discount (outfit sales) or Mail; or "Miliastra" in the name or `group2`; or the end is "none" (permanent). An end that is just missing shows as not known.
+1. Hidden: `group` is Battle Pass, Miliastra Pass, Miliastra Wonderland, Test Run, The Forge Realm's Temper, Heated Battle Mode, To Temper Thyself and Journey Far, Submission, Repertoire of Myriad Melodies Update, Sub (part of another event), Indefinite, Discount (outfit sales) or Mail; or "Miliastra" in the name or `group2`; or the end is "none" (permanent). An end that is just missing shows as not known.
 2. `type` Web: hidden if `group` is Login (HoYoLAB check-in) or the page is about social media posts (or links to `belugacpn.jp`); returnee if it mentions returning Travelers, inviting and a prize draw; otherwise a main web event.
-3. `group` Stygian Onslaught: end game.
+3. `group` Stygian Onslaught: end game. `group` Archon Quest: main story.
 4. `group` Exploration Mission or Anniversary 5-Star Character Selection: long-term. Except pick-a-5★ events whose Requirements ask for a new registration: those reruns are for new accounts only, so hidden.
 5. Name starts with Overflowing or Ley Line Overflow: resin.
 6. `group` empty, Flagship, Co-Op, Kamera or Login (e.g. Rainbow's End): in-game limited.
@@ -102,14 +121,15 @@ The Overview's Events view (`/?view=events`) has a card per game with what still
 
 | Shows | What |
 |---|---|
+| Always, on top | The main story, even past a hard limit |
 | Any time while running | Limited events, challenge modes, end game, weekly and seasonal content. Double drops and stamina bonuses too: they're easy to miss in game |
 | Last 3 days | Bingo and puzzles, long-term bonuses, web events, any shop whose event is over or done, and in-game shops that restock |
 | Never | Log-in and spending rewards, limited-time shops, returning-player events, anything not started yet |
 
-- Parts with a line between them: limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. A done event's shop moves there.
+- Parts with a line between them: main story, limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. A done event's shop moves there.
 - **Folds:** three or more weeklies left, three or more seasonal ones, or four or more end game modes share a row that opens. It shows the time of the first to end. With fewer they're plain rows: a click to see one or two things is a click too many. This is decided when the cards load and then stays, so nothing jumps while events are ticked off; a fold can go down to "(1 left)".
 - Ending soonest first in each part. **Card size** (button on the page, `eventCardSize`): a target of 12 rows unless changed, a fold counting as one, then "+N more", which opens the whole card until the next visit. Two rows of cards that long fit without scrolling at 2560×1440 and 100% scaling, with the browser's bars and the text on top counted (15 would just fit; at 125% it's 9).
-- The target gives way to what matters: anything ending within 7 days in the sections above, stamina bonuses, folds and pinned events always show. "Never go past it" makes it a hard limit that only pinned events break; "+N more" then says how many of those end within 7 days.
+- The target gives way to what matters: anything ending within 7 days in the sections above, stamina bonuses, folds and pinned events always show. "Never go past it" makes it a hard limit that only pinned events and the main story break; "+N more" then says how many of those end within 7 days.
 - **Pins** (on every event on the tab, `eventPins`): always on the Overview until done, whatever the section and also before it starts. A pin goes by section and series or name, so it holds for later runs too. For the user's own entries it's their "always" setting. Pinned events stay out of folds. Ignoring wins over a pin.
 - **Entries that are part of an event** are indented under it (`groupRows`), and the two are shown or left out together. If the event is done it's there in green, or in grey if it isn't on the Overview by itself; neither counts for the card size. Where such an entry stands alone (the text on top, the Spending cards) the event's name follows in brackets.
 - Long names are cut at the colon, then with "…". The tooltip has the whole name.
@@ -130,7 +150,7 @@ ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 - Weekly: small chores that start over each week, ordered by importance. Leave out what fills up by itself while playing.
 - Seasonal: modes that run a patch or longer and get updated now and then. A mode with both weekly and season missions gets a row in each section, sharing a `series` so Always ignore covers both.
 - Spending rewards: top-up and pull-count events. Log-in rewards: check-ins and free characters.
-- Hidden everywhere: banners and character trials, battle pass, permanent features, story completion rewards, community and social media events, check-ins outside the game (HoYoLAB, Discord), outfit sales, mail gifts, and side modes (Genshin: the card game and Miliastra; **ask which ones for each game**).
+- Hidden everywhere: banners and character trials, battle pass, permanent features, community and social media events, check-ins outside the game (HoYoLAB, Discord), outfit sales, mail gifts, and side modes (Genshin: the card game and Miliastra; **ask which ones for each game**).
 - Long-term (Genshin): runs longer than a patch, mostly exploration, and free top-rarity character picks. In games with the newer sections, those go under seasonal and log-in rewards.
 - Web events: real ones first; ones about inviting returning players last, dimmed.
 - An unknown kind is shown and reported, never silently dropped. In-game events with no tag at all show under limited without a report.
@@ -274,7 +294,7 @@ Untagged spending events should be caught by text too ("purchasing Monochromes",
 | Spending rewards | Tribute (monthly pass); one so far |
 | Web events | Events played on a web page. The notes call them Fun & Games; only the details say "web event" (OrbiPom, Prezzies). Inviting returning players: dimmed |
 
-- Hidden: banners and Combat Drills, Protocol Pass, permanent and beginner activities, Narrative events (their rewards stay after the event page goes, so there's no deadline), Return, giveaways by mail, Discord and other community events.
+- Hidden: banners and Combat Drills, Protocol Pass, permanent and beginner activities, Return, giveaways by mail, Discord and other community events.
 - Weekly chores left out as minor, mostly done along with the dailies: Stock Bill shops. Etchspace Salvage is a defunct legacy mode.
 - **Delver of the Cryptic**: the stages are permanent, but a limited event comes with each new set. The notes give its start and no end; it's taken to end with the patch (decided 2026-12-25). Esoteric Mycology (1.7) is the last set; a new version is promised for 2.X, and the same rule should apply.
 - **Shattered Protocol** (coming in 2.X, permanent): tentatively a new seasonal section, like HoYo's modes of that kind. The job reports it when the patch notes first name it; see [TODO.md](../TODO.md).
@@ -294,7 +314,8 @@ No patches: events follow each other, so nothing "ends with the patch". Addresse
 
 | Section | What goes in |
 | --- | --- |
-| Story events | Side stories, main story chapters, reruns and mini stories, with a label. Shops stay open 3 to 7 days longer |
+| Main story | Main story chapters |
+| Story events | Side stories, reruns and mini stories, with a label. Shops stay open 3 to 7 days longer |
 | Challenge and special modes | Contingency Contract (in a file of its own), Trials for Navigator, Vector Breakthrough, Stronghold Protocol, Duel Channel, Icebreaker Games, one-offs, limited mission sets, and unknown kinds, which are also reported |
 | Weekly | Annihilation: Monday 04:00, UTC-7 |
 | Monthly and seasonal | Integrated Strategies' monthly squad and contracts (newest theme, while it gets updates), Stationary Security Service (16th), the rotating Annihilation map |
@@ -318,7 +339,8 @@ No patches: events follow each other, so nothing "ends with the patch". Addresse
 
 | Section | What goes in |
 | --- | --- |
-| In-game limited | Featured events, story chapters' limited missions, reruns, and anything without a rule |
+| Main story | Story chapters' limited missions |
+| In-game limited | Featured events, reruns, and anything without a rule |
 | End game | Superstring Dimension, Memorial Arena |
 | Weekly | Elysian Realm, Universal Mirage |
 | Score challenges | Hot on the Trail, Powered Duo, Star-Tempering Clash (by name) |

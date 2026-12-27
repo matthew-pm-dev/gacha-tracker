@@ -1,5 +1,6 @@
 [
   {"name":"Array Building: Mend the Old Gash","section":"limited","start":"2026-11-24T23:00:00-05:00","end":"2027-01-06T22:00:00+00:00"},
+  {"name":"I Dream of Honey Waffles","section":"story","start":"2026-11-24T23:00:00-05:00","end":"2027-01-06T22:00:00+00:00","stays":true,"reward":"600 Oroberyl","series":"Main story"},
   {"name":"Echoes of War: Season of Wariness","section":"endgame","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"300 Oroberyl","series":"Echoes of War"},
   {"name":"Lucky Carrot's Games of Wonder","section":"limited","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"1,000 Oroberyl"},
   {"name":"RISE! MEGA ARENA!","section":"limited","start":"2026-12-16T12:00:00-05:00","end":"2027-01-06T22:00:00+00:00","reward":"1,200 Oroberyl"},

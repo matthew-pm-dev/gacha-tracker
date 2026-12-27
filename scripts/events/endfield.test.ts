@@ -9,6 +9,11 @@ Americas / Europe Server: Feb. 28, 2030 at 17:00 – Feb. 28, 2030 at 23:00 (UTC
 ■ New Headhunting Events and Issues
 1. [Test Banner] Chartered Headhunting
 · Availability: After [Test Patch] version update – Mar. 20, 2030 at 11:59 (server time)
+■ New Stories
+1. Main Missions
+Available up to [Chapter II Process VIII: A Big Finish].
+2. Side Missions
+[A Story], [Not The Main One]
 ■ New Events
 1. Someone Narrative Event [A Story]
 · Event Time: Throughout the [Test Patch] version
@@ -98,8 +103,15 @@ describe('endfieldNotes', () => {
       { name: 'Delver of the Cryptic: Test Maze', section: 'limited', start: '2030-03-25T12:00:00-05:00', end: patch.end, reward: '600 Oroberyl', series: 'Delver of the Cryptic' },
     ])
   })
-  it('hides stories, stops at the next heading, and reports what has no rule', () => {
-    expect(read.log).toEqual(['Hidden: A Story (story, its rewards stay)'])
+  it('has main missions and narrative events as the main story, until the patch ends', () => {
+    const story = { section: 'story', start: patch.start, end: patch.end, stays: true, series: 'Main story' }
+    expect(read.events.filter((e) => e.section === 'story')).toEqual([{ name: 'A Big Finish', reward: 'Chapter II Process VIII', ...story }, { name: 'A Story', ...story }])
+  })
+  it('reports when there is no story at all', () => {
+    const without = NOTES.filter((l) => !/Narrative|Main Missions/.test(l))
+    expect(endfieldNotes(without, patch).problems.join()).toContain('No main story found')
+  })
+  it('stops at the next heading, and reports what has no rule', () => {
     expect(read.names).not.toContain('Not An Event')
     expect(read.problems).toHaveLength(3)
     expect(read.problems.join()).toMatch(/Odd One: new kind of event, "Mystery Event".*Shattered Protocol/)

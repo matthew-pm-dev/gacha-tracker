@@ -8,6 +8,7 @@ const WEEKLY = { section: 'weekly', days: 7, from: '2026-12-21T04:00:00-05:00' }
 
 export const hi3Events: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'In-game limited events' },
     { id: 'endgame', name: 'End game resets' },
     { id: 'weekly', name: 'Weekly content' },

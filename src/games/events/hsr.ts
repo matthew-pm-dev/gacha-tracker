@@ -30,6 +30,7 @@ const seasonalOrder = (e: GameEvent) => (e.name === 'Currency Wars' ? 1 : 2)
 
 export const hsrEvents: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'In-game limited events' },
     { id: 'endgame', name: 'End game resets' },
     { id: 'weekly', name: 'Weekly content' },

@@ -2,7 +2,7 @@
 // official patch notes have. The rules are explained in docs/EVENTS.md. No fetching here, so
 // everything can be tested.
 import type { EventSection, GameEvent } from '../../src/games/events/types.ts'
-import { field, isoTime, isOver, officialLink, plain, type Sorted, type WikiPage } from './parse.ts'
+import { field, isoTime, isOver, officialLink, plain, STORY_SERIES, type Sorted, type WikiPage } from './parse.ts'
 
 const DAY = 86_400_000
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
@@ -86,7 +86,7 @@ export function sortHi3Event(page: WikiPage): Sorted {
   // Further down, other events mention missions too.
   const intro = text.split(/^==\s*(?:Time|Required)/m)[0]
   const free = FREE.test(intro) || /use this event panel to access/.test(text)
-  const section = sale ? 'shops' : known ? KINDS[known] : SCORE.test(page.title) ? 'modes' : MINOR.test(page.title) ? 'minor' : free ? 'login' : 'limited'
+  const section = chapter ? 'story' : sale ? 'shops' : known ? KINDS[known] : SCORE.test(page.title) ? 'modes' : MINOR.test(page.title) ? 'minor' : free ? 'login' : 'limited'
   const rerun = /[/ ]Rerun$/.test(page.title)
   const name = page.title
     .replace(/ \((?:v\d+\.\d+|Event)\)$/, '')
@@ -97,7 +97,7 @@ export function sortHi3Event(page: WikiPage): Sorted {
   const event: GameEvent = { name, section, start }
   if (end) event.end = end
   if (sale) event.reward = 'Outfit'
-  if (chapter) event.tag = 'Story chapter'
+  if (chapter) event.series = STORY_SERIES
   else if (rerun) event.tag = 'Rerun'
   else if (kinds.includes('Featured Events')) event.tag = 'Featured'
   const shop = end && laterShop(text, start, end)
@@ -192,8 +192,8 @@ export function hi3Notes(lines: string[], patch: Patch): GameEvent[] {
     return names.map((name, i) => {
       // With several names, the dates only say something if there's one for each.
       const period = dated.length === names.length ? dated[i] : undefined
-      const event: GameEvent = { name, section: SCORE.test(name) ? 'modes' : MINOR.test(name) ? 'minor' : noteSection(kind), start: period?.start ?? patch.start, end: period?.end ?? patch.end }
-      if (story) event.tag = 'Story chapter'
+      const event: GameEvent = { name, section: story ? 'story' : SCORE.test(name) ? 'modes' : MINOR.test(name) ? 'minor' : noteSection(kind), start: period?.start ?? patch.start, end: period?.end ?? patch.end }
+      if (story) event.series = STORY_SERIES
       else if (/rerun/i.test(kind)) event.tag = 'Rerun'
       else if (/^featured/i.test(kind)) event.tag = 'Featured'
       if (!period && !live) event.startUnknown = true
@@ -226,7 +226,7 @@ export function notesOnly(listed: GameEvent[], pages: WikiPage[], patch: Patch, 
     const chapter = plain(e.name.split(': ').at(-1)!)
     return recent.some((p) => {
       const title = plain(p.title.replace(/ \(v\d+\.\d+\)$/, '').replace(/[/ ]Rerun$/, ''))
-      return title === name || title.startsWith(`${name} `) || name.startsWith(`${title} `) || (e.tag === 'Story chapter' && /\[\[Category:Debut Events/.test(p.text) && ` ${plain(p.text)} `.includes(` ${chapter} `))
+      return title === name || title.startsWith(`${name} `) || name.startsWith(`${title} `) || (e.section === 'story' && /\[\[Category:Debut Events/.test(p.text) && ` ${plain(p.text)} `.includes(` ${chapter} `))
     })
   }
   return listed

@@ -1,7 +1,7 @@
 // Sorts Zenless Zone Zero's events. The rules are explained in docs/EVENTS.md.
 import type { EventSection, GameEvent, MovedReset } from '../../src/games/events/types.ts'
 import { noteTime } from './notes.ts'
-import { field, isoTime, officialLink, patchZone, plain, type Sorted, type WikiPage } from './parse.ts'
+import { field, isoTime, officialLink, patchZone, plain, STORY_SERIES, type Sorted, type WikiPage } from './parse.ts'
 
 /** Tags of ordinary limited events. A new one is shown there too, and reported. */
 const LIMITED = new Set([
@@ -119,6 +119,19 @@ export function sortZzzEvent(page: WikiPage): Sorted {
   if (link) event.link = link
   if (series) event.series = series
   return { event, unknownGroup }
+}
+
+/** The patch's main story. It stays for good, so it ends with the patch only to keep up with it. */
+export function storyInNotes(patch: { start: string; end: string }, notes: string): GameEvent[] {
+  return [...notes.matchAll(/• Main Story ([^"•]{0,60}?) ?"([^"]{1,100})"/g)].map((m) => ({
+    name: m[2],
+    section: 'story',
+    start: patch.start,
+    end: patch.end,
+    stays: true,
+    ...(m[1] && { reward: m[1] }),
+    series: STORY_SERIES,
+  }))
 }
 
 const TIME = String.raw`(\d{4}/\d\d/\d\d \d\d:\d\d) \((server time|UTC[+-]\d+)\)`

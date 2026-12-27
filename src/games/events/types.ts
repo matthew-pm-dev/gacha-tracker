@@ -1,4 +1,4 @@
-export type EventSection = 'limited' | 'modes' | 'minor' | 'shops' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web' | 'custom'
+export type EventSection = 'story' | 'limited' | 'modes' | 'minor' | 'shops' | 'endgame' | 'weekly' | 'seasonal' | 'resin' | 'longterm' | 'login' | 'spending' | 'web' | 'custom'
 
 /** One event, as saved by scripts/events/update.ts. Times carry their UTC offset. */
 export interface GameEvent {
@@ -9,6 +9,8 @@ export interface GameEvent {
   startUnknown?: boolean
   /** Missing while the end isn't known. */
   end?: string
+  /** Nothing goes away at `end`, that's only when the patch is over: a story quest without a deadline. */
+  stays?: boolean
   reward?: string
   /** A small label after the name, like "Rerun". */
   tag?: string

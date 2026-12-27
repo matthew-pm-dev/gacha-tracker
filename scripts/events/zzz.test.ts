@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { noticeText, patchNotes } from './notes.ts'
 import type { Notice } from './parse.ts'
-import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent } from './zzz.ts'
+import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, storyInNotes } from './zzz.ts'
 
 // Made-up events, laid out like the wiki's pages.
 const page = (fields: Record<string, string>, body = '', title = fields.name ?? 'Made-Up Event') => ({
@@ -72,6 +72,14 @@ describe('sortZzzEvent', () => {
     expect(event({ time_start: '2030-03-01 11:00', time_start_offset: 'UTC+8', time_end: '2030-04-10 05:59:59' })).toMatchObject({ start: '2030-03-01T11:00:00+08:00', end: '2030-04-10T05:59:59+08:00' })
     expect(event({ time_start: '2030-03-01', time_end: '2030-03-05' })).toMatchObject({ start: '2030-03-01T00:00:00-05:00', end: '2030-03-05T23:59:00-05:00' })
     expect(event({ time_end: 'unknown' })).not.toHaveProperty('end')
+  })
+})
+
+describe('storyInNotes', () => {
+  const patch = { start: '2030-03-01T11:00:00+08:00', end: '2030-04-12T05:59:59+08:00' }
+  it("has the patch's chapter, not the ones that come before it", () => {
+    const notes = noticeText('<p>4. New Story</p><p>• Main Story Season 9 Chapter 2 “A Tale”</p><p>Requirements: Complete Main Story Season 9 Chapter 1 “Old Tale”</p><p>• Agent Trust Events</p>')
+    expect(storyInNotes(patch, notes)).toEqual([{ name: 'A Tale', section: 'story', ...patch, stays: true, reward: 'Season 9 Chapter 2', series: 'Main story' }])
   })
 })
 

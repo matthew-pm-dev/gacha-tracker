@@ -1,7 +1,7 @@
 // Sorts Arknights: Endfield's events. The rules are explained in docs/EVENTS.md. The official patch
 // notes are the main list; the wiki adds the patch's end, what the notes leave out, and the next patch early.
 import type { EventSection, GameEvent } from '../../src/games/events/types.ts'
-import { isoTime, plain } from './parse.ts'
+import { isoTime, plain, STORY_SERIES } from './parse.ts'
 
 /** A notice from the official news feed. */
 export interface Bulletin {
@@ -96,7 +96,8 @@ export function endfieldKind(name: string, kind: string, text = ''): Kind {
     .toLowerCase()
   if (/headhunting/.test(k) || / Issue$/.test(name)) return { hidden: 'banner' }
   if (/permanent|beginner|early unlock/.test(k)) return { hidden: 'permanent' }
-  if (/narrative/.test(k)) return { hidden: 'story, its rewards stay' }
+  // A patch without main missions has one of these as its main story. The mission and its rewards stay.
+  if (/narrative/.test(k)) return { section: 'story', series: STORY_SERIES }
   if (/^(?:return|mail|sharing)$/.test(k)) return { hidden: k }
 
   if (/^Contingency Contract\b/.test(name)) return { section: 'endgame', series: 'Contingency Contract' }
@@ -200,6 +201,7 @@ export function endfieldNotes(lines: string[], patch: EndfieldPatch): Read {
     for (const { start, end = usualEnd } of runs) {
       const event: GameEvent = { name, section: sorted.section, start: start! }
       if (end) event.end = end
+      if (sorted.section === 'story') event.stays = true
       const reward = rewardOf(sorted.section, text)
       if (reward) event.reward = reward
       if (sorted.series) event.series = sorted.series
@@ -207,6 +209,14 @@ export function endfieldNotes(lines: string[], patch: EndfieldPatch): Read {
       if (shop) event.shop = shop
       result.events.push(event)
     }
+  }
+
+  // "Available up to [Chapter II Process VIII: Paint with Fresh Ink]"
+  for (const { body } of entries(lines, /^■ ?New Stories$/).filter((s) => /^Main Missions?$/.test(s.title))) {
+    const last = bracketed(body.join(' ')).at(-1)
+    if (!last) continue
+    const [, chapter, name] = /^(Chapter [^:]+): (.+)$/.exec(last) ?? [undefined, '', last]
+    result.events.push({ name, section: 'story', start: patch.start, ...(patch.end && { end: patch.end }), stays: true, ...(chapter && { reward: chapter }), series: STORY_SERIES })
   }
 
   for (const { title, body } of entries(lines, /^■ ?New Events$/)) add(bracketed(title)[0] ?? title, outside(title), body)
@@ -236,6 +246,7 @@ export function endfieldNotes(lines: string[], patch: EndfieldPatch): Read {
       result.problems.push(`"${title}" in the patch notes isn't a known game mode. Left out until it has a rule.`)
     }
   }
+  if (!result.events.some((e) => e.section === 'story')) result.problems.push('No main story found in the patch notes: has their layout changed?')
   // Coming in 2.X; how it resets decides where it goes. See TODO.md.
   if (lines.some((l) => l.includes('Shattered Protocol'))) result.problems.push('The patch notes mention Shattered Protocol: decide its section (see TODO.md).')
   return result
@@ -259,6 +270,8 @@ export function sortEventNotice(name: string, kind: string, lines: string[], pat
   if (Date.parse(dates.start) < Date.parse(patch.start) && dates.end === patch.end) return undefined
   const event: GameEvent = { name, section: sorted.section, start: dates.start }
   if (dates.end) event.end = dates.end
+  if (sorted.section === 'story') event.stays = true
+  if (sorted.series) event.series = sorted.series
   const reward = rewardOf(sorted.section, text)
   if (reward) event.reward = reward
   if (/Returning Members|invite code/i.test(text)) event.lowPriority = true
@@ -297,6 +310,7 @@ export function wikiOnly(rows: WikiEvent[], names: string[], patch: EndfieldPatc
     if (kind.unknown) result.problems.push(`${name}: new kind of event, "${kind.unknown}". Shown under in-game limited until it has a rule.`)
     const event: GameEvent = { name, section: kind.section, start }
     if (end) event.end = end
+    if (kind.section === 'story') event.stays = true
     if (kind.section === 'resin') event.reward = 'Free Sanity for daily missions'
     if (kind.series) event.series = kind.series
     result.events.push(event)

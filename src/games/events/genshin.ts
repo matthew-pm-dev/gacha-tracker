@@ -3,6 +3,7 @@ import list from './genshin.json'
 
 export const genshinEvents: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'In-game limited events' },
     { id: 'endgame', name: 'End game resets' },
     { id: 'weekly', name: 'Weekly content' },

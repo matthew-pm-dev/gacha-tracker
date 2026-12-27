@@ -5,6 +5,7 @@ import type { EventsConfig, GameEvent } from './types'
 
 export const endfieldEvents: EventsConfig = {
   sections: [
+    { id: 'story', name: 'Main story' },
     { id: 'limited', name: 'In-game limited events' },
     { id: 'endgame', name: 'End game' },
     { id: 'weekly', name: 'Weekly content' },

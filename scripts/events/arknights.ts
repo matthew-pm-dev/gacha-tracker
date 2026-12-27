@@ -41,7 +41,7 @@ export interface GameData {
 }
 
 const LOGIN = /^(CHECKIN_(ONLY|VS|VIDEO|ALL_PLAYER)|LOGIN_ONLY|PRAY_ONLY|BLESS_ONLY|SWITCH_ONLY|UNIQUE_ONLY|FLIP_ONLY|FLOAT_PARADE|GRID_GACHA(_V\d+)?|RECRUIT_ONLY)$/
-const STORY = /^TYPE_(ACT9D0|ACT\d+SIDE|MAINSS)$/
+const STORY = /^TYPE_(ACT9D0|ACT\d+SIDE)$/
 const MODE = /^(BOSS_RUSH|ENEMY_DUEL|(AUTOCHESS|HALFIDLE)_\w+|VEC_BREAK(_V\d+)?|MULTIPLAY(_\w+)?|TEAM_QUEST|ACT_FOOTBALL|ARCADE|INTERLOCK|MAIN_BUFF|APRIL_FOOL|COLLECTION|MISSION_ONLY)$/
 
 /** Modes that come back under other names, so "always ignore" covers all of their seasons. */
@@ -57,7 +57,7 @@ export function activityKind(a: Pick<Activity, 'type' | 'displayType' | 'isRepli
   if (a.type === 'CHECKIN_ACCESS') return { hidden: 'monthly card promotion' }
   if (LOGIN.test(a.type)) return { section: 'login' }
   if (a.type === 'MINISTORY' || a.displayType === 'MINISTORY') return { section: 'limited', tag: 'Mini story' }
-  if (a.type === 'TYPE_MAINSS') return { section: 'limited', tag: 'Main story' }
+  if (a.type === 'TYPE_MAINSS') return { section: 'story' }
   if (STORY.test(a.type) || a.displayType === 'SIDESTORY') return { section: 'limited', tag: a.isReplicate ? 'Rerun' : 'Side story' }
   if (MODE.test(a.type)) return { section: 'modes' }
   return { section: 'modes', unknown: a.type }
@@ -168,7 +168,7 @@ export function wikiKind(row: WikiRow, page: string): Kind {
   if (/rerun/.test(type) || RERUN.test(name)) return { section: 'limited', tag: 'Rerun' }
   if (/side ?story|intermezz/.test(type)) return { section: 'limited', tag: 'Side story' }
   if (/story collection|storycol/.test(type)) return { section: 'limited', tag: 'Mini story' }
-  if (/episode|main/.test(type)) return { section: 'limited', tag: 'Main story' }
+  if (/episode|main/.test(type)) return { section: 'story' }
   if (/limited ?mode/.test(type) || seriesOf(name)) return { section: 'modes' }
   if (/web(page)? event/i.test(page)) return { section: 'web' }
   if (/^=+\s*(Login|Sign-in) event/im.test(page)) return { section: 'login' }
@@ -186,7 +186,7 @@ export function wikiOnly(rows: WikiRow[], known: GameEvent[], pages: Record<stri
     const kind = wikiKind(row, pages[row.name] ?? '')
     if ('hidden' in kind) continue
     if (kind.unknown) result.problems.push(`${row.name}: its kind isn't known (${kind.unknown}). Shown under challenge and special modes until it has a rule.`)
-    const e: GameEvent = { name: kind.section === 'limited' ? row.name.replace(RERUN, '') : row.name, section: kind.section, start: row.start }
+    const e: GameEvent = { name: kind.section === 'limited' || kind.section === 'story' ? row.name.replace(RERUN, '') : row.name, section: kind.section, start: row.start }
     if (row.end) e.end = row.end
     if (kind.tag) e.tag = kind.tag
     const series = kind.section === 'modes' && seriesOf(row.name)

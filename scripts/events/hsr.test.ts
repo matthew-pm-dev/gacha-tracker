@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addHsrRewards, arbitrationTheme, hsrSeasons, kindOf, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent } from './hsr.ts'
+import { addHsrRewards, arbitrationTheme, hsrSeasons, kindOf, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, storyInNotes } from './hsr.ts'
 
 // Made-up events, laid out like the wiki's pages and the official notes.
 const page = (fields: Record<string, string>, body = '', title = fields.name ?? 'Made-Up Event') => ({
@@ -124,6 +124,23 @@ describe('the patch notes', () => {
     const list = ['Dice & Games', 'Gifts', 'Other'].map((name) => ({ name, section: 'limited' as const, start: patch.start }))
     expect(addHsrRewards(list, calendar, events, []).map((e) => e.reward)).toEqual(['1,360 Stellar Jade', '10 Star Rail Special Passes', undefined])
     expect(addHsrRewards(list, {}, events, [{ ...list[2], reward: 'kept' }])[2].reward).toBe('kept')
+  })
+})
+
+describe('storyInNotes', () => {
+  const quest = (name: string, when = 'Permanently available after the Version 9.1 update') => [`■ ${name}`, 'Something happens.', `Availability: ${when}`, '※ It is recommended to complete the Trailblaze Mission "Far — Old Tale" first.']
+  const story = (...entries: string[][]) => storyInNotes(['1. New Story', ...entries.flat(), '2. New Characters', '■ Trailblaze Mission "Not — This"'], patch)
+  it('has the main mission without its place, until the patch ends', () => {
+    expect(story(quest('Trailblaze Mission "Far — A New, Long Tale"'), quest('Trailblaze Continuance "Far — A Detour"'))).toEqual([
+      { name: 'A New, Long Tale', section: 'story', start: patch.start, end: patch.end, stays: true, series: 'Main story' },
+    ])
+  })
+  it('knows the other ways of writing it', () => {
+    expect(story(quest('Trailblaze Mission "Far" - "A Tale"'), quest('Trailblaze Mission "Far - B Tale"'), quest('Trailblaze Mission "C Tale"')).map((e) => e.name)).toEqual(['A Tale', 'B Tale', 'C Tale'])
+  })
+  it('takes a side story when there is no main one, from its own date', () => {
+    expect(story(quest('Trailblaze Continuance "Far — A Detour"', 'Long-term available after 2030/03/20 12:00 (server time)'))).toMatchObject([{ name: 'A Detour', start: '2030-03-20T12:00:00-05:00' }])
+    expect(storyInNotes(['1. New Events'], patch)).toEqual([])
   })
 })
 

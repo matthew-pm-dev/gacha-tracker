@@ -141,7 +141,7 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, on
     : e.status === 'upcoming'
       ? `${e.round ? 'Opens' : 'Starts'} in ${formatTimeLeft(Date.parse(e.start) - now)}`
       : end
-        ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : 'Ends'} in ${e.custom?.estimated ? 'about ' : ''}${formatTimeLeft(Date.parse(end) - now)}`
+        ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : e.stays ? 'Patch ends' : 'Ends'} in ${e.custom?.estimated ? 'about ' : ''}${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
   return (
     <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${e.custom?.under ? ' under' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
@@ -228,7 +228,8 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, on
           </>
         )}
         {e.custom && <button onClick={onEdit}>Edit</button>}
-        {!ignored && !e.shopOnly && (
+        {/* The main story is always there anyway. */}
+        {!ignored && !e.shopOnly && (e.section !== 'story' || e.custom) && (
           <button className="pin" aria-pressed={isPinned(e)} aria-label="Always show on the Overview" title={isPinned(e) ? 'Always on the Overview until done. Click to go back to the usual rules.' : 'Always show on the Overview until done, however full it is'} onClick={onPin}>
             <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
               <path d="M5.5 1.5h5l-.7 4.7 2.7 2.6v1.4h-9V8.8l2.7-2.6zM8 10.2v4.6" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round" />

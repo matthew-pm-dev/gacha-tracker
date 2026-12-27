@@ -46,8 +46,13 @@ describe('sortEvent', () => {
     expect(section({ name: 'Overflowing Favor 2030-03-01' })).toBe('resin')
     expect(section({ name: 'Ley Line Overflow 2030-03-01' })).toBe('resin')
   })
+  it("shows an Archon Quest's bonus rewards as the main story", () => {
+    const e = event(page({ group: 'Archon Quest' }))
+    expect(e).toMatchObject({ section: 'story', series: 'Main story' })
+    expect(e).not.toHaveProperty('stays')
+  })
   it('hides what the tab is not for', () => {
-    for (const group of ['Battle Pass', 'Test Run', 'Archon Quest', 'Heated Battle Mode', 'Discount', 'Mail', 'Sub']) expect(sortEvent(page({ group }))).toHaveProperty('hidden')
+    for (const group of ['Battle Pass', 'Test Run', 'Heated Battle Mode', 'Discount', 'Mail', 'Sub']) expect(sortEvent(page({ group }))).toHaveProperty('hidden')
     expect(sortEvent(page({ group: 'Mail', group2: 'Miliastra Wonderland' }))).toHaveProperty('hidden')
     expect(sortEvent(page({ type: 'Web', name: 'Miliastra Wonderland: Something' }))).toHaveProperty('hidden')
     expect(sortEvent(page({ time_end: 'none' }))).toHaveProperty('hidden')

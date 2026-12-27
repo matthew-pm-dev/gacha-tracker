@@ -3,7 +3,7 @@
 import type { Round } from '../../src/games/events/rounds.ts'
 import type { EventSection, GameEvent } from '../../src/games/events/types.ts'
 import { noteTime } from './notes.ts'
-import { field, isoTime, officialLink, patchZone, plain, type Sorted, type WikiPage } from './parse.ts'
+import { field, isoTime, officialLink, patchZone, plain, STORY_SERIES, type Sorted, type WikiPage } from './parse.ts'
 
 /** Tags that need no rule of their own. */
 const KNOWN_TAGS = new Set(['In-Game', 'Login', 'Store', 'Web', 'Collaboration'])
@@ -144,9 +144,9 @@ export interface NoteEvent {
 
 const key = (name: string) => plain(name.replaceAll('&', ' and '))
 
-/** What's listed under "New Events". Parts of an event ("X: Y" after "X") are folded into it. */
-export function notesEvents(lines: string[], patch: Patch): NoteEvent[] {
-  const from = lines.findIndex((l) => /^\d+\. New Events?$/.test(l))
+/** The "■" entries under a numbered heading, each with its lines. */
+function entriesUnder(lines: string[], heading: RegExp): NoteEvent[] {
+  const from = lines.findIndex((l) => heading.test(l))
   if (from < 0) return []
   const length = lines.slice(from + 1).findIndex((l) => /^\d+\. /.test(l))
   const events: NoteEvent[] = []
@@ -154,9 +154,34 @@ export function notesEvents(lines: string[], patch: Patch): NoteEvent[] {
     if (line.startsWith('■')) events.push({ name: line.slice(1).trim(), text: '' })
     else if (events.length) events.at(-1)!.text += `${line}\n`
   }
+  return events
+}
+
+const AVAILABLE = /^(?:Event Period|Availability|Availability Period|Claim Period): (.*)$/m
+
+/**
+ * The patch's main story: its Trailblaze Missions, or the Continuances (side stories) of a patch without any.
+ * They stay for good, so they end with the patch only to keep up with it.
+ */
+export function storyInNotes(lines: string[], patch: Patch): GameEvent[] {
+  const quests = entriesUnder(lines, /^\d+\. New Stor(?:y|ies)$/).flatMap(({ name, text }) => {
+    // "Planarcadia — A Title" or "Planarcadia" - "A Title": the place, then the quest.
+    const [, kind, title] = /^Trailblaze (Mission|Continuance) "(.+)"$/.exec(name) ?? []
+    if (!title) return []
+    const after = TIME.exec(AVAILABLE.exec(text)?.[1] ?? '')
+    const start = (after && noteTime(after[1], after[2])) || patch.start
+    return [{ kind, event: { name: title.replace(/^[^"]*?"? [–—-] "?/, ''), section: 'story', start, end: patch.end, stays: true, series: STORY_SERIES } satisfies GameEvent }]
+  })
+  const main = quests.filter((q) => q.kind === 'Mission')
+  return (main.length ? main : quests).map((q) => q.event)
+}
+
+/** What's listed under "New Events". Parts of an event ("X: Y" after "X") are folded into it. */
+export function notesEvents(lines: string[], patch: Patch): NoteEvent[] {
+  const events = entriesUnder(lines, /^\d+\. New Events?$/)
   const result: NoteEvent[] = []
   for (const e of events) {
-    const text = /^(?:Event Period|Availability|Availability Period|Claim Period): (.*)$/m.exec(e.text)?.[1]
+    const text = AVAILABLE.exec(e.text)?.[1]
     const p = text ? period(text, patch) : undefined
     const parent = result.find((r) => e.name.startsWith(`${r.name}: `))
     const target = parent ?? e
