@@ -117,6 +117,12 @@ describe('cardRows', () => {
     expect(rows.map((r) => r.name)).toEqual(['9-0', '9-1', 'Double drops', 'Seasonal (3 left)'])
     expect(more).toBe(5)
   })
+  it('always shows stamina bonuses, even past a fixed size', () => {
+    const { rows, more } = cardRows(openRows(cfg(...many(2, 6), ev('Double drops', 12, 'resin')), now), now, { rows: 2, fixed: true })
+    expect(rows).toHaveLength(2)
+    expect(rows.map((r) => r.name)).toContain('Double drops')
+    expect(more).toBe(5)
+  })
   it('never goes past a fixed size, and says when that leaves out something ending soon', () => {
     const { rows, more, moreSoon } = cardRows(openRows(cfg(...many(6, 5), ...many(9, 2)), now), now, { rows: 4, fixed: true })
     expect([rows.length, more, moreSoon]).toEqual([4, 3, 1])

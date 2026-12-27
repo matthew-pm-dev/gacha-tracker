@@ -15,7 +15,7 @@ export const CARD_ROWS = 12
 export const CARD_SIZES = [4, 6, 8, 10, 12, 15, 20, 30]
 export interface CardSize {
   rows: number
-  /** Never longer, except for pinned events and the main story. Otherwise it's a target, and what matters goes past it. */
+  /** Never longer, except for pinned events, the main story and stamina bonuses. Otherwise it's a target, and what matters goes past it. */
   fixed: boolean
 }
 /** Ending this soon, an event is shown however full the card is. */
@@ -188,8 +188,9 @@ export function foldRows(groups: CardRow[], ids: FoldId[], now: number): CardRow
 
 /** The rows that go on a card, how many events are left off, and how many of those are ending soon. */
 export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows: CARD_ROWS, fixed: false }): { rows: CardRow[]; more: number; moreSoon: number } {
-  // With a target, sections that are easy to lose track of are always there too: folds are one short row, and bonuses easy to miss in game.
-  const must = (r: CardRow) => hasPin(r) || isStory(r) || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS || r.event?.section === 'resin'))
+  // Stamina bonuses are for using every day, not for finishing before they end, so they show from the first day on.
+  // With a target, folds are always there too: they're one short row.
+  const must = (r: CardRow) => hasPin(r) || isStory(r) || r.event?.section === 'resin' || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS))
   const length = (r: CardRow) => inside(r).length
   let room = size.rows - groups.filter(must).reduce((n, r) => n + length(r), 0)
   const shown = groups.filter((r) => {

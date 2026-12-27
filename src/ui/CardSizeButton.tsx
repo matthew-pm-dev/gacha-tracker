@@ -26,7 +26,7 @@ export function CardSizeButton() {
           Never go past it
         </label>
         <p className={size.fixed ? 'warn' : undefined}>
-          {size.fixed ? '⚠ Events ending soon can be left out when a card is full. The main story and pinned events always show.' : 'Cards get longer when needed for pinned events and anything ending within 7 days.'}
+          {size.fixed ? '⚠ Events ending soon can be left out when a card is full. The main story, stamina bonuses and pinned events always show.' : 'Cards get longer when needed for pinned events, stamina bonuses and anything ending within 7 days.'}
         </p>
       </div>
     </>
