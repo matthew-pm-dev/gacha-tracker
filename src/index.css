@@ -399,14 +399,20 @@ button.help {
 .card-link { color: inherit; text-decoration: none; }
 .card-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
 .card-events .name, .mark-buttons { position: relative; z-index: 1; }
-/* Done and hide: only there when pointing at the row, so names get the whole width otherwise. */
+/* An event's whole row is its link, so pointing anywhere in it counts, not just at the name. */
+.card-events li:has(> a.name) { position: relative; z-index: 1; }
+.card-events a.name { position: static; }
+.card-events a.name::after { content: ''; position: absolute; inset: 0; }
+/* Done and hide: only there when pointing at the row, at its right edge in place of the time, so they're always in the same spot. */
 .mark-buttons { display: flex; gap: 0.2rem; }
 .mark-buttons button { padding: 0 0.4rem; font-size: 0.8rem; line-height: 1.35rem; color: var(--muted); }
 .mark-buttons button:first-child:hover { color: var(--good); border-color: var(--good); }
 .mark-buttons button:last-child:hover { color: var(--text); border-color: var(--text); }
 @media (hover: none) { .mark-buttons + .time { min-width: 3.9rem; text-align: right; } } /* always there, so in line */
 @media (hover: hover) {
-  .card-events li:not(.fold, :hover, :focus-within) .mark-buttons { width: 0; margin-left: -0.5rem; overflow: hidden; opacity: 0; }
+  .mark-buttons { position: absolute; right: 0; padding-left: 0.4rem; background: var(--surface-2); }
+  .card-events li:not(:hover, :focus-within) > .mark-buttons { opacity: 0; pointer-events: none; }
+  .card-events li:is(:hover, :focus-within):has(> .mark-buttons) > :is(.time, .tag) { opacity: 0; }
   .card-events li:not(.fold):hover, .fold-row:hover { background: linear-gradient(var(--surface-2), var(--surface-2)); box-shadow: -0.4rem 0 var(--surface-2), 0.4rem 0 var(--surface-2); }
   .card-ending li:hover { background: none; box-shadow: none; }
 }

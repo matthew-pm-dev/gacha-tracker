@@ -133,7 +133,7 @@ The Overview's Events view (`/?view=events`) has a card per game with what still
 - **Pins** (on every event on the tab, `eventPins`): always on the Overview until done, whatever the section and also before it starts. A pin goes by section and series or name, so it holds for later runs too. For the user's own entries it's their "always" setting. Pinned events stay out of folds. Ignoring wins over a pin.
 - **Entries that are part of an event** are indented under it (`groupRows`), and the two are shown or left out together. If the event is done it's there in green, or in grey if it isn't on the Overview by itself; neither counts for the card size. Where such an entry stands alone (the text on top, the Spending cards) the event's name follows in brackets.
 - Long names are cut at the colon, then with "…". The tooltip has the whole name.
-- ✓ marks done, ✕ ignores this one time: the same marks as on the Events tab. Always ignoring is only on the tab for now.
+- ✓ marks done, ✕ ignores this one time: the same marks as on the Events tab. With a mouse they appear on pointing anywhere in the row, always at its right edge, covering the time left. On touch screens they're always there, next to the time. Always ignoring is only on the tab for now.
 - With nothing left to do, a card shows what's coming up, or else the next patch: from `versions.ts`, or estimated from how long the last few patches ran ("around").
 - The text on top: the next three limited events to end in any game. End game, shops and weeklies are only on the cards. A game's events that end within an hour of each other share a line, or one patch end would fill it.
 - The Spending view's cards warn about limited events and shops in their last 2 days, orange, then red on the last day.
