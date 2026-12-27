@@ -3,6 +3,8 @@ export type EventSection = 'story' | 'limited' | 'modes' | 'minor' | 'shops' | '
 /** One event, as saved by scripts/events/update.ts. Times carry their UTC offset. */
 export interface GameEvent {
   name: string
+  /** Its name on the Overview, where `reward` isn't shown, if `name` doesn't say enough by itself. */
+  cardName?: string
   section: EventSection
   start: string
   /** Announced without a date: `start` is only the patch's. */
@@ -53,7 +55,7 @@ export type ListedEvent = GameEvent & {
   round?: boolean
 } & Pick<WeeklyRounds, 'warn'>
 
-type ResetInfo = Pick<GameEvent, 'name' | 'reward' | 'series' | 'order' | 'own' | 'pinned'>
+type ResetInfo = Pick<GameEvent, 'name' | 'cardName' | 'reward' | 'series' | 'order' | 'own' | 'pinned'>
 
 /** Something that starts over on the same day every month, in the end game section unless it says otherwise. */
 export interface MonthlyReset extends ResetInfo {

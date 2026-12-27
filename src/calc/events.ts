@@ -146,7 +146,7 @@ export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
   const resets = cfg.resets.flatMap((r): ListedEvent[] => {
-    const base = { name: r.name, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, own: r.own, pinned: r.pinned }
+    const base = { name: r.name, cardName: r.cardName, section: r.section ?? 'endgame', reward: r.reward, series: r.series, order: r.order, own: r.own, pinned: r.pinned }
     if ('rounds' in r) return [{ ...base, round: true, warn: r.warn, ...weeklyRound(r.rounds, now) }]
     if ('day' in r) return [{ ...base, resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
     const round = currentRound(r, now)

@@ -103,7 +103,7 @@ describe('patchNotes', () => {
 // The wording of real patch notes, with made-up names.
 describe('enigmaSeason', () => {
   const patch = { start: '2030-03-06T11:00:00+08:00', end: '2030-04-17T05:59:59+08:00' }
-  const commissions = { name: 'Season commissions', section: 'seasonal', ...patch, phases: 6 }
+  const commissions = { name: 'Season commissions', cardName: 'Operation Bagel: commissions', section: 'seasonal', ...patch, phases: 6 }
   it('finds a side mode listed as new gameplay, with its own end', () => {
     const notes = '8. New Gameplay • Enigma of the Labyrinth: Card Shark Event Duration: After the Version 9.9 update – 2030/04/10 03:59 (server time) Requirements: x ▶ Enigma of the Labyrinth: Deep Dive • Adds the all-new season. ▶ Others'
     expect(enigmaSeason(patch, notes, 6)).toEqual([

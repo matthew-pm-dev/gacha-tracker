@@ -381,7 +381,7 @@ export function HomePage() {
             {marked.mark === 'done' ? 'Done' : marked.event.custom ? 'Off the Overview' : 'Hidden'}:{' '}
             <b>
               {marked.event.shopOnly && 'Shop: '}
-              {marked.event.name}
+              {marked.event.cardName ?? marked.event.name}
             </b>
           </span>
           <button

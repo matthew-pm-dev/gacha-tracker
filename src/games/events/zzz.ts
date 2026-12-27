@@ -36,7 +36,7 @@ export const zzzEvents: EventsConfig = {
   patchTime: 'T06:00:00+08:00',
   resets: [
     ...ZZZ_CYCLES.map((c) => ({ ...c, moved: (moved as MovedReset[]).filter((m) => m.name === c.name) })),
-    { ...WEEKLY, name: 'Weekly bounty', order: 1, reward: 'Operation Bagel or Hollow Zero' },
+    { ...WEEKLY, name: 'Weekly bounty', cardName: 'Bounty: Bagel or Hollow Zero', order: 1, reward: 'Operation Bagel or Hollow Zero' },
     { ...WEEKLY, name: 'Notorious Hunt', order: 2, reward: '3 free boss runs' },
     // A side mode has weekly missions for as long as its season missions run.
     ...events.flatMap((e) =>

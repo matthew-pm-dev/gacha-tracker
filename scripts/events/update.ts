@@ -14,6 +14,7 @@ import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknig
 import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
 import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, storyInNotes as hsrStory, type HsrCalendar } from './hsr.ts'
 import { hi3Notes, hi3Patch, htmlLines, keepUnread, latestPatchNotes, notesOnly, pageVersion, previewStarts, sortHi3Event, type NewsItem } from './hi3.ts'
+import { saysNothing } from '../../src/games/events/names.ts'
 import { noticeText, patchNotes } from './notes.ts'
 import { applyNotices, isOver, listedEvents, nextList, plain, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
 import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, storyInNotes as zzzStory, type Calendar } from './zzz.ts'
@@ -389,6 +390,7 @@ async function update(game: (typeof GAMES)[number]): Promise<string[]> {
   const old = JSON.parse(readFileSync(file, 'utf8')) as GameEvent[]
   const events = 'list' in game ? await game.list(old, problems) : await listFromWiki(game, old, problems)
   const list = nextList(old, events, now)
+  for (const e of list) if (!e.cardName && saysNothing(e.name)) problems.push(`"${e.name}" (${game.id}) doesn't say what it's about on the Overview: give it a \`cardName\`.`)
   writeFileSync(file, list.length ? `[\n${list.map((e) => `  ${JSON.stringify(e)}`).join(',\n')}\n]\n` : '[]\n')
   console.log(`${events.length} shown.`)
   return problems

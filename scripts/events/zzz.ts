@@ -144,7 +144,7 @@ export function enigmaSeason(patch: { start: string; end: string }, notes: strin
   const own = /▶ Enigma of the Labyrinth: ([^•▶]{1,60}?) [•▶]([^▶]*)/.exec(notes)
   const season = own?.[1]
   const reward = !season || season.startsWith('Operation Bagel') ? (season ?? 'Operation Bagel') : `Operation Bagel: ${season}`
-  const rows: GameEvent[] = [{ name: 'Season commissions', section: 'seasonal', start: patch.start, end: patch.end, reward, phases }]
+  const rows: GameEvent[] = [{ name: 'Season commissions', cardName: 'Operation Bagel: commissions', section: 'seasonal', start: patch.start, end: patch.end, reward, phases }]
 
   const dated = new RegExp(`Enigma of the Labyrinth: ([^•▶]{1,60}?) Event Duration: [^•▶]{0,80}?[–—-] ${TIME}`).exec(notes)
   const side = dated?.[1] ?? /Adds the new "([^"]{1,60})" themed event/.exec(own?.[2] ?? '')?.[1]

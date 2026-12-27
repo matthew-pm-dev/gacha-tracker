@@ -98,11 +98,11 @@ export function shortEventName(name: string, max = MAX_NAME): string {
 
 function toRows(items: { event: ShownEvent; parent?: ShownEvent }[]): CardRow[] {
   const events = items.map((i) => i.event)
-  const short = events.map((e) => prefix(e) + shortEventName(e.name, MAX_NAME - prefix(e).length))
+  const short = events.map((e) => prefix(e) + (e.cardName ?? shortEventName(e.name, MAX_NAME - prefix(e).length)))
   return events.map((e, i) => {
     const { parent } = items[i]
     // By itself, the name of a part doesn't always say what it's about.
-    const full = prefix(e) + e.name + (parent ? ` (${parent.name})` : '')
+    const full = prefix(e) + (e.cardName ?? e.name) + (parent ? ` (${parent.name})` : '')
     // Two that would look the same keep their whole names.
     return { name: short.filter((s) => s === short[i]).length > 1 ? prefix(e) + e.name : short[i], full, status: e.status, end: closes(e), event: e, ...(parent && { parent }) }
   })
@@ -138,7 +138,7 @@ export function groupRows(rows: CardRow[], now: number): CardRow[] {
     if (at >= 0) groups[at] = { ...groups[at], subs: [...(groups[at].subs ?? []), sub] }
     else {
       const context = parent.mark === 'done' ? 'done' : 'other'
-      groups.push({ name: shortEventName(parent.name), full: parent.name, status: parent.status, end: parent.end, event: parent, context, subs: [sub] })
+      groups.push({ name: parent.cardName ?? shortEventName(parent.name), full: parent.cardName ?? parent.name, status: parent.status, end: parent.end, event: parent, context, subs: [sub] })
     }
   }
   return groups.sort(firstEnd(now))

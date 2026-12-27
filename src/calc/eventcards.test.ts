@@ -23,6 +23,12 @@ describe('openRows', () => {
     expect(names(cfg(ev('W', 6, 'weekly'), ev('S', 30, 'seasonal'), ev('Web', 3.1, 'web')))).toEqual(['W', 'S'])
     expect(names(cfg(ev('Web', 2.9, 'web')))).toEqual(['Web'])
   })
+  it('uses the name made for cards, whole, where there is one', () => {
+    const c = cfg(ev('Season missions', 5, 'seasonal', { cardName: 'Deep Sea Expedition: missions' }))
+    expect(openRows(c, now).map((r) => [r.name, r.full])).toEqual([['Deep Sea Expedition: missions', 'Deep Sea Expedition: missions']])
+    const resets: EventsConfig = { ...cfg(), resets: [{ name: 'Weekly bounty', cardName: 'Bounty: Caves', section: 'weekly', days: 7, from: inDays(-1) }] }
+    expect(names(resets)).toEqual(['Bounty: Caves'])
+  })
   it('shortens long names at the colon, unless two would look the same', () => {
     expect(shortEventName('Echoes of War: Season of Wariness')).toBe('Echoes of War')
     expect(shortEventName('Tower: Part Two')).toBe('Tower: Part Two')
