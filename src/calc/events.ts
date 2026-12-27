@@ -131,10 +131,8 @@ export function phaseOf(phases: EventPhases, e: Marked): number {
 export interface ShownEvent extends ListedEvent {
   status: Exclude<EventStatus, 'over'>
   mark?: MarkChoice
-  /** The event itself is over or marked done; this is about its shop, which is still open. */
+  /** This is about the event's shop, still open: the event is over, or marked done and listed by itself too. */
   shopOnly?: boolean
-  /** With `shopOnly`: the event is still running, but the user is done with it. */
-  doneEarly?: boolean
 }
 
 /** When there's nothing left to do: the event's end, or its shop's once the event is over or done. */
@@ -142,8 +140,9 @@ export const closes = (e: ShownEvent) => (e.shopOnly ? e.shop!.end : e.end)
 
 /**
  * Every section with its events: running ones first (ending soonest on top), then upcoming ones by
- * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it,
- * except that a done event makes way for its shop.
+ * start. Events with an `order` go by that first. Marking one done or ignored doesn't move it.
+ * A shop that outlasts its event gets a row of its own once the event is done or over, in the
+ * shops section if the game has one; `section` stays the event's own.
  */
 export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[] = []): { id: EventSection; name: string; events: ShownEvent[] }[] {
   const resets = cfg.resets.flatMap((r): ListedEvent[] => {
@@ -157,20 +156,23 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     const status = eventStatus(e, now)
     const mark = markOf(marks, e)
     const shop = e.shop ? eventStatus({ start: e.start, end: e.shop.end }, now) : 'over'
-    const doneEarly = status !== 'over' && status !== 'upcoming' && mark === 'done' && shop !== 'over'
-    if (status !== 'over' && !doneEarly) return [{ ...e, status, mark }]
-    return shop === 'over' ? [] : [{ ...e, status: shop, shopOnly: true, ...(doneEarly && { doneEarly }), mark: markOf(marks, { ...e, shopOnly: true }) }]
+    const event: ShownEvent[] = status === 'over' ? [] : [{ ...e, status, mark }]
+    if (shop === 'over' || (status !== 'over' && (status === 'upcoming' || mark !== 'done'))) return event
+    return [...event, { ...e, status: shop, shopOnly: true, mark: markOf(marks, { ...e, shopOnly: true }) }]
   })
   const when = (e: ShownEvent) => (e.startUnknown ? Infinity : e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
   const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))
-  return cfg.sections.map((s) => ({ ...s, events: tuckUnder(shown.filter((e) => e.section === s.id).sort(order)) }))
+  const hasShops = cfg.sections.some((s) => s.id === 'shops')
+  const moved = (e: ShownEvent) => hasShops && !!e.shopOnly
+  const tagged = (e: ShownEvent) => (moved(e) ? { ...e, tag: cfg.sections.find((s) => s.id === e.section)?.shopTag ?? e.tag } : e)
+  return cfg.sections.map(({ id, name }) => ({ id, name, events: tuckUnder(shown.filter((e) => (moved(e) ? 'shops' : e.section) === id).map(tagged).sort(order)) }))
 }
 
 /** The listed event that one of the user's entries is part of, from the events of its section. */
 export function parentOf(e: ShownEvent, events: ShownEvent[]): ShownEvent | undefined {
   const under = e.custom?.under
-  return under && events.find((p) => !p.custom && p.name === under.name && p.start === under.start)
+  return under && events.find((p) => !p.custom && !p.shopOnly && p.name === under.name && p.start === under.start)
 }
 
 /** Puts the user's entries that belong to an event right under it, whatever their own time. */

@@ -1,6 +1,6 @@
 import type { CustomInfo, EventsConfig, EventSection, GameEvent, ListedEvent, WeeklyRounds } from '../games/events/types'
 import { currentRound, eventSections, markEvent, markOf, type EventMark, type ShownEvent } from './events'
-import { nextPatch, type VersionList } from './patches'
+import { MAX_VERSION_DAYS, nextPatch, type VersionList } from './patches'
 
 // The user's own entries on the Events tab: when they run, and which of them the saved list has too.
 // The rules and why: "The user's own entries" in docs/EVENTS.md.
@@ -42,6 +42,8 @@ export interface CustomEvent {
   start: string
   /** The first end, for repeats too. Missing when the patch or the linked event says when it ends. */
   end?: string
+  /** A one-time entry that ends with this version, whenever that turns out to be. `end` is what was known when it was saved. */
+  untilPatch?: string
   repeat?: Repeat
   /** The event on the saved list that this turned out to be: it's shown there instead. */
   merged?: { name: string; section: EventSection; start: string; end?: string }
@@ -75,15 +77,29 @@ function monthRound(end: string, serverOffset: number, now: number): { start: nu
   return { start: at(k - 1), end: at(k) }
 }
 
-/** The running patch, up to the next one: known, estimated, or missing when it's overdue. */
-export function patchRound({ cfg, versions }: CustomContext, now: number): Round | null {
-  if (!cfg.patchTime || !versions?.length) return null
+/** When a version is over: known, or estimated from how long the last few ran. */
+function patchEnd({ cfg, versions = [] }: CustomContext, version: string): { end?: number; estimated?: boolean } {
+  const i = versions.findIndex((v) => v[0] === version)
+  if (i < 0) return {}
   const at = (date: string) => Date.parse(date + cfg.patchTime)
-  const live = versions.findLast((v) => at(v[1]) <= now)
+  if (versions[i + 1]) return { end: at(versions[i + 1][1]) }
+  // The main story of most games ends with the patch, by the official notes. That beats an estimate.
+  // The next patch's story can be listed before its version is: that one ends too late to be this one's.
+  const start = at(versions[i][1])
+  const story = cfg.list.find((e) => e.stays && e.end && Date.parse(e.start) >= start - DAY && Date.parse(e.end) - start < MAX_VERSION_DAYS * DAY)
+  if (story) return { end: Date.parse(story.end!) }
+  const next = nextPatch(versions, versions[i][1])
+  return next ? { end: at(next.date), estimated: next.estimated } : {}
+}
+
+/** The running patch, up to the next one: known, estimated, or missing when it's overdue. */
+export function livePatch(ctx: CustomContext, now: number): { version: string; start: string; end?: string; estimated?: boolean } | null {
+  const { cfg, versions } = ctx
+  if (!cfg.patchTime || !versions?.length) return null
+  const live = versions.findLast((v) => Date.parse(v[1] + cfg.patchTime) <= now)
   if (!live) return null
-  const next = nextPatch(versions, live[1])
-  const known = next && at(next.date) > now ? next : null
-  return { start: iso(at(live[1])), end: known ? iso(at(known.date)) : undefined, estimated: known?.estimated, resets: true }
+  const { end, estimated } = patchEnd(ctx, live[0])
+  return { version: live[0], start: iso(Date.parse(live[1] + cfg.patchTime)), ...(end && end > now && { end: iso(end), estimated }) }
 }
 
 const SAME_RUN_MS = 7 * DAY
@@ -121,15 +137,26 @@ function roundOf(c: CustomEvent, ctx: CustomContext, now: number, listed: ShownE
   const under = { name: host.name, start: host.start }
   const { start, end, startUnknown, resets, round, warn } = host
   if (repeat?.kind === 'event') return { start, end, startUnknown, resets, round, warn, under }
-  if (!repeat && !c.end) return { start, end, startUnknown, warn, under }
+  if (!repeat && !c.end && !c.untilPatch) return { start, end, startUnknown, warn, under }
   // Its own time, but never outside the event's.
   const own = ownRound(c, ctx, now)
-  return own && { ...own, start: later(own.start, start), end: sooner(own.end, end), startUnknown, under }
+  if (!own) return null
+  const first = sooner(own.end, end)
+  return { ...own, start: later(own.start, start), end: first, estimated: own.estimated && first === own.end, startUnknown, under }
 }
 
 function ownRound(c: CustomEvent, ctx: CustomContext, now: number): Round | null {
   const { repeat } = c
-  if (repeat?.kind === 'patch') return patchRound(ctx, now)
+  if (repeat?.kind === 'patch') {
+    const patch = livePatch(ctx, now)
+    return patch && { start: patch.start, end: patch.end, estimated: patch.estimated, resets: true }
+  }
+  if (!repeat && c.untilPatch) {
+    const { end, estimated } = patchEnd(ctx, c.untilPatch)
+    // Past an estimate, the patch is still running: the next one would be in the list.
+    if (estimated && end! <= now) return { start: c.start }
+    return { start: c.start, end: end ? iso(end) : c.end, estimated }
+  }
   if (!c.end || repeat?.kind === 'event') return null
   if (!repeat) return { start: c.start, end: c.end }
   const end = Date.parse(c.end)

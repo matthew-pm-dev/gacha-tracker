@@ -56,25 +56,28 @@ describe('folds', () => {
 
 describe('an event and its shop', () => {
   const c = cfg(ev('Fair', 2, 'limited', { shop: { name: 'Event shop', end: inDays(6) } }))
-  const row = (when: number, marks: EventMark[] = []) => eventSections(c, when, marks)[0].events[0]
+  const row = (when: number, marks: EventMark[] = [], shop = false) => eventSections(c, when, marks)[0].events.find((e) => !!e.shopOnly === shop)!
   const done = markEvent([], row(now), 'done', now)
-  it('lets the shop take over once the event is done, near its end', () => {
-    expect(row(now, done)).toMatchObject({ shopOnly: true, doneEarly: true })
-    expect(row(now, done).mark).toBeUndefined()
+  it('lists the shop by itself once the event is done or over, and shows it near its end', () => {
+    expect(row(now, [], true)).toBeUndefined()
+    expect(row(now, done).mark).toBe('done')
+    expect(row(now, done, true).mark).toBeUndefined()
     expect(names(c, done)).toEqual([])
     expect(names(c, done, now + 4 * DAY)).toEqual(['Shop: Fair'])
-    expect(row(now + 4 * DAY, done).doneEarly).toBeUndefined()
+    expect(row(now + 4 * DAY, done)).toBeUndefined()
+    expect(row(now + 4 * DAY, [], true).mark).toBeUndefined()
   })
   it('marks the shop by itself, and undoes it without undoing the event', () => {
-    const both = markEvent(done, row(now, done), 'done', now)
+    const both = markEvent(done, row(now, done, true), 'done', now)
     expect(both).toHaveLength(2)
-    expect(row(now, both).mark).toBe('done')
+    expect(row(now, both, true).mark).toBe('done')
     expect(names(c, both, now + 4 * DAY)).toEqual([])
-    expect(markEvent(both, row(now, both), null, now)).toEqual(done)
+    expect(markEvent(both, row(now, both, true), null, now)).toEqual(done)
   })
   it('hides the shop of an ignored event, until that is undone', () => {
     const ignored = markEvent([], row(now), 'ignored', now)
-    const shop = row(now + 4 * DAY, ignored)
+    expect(row(now, ignored, true)).toBeUndefined()
+    const shop = row(now + 4 * DAY, ignored, true)
     expect(shop).toMatchObject({ shopOnly: true, mark: 'ignored' })
     expect(markEvent(ignored, shop, null, now)).toEqual([])
   })

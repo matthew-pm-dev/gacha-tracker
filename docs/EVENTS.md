@@ -84,13 +84,13 @@ they are now; a page for a new event can be thinner, so its section can change a
 ## Done and ignored
 
 Marks are kept per game in the `eventMarks` setting (so they're in backups). Done events turn green,
-ignored ones are dimmed. Neither moves (except for shops, below): the list stays chronological. Both can be undone. Upcoming events can only be ignored.
+ignored ones are dimmed. Neither moves: the list stays chronological. Both can be undone. Upcoming events can only be ignored.
 In the end game section, the time left of a done mode still turns orange, then red, as for events that aren't done: there the reset means a new round, so it still matters.
 
 - A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
 - What resets: done and ignored both last until the reset.
 - An ignored event offers **Always**: from then on every later run or reset starts ignored, until undone. It goes by the event's name, or its `series` where names change or several rows belong together (Stygian Onslaught, Return to Ridu, a side mode's two rows).
-- **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. Marking the event done puts its shop in its place, with "Event not done" to go back; the shop stays until it's marked too. Ignoring the event covers the shop.
+- **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. The shop gets a row of its own only once the event is marked done or over, and it stays until it's marked too; a done event stays where it is. The shop's row goes in the shops section in games that have one (Arknights, HI3), otherwise in the event's. In Arknights it has a "Story" tag there (`shopTag`). Ignoring the event covers the shop.
 
 ## The user's own entries
 
@@ -99,6 +99,7 @@ In the end game section, the time left of a done mode still turns orange, then r
 - `withCustom` puts them among the game's events. Everything that shows events has to start from its result, not from `game.events`.
 - Without a category they go in a "Custom" section right after limited events. With one they're sorted in there with a "Custom" tag; in sections ordered by importance they go last.
 - **Repeats:** every so many days, every month (server's clock, a missing 31st is the month's last day), every new patch, or whenever an event does. Patches come from `versions.ts` at the game's `patchTime`; an estimated end says "about". Games without versions don't offer it.
+- **Ends with the patch** (`untilPatch`, the version; one-time entries only): follows the patch, so a date that's announced or changed later is picked up. The end is the next version's start in `versions.ts`, else the end of the patch's main story (`stays`, from the official notes), else an estimate ("about"). Once an estimate has passed, the entry stays without an end until the next version is in the list. "Every new patch" uses the same dates.
 - **Part of an event** (`link`), repeating or not: for an extra task inside an event, marked done separately. Shown right under it and indented, always in its category, whatever its own end. The event is found again by its `series` if it has one, else by name.
   - Not repeating: for that run only. It ends with the event unless it has an earlier end of its own. If the event drops off the list early, the entry goes on by itself until then.
   - "When an event does": has the event's times every run, and is hidden while the event is away. The form offers events that usually come back (`likelyToReturn`: resets, series, and the end game, weekly, seasonal and stamina sections); "Show other events…" at the end of the dropdown adds the rest, since the guess can be wrong.
@@ -126,7 +127,7 @@ The Overview's Events view (`/?view=events`) has a card per game with what still
 | Last 3 days | Bingo and puzzles, long-term bonuses, web events, any shop whose event is over or done, and in-game shops that restock |
 | Never | Log-in and spending rewards, limited-time shops, returning-player events, anything not started yet |
 
-- Parts with a line between them: main story, limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. A done event's shop moves there.
+- Parts with a line between them: main story, limited events and challenge modes, end game, weekly, seasonal, the rest (bonuses, web events), and shops at the bottom. Leftover event shops go there.
 - **Folds:** three or more weeklies left, three or more seasonal ones, or four or more end game modes share a row that opens. It shows the time of the first to end. With fewer they're plain rows: a click to see one or two things is a click too many. This is decided when the cards load and then stays, so nothing jumps while events are ticked off; a fold can go down to "(1 left)".
 - Ending soonest first in each part. **Card size** (button on the page, `eventCardSize`): a target of 12 rows unless changed, a fold counting as one, then "+N more", which opens the whole card until the next visit. Two rows of cards that long fit without scrolling at 2560×1440 and 100% scaling, with the browser's bars and the text on top counted (15 would just fit; at 125% it's 9).
 - The target gives way to what matters: anything ending within 7 days in the sections above, stamina bonuses, folds and pinned events always show. "Never go past it" makes it a hard limit that only pinned events and the main story break; "+N more" then says how many of those end within 7 days.

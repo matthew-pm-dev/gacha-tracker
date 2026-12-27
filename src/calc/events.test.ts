@@ -118,6 +118,15 @@ describe('a shop that outlives its event', () => {
     expect(at('2030-03-19T12:00:00Z')).toMatchObject({ status: 'last', shopOnly: true })
     expect(at('2030-03-20T00:00:00Z')).toBeUndefined()
   })
+  it('gets a row of its own in the shops section once the event is done or over', () => {
+    const shops: EventsConfig = { ...cfg, sections: [{ id: 'endgame', name: 'End game', shopTag: 'Tower' }, { id: 'shops', name: 'Shops' }], list: [{ ...event, tag: 'Rerun' }] }
+    const where = (iso: string, marks: EventMark[] = []) => eventSections(shops, Date.parse(iso), marks).flatMap((s) => s.events.map((e) => [s.id, e.tag, !!e.shopOnly]))
+    const done: EventMark[] = [{ name: event.name, start: event.start, mark: 'done' }]
+    expect(where('2030-03-05T00:00:00Z')).toEqual([['endgame', 'Rerun', false]])
+    expect(where('2030-03-05T00:00:00Z', done)).toEqual([['endgame', 'Rerun', false], ['shops', 'Tower', true]])
+    expect(where('2030-03-12T00:00:00Z')).toEqual([['shops', 'Tower', true]])
+    expect(where('2030-03-12T00:00:00Z', done)).toEqual([['shops', 'Tower', true]])
+  })
 })
 
 describe('marks', () => {

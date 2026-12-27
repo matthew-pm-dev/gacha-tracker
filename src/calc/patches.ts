@@ -3,7 +3,7 @@ import { addDays, daysBetween } from '../lib/dates'
 export type VersionList = [version: string, start: string][]
 
 /** Versions normally run 6 weeks; past this many days after the last known start we stop guessing. */
-const MAX_VERSION_DAYS = 63
+export const MAX_VERSION_DAYS = 63
 
 /**
  * The game version live on a date, from the version list (oldest first).

@@ -101,10 +101,10 @@ describe('belonging to an event', () => {
     expect(one(linked(), now, c)).toMatchObject({ in: 'limited', start: fair.start, end: fair.end })
     expect(one(linked({ end: inDays(1) }), now, c)!.end).toBe(inDays(1))
   })
-  it('stays under it while the event is done or its shop takes over', () => {
+  it('stays under it, not under its shop, while the event is done', () => {
     const shop = cfg([ev('A', 5), { ...fair, shop: { name: 'Shop', end: inDays(12) } }, ev('B', 20)])
     const marks = markEvent([], show(shop, [])[1], 'done', now)
-    expect(show(shop, [linked()], now, marks).map((e) => e.name)).toEqual(['A', 'Fair', 'Mine', 'B'])
+    expect(show(shop, [linked()], now, marks).map((e) => e.name)).toEqual(['A', 'Fair', 'Mine', 'Fair', 'B'])
   })
   it('never runs outside the event', () => {
     expect(one(linked({ end: inDays(30) }), now, c)!.end).toBe(fair.end)
@@ -233,6 +233,41 @@ it('drops entries that ended over a month ago, but no repeating ones', () => {
   const list = [mine(), mine({ id: 'b', repeat: every(7) })]
   expect(dropOld(list, now + 34 * DAY)).toHaveLength(2)
   expect(dropOld(list, now + 36 * DAY).map((c) => c.id)).toEqual(['b'])
+})
+
+describe('an entry that ends with the patch', () => {
+  const until = (untilPatch: string, more: Partial<CustomEvent> = {}) => ({ end: undefined, untilPatch, ...more })
+  const story = (start: string, end: string) => ev('Quest', 0, 'story', { start, end, stays: true })
+  const PATCH_END = '2030-03-25T22:00:00.000Z'
+  it("ends when the next version starts, and doesn't come back", () => {
+    expect(one(until('1.1'))).toMatchObject({ start: inDays(0), end: PATCH_END })
+    expect(one(until('1.1'))).not.toMatchObject({ resets: true })
+    expect(one(until('1.1'), Date.parse(PATCH_END))).toBeUndefined()
+  })
+  it('follows the date when it changes, whatever was known when it was saved', () => {
+    expect(one(until('1.1', { end: inDays(3) }))!.end).toBe(PATCH_END)
+  })
+  it('has an estimate while the next version is unknown, and stays when that has passed', () => {
+    const in12 = now + 20 * DAY
+    expect(one(until('1.2'), in12)).toMatchObject({ end: '2030-05-06T22:00:00.000Z', custom: { estimated: true } })
+    const overdue = one(until('1.2'), now + 60 * DAY)!
+    expect(overdue.status).toBe('live')
+    expect(overdue.end).toBeUndefined()
+  })
+  it("goes by the main story's end before an estimate, but not by the next patch's", () => {
+    const c = cfg([story('2030-03-26T00:00:00Z', '2030-05-01T21:59:59Z')])
+    const shown = one(until('1.2'), now + 20 * DAY, c)!
+    expect(shown).toMatchObject({ end: '2030-05-01T21:59:59.000Z' })
+    expect(shown.custom!.estimated).toBeFalsy()
+    const next = cfg([story('2030-05-02T00:00:00Z', '2030-06-12T21:59:59Z')])
+    expect(one(until('1.2'), now + 20 * DAY, next)!.custom!.estimated).toBe(true)
+  })
+  it('ends with its event if that is first', () => {
+    const link = (e: GameEvent) => ({ link: { section: e.section, name: e.name, start: e.start, end: e.end } })
+    const [short, long] = [ev('Short', 4), ev('Long', 40)]
+    expect(one(until('1.1', link(short)), now, cfg([short]))!.end).toBe(short.end)
+    expect(one(until('1.1', link(long)), now, cfg([long]))!.end).toBe(PATCH_END)
+  })
 })
 
 describe('parseTimeLeft', () => {

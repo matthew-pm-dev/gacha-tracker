@@ -137,9 +137,8 @@ export function groupRows(rows: CardRow[], now: number): CardRow[] {
     const at = groups.findIndex((r) => isParent(r, parent))
     if (at >= 0) groups[at] = { ...groups[at], subs: [...(groups[at].subs ?? []), sub] }
     else {
-      const event: ShownEvent = { ...parent, shopOnly: undefined, doneEarly: undefined }
-      const context = parent.mark === 'done' || parent.doneEarly || parent.shopOnly ? 'done' : 'other'
-      groups.push({ name: shortEventName(parent.name), full: parent.name, status: parent.status, end: parent.end, event, context, subs: [sub] })
+      const context = parent.mark === 'done' ? 'done' : 'other'
+      groups.push({ name: shortEventName(parent.name), full: parent.name, status: parent.status, end: parent.end, event: parent, context, subs: [sub] })
     }
   }
   return groups.sort(firstEnd(now))

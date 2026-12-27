@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { likelyToReturn, listedEvents, parseTimeLeft, patchRound, type CustomContext, type CustomEvent, type EventLink, type Repeat } from '../calc/customevents'
+import { likelyToReturn, listedEvents, livePatch, parseTimeLeft, type CustomContext, type CustomEvent, type EventLink, type Repeat } from '../calc/customevents'
 import { formatTimeLeft } from '../calc/events'
 import type { EventSection } from '../games/events/types'
 import { toISODate } from '../lib/dates'
@@ -61,6 +61,7 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
   const [left, setLeft] = useState(end ? formatTimeLeft(Date.parse(end) - now) : '')
   /** Untouched, an entry keeps its end to the second. */
   const [endChanged, setEndChanged] = useState(false)
+  const [withPatch, setWithPatch] = useState(!!existing?.untilPatch)
   const [error, setError] = useState('')
 
   // The events an entry can belong to. The one it has now stays in the list, even between runs.
@@ -79,10 +80,11 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
   const short = choice === 'event' && !showAll
   const offered = [...hosts].filter(([key, h]) => !short || h.returns || key === host)
 
-  const timed = choice !== 'patch' && choice !== 'event'
+  const patch = livePatch(ctx, now)
+  const untilPatch = choice === 'once' && withPatch && !!patch
+  const timed = choice !== 'patch' && choice !== 'event' && !untilPatch
   /** One-time entries can just end with their event. */
-  const endsWithEvent = choice === 'once' && !!link && !left.trim() && !end
-  const patch = patchRound(ctx, now)
+  const endsWithEvent = timed && choice === 'once' && !!link && !left.trim() && !end
 
   function pickHost(key: string) {
     if (key === MORE) {
@@ -140,18 +142,22 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
       overview,
       // A minute ago: the page's clock is up to half a minute behind, and this shouldn't be "upcoming" until it ticks.
       start: existing?.start ?? new Date(Date.now() - MINUTE).toISOString(),
-      end: !timed || !end ? undefined : endChanged || !existing?.end ? end : existing.end,
+      untilPatch: untilPatch ? patch.version : undefined,
+      end: untilPatch ? patch.end : !timed || !end ? undefined : endChanged || !existing?.end || existing.untilPatch ? end : existing.end,
       repeat,
     })
   }
 
-  const summary = !timed
+  const patchDay = patch?.end && `${patch.estimated ? 'around ' : ''}${new Date(patch.end).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}${patch.estimated ? ' (not announced yet)' : ''}`
+  const summary = untilPatch
+    ? `Ends with ${patch.version}${link ? ' or with the event, whichever is first' : ''}. ${patchDay ? `The patch ends ${patchDay}.` : "The patch's end isn't known yet."}`
+    : !timed
     ? choice === 'event'
       ? link && !hosts.get(host)!.returns
         ? 'Comes back only if an event with this exact name does.'
         : 'Starts, ends and comes back together with that event, and gets its own Done.'
-      : patch?.end
-        ? `Starts over with every new patch, next ${patch.estimated ? 'around ' : ''}${new Date(patch.end).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })}${patch.estimated ? ' (not announced yet)' : ''}.`
+      : patchDay
+        ? `Starts over with every new patch, next ${patchDay}.`
         : "Starts over with every new patch. The next one's date isn't known yet."
     : endsWithEvent
       ? `Ends with the event${link.end ? `, ${spoken(link.end)}` : ''}, unless you set a time.`
@@ -212,6 +218,12 @@ function Body({ existing, currentEnd, ctx, now, onClose, onSave, onDelete }: Omi
           </>
         )}
       </div>
+      {choice === 'once' && patch && (
+        <label className="check">
+          <input type="checkbox" checked={withPatch} onChange={(e) => setWithPatch(e.target.checked)} />
+          Ends with the patch
+        </label>
+      )}
       <label>
         {choice === 'event' ? 'Event' : 'Part of an event (optional)'}
         <select ref={hostSelect} value={host} onChange={(e) => pickHost(e.target.value)}>

@@ -68,7 +68,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
           )}
           <ul className="event-list">
             {s.events.map((e) => (
-              <EventRow key={e.custom?.id ?? `${e.name} ${e.start}`} event={e} onEdit={() => setEditing(byId(e.custom?.id) ?? null)} onUnmerge={() => unmerge(e)} onPin={() => void togglePin(e)} now={now} onMark={(mark) => void setMark(e, mark)} onNotDone={() => void setMark({ ...e, shopOnly: false }, null)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
+              <EventRow key={e.custom?.id ?? `${e.name} ${e.start}${e.shopOnly ? ' shop' : ''}`} event={e} onEdit={() => setEditing(byId(e.custom?.id) ?? null)} onUnmerge={() => unmerge(e)} onPin={() => void togglePin(e)} now={now} onMark={(mark) => void setMark(e, mark)} phase={phaseOf(eventPhases, e)} onPhase={(p) => void setPhase(e, p)} />
             ))}
           </ul>
         </section>
@@ -122,8 +122,6 @@ interface RowProps {
   event: ShownEvent
   now: number
   onMark: (mark: MarkChoice | null) => void
-  /** Undoes being done with an event whose shop has taken its place. */
-  onNotDone: () => void
   phase: number
   onPhase: (phase: number) => void
   /** For the user's own entries. */
@@ -133,9 +131,11 @@ interface RowProps {
   onPin: () => void
 }
 
-function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, onUnmerge, onPin }: RowProps) {
+function EventRow({ event: e, now, onMark, phase, onPhase, onEdit, onUnmerge, onPin }: RowProps) {
   const ignored = e.mark === 'ignored' || e.mark === 'always'
   const end = closes(e)
+  /** The event is still listed by itself. */
+  const besideEvent = !!e.shopOnly && !(e.end && Date.parse(e.end) <= now)
   const time = e.startUnknown
     ? 'Date not announced'
     : e.status === 'upcoming'
@@ -159,7 +159,7 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, on
         {e.lowPriority && <span className="tag">returning players</span>}
         {e.custom && e.section !== 'custom' && <span className="tag">Custom</span>}
         {(e.reward || e.custom?.repeats) && <div className="event-reward">{[e.reward, e.custom?.repeats && `Repeats ${e.custom.repeats}`].filter(Boolean).join(' · ')}</div>}
-        {e.own && (
+        {e.own && !besideEvent && (
           <div className="event-reward">
             {e.own.note ? `Your note: ${e.own.note}` : 'Merged with your entry'}
             {' · '}
@@ -170,19 +170,11 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, on
         )}
         {e.shop && (
           <div className="event-reward" title={`${e.shop.name} closes ${full(e.shop.end)}`}>
-            {e.doneEarly ? 'Event done, ' : e.shopOnly ? 'Event over, ' : ''}
+            {besideEvent ? 'Event done, ' : e.shopOnly ? 'Event over, ' : ''}
             {e.shop.name} open until {day(e.shop.end)}
-            {e.doneEarly && (
-              <>
-                {' · '}
-                <button type="button" className="link" onClick={onNotDone}>
-                  Event not done
-                </button>
-              </>
-            )}
           </div>
         )}
-        {!!e.phases && !ignored && (
+        {!!e.phases && !ignored && !e.shopOnly && (
           <div className="event-phases" role="group" aria-label="Phase you're on">
             Phase
             {ROMAN.slice(0, e.phases).map((numeral, i) => {
@@ -216,7 +208,7 @@ function EventRow({ event: e, now, onMark, onNotDone, phase, onPhase, onEdit, on
         ) : (
           <>
             {e.status !== 'upcoming' && (
-              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : e.shop && !e.shopOnly ? 'Done with the event. Its shop stays listed until you mark that done too.' : undefined}>
+              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : e.shop && !e.shopOnly ? 'Done with the event. Its shop is then listed by itself, until you mark that done too.' : undefined}>
                 Done
               </button>
             )}

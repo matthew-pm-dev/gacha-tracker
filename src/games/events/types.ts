@@ -92,7 +92,8 @@ export interface WeeklyRounds extends ResetInfo {
 
 export interface EventsConfig {
   /** The sections the game has, in the order they're shown. */
-  sections: { id: EventSection; name: string }[]
+  /** `shopTag`: the label on an event's shop once it moves to the shops section, in place of the event's own. */
+  sections: { id: EventSection; name: string; shopTag?: string }[]
   /** Whose dates these are, if not the America server's. */
   server?: string
   /** Hours from UTC of the server's clock. It has no daylight saving time. */
