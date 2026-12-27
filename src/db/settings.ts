@@ -89,6 +89,10 @@ export interface GlobalSettings {
   fxFee: number
   lastBackupAt: string | null
   lastBackupKind: 'file' | 'folder' | null
+  /** When the app was first opened without a backup; the red backup warning counts from it until there is one. */
+  lastBackupWaitingSince: string | null
+  /** The backup time (or `lastBackupWaitingSince`) the red backup warning was dismissed for. */
+  lastBackupDismissedFor: string | null
   /** Third-party sites saved from "Other", shared by all games. */
   customChannels: CustomChannel[]
   /** When the user first played any gacha (for the Overview's all-games per day); null = earliest game start. */
@@ -105,6 +109,8 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   fxFee: 0,
   lastBackupAt: null,
   lastBackupKind: null,
+  lastBackupWaitingSince: null,
+  lastBackupDismissedFor: null,
   customChannels: [],
   overallStartDate: null,
   overallUseStarted: true,

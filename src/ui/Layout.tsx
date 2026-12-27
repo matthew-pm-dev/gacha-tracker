@@ -2,17 +2,16 @@ import { liveQuery } from 'dexie'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { backupStatus } from '../calc/backupstatus'
 import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
-import { useGlobalSetting } from '../db/settings'
+import { getGlobalSetting, setGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
 import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '../games/tabs'
 import { Notice } from './Notice'
 import { PassNotice } from './PassNotice'
 import { neighbour, useSwitchGames, type Direction } from './switchGames'
 import { TabIcon } from './TabIcon'
-
-const STALE_BACKUP_DAYS = 7
 
 /** Writes a folder backup a few seconds after any data change (if a folder is connected). */
 function useAutoBackup() {
@@ -46,16 +45,29 @@ function useAutoBackup() {
   }, [])
 }
 
+/** How old the last backup is. After 30 days it's a red warning, and clicking that dismisses it (backupstatus.ts). */
 function BackupStatus() {
-  const lastAt = useGlobalSetting('lastBackupAt')
-  const count = useLiveQuery(() => db.purchases.count(), [])
-  if (!count) return null
-  const days = lastAt ? Math.floor((Date.now() - Date.parse(lastAt)) / 86_400_000) : null
-  const stale = days == null || days >= STALE_BACKUP_DAYS
-  const text = days == null ? 'Never backed up' : days === 0 ? 'Backed up today' : `Last backup ${days}d ago`
+  const times = useLiveQuery(async () => ({
+    lastBackupAt: await getGlobalSetting('lastBackupAt'),
+    waitingSince: await getGlobalSetting('lastBackupWaitingSince'),
+    dismissedFor: await getGlobalSetting('lastBackupDismissedFor'),
+  }))
+  const startWaiting = !!times && !times.lastBackupAt && !times.waitingSince
+  useEffect(() => {
+    if (startWaiting) void setGlobalSetting('lastBackupWaitingSince', new Date().toISOString())
+  }, [startWaiting])
+  if (!times) return null
+  const { level, text, since } = backupStatus(times)
+  if (level === 'urgent') {
+    return (
+      <button type="button" className="backup-urgent" onClick={() => void setGlobalSetting('lastBackupDismissedFor', since)}>
+        <b>⚠ {text}</b> <small>Click to dismiss</small>
+      </button>
+    )
+  }
   return (
-    <NavLink to="/settings" className={`backup-status ${stale ? 'warn' : 'ok'}`}>
-      {stale ? '⚠ ' : '✓ '}
+    <NavLink to="/settings" className={`backup-status ${level}`}>
+      {level === 'warn' ? '⚠ ' : '✓ '}
       {text}
     </NavLink>
   )

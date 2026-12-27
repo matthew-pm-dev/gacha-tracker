@@ -36,7 +36,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 | Gifts and free promos | Gift: currency counts, spend doesn't. Free promo: a 100% discount |
 | Pull tracking | Logging live while pulling is the point; history-file import is a later extra |
 
-**Backup layers:** (1) persistent storage request, (2) automatic dated backups to a folder (File System Access API; Brave has it off by default, under brave://flags), (3) manual export/import with a "last backup" warning, (4) restore points before risky actions, (5) versioned data format with upgrade steps.
+**Backup layers:** (1) persistent storage request, (2) automatic dated backups to a folder (File System Access API; Brave has it off by default, under brave://flags), (3) manual export/import with a "last backup" warning (yellow after 7 days, red after 30 until dismissed), (4) restore points before risky actions, (5) versioned data format with upgrade steps.
 
 ## Phases
 

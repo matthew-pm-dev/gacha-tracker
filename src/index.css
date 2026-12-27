@@ -79,6 +79,11 @@ a { color: var(--accent); }
 .backup-status { font-size: 0.85rem; }
 .sidebar a.backup-status.warn { color: var(--warn); }
 .sidebar a.backup-status.ok { color: var(--good); }
+/* No backup for 30 days: red and pulsing until it's clicked. */
+.backup-urgent { display: flex; flex-direction: column; margin-bottom: 0.35rem; padding: 0.45rem 0.6rem; font-size: 0.85rem; line-height: 1.3; text-align: left; color: var(--bg); background: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius); }
+.backup-urgent, .timer-note.wrong { animation: urgent-pulse 1.4s ease-in-out infinite; }
+@keyframes urgent-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 40%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .backup-urgent, .timer-note.wrong { animation: none; } }
 main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; container: page / inline-size; }
 main.swiping { overflow-x: clip; } /* the page slides sideways with the finger (switchGames.ts) */
 
@@ -424,6 +429,7 @@ button.help {
   .game-picker { display: block; flex: 1; min-width: 0; max-width: 18rem; margin-left: auto; }
   .side-foot { position: fixed; bottom: 0; left: 0; right: 0; z-index: 9; height: var(--bottom-bar); flex-direction: row; align-items: center; justify-content: space-between; padding: 0 0.6rem; background: var(--surface); border-top: 1px solid var(--border); white-space: nowrap; }
   .side-foot > :only-child { margin-left: auto; }
+  .backup-urgent { margin: 0; padding: 0.1rem 0.35rem; font-size: 0.8rem; line-height: 1.15; } /* two lines, so the link beside it still fits */
   main { padding: 1rem 1rem calc(var(--bottom-bar) + 2rem); }
 }
 
@@ -757,11 +763,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .timer-note.right h4 { color: var(--good); }
 .timer-note.unread { border-left-color: var(--warn); }
 .timer-note.unread h4 { color: var(--warn); }
-/* The game's timer is wrong for these combos. Stays in view while scrolling, and pulses until it's fixed. */
-.timer-note.wrong { position: sticky; top: 0.5rem; z-index: 2; background: var(--bad); border-color: var(--bad); animation: timer-pulse 1.4s ease-in-out infinite; }
+/* The game's timer is wrong for these combos. Stays in view while scrolling, and pulses until it's fixed (urgent-pulse, above). */
+.timer-note.wrong { position: sticky; top: 0.5rem; z-index: 2; background: var(--bad); border-color: var(--bad); }
 .timer-note.wrong, .timer-note.wrong p { color: var(--bg); }
-@keyframes timer-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 40%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .timer-note.wrong { animation: none; } }
 .recruit-combos { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
 /* --stars: the rarity's color, for a combo's guarantee and for each operator. */
 .stars-1 { --stars: var(--muted); }

@@ -60,6 +60,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `events.ts`: event status, sections, monthly resets
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
+- `backupstatus.ts`: when the last backup is too old
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
 **`src/db/`**: `db.ts` (Dexie schema), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).

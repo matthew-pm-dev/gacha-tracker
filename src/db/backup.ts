@@ -166,7 +166,7 @@ export async function importData(json: string): Promise<BackupFile> {
     await db.pulls.clear()
     await db.banners.bulkPut(file.banners)
     await db.pulls.bulkPut(file.pulls)
-    const keep = await db.settings.where('key').anyOf([...DEVICE_ONLY_KEYS, 'lastBackupAt', 'lastBackupKind']).toArray()
+    const keep = await db.settings.filter((s) => DEVICE_ONLY_KEYS.includes(s.key) || s.key.startsWith('lastBackup')).toArray()
     await db.settings.clear()
     await db.purchases.bulkPut(file.purchases)
     await db.customItems.bulkPut(file.customItems)
