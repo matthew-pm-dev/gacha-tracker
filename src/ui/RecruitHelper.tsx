@@ -5,6 +5,7 @@ import type { Box } from '../calc/recruitscreen'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import type { RecruitConfig } from '../games/recruit/types'
 import type { GameId } from '../games/types'
+import { prepareOcr } from '../lib/ocr'
 import { canShareScreen } from '../lib/screen'
 import { setNotice } from './notices'
 import { ScreenshotButton } from './ScreenshotButton'
@@ -53,6 +54,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
   const view = useRef<HTMLCanvasElement>(null)
   const reader = useRef<RecruitReader | null>(null)
 
+  useEffect(prepareOcr, [])
   useEffect(() => {
     const r = new RecruitReader(
       cfg,

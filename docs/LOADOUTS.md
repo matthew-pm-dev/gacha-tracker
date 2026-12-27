@@ -29,7 +29,7 @@ Check the terms of each game before adding it.
 
 ## The tab
 
-- **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts), sort. "Add character" lists all others,
+- **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts), sort. "Add character" lists all others, newest first,
   and opens the page of the one picked. The Traveler is one entry, without an element.
 - **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the day of the buff: those are the ones played
   most. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with

@@ -69,7 +69,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
-**`src/lib/`**: money, dates, exchange rates, ids, looking at a shared window (`screen.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
+**`src/lib/`**: money, dates, exchange rates, ids, reloading a page older than the site (`updates.ts`), looking at a shared window (`screen.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `CardSizeButton.tsx`: how long its cards get · `SortableCards.tsx`: cards that can be dragged into another order · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings

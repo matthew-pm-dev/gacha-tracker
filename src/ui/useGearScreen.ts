@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GearConfig } from '../games/gear/types'
+import { prepareOcr } from '../lib/ocr'
 import { allowSounds } from '../lib/sounds'
 import { GearReader, type GearJob, type GearState, type SeenPiece } from './gearReader'
 import { setNotice } from './notices'
@@ -16,6 +17,7 @@ export function useGearScreen(cfg: GearConfig) {
   const reader = useRef<GearReader | null>(null)
   const listener = useRef<Listener | null>(null)
 
+  useEffect(prepareOcr, [])
   useEffect(() => {
     const r = new GearReader(
       cfg,

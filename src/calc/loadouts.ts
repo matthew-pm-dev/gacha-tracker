@@ -73,11 +73,11 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
 export type RosterSort = 'new' | 'name' | 'element' | 'recent'
 
 /** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most. `last`: when their builds changed. */
-export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned: boolean; last: string }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
+export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
   const since = (c: T) => [c.released, c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
   const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
-  const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) : by === 'element' ? element(a) - element(b) : by === 'recent' ? b.last.localeCompare(a.last) : 0)
-  return [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || order(a, b) || a.name.localeCompare(b.name))
+  const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)
+  return [...list].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || order(a, b) || a.name.localeCompare(b.name))
 }
 
 export interface SharedChange {

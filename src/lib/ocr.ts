@@ -8,10 +8,18 @@ import { grayPgm, toPgm } from './pgm'
 
 const full = (url: string) => new URL(url, document.baseURI).href
 
+const library = () => import('tesseract.js')
+
+/**
+ * Loads the small part of the library that changes its name with every update of the site. Call it when a page that
+ * reads is opened: an update after that can't break it any more (see updates.ts).
+ */
+export const prepareOcr = () => void library().catch(() => {})
+
 let loading: Promise<Reader> | null = null
 
 async function newReader(): Promise<Reader> {
-  const { createWorker, PSM } = await import('tesseract.js')
+  const { createWorker, PSM } = await library()
   const reader = await createWorker('eng', 1, {
     workerPath: full(workerUrl),
     corePath: full(coreUrl),

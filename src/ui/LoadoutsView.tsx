@@ -105,7 +105,7 @@ function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: Ge
     // On a phone, the keyboard would cover the list.
     if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector('input')?.focus()
   }, [])
-  const shown = filterCharacters(list, filter)
+  const shown = sortRoster(filterCharacters(list, filter), 'new', game.cfg)
   return (
     <dialog ref={dialog} className="add-character" onClose={onClose}>
       <form
