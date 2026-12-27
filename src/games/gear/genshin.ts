@@ -1,9 +1,9 @@
-import type { GearConfig, GearSet } from './types'
+import type { GearCharacter, GearConfig, GearSet } from './types'
 
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 
 // Roll values: the game's own data, from Genshin Optimizer (libs/gi/stats/Data/Artifacts). Main stats: the wiki's Artifact/Scaling.
-// The sets are written by scripts/gear/update.ts.
+// The sets, characters and pictures are written by scripts/gear/update.ts.
 export const genshinGear: GearConfig = {
   slots: [
     { id: 'flower', label: 'Flower of Life', mains: ['hp'] },
@@ -44,4 +44,17 @@ export const genshinGear: GearConfig = {
   totalRolls: { 5: [8, 9], 4: [6, 7] },
   wearButton: { own: 'Remove', others: ['Switch', 'Equip'] },
   sets: () => import('./genshin-sets.json').then((m) => m.default as unknown as GearSet[]),
+  characters: () => import('./genshin-characters.json').then((m) => m.default as GearCharacter[]),
+  elements: ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'],
+  weapons: ['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'],
+  statIcons: {
+    ...Object.fromEntries(['pyro', 'hydro', 'electro', 'cryo', 'anemo', 'geo', 'dendro', 'physical'].map((e) => [e, { file: `stat-${e}` }])),
+    hp: { file: 'stat-health' }, 'hp%': { file: 'stat-health' },
+    atk: { file: 'stat-attack' }, 'atk%': { file: 'stat-attack' },
+    def: { file: 'stat-defense' }, 'def%': { file: 'stat-defense' },
+    em: { file: 'stat-elemental-mastery' }, er: { file: 'stat-energy-recharge' }, heal: { file: 'stat-healing' },
+    cr: { file: 'stat-critical-hit' }, cd: { file: 'stat-critical-hit', ring: true },
+  },
+  ownNames: ['Traveler', 'Wanderer'],
+  buffs: {},
 }

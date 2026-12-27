@@ -1,6 +1,7 @@
 import type { EventMark, EventPhases } from '../calc/events'
 import { dropOld, type CustomEvent } from '../calc/customevents'
 import { CARD_ROWS, type CardSize } from '../calc/eventcards'
+import type { RosterSort } from '../calc/loadouts'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
@@ -65,6 +66,8 @@ export interface GameSettings {
   customEvents: CustomEvent[]
   /** What the recruitment helper lists besides the good combos. */
   recruitShow: { robots: boolean; threeStars: boolean }
+  /** Order of the characters on the Loadouts tab. */
+  rosterSort: RosterSort
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -90,6 +93,7 @@ export const GAME_DEFAULTS: GameSettings = {
   eventPins: [],
   customEvents: [],
   recruitShow: { robots: true, threeStars: false },
+  rosterSort: 'new',
 }
 
 export interface GlobalSettings {

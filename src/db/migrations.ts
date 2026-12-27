@@ -71,5 +71,11 @@ export function migrateBackup(raw: unknown): unknown {
     r.loadouts ??= []
     b.format = 7
   }
+  // v7 → v8: roster added.
+  if (b.format === 7) {
+    const r = b as RawBackup & { roster?: unknown[] }
+    r.roster ??= []
+    b.format = 8
+  }
   return raw
 }

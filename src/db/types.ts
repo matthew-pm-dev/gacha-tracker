@@ -143,6 +143,19 @@ export interface GearPiece {
   createdAt: string
 }
 
+/** A character added to the Loadouts tab. Ones with builds are shown there without this too. */
+export interface RosterEntry {
+  /** Game and character, so nobody is in it twice. */
+  id: string
+  gameId: GameId
+  character: string
+  createdAt: string
+  /** One of the player's favorites, which come first. */
+  pinned?: boolean
+  /** Substats the game recommends for them (true) or doesn't (false), as far as seen on their screen. */
+  recommended?: Record<string, boolean>
+}
+
 /** A saved build: which piece a character wears in each slot. */
 export interface Loadout {
   id: string

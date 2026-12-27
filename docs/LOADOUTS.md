@@ -1,7 +1,7 @@
 # Artifact builds: design
 
 Saves which artifacts a character wears, and finds them again among hundreds. Genshin first; made so other games with
-similar gear mostly need their own rules. On Genshin's Utilities tab. Read [SCREEN-READING.md](SCREEN-READING.md) first.
+similar gear mostly need their own rules. On Genshin's Loadouts tab. Read [SCREEN-READING.md](SCREEN-READING.md) first.
 
 ## Rules it has to keep
 
@@ -14,22 +14,54 @@ Check the terms of each game before adding it.
 
 - **One screen for everything:** a character's artifacts, on the screen for switching them, one piece at a time.
 - **Saving:** the worn piece is always first and selected, also with a set filter on. The player goes through the five slots; a beep means go on.
-- **Equipping:** the app says which set to filter for. The player clicks one piece after another: a beep means next, another sound means this one.
-  The slot is read off the screen, so any order works. The big set comes first, so the filter is set only once.
+- **Equipping:** the app shows what to filter for, large, with the set's icon. The player clicks one piece after another: a beep means next, another
+  sound means this one. The slot is read off the screen, so any order works.
+  - 4+1: filter for the big set. 2+2: filter for both at once, and each slot says which set to look for. Changing the filter takes longer than a few more pieces.
+  - Off pieces come last, with their own icon: turn the filter off and click only pieces that look like it (usually faster), or filter for the set.
 - A filter for the main stat isn't suggested: the game sorts good ones to the top.
 - **Whose piece it is:** the button under the panel says "Remove" only on what the character on screen wears ("Switch" on anything else, or
-  "Equip" when the slot is empty). Only those pieces tell the character's name. With an empty slot the game selects a piece of someone else, or of nobody: the app asks,
-  with its own sound, and the player can use it anyway or go on. Never refuse it: builds sharing pieces is what this is for.
+  "Equip" when the slot is empty). The name at the bottom is only whoever wears the piece: the game never shows whose screen it is.
+- **Never ask or refuse because of who wears a piece.** Collecting pieces for a second build without putting them on is normal. Whatever is clicked goes into its
+  slot, the last one clicked counts, and there's only a small "Worn by …". Warnings must not get in the way.
 - Only fully leveled pieces: 5★ +20 and 4★ +16. No weapons.
-- A rerolled piece is another piece. When one can't be found, the player puts on another and edits the build.
+- A rerolled piece is another piece. When one can't be found, the player swaps that slot of the build.
 - Pieces are kept once and shared between builds. Replacing one offers to change the other builds that have it.
+
+## The tab
+
+- **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts), sort. "Add character" lists all others,
+  and opens the page of the one picked. The Traveler is one entry, without an element.
+- **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the day of the buff: those are the ones played
+  most. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
+  their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand.
+- **Removing a character** with builds asks first, and makes a restore point.
+- **A character's page** has its own address. Each build is a box with its five pieces: icon, main stat, substats with stat icons. CRIT DMG has the CRIT
+  icon with a ring, because the game uses one icon for both. Buttons have words, not only icons.
+- **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. Never add how good each roll was, or stat totals: that's
+  what optimizers are for. On touch screens, tapping a piece opens the swap screen, which shows the same card.
+- **Recommended substats** are gold. The game's own choice: it puts a lighter bar behind them, for the character on screen. The app remembers it per character while
+  saving, swapping or equipping (`recommendedLines`, `learnRecommended`), so it fills in with use. Only when it's sure whose screen is open: the last worn piece was theirs.
+  When equipping, the match being put on counts as that.
+- **Rolls** are the number in brackets, the first one included. Worked out from the values when shown, never saved (`rollSplit`): of made-up pieces, 99.3% came out right.
+  A few values can come from two numbers of rolls; then it's the likelier one.
+- **Swapping:** clicking a piece (or an empty slot) changes only that one, for a piece read off the game or one from another build. Old and new are side by side
+  before anything changes.
+- **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").
+- **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
+- **Names:** the character comes from the page, not from the screen. The name on screen is only compared, for the "Worn by …" note. The Traveler
+  and the Wanderer have the player's own name (`ownNames`), so the first name read is taken. Builds saved under a name with a wrong letter are shown under the right one (`characterFor`).
+- **Sharing** goes on while moving between characters and builds, and stops when leaving the tab. Its button is in the header, for starting and stopping.
 
 ## Files
 
-- `src/ui/LoadoutHelper.tsx`: the page · `src/ui/LoadoutPieces.tsx`: a build's pieces · `src/ui/gearReader.ts`: the loop
+- `src/ui/LoadoutsView.tsx`: the tab, the characters and adding one · `CharacterBuilds.tsx`: a character's page · `RemoveCharacter.tsx`
+- `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: the three things that read the game · `GearStatus.tsx`: their big box
+- `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
+- `useGearScreen.ts`: the shared window · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
-- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`: sets and piece names, by `scripts/gear/update.ts` (daily, `gear.yml`)
+- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
+- `src/assets/gear/genshin/`: portraits, pieces and icons, by the same updater; `art.ts` finds them by name. About 5 MB, each loaded only when shown
 
 ## Reading
 
@@ -53,12 +85,13 @@ Three text readers work at once (about 50 MB each). Looks must never pile up: `s
 
 ## Later
 
-- The final layout: pick the character first, then save or equip a build for them, like most character planners do. The name then doesn't have to be read,
-  so don't put more work into recognizing names.
-- When equipping starts, show the sets to filter for first and large, with their names and the icon of each set's flower:
-  - 4+1: filter for the big set.
-  - 2+2: filter for both at once, and say in each slot which of the two to check. The lists stay short, and that's faster than changing the filter.
-  - Off pieces: show the set, and suggest either filtering for it or turning the filter off and clicking only pieces of that set (usually faster).
+- **Suggest saved pieces that suit the character** when swapping. Only worth it if it knows which main stats and substats the character wants: a healing circlet
+  for a damage dealer is worse than nothing. Needs a reliable list for every character, and none was found (2026-12-27):
+  - The Genshin Helper Team's sheet ([REFERENCES.md](REFERENCES.md)) had nearly everyone, but it's free text and stopped in June 2026 (6.6). It moved to a new website, not looked at yet: check that first.
+  - Game-data projects (genshin-db and the like) seem to have no build advice; only their descriptions were looked at. The wiki search found nothing either.
+  - The game has an "Artifact Recommendations" button on the same screen. What it shows hasn't been looked at.
+
+- **Teams:** group characters into the teams the player uses, to equip builds on all four without looking up each one.
 - Other games: their rules, panel layout and names; check first what loadouts they have themselves.
 - Other window shapes than 16:9, HDR, and languages other than English.
 - An always-on-top window.

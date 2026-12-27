@@ -237,8 +237,6 @@ export interface PullConfig {
 
 /** Helpers for playing the game (the Utilities tab). */
 export interface UtilitiesConfig {
-  /** Saving and finding gear loadouts. */
-  gear?: GearConfig
   /** Arknights' recruitment: reads the tags off the screen and finds guaranteed combos. */
   recruit?: RecruitConfig
 }
@@ -276,6 +274,8 @@ export interface GameConfig {
   /** Events and end game resets (the Events tab). */
   events?: EventsConfig
   utilities?: UtilitiesConfig
+  /** Saving and finding gear, on the Loadouts tab. */
+  gear?: GearConfig
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

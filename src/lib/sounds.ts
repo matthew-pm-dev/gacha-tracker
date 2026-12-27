@@ -5,11 +5,13 @@ let audio: AudioContext | null = null
 /** Browsers only allow sound after a click, so call this from one. */
 export function allowSounds() {
   audio ??= new AudioContext()
-  void audio.resume()
+  // It can also be stopped later, like when the speakers change.
+  if (audio.state !== 'running') void audio.resume()
 }
 
 /** Notes one after another: pitch, when it starts and how long it lasts, in seconds. */
 function play(notes: [pitch: number, at: number, length: number][], volume: number) {
+  allowSounds()
   if (!audio) return
   for (const [pitch, at, length] of notes) {
     const start = audio.currentTime + at
@@ -29,7 +31,5 @@ export const sounds = {
   found: () => play([[784, 0, 0.14], [1047, 0.11, 0.14], [1319, 0.22, 0.35]], 0.35),
   /** Falls: went past the right one. */
   back: () => play([[880, 0, 0.13], [587, 0.13, 0.13], [392, 0.26, 0.3]], 0.35),
-  /** Rises like a question. */
-  ask: () => play([[440, 0, 0.12], [440, 0.16, 0.12], [622, 0.32, 0.25]], 0.35),
   problem: () => play([[220, 0, 0.25]], 0.35),
 }

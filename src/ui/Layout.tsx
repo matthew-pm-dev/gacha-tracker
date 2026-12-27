@@ -26,6 +26,9 @@ function useAutoBackup() {
         db.customItems.toArray(),
         db.banners.toArray(),
         db.pulls.toArray(),
+        db.gear.toArray(),
+        db.loadouts.toArray(),
+        db.roster.toArray(),
         // All settings except backup bookkeeping (which changes on every backup).
         db.settings.filter((s) => !s.key.startsWith('lastBackup')).toArray(),
       ]),
@@ -146,7 +149,7 @@ function GameLinks({ go }: { go: (direction: Direction) => void }) {
             {gameTabs(g)
               .filter((t) => t.quick)
               .map((t) => (
-                <NavLink key={t.id} to={gamePath(g, t.id)} end title={t.label} aria-label={`${g.name}: ${t.label}`}>
+                <NavLink key={t.id} to={gamePath(g, t.id)} end={t.id === 'summary'} title={t.label} aria-label={`${g.name}: ${t.label}`}>
                   <TabIcon tab={t.id} />
                 </NavLink>
               ))}

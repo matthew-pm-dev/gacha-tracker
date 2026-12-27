@@ -24,10 +24,33 @@ export interface GearConfig {
   wearButton: { own: string; others: string[] }
   /** The list of sets, loaded when it's needed. */
   sets: () => Promise<GearSet[]>
+  /** The game's characters, loaded when they're needed. */
+  characters: () => Promise<GearCharacter[]>
+  /** The picture for each stat. `ring`: it's shared with another stat, so this one gets a ring around it. */
+  statIcons: Record<string, { file: string; ring?: boolean }>
+  /** In the order of the game's own filter. */
+  elements: string[]
+  weapons: string[]
+  /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
+  ownNames: string[]
+  /** Buffs the updater doesn't find, by character: they sort like new ones from that day. */
+  buffs: Record<string, string>
 }
 
 /** A set, and what its pieces are called, by slot. */
 export interface GearSet {
   name: string
   pieces: Record<string, string>
+}
+
+export interface GearCharacter {
+  name: string
+  /** Missing when it can change. */
+  element?: string
+  weapon: string
+  stars: number
+  /** When they came out. Missing when it isn't known yet. */
+  released?: string
+  /** When the game last improved them, if it has. */
+  buffed?: string
 }

@@ -1,5 +1,5 @@
 import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, matchSlot, readSubstat, verdict, type Lines, type Substat } from '../calc/gear'
-import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
+import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, recommendedLines, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
 import type { Box } from '../calc/recruitscreen'
 import type { GearConfig } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
@@ -58,6 +58,8 @@ export interface SeenPiece {
   own?: boolean
   /** It was put on while the app watched. */
   putOn?: boolean
+  /** Substats the game recommends for the character on screen (true) or not (false), as far as this piece shows. */
+  recommended?: Record<string, boolean>
   /** The panel, with what drifts by removed. */
   picture: ImageData
 }
@@ -347,6 +349,12 @@ export class GearReader {
     }
   }
 
+  private recommended(p: Current): Record<string, boolean> {
+    const { data, width, height } = p.picture
+    const marks = recommendedLines(data, width, height, p.starsY, p.scale)
+    return Object.fromEntries(p.lines.flatMap((l, i) => (l && marks[i] !== null ? [[l.id, marks[i]]] : [])))
+  }
+
   /** Whether a match is worn, or was just put on. */
   private async checkWorn(p: Current) {
     const run = this.run
@@ -357,6 +365,7 @@ export class GearReader {
       if (run !== this.run || this.current !== p || own === null) return
       p.putOn = own && p.own === false
       p.own = own
+      p.recommended = this.recommended(p)
       if (own) this.onDetails(p)
     } finally {
       p.reading = false
@@ -391,6 +400,7 @@ export class GearReader {
       if (!checked && again.every((l) => l)) p.lines = again
       // Without a name, nobody wears it or it couldn't be read: one more look.
       const done = !!piece && !!main && checked && own !== null && (!!wornBy || (!own && p.detailsTries > 1))
+      p.recommended = this.recommended(p)
       p.details = { piece, main, own, wornBy, checked, done, final: done || p.detailsTries >= DETAILS_TRIES }
       this.onDetails(p)
     } finally {

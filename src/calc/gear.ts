@@ -51,6 +51,54 @@ export function fitsTogether(cfg: GearConfig, substats: Substat[], rarity: numbe
   return [...totals].some((t) => t >= least && t <= most)
 }
 
+const spreads = new WeakMap<number[], Map<number, number>[]>()
+
+/** For every number of rolls: each sum they can give, in hundredths, with how likely it is. */
+function rollSpread(rolls: number[], most: number): Map<number, number>[] {
+  const known = spreads.get(rolls)
+  if (known) return known
+  const all = [new Map([[0, 1]])]
+  for (let n = 1; n <= most; n++) {
+    const next = new Map<number, number>()
+    for (const [sum, p] of all[n - 1]) for (const r of rolls) next.set(sum + Math.round(r * 100), (next.get(sum + Math.round(r * 100)) ?? 0) + p / rolls.length)
+    all.push(next)
+  }
+  spreads.set(rolls, all)
+  return all
+}
+
+/**
+ * How many rolls went into each substat of a maxed piece, the first one included. Some values can come from two numbers
+ * of rolls (four high ones or five low ones). Then it's the likeliest split that adds up to what a piece can have.
+ */
+export function rollSplit(cfg: GearConfig, substats: Substat[], rarity: number): number[] | null {
+  const total = cfg.totalRolls[rarity]
+  if (!total) return null
+  const [least, most] = total
+  const options = substats.map((s) => {
+    const stat = cfg.substats.find((x) => x.id === s.id)
+    if (!stat?.rolls[rarity]) return []
+    const room = stat.percent ? 5.1 : 51
+    return rollSpread(stat.rolls[rarity], most - cfg.substatCount + 1).flatMap((sums, n) => {
+      let p = 0
+      for (const [sum, chance] of sums) if (Math.abs(sum - s.value * 100) <= room) p += chance
+      // Rolls after the first land on any substat, so many on the same one are rarer.
+      for (let k = 2; k < n; k++) p /= k
+      return n && p ? [{ n, p }] : []
+    })
+  })
+  let best: { split: number[]; p: number } | null = null
+  const go = (i: number, split: number[], sum: number, p: number) => {
+    if (i === options.length) {
+      if (sum >= least && sum <= most && (!best || p > best.p)) best = { split, p }
+      return
+    }
+    for (const o of options[i]) if (sum + o.n <= most) go(i + 1, [...split, o.n], sum + o.n, p * o.p)
+  }
+  go(0, [], 0, 1)
+  return (best as { split: number[] } | null)?.split ?? null
+}
+
 function distance(a: string, b: string): number {
   let row = [...b].map((_, i) => i + 1)
   for (let i = 0; i < a.length; i++) {

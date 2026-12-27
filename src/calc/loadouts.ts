@@ -1,9 +1,12 @@
 // Saved builds: which pieces a character wears for a team. Pieces are kept once and shared between builds.
 import type { GearPiece, Loadout } from '../db/types'
-import type { GearConfig } from '../games/gear/types'
+import type { GearCharacter, GearConfig } from '../games/gear/types'
+import { similarNames } from './gear'
 
 /** What a piece is, without where it's kept. */
 export type PieceFacts = Omit<GearPiece, 'id' | 'gameId' | 'createdAt'>
+
+export const factsOf = ({ slot, set, main, stars, substats }: PieceFacts): PieceFacts => ({ slot, set, main, stars, substats })
 
 /** Two pieces with the same of everything are taken for the same one. A rerolled piece is another piece. */
 export const pieceKey = (p: PieceFacts) => [p.slot, p.set, p.main, p.stars, ...p.substats.map((s) => `${s.id}=${s.value}`)].join('|')
@@ -15,18 +18,66 @@ export function setCounts(pieces: Pick<GearPiece, 'set'>[]): [set: string, count
   return [...counts].sort((a, b) => b[1] - a[1])
 }
 
-/** The slots in the order to go through them: pieces of the same set together, so its filter is set only once. */
-export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[]): string[] {
-  const sets = setCounts(pieces).map(([set]) => set)
-  const at = (slot: string) => cfg.slots.findIndex((s) => s.id === slot)
-  return [...pieces].sort((a, b) => sets.indexOf(a.set) - sets.indexOf(b.set) || at(a.slot) - at(b.slot)).map((p) => p.slot)
+export interface FilterPlan {
+  /** Sets with two pieces or more, with their slots: filter for these first, all at once. */
+  sets: { set: string; slots: string[] }[]
+  /** Single pieces of other sets, which come last. */
+  off: { set: string; slot: string }[]
 }
 
-/** The name read most often: one of five can have a snowflake over it. */
-export function likelyName(read: string[]): string {
-  const counts = new Map<string, number>()
-  for (const name of read) if (name) counts.set(name, (counts.get(name) ?? 0) + 1)
-  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] ?? ''
+/** What to filter for in the game to find a build's pieces. Changing the filter takes longer than a few more pieces in the list. */
+export function filterPlan(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[]): FilterPlan {
+  const at = (slot: string) => cfg.slots.findIndex((s) => s.id === slot)
+  const slotsOf = (set: string) => pieces.filter((p) => p.set === set).map((p) => p.slot).sort((a, b) => at(a) - at(b))
+  const all = setCounts(pieces).map(([set]) => ({ set, slots: slotsOf(set) }))
+  return {
+    sets: all.filter((s) => s.slots.length > 1).sort((a, b) => b.slots.length - a.slots.length || at(a.slots[0]) - at(b.slots[0])),
+    off: all.filter((s) => s.slots.length === 1).map((s) => ({ set: s.set, slot: s.slots[0] })).sort((a, b) => at(a.slot) - at(b.slot)),
+  }
+}
+
+/** The slots in the order to go through them: first what the filter is set for, then the single pieces. */
+export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[]): string[] {
+  const { sets, off } = filterPlan(cfg, pieces)
+  const main = new Set(sets.flatMap((s) => s.slots))
+  return [...cfg.slots.map((s) => s.id).filter((s) => main.has(s)), ...off.map((o) => o.slot)]
+}
+
+/** The name to suggest for a duplicate: "Main (1)", or the next number that's free. */
+export function copyName(name: string, taken: string[]): string {
+  const base = name.replace(/ \(\d+\)$/, '')
+  for (let n = 1; ; n++) if (!taken.includes(`${base} (${n})`)) return `${base} (${n})`
+}
+
+/** The character a build is for. Names read off the screen can have a wrong letter. */
+export function characterFor(list: GearCharacter[], name: string): GearCharacter | undefined {
+  const same = list.find((c) => c.name === name)
+  if (same) return same
+  const close = list.filter((c) => similarNames(c.name, name))
+  return close.length === 1 ? close[0] : undefined
+}
+
+export interface CharacterFilter {
+  text: string
+  element?: string
+  weapon?: string
+}
+
+/** Any part of the name, without accents or capitals. */
+export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter>>(list: T[], f: CharacterFilter): T[] {
+  const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
+  const text = plain(f.text.trim())
+  return list.filter((c) => plain(c.name).includes(text) && (!f.element || c.element === f.element) && (!f.weapon || c.weapon === f.weapon))
+}
+
+export type RosterSort = 'new' | 'name' | 'element' | 'recent'
+
+/** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most. `last`: when their builds changed. */
+export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned: boolean; last: string }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
+  const since = (c: T) => [c.released, c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
+  const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
+  const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) : by === 'element' ? element(a) - element(b) : by === 'recent' ? b.last.localeCompare(a.last) : 0)
+  return [...list].sort((a, b) => Number(b.pinned) - Number(a.pinned) || order(a, b) || a.name.localeCompare(b.name))
 }
 
 export interface SharedChange {

@@ -2,7 +2,7 @@ import { pieceKey, sharedChanges, type PieceFacts, type SharedChange } from '../
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
 import { db } from './db'
-import type { GearPiece, Loadout } from './types'
+import type { GearPiece, Loadout, RosterEntry } from './types'
 
 /** Removes pieces no build has any more. */
 async function dropUnused(gameId: GameId) {
@@ -49,6 +49,16 @@ export async function applyShared(gameId: GameId, changes: SharedChange[]) {
   })
 }
 
+export async function renameLoadout(id: string, name: string) {
+  await db.loadouts.update(id, { name, updatedAt: new Date().toISOString() })
+}
+
+/** Another build with the same pieces. */
+export async function duplicateLoadout(l: Loadout, name: string) {
+  const now = new Date().toISOString()
+  await db.loadouts.add({ ...l, id: newId(), name, createdAt: now, updatedAt: now })
+}
+
 export async function deleteLoadout(l: Loadout): Promise<{ loadout: Loadout; pieces: GearPiece[] }> {
   return db.transaction('rw', db.loadouts, db.gear, async () => {
     const pieces = (await db.gear.bulkGet(Object.values(l.pieces))).filter((p) => p !== undefined)
@@ -62,5 +72,33 @@ export async function restoreLoadout({ loadout, pieces }: { loadout: Loadout; pi
   await db.transaction('rw', db.loadouts, db.gear, async () => {
     await db.gear.bulkPut(pieces)
     await db.loadouts.put(loadout)
+  })
+}
+
+const rosterId = (gameId: GameId, character: string) => `${gameId}:${character}`
+
+/** Changes what's kept about a character, and puts them on the roster if they aren't there. */
+async function updateRoster(gameId: GameId, character: string, change: (r: RosterEntry) => Partial<RosterEntry>) {
+  await db.transaction('rw', db.roster, async () => {
+    const id = rosterId(gameId, character)
+    const old = (await db.roster.get(id)) ?? { id, gameId, character, createdAt: new Date().toISOString() }
+    await db.roster.put({ ...old, ...change(old) })
+  })
+}
+
+export const addToRoster = (gameId: GameId, character: string) => updateRoster(gameId, character, () => ({}))
+
+export const setPinned = (gameId: GameId, character: string, pinned: boolean) => updateRoster(gameId, character, () => ({ pinned }))
+
+/** Remembers which substats the game recommends for a character. What was seen last counts: the game can change its mind. */
+export const learnRecommended = (gameId: GameId, character: string, seen: Record<string, boolean>) =>
+  updateRoster(gameId, character, (r) => ({ recommended: { ...r.recommended, ...seen } }))
+
+/** Takes a character off the roster, with these builds of theirs. */
+export async function removeFromRoster(gameId: GameId, character: string, builds: Loadout[] = []) {
+  await db.transaction('rw', db.roster, db.loadouts, db.gear, async () => {
+    await db.roster.delete(rosterId(gameId, character))
+    await db.loadouts.bulkDelete(builds.map((b) => b.id))
+    await dropUnused(gameId)
   })
 }

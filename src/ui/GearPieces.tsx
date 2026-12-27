@@ -1,0 +1,159 @@
+import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { rollSplit } from '../calc/gear'
+import type { PieceFacts } from '../calc/loadouts'
+import type { Loadout } from '../db/types'
+import { gearArt } from '../games/gear/art'
+import { pieceName, type GearGame } from './gearText'
+
+const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
+
+function StatIcon({ game, id, label }: { game: GearGame; id: string; label: string }) {
+  const icon = game.cfg.statIcons[id]
+  const src = icon && gearArt(game.gameId, 'icons', icon.file)
+  return src ? <img className={icon.ring ? 'stat-icon ring' : 'stat-icon'} src={src} alt={label} /> : <small>{label}</small>
+}
+
+/** A stat of a piece: its label and its value as the game shows it. */
+function stats({ cfg, recommended }: GearGame, p: PieceFacts) {
+  const rolls = rollSplit(cfg, p.substats, p.stars)
+  const main = cfg.mains.find((m) => m.id === p.main)
+  return {
+    main: { id: p.main, label: main?.label ?? p.main, value: main ? valueText(main.max[p.stars], main.percent) : '' },
+    subs: p.substats.map((s, i) => {
+      const stat = cfg.substats.find((x) => x.id === s.id)
+      return { look: recommended?.[s.id] ? 'good-stat' : undefined, rolls: rolls?.[i], id: s.id, label: stat?.label ?? s.id, value: valueText(s.value, !!stat?.percent) }
+    }),
+  }
+}
+
+const rolls = (n?: number) => n && <small title={`${n} ${n === 1 ? 'roll' : 'rolls'}`}>({n})</small>
+
+/** The icon of one of a set's pieces. Without `slot`, the one the game shows for the set. */
+export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot?: string }) {
+  const pieces = game.sets.find((s) => s.name === set)?.pieces ?? {}
+  const name = slot ? pieces[slot] : game.cfg.slots.map((s) => pieces[s.id]).find((n) => n)
+  return <img className="set-icon" src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
+}
+
+/** A piece like on the game's own card. `used`: the builds that have it. `here`: the build it's shown in. */
+export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string }) {
+  const { main, subs } = stats(game, piece)
+  const only = used?.length === 1 && used[0].id === here
+  return (
+    <div className="piece-card">
+      <div className="top">
+        <SetIcon game={game} set={piece.set} slot={piece.slot} />
+        <b className="name">{pieceName(game, piece)}</b>
+        <small>{game.cfg.slots.find((s) => s.id === piece.slot)?.label}</small>
+        <small className="main-name">{main.label}</small>
+        <b className="main-value">{main.value}</b>
+        <span className="stars" aria-label={`${piece.stars} stars`}>
+          {'★'.repeat(piece.stars)}
+        </span>
+      </div>
+      <div className="bottom">
+        <span className="level">+{game.cfg.maxLevel[piece.stars]}</span>
+        <ul>
+          {subs.map((s) => (
+            <li key={s.id} className={s.look}>
+              <StatIcon game={game} id={s.id} label="" />
+              {s.label}
+              <b>{s.value}</b>
+              {rolls(s.rolls)}
+            </li>
+          ))}
+        </ul>
+        <b className="set">{piece.set}</b>
+        {used && used.length > 0 && (
+          <div className="used">
+            <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
+            {(only ? [] : used).map((l) => (
+              <div key={l.id}>
+                {l.character}: {l.name}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const CARD_WIDTH = 290
+
+/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. */
+export function PieceBox({ game, piece, used, here, title, swap, onClick }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void }) {
+  const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
+  const { main, subs } = stats(game, piece)
+  const open = (el: HTMLElement) => {
+    const r = el.getBoundingClientRect()
+    const left = Math.max(8, Math.min(document.documentElement.clientWidth - CARD_WIDTH - 8, r.left + r.width / 2 - CARD_WIDTH / 2))
+    // On whichever side has more room.
+    setAt(window.innerHeight - r.bottom > r.top ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 })
+  }
+  return (
+    <button
+      type="button"
+      className="piece-box"
+      aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
+      onClick={() => {
+        setAt(null)
+        onClick?.()
+      }}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && open(e.currentTarget)}
+      onPointerLeave={() => setAt(null)}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && open(e.currentTarget)}
+      onBlur={() => setAt(null)}
+    >
+      <span className="art">
+        <SetIcon game={game} set={piece.set} slot={piece.slot} />
+        <span className="main-stat">
+          <StatIcon game={game} id={main.id} label={main.label} />
+          {main.value}
+        </span>
+      </span>
+      <span className="subs">
+        {subs.map((s) => (
+          <span key={s.id} className={s.look}>
+            <StatIcon game={game} id={s.id} label={s.label} />
+            {s.value}
+            {rolls(s.rolls)}
+          </span>
+        ))}
+      </span>
+      {swap && (
+        <span className="swap-mark">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" />
+          </svg>
+        </span>
+      )}
+      {at &&
+        createPortal(
+          <div className="piece-pop" style={{ width: CARD_WIDTH, ...at }}>
+            <PieceCard game={game} piece={piece} used={used} here={here} />
+          </div>,
+          document.body,
+        )}
+    </button>
+  )
+}
+
+/** A slot without a piece. */
+export function EmptySlot({ game, slot, children, onClick }: { game: GearGame; slot: string; children: ReactNode; onClick?: () => void }) {
+  const inside = (
+    <>
+      <img src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" />
+      <span>{children}</span>
+    </>
+  )
+  const look = 'piece-box empty'
+  return onClick ? (
+    <button type="button" className={look} onClick={onClick}>
+      {inside}
+    </button>
+  ) : (
+    <div className={look}>{inside}</div>
+  )
+}

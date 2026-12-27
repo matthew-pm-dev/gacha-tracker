@@ -56,7 +56,7 @@ export const genshin: GameConfig = {
     ),
   },
   events: genshinEvents,
-  utilities: { gear: genshinGear },
+  gear: genshinGear,
   pullName: 'Intertwined Fate',
   channels: HOYO_CHANNELS,
   catalog: [

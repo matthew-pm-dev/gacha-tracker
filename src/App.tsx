@@ -13,8 +13,8 @@ export default function App() {
         <Route path="shared/:code" element={<SharedPage />} />
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />
-          <Route path="game/:gameId" element={<GamePage />} />
-          <Route path="game/:gameId/:tab" element={<GamePage />} />
+          {/* `item`: something opened on the tab, like a character. One route, so nothing restarts in between. */}
+          <Route path="game/:gameId/:tab?/:item?" element={<GamePage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Routes>

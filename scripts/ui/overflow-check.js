@@ -1,6 +1,7 @@
 // Finds text and buttons that stick out of their box, on every page at many window widths.
 // Run it after layout changes, with realistic data loaded, from the console of the dev server's page:
 //   const { check } = await import('/scripts/ui/overflow-check.js'); await check()
+// Pages inside a tab, like one character's builds: await check(undefined, ['/game/genshin/builds/Amber'])
 // It only looks: nothing is clicked or saved. Takes about a minute.
 
 // Close together: things often only stick out just before the layout changes its number of columns.
@@ -53,10 +54,10 @@ function look(win, found, where) {
   if (root.scrollWidth > root.clientWidth + 1) report(doc.body, 'the page itself scrolls sideways', root.scrollWidth - root.clientWidth)
 }
 
-export async function check(widths = WIDTHS) {
+export async function check(widths = WIDTHS, only) {
   const { GAMES } = await import('/src/games/index.ts')
   const { gameTabs, gamePath } = await import('/src/games/tabs.ts')
-  const pages = ['/', '/?view=events', '/settings', ...GAMES.flatMap((g) => gameTabs(g).map((t) => gamePath(g, t.id)))]
+  const pages = only ?? ['/', '/?view=events', '/settings', ...GAMES.flatMap((g) => gameTabs(g).map((t) => gamePath(g, t.id)))]
   const found = new Map()
   const queue = [...pages]
   const worker = async () => {

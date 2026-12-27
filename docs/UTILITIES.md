@@ -3,7 +3,7 @@
 Small helpers for playing a game, separate from tracking it. Built 2026-12-26 with one: Arknights'
 recruitment helper. A game gets the tab, and its icon in the sidebar, when its settings have `utilities` (`src/games/types.ts`).
 
-Genshin has one too: artifact builds, in [LOADOUTS.md](LOADOUTS.md).
+Genshin's artifact loadouts have a tab of their own: [LOADOUTS.md](LOADOUTS.md).
 
 All utilities share the one tab for now, one after another (`src/ui/UtilitiesView.tsx`), to keep the
 tab bar short. Decide how to organize them once a game has several.

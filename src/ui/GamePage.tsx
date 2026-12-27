@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { NavLink, useParams } from 'react-router-dom'
 import { purchaseAmounts } from '../calc/purchase'
 import { db } from '../db/db'
@@ -19,8 +19,11 @@ import { TabBar } from './TabBar'
 import { UndoBar } from './UndoBar'
 import { UtilitiesView } from './UtilitiesView'
 
+// Loaded when it's opened: it has a long list of pictures.
+const LoadoutsView = lazy(() => import('./LoadoutsView').then((m) => ({ default: m.LoadoutsView })))
+
 export function GamePage() {
-  const { gameId, tab = 'summary' } = useParams()
+  const { gameId, tab = 'summary', item } = useParams()
   const game = getGame(gameId)
   if (!game) return <p>Unknown game.</p>
   if (!game.available) {
@@ -31,7 +34,7 @@ export function GamePage() {
       </section>
     )
   }
-  return <AvailableGame key={game.id} gameId={game.id} tab={tab as TabId} />
+  return <AvailableGame key={game.id} gameId={game.id} tab={tab as TabId} item={item} />
 }
 
 /** What the undo bar can undo: the purchase as saved, and how it was before (none = it was new). */
@@ -43,7 +46,7 @@ interface LastChange {
 
 const TOAST_MS = 12_000
 
-function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
+function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item?: string }) {
   const game = getGame(gameId)!
   const purchases = usePurchases(game.id)
   const items = useItems(game)
@@ -95,7 +98,7 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
         <h1>{game.name}</h1>
         <TabBar current={tab} role="navigation">
           {gameTabs(game).map((t) => (
-            <NavLink key={t.id} to={gamePath(game, t.id)} end>
+            <NavLink key={t.id} to={gamePath(game, t.id)} end={t.id === 'summary'}>
               {t.label}
             </NavLink>
           ))}
@@ -137,6 +140,11 @@ function AvailableGame({ gameId, tab }: { gameId: string; tab: TabId }) {
       {tab === 'pull-history' && game.pulls && <PullHistoryView key={game.id} game={game} cfg={game.pulls} />}
       {tab === 'history' && <HistoryView game={game} purchases={purchases} onEdit={(p) => setEditing(p)} />}
       {tab === 'events' && game.events && <EventsView key={game.id} gameId={game.id} cfg={game.events} />}
+      {tab === 'loadouts' && game.gear && (
+        <Suspense fallback={null}>
+          <LoadoutsView key={game.id} gameId={game.id} cfg={game.gear} path={gamePath(game, 'loadouts')} character={item} />
+        </Suspense>
+      )}
       {tab === 'utilities' && game.utilities && <UtilitiesView gameId={game.id} cfg={game.utilities} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 

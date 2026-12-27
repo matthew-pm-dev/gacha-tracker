@@ -51,7 +51,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `pulldata/`: built-in banner and item lists, loaded on demand (large; don't read whole). The updaters write the JSON; hand fixes are fine, they're kept
 - `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 - `recruit/`: Arknights' recruitment rules and operator list; the updater writes the JSON
-- `gear/`: what artifacts can have, for saved builds; the updater writes the list of sets
+- `gear/`: what artifacts can have, for saved builds; the updater writes the lists of sets and characters. `art.ts`: their pictures, in `src/assets/gear/`
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
 - `purchase.ts`: amounts, splitting a payment · `summary.ts`: totals, pass expiry, first-time doubles
@@ -63,11 +63,11 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `customevents.ts`: the user's own events, their repeats, duplicates of listed ones
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
-- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds
+- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one
 - `backupstatus.ts`: when the last backup is too old
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
 
-**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
+**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
 **`src/lib/`**: money, dates, exchange rates, ids, looking at a shared window (`screen.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
@@ -76,7 +76,8 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `EventsView.tsx`: the Events tab · `CustomEventForm.tsx`: adds and edits the user's own entries · `DuplicateNotice.tsx`: asks, on every page, whether one is the same as a listed event
 - `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo
-- `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `LoadoutHelper.tsx`, `LoadoutPieces.tsx`, `gearReader.ts`: its artifact builds · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
+- `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
+- `LoadoutsView.tsx`: the Loadouts tab · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
@@ -90,7 +91,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/recruit/`**: updater for the recruitment helper's operator list, run daily by GitHub (`recruit.yml`) or by hand: `node scripts/recruit/update.ts`. Rules in [docs/UTILITIES.md](docs/UTILITIES.md).
 
-**`scripts/gear/`**: updater for Genshin's artifact sets, run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`.
+**`scripts/gear/`**: updater for Genshin's artifact sets, characters and their pictures, run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`.
 
 **`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 

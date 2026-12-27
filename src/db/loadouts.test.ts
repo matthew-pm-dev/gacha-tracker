@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { equipOrder, likelyName, pieceKey, setCounts, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { exportData, importData, parseBackup } from './backup'
 import { db } from './db'
-import { applyShared, deleteLoadout, restoreLoadout, saveLoadout } from './loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -13,7 +13,7 @@ const save = (character: string, name: string, pieces: PieceFacts[], id?: string
 const builds = () => db.loadouts.toArray()
 
 beforeEach(async () => {
-  await Promise.all([db.gear.clear(), db.loadouts.clear(), db.snapshots.clear()])
+  await Promise.all([db.gear.clear(), db.loadouts.clear(), db.roster.clear(), db.snapshots.clear()])
 })
 
 describe('saving builds', () => {
@@ -38,6 +38,18 @@ describe('saving builds', () => {
     expect(await save('Amber', 'Renamed', [piece('flower', 'A', 10.5)], one.id)).toEqual([])
   })
 
+  it('duplicates a build, which can then be changed on its own', async () => {
+    await save('Amber', 'One', [piece('flower', 'A'), piece('plume', 'A')])
+    await duplicateLoadout((await builds())[0], 'One (1)')
+    const copy = (await builds()).find((l) => l.name === 'One (1)')!
+    await renameLoadout(copy.id, 'Two')
+    await save('Amber', 'Two', [piece('flower', 'A', 10.5), piece('plume', 'A')], copy.id)
+    const [one, two] = ['One', 'Two'].map(async (n) => (await builds()).find((l) => l.name === n)!)
+    expect((await one).pieces.plume).toBe((await two).pieces.plume)
+    expect((await one).pieces.flower).not.toBe((await two).pieces.flower)
+    expect(await db.gear.count()).toBe(3)
+  })
+
   it('deletes a build with the pieces only it had, and brings them back', async () => {
     await save('Amber', 'One', [piece('flower', 'A'), piece('plume', 'A')])
     await save('Lisa', 'Two', [piece('flower', 'A')])
@@ -49,13 +61,16 @@ describe('saving builds', () => {
 
   it('is part of backups, and older backups still work', async () => {
     await save('Amber', 'One', [piece('flower', 'A')])
+    await addToRoster('genshin', 'Lisa')
     const [json, before] = [await exportData(), await builds()]
     await db.loadouts.clear()
+    await db.roster.clear()
     await importData(json)
     expect(await builds()).toEqual(before)
     expect(await db.gear.count()).toBe(1)
+    expect((await db.roster.toArray()).map((r) => r.character)).toEqual(['Lisa'])
     const old = parseBackup(JSON.stringify({ app: 'gacha-tracker', format: 6, exportedAt: '', purchases: [], customItems: [], settings: [], banners: [], pulls: [] }))
-    expect([old.gear, old.loadouts]).toEqual([[], []])
+    expect([old.gear, old.loadouts, old.roster]).toEqual([[], [], []])
   })
 })
 
@@ -65,11 +80,67 @@ describe('build details', () => {
     expect(setCounts(four)).toEqual([['Main', 4], ['Off', 1]])
     expect(equipOrder(cfg, four)).toEqual(['plume', 'sands', 'goblet', 'circlet', 'flower'])
   })
-  it('takes the name read most often', () => {
-    expect(likelyName(['Amber', 'Arnber', 'Amber'])).toBe('Amber')
-    expect(likelyName([])).toBe('')
+  it('says what to filter for, all sets of two or more at once', () => {
+    expect(filterPlan(cfg, four)).toEqual({ sets: [{ set: 'Main', slots: ['plume', 'sands', 'goblet', 'circlet'] }], off: [{ set: 'Off', slot: 'flower' }] })
+    const two = [piece('flower', 'A'), piece('plume', 'B'), piece('sands', 'A'), piece('goblet', 'C'), piece('circlet', 'B')]
+    expect(filterPlan(cfg, two)).toEqual({ sets: [{ set: 'A', slots: ['flower', 'sands'] }, { set: 'B', slots: ['plume', 'circlet'] }], off: [{ set: 'C', slot: 'goblet' }] })
+    expect(equipOrder(cfg, two)).toEqual(['flower', 'plume', 'sands', 'circlet', 'goblet'])
+    expect(equipOrder(cfg, [piece('circlet', 'B'), piece('flower', 'A')])).toEqual(['flower', 'circlet'])
+  })
+  it('suggests a name for a duplicate', () => {
+    expect(copyName('Main', ['Main'])).toBe('Main (1)')
+    expect(copyName('Main (1)', ['Main', 'Main (1)'])).toBe('Main (2)')
+    expect(copyName('Main', ['Main', 'Main (2)'])).toBe('Main (1)')
   })
   it('sees a rerolled piece as another one', () => {
     expect(pieceKey(piece('flower', 'A'))).not.toBe(pieceKey(piece('flower', 'A', 3.5)))
+  })
+})
+
+describe('characters', () => {
+  const list = [{ name: 'Amber', element: 'Pyro', weapon: 'Bow', stars: 4 }, { name: 'Kujou Sara', element: 'Electro', weapon: 'Bow', stars: 4 }, { name: 'Lisa', element: 'Electro', weapon: 'Catalyst', stars: 4 }]
+  it('are found by a name with a letter read wrong', () => {
+    expect(characterFor(list, 'Lisa')?.name).toBe('Lisa')
+    expect(characterFor(list, 'Kujou Sars')?.name).toBe('Kujou Sara')
+    expect(characterFor(list, 'My Own Name')).toBeUndefined()
+  })
+  it('can be searched and filtered', () => {
+    const names = (f: Parameters<typeof filterCharacters>[1]) => filterCharacters(list, f).map((c) => c.name)
+    expect(names({ text: ' SAR' })).toEqual(['Kujou Sara'])
+    expect(names({ text: '', element: 'Electro' })).toEqual(['Kujou Sara', 'Lisa'])
+    expect(names({ text: '', element: 'Electro', weapon: 'Bow' })).toEqual(['Kujou Sara'])
+  })
+  it('are on the roster once', async () => {
+    await addToRoster('genshin', 'Lisa')
+    await addToRoster('genshin', 'Lisa')
+    expect(await db.roster.count()).toBe(1)
+    await removeFromRoster('genshin', 'Lisa')
+    expect(await db.roster.count()).toBe(0)
+  })
+  it('keep their pin and recommended substats when added again', async () => {
+    await setPinned('genshin', 'Lisa', true)
+    await learnRecommended('genshin', 'Lisa', { cr: true, hp: false })
+    await learnRecommended('genshin', 'Lisa', { hp: true })
+    await addToRoster('genshin', 'Lisa')
+    expect(await db.roster.toArray()).toMatchObject([{ character: 'Lisa', pinned: true, recommended: { cr: true, hp: true } }])
+  })
+  it('can be removed with their builds, but not with pieces others use', async () => {
+    await saveLoadout('genshin', { character: 'Lisa', name: 'One' }, [piece('flower', 'A'), piece('plume', 'A')])
+    await saveLoadout('genshin', { character: 'Amber', name: 'One' }, [piece('flower', 'A')])
+    await removeFromRoster('genshin', 'Lisa', await db.loadouts.filter((l) => l.character === 'Lisa').toArray())
+    expect((await db.loadouts.toArray()).map((l) => l.character)).toEqual(['Amber'])
+    expect((await db.gear.toArray()).map((g) => g.slot)).toEqual(['flower'])
+  })
+  it('come favorites first, then the newest or last improved', () => {
+    const roster = [
+      { name: 'Old', released: '2020-01-01' },
+      { name: 'Improved', released: '2020-01-01', buffed: '2025-01-01' },
+      { name: 'New', released: '2024-01-01' },
+      { name: 'By hand', released: '2020-01-01' },
+      { name: 'Favorite', released: '2019-01-01', pinned: true },
+    ].map((c) => ({ pinned: false, last: '', ...c }))
+    const names = (by: 'new' | 'name') => sortRoster(roster, by, { elements: [], buffs: { 'By hand': '2026-01-01' } }).map((c) => c.name)
+    expect(names('new')).toEqual(['Favorite', 'By hand', 'Improved', 'New', 'Old'])
+    expect(names('name')).toEqual(['Favorite', 'By hand', 'Improved', 'New', 'Old'])
   })
 })

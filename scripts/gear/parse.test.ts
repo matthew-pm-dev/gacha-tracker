@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { setsOf } from './parse.ts'
+import { charactersOf, setsOf, versionsOf, withBuffs } from './parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -9,4 +9,27 @@ it('reads the names of a set, and passes over other pages', () => {
 })
 it('stops when a name looks wrong', () => {
   expect(() => setsOf([page('Odd', '{{Artifact Set Infobox\n|flower = [[Link]]\n}}')])).toThrow('Odd')
+})
+it('reads the characters, with one Traveler', () => {
+  const box = (element: string, quality = '4') => `{{Character Infobox\n|type = Playable\n<!--Info\n-->|quality = ${quality}\n|weapon = Bow <ref>x</ref>\n|element = ${element}\n}}`
+  const pages = [page('Some One', box('Cryo')), page('Traveler', ''), page('Traveler (Geo)', box('Geo')), page('Lumine', box('Geo')), page('A Doll', box('None'))]
+  expect(charactersOf(pages)).toEqual([{ name: 'Some One', element: 'Cryo', weapon: 'Bow', stars: 4 }, { name: 'Traveler', stars: 5, weapon: 'Sword' }])
+  expect(() => charactersOf([page('Odd', box('Cryo', '7'))])).toThrow('Odd')
+})
+
+it('knows when characters came out and were improved', () => {
+  const box = (day: string) => `{{Character Infobox\n|quality = 4\n|weapon = Bow\n|element = Cryo\n|releaseDate = ${day}\n}}`
+  const talent = (who: string, version: string) => page('X', `{{Talent Infobox\n|character = ${who}\n}}\n==Change History==\n{{Change History|${version}}}`)
+  const list = charactersOf([page('Old', box('2020-09-28')), page('New', box('2025-03-01')), page('Soon', box(''))])
+  expect(withBuffs(list, [talent('Old', '6.1'), talent('Old', '6.0'), talent('New', '6.0'), talent('Old', '9.9')], [['6.0', '2025-03-01'], ['6.1', '2025-04-01']])).toEqual([
+    { name: 'New', element: 'Cryo', weapon: 'Bow', stars: 4, released: '2025-03-01' },
+    { name: 'Old', element: 'Cryo', weapon: 'Bow', stars: 4, released: '2020-09-28', buffed: '2025-04-01' },
+    { name: 'Soon', element: 'Cryo', weapon: 'Bow', stars: 4 },
+  ])
+})
+
+it('reads the versions of one game', () => {
+  const file = "export const VERSIONS = {\n  zzz: [\n    ['1.0', '2024-07-04'],\n  ],\n  genshin: [\n    ['1.0', '2020-09-28'], // ~\n    ['Luna I', '2025-09-10'],\n  ],\n}"
+  expect(versionsOf(file, 'genshin')).toEqual([['1.0', '2020-09-28'], ['Luna I', '2025-09-10']])
+  expect(() => versionsOf(file, 'hsr')).toThrow()
 })

@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { migrateBannerV5, migrateChannelId, migrateSettingV2 } from './migrations'
-import type { Banner, CustomItem, FxRateRow, GearPiece, Loadout, Pull, Purchase, SettingRow, SnapshotRow } from './types'
+import type { Banner, CustomItem, FxRateRow, GearPiece, Loadout, Pull, Purchase, RosterEntry, SettingRow, SnapshotRow } from './types'
 
 export class TrackerDB extends Dexie {
   purchases!: EntityTable<Purchase, 'id'>
@@ -12,6 +12,7 @@ export class TrackerDB extends Dexie {
   pulls!: EntityTable<Pull, 'id'>
   gear!: EntityTable<GearPiece, 'id'>
   loadouts!: EntityTable<Loadout, 'id'>
+  roster!: EntityTable<RosterEntry, 'id'>
 
   constructor(name = 'gacha-tracker') {
     super(name)
@@ -54,10 +55,12 @@ export class TrackerDB extends Dexie {
     this.version(6).stores(withPulls)
     // v7: saved gear builds. New tables only.
     this.version(7).stores({ ...withPulls, gear: 'id, gameId', loadouts: 'id, gameId' })
+    // v8: the characters builds are made for. New table only.
+    this.version(8).stores({ ...withPulls, gear: 'id, gameId', loadouts: 'id, gameId', roster: 'id, gameId' })
   }
 }
 
 export const db = new TrackerDB()
 
 /** Tables that hold the user's data (included in backups). fxRates is a cache and is left out. */
-export const DATA_TABLES = ['purchases', 'customItems', 'settings', 'banners', 'pulls', 'gear', 'loadouts'] as const
+export const DATA_TABLES = ['purchases', 'customItems', 'settings', 'banners', 'pulls', 'gear', 'loadouts', 'roster'] as const

@@ -82,6 +82,27 @@ export function panelLines(starsY: number, scale: number) {
   }
 }
 
+/**
+ * Which substats the game recommends for the character on screen: it puts a lighter bar behind those. Compared just
+ * left of the text with the gaps above and below, because the scene behind it has any color. Null when it isn't clear.
+ */
+export function recommendedLines(rgba: Uint8ClampedArray, width: number, height: number, starsY: number, scale: number): (boolean | null)[] {
+  const light = (middle: number) => {
+    const all: number[] = []
+    for (let y = Math.round((middle - 3) * scale + starsY); y <= (middle + 3) * scale + starsY; y++)
+      for (let x = Math.round(17 * scale); x < 25 * scale; x++) {
+        const i = (Math.min(height - 1, y) * width + x) * 4
+        all.push(rgba[i] + rgba[i + 1] + rgba[i + 2])
+      }
+    return all.sort((a, b) => a - b)[all.length >> 1] / 3
+  }
+  return SUBSTATS.map((middle) => {
+    // Not through the middle of the line: there's a dot in front of the text.
+    const more = light(middle - 10) - (light(middle - 23) + light(middle + 23)) / 2
+    return more > 20 ? true : more < 10 ? false : null
+  })
+}
+
 export interface Gray {
   data: Uint8ClampedArray
   width: number

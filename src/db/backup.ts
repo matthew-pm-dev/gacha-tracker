@@ -11,7 +11,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 7
+export const BACKUP_FORMAT = 8
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -117,6 +117,8 @@ const loadoutSchema = z.object({
   updatedAt: z.string(),
 })
 
+const rosterSchema = z.object({ id: z.string(), gameId: purchaseSchema.shape.gameId, character: z.string(), createdAt: z.string(), pinned: z.boolean().optional(), recommended: z.record(z.string(), z.boolean()).optional() })
+
 const backupSchema = z.object({
   app: z.literal('gacha-tracker'),
   format: z.number().int().max(BACKUP_FORMAT),
@@ -129,6 +131,7 @@ const backupSchema = z.object({
   pulls: z.array(pullSchema).default([]),
   gear: z.array(gearSchema).default([]),
   loadouts: z.array(loadoutSchema).default([]),
+  roster: z.array(rosterSchema).default([]),
   settings: z.array(z.object({ key: z.string(), value: z.unknown() })),
 })
 
@@ -143,7 +146,7 @@ export interface AddResult {
 }
 
 export async function exportData(): Promise<string> {
-  const [purchases, customItems, settings, banners, pulls, gear, loadouts] = await Promise.all([
+  const [purchases, customItems, settings, banners, pulls, gear, loadouts, roster] = await Promise.all([
     db.purchases.toArray(),
     db.customItems.toArray(),
     db.settings.toArray(),
@@ -151,6 +154,7 @@ export async function exportData(): Promise<string> {
     db.pulls.toArray(),
     db.gear.toArray(),
     db.loadouts.toArray(),
+    db.roster.toArray(),
   ])
   const file: BackupFile = {
     app: 'gacha-tracker',
@@ -162,6 +166,7 @@ export async function exportData(): Promise<string> {
     pulls,
     gear,
     loadouts,
+    roster,
     settings: settings.filter((s) => !DEVICE_ONLY_KEYS.includes(s.key) && !s.key.startsWith('lastBackup')),
   }
   return JSON.stringify(file, null, 1)
@@ -187,7 +192,7 @@ export function parseBackup(json: string): BackupFile {
 export async function importData(json: string): Promise<BackupFile> {
   const file = parseBackup(json)
   await createSnapshot('Before import')
-  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts], async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
     await db.purchases.clear()
     await db.customItems.clear()
     await db.banners.clear()
@@ -196,6 +201,8 @@ export async function importData(json: string): Promise<BackupFile> {
     await db.loadouts.clear()
     await db.gear.bulkPut(file.gear)
     await db.loadouts.bulkPut(file.loadouts)
+    await db.roster.clear()
+    await db.roster.bulkPut(file.roster)
     await db.banners.bulkPut(file.banners)
     await db.pulls.bulkPut(file.pulls)
     const keep = await db.settings.filter((s) => DEVICE_ONLY_KEYS.includes(s.key) || s.key.startsWith('lastBackup')).toArray()
@@ -224,7 +231,7 @@ export async function addData(json: string): Promise<AddResult> {
   await createSnapshot('Before adding purchases')
   let added = 0
   let pullsAdded = 0
-  await db.transaction('rw', [db.purchases, db.customItems, db.banners, db.pulls, db.gear, db.loadouts], async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
     const existing = await db.purchases.toArray()
     const ids = new Set(existing.map((p) => p.id))
     const keys = new Set(existing.map(purchaseKey))
@@ -248,6 +255,8 @@ export async function addData(json: string): Promise<AddResult> {
     const has = new Set([...(await db.gear.toCollection().primaryKeys()), ...(await db.loadouts.toCollection().primaryKeys())] as string[])
     await db.gear.bulkAdd(file.gear.filter((g) => !has.has(g.id)))
     await db.loadouts.bulkAdd(file.loadouts.filter((l) => !has.has(l.id)))
+    const known = new Set(await db.roster.toCollection().primaryKeys()) // the same character has the same id
+    await db.roster.bulkAdd(file.roster.filter((r) => !known.has(r.id)))
   })
   await adoptOrphanItems()
   return { added, skipped: file.purchases.length - added, pullsAdded, pullsSkipped: file.pulls.length - pullsAdded }
@@ -345,12 +354,13 @@ function renameLines(purchases: Purchase[], gameId: string, from: string, to: st
 export async function deleteGameData(gameId: Purchase['gameId'], gameName: string): Promise<number> {
   await createSnapshot(`Before deleting ${gameName} data`)
   let count = 0
-  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts], async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
     count = await db.purchases.where('gameId').equals(gameId).delete()
     await db.banners.where('gameId').equals(gameId).delete()
     await db.pulls.where('gameId').equals(gameId).delete()
     await db.gear.where('gameId').equals(gameId).delete()
     await db.loadouts.where('gameId').equals(gameId).delete()
+    await db.roster.where('gameId').equals(gameId).delete()
     await db.customItems.where('gameId').equals(gameId).delete()
     await db.settings.where('key').startsWith(`game.${gameId}.`).delete()
   })
@@ -384,7 +394,7 @@ export async function restoreSnapshot(id: string): Promise<void> {
 /** Takes one automatic snapshot per day, on app start. */
 export async function dailySnapshot(): Promise<void> {
   const last = await db.snapshots.orderBy('createdAt').last()
-  const hasData = (await db.purchases.count()) + (await db.pulls.count()) + (await db.loadouts.count()) > 0
+  const hasData = (await db.purchases.count()) + (await db.pulls.count()) + (await db.loadouts.count()) + (await db.roster.count()) > 0
   if (hasData && (!last || last.createdAt.slice(0, 10) < todayISO())) {
     await createSnapshot('Daily automatic')
   }

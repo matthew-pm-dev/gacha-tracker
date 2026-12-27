@@ -171,3 +171,8 @@ each), so opening the site never fetches art from anywhere else.
 
 - Exchange rates: Frankfurter API (`https://api.frankfurter.dev/v1`), used by `src/lib/`.
 - Store prices: from the official top-up pages and real purchases; see the comments in `src/games/*.ts`.
+
+## Character builds
+
+- Genshin, who was buffed and when: fandom `Category:Additional Talents`; each page has `character` and `{{Change History|<version>}}`. Checked 2026-12-27 against `gi.yatta.moe/api/v2/en/avatar` (`buff: true`): the same 14.
+- Genshin: [Genshin Helper Team's sheet](https://docs.google.com/spreadsheets/d/1gNxZ2xab1J6o1TuNVWMeLOZ7TPOqrsf3SshP5DLvKzI/edit). Weapons, sets and stats per character, as free text. Its changelog says it stopped on June 24, 2026 (6.6) and moved to a new website, linked at the top of each tab. Checked 2026-12-27: 9 of 125 characters missing.
