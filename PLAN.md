@@ -8,7 +8,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 
 - **Done, live and in daily use:** spend tracking for all six games (Arknights is barebones: Monthly Card only), pull bank (Pull savings tab), Overview (Spending and Events views, cards in any order), monthly pass warnings, sharing, backups, delete data.
 - **Automatic updates:** events for all games, and banners (art included) and versions for Genshin, HSR, ZZZ, Endfield and HI3, every day on GitHub.
-- **Events tab:** users can add their own entries, with repeats (rules: "The user's own entries" in [docs/EVENTS.md](docs/EVENTS.md)).
+- **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Next:** the Arknights tracker (high priority), then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
@@ -74,7 +74,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - More metrics to brainstorm: spend around patch launches, savings trend, cost per pull by channel, spend vs. pulls per patch.
 
 **Events and end game** (asked for 2026-12-24; the Events tabs of all six games are built, with a daily job: [docs/EVENTS.md](docs/EVENTS.md). The rest needs a design discussion first)
-- The Overview's Events view is built (rules: "On the Overview" in [docs/EVENTS.md](docs/EVENTS.md)). Once its design has settled: settings for what it shows, and always ignoring from the cards. More views can be added to the switcher.
+- The Overview's Events view is built (rules: "On the Overview" in [docs/EVENTS.md](docs/EVENTS.md)). Card size and pins are built. Once its design has settled: more settings for what it shows (which sections, how early), and always ignoring from the cards. Left out of own entries so far: a start date for something that hasn't begun, a link, adding one from the Overview, and one entry for several games. More views can be added to the switcher.
 - App-wide choice of which games to show, before adding more games. The default card order may need another look then too.
 - If that works out, a more detailed events tracker on each game's page: set reminders, and so on. (Marking events done or ignored, for good too, is built.)
 
