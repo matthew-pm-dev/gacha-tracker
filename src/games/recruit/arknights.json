@@ -1,4 +1,5 @@
 {
+  "changed": "2026-10-14",
   "tags": ["Guard","Sniper","Defender","Medic","Supporter","Caster","Specialist","Vanguard","Melee","Ranged","Top Operator","Crowd-Control","Nuker","Senior Operator","Healing","Support","Starter","DP-Recovery","DPS","Survival","AoE","Defense","Slow","Debuff","Fast-Redeploy","Shift","Summon","Robot","Elemental","Male","Female"],
   "operators": [
     ["Lancet-2",1,["Medic","Ranged","Robot","Healing"]],

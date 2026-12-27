@@ -73,5 +73,7 @@ two helpers with this button, decide which one gets the paste (for example the o
 **Updater:** `scripts/recruit/update.ts`, daily on GitHub (`recruit.yml`) or by hand. It takes the list in the
 in-game "Recruit Rules" text and each operator's tags. If a name, tag or rule doesn't add up it changes nothing
 and the job fails: a wrong list would promise guarantees that aren't there.
+- **When updates stop**, it opens a GitHub issue (`staleProblems`): after 45 days without a change to the source's recruitment file, or 120 days without new operators. Closing it means "seen"; it closes by itself once updates come in.
+- Why those numbers, from the source's history since December 2023: its file changes about every 14 days, at most 36 apart. Operators are added about every 92 days, at most 105 apart, in mid January, April, July and October.
 
 **Later:** results on top of the game (a small always-on-top window), for people with one screen.

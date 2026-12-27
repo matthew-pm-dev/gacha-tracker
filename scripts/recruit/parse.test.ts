@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { recruitData, type Character, type GachaTable } from './parse.ts'
+import { recruitData, staleProblems, type Character, type GachaTable } from './parse.ts'
 
 const unit = (name: string, tier: number, profession = 'WARRIOR', position = 'MELEE', tagList: string[] | null = ['DPS']): Character => ({ name, rarity: `TIER_${tier}`, profession, position, tagList })
 const characters: Record<string, Character> = {
@@ -33,5 +33,25 @@ describe('recruitData', () => {
     expect(() => recruitData({ ...gacha, recruitRarityTable: { ...gacha.recruitRarityTable, 540: { rarityStart: 1, rarityEnd: 4 } } }, characters)).toThrow('9:00')
     expect(() => recruitData({ ...gacha, recruitRarityTable: { ...gacha.recruitRarityTable, 240: { rarityStart: 0, rarityEnd: 4 } } }, characters)).toThrow('3:50')
     expect(() => recruitData({ ...gacha, specialTagRarityTable: { 8: [5] } }, characters)).toThrow('special tags')
+  })
+})
+
+describe('staleProblems', () => {
+  it('is quiet as long as gaps are normal', () => {
+    expect(staleProblems('2026-12-26', '2026-12-23', '2026-10-14')).toEqual([])
+    // The longest gaps there have been.
+    expect(staleProblems('2024-09-05', '2024-07-31', '2024-07-31')).toEqual([])
+    expect(staleProblems('2024-04-29', '2024-04-16', '2024-01-16')).toEqual([])
+  })
+  it('warns when the source goes quiet', () => {
+    expect(staleProblems('2027-02-06', '2026-12-23', '2027-01-15')).toEqual([])
+    const [problem, ...rest] = staleProblems('2027-02-07', '2026-12-23', '2027-01-15')
+    expect(problem).toContain('since 2026-12-23')
+    expect(rest).toEqual([])
+    expect(staleProblems('2027-02-20', '2026-12-23', '2027-01-15')).toEqual([problem]) // the same text every day
+  })
+  it('warns when the source is alive but no operators are added', () => {
+    expect(staleProblems('2027-02-11', '2027-02-10', '2026-10-14')).toEqual([])
+    expect(staleProblems('2027-02-12', '2027-02-10', '2026-10-14')).toHaveLength(1)
   })
 })

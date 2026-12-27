@@ -1,5 +1,5 @@
 // Turns the game's data files into the recruitment helper's list. Rules: docs/UTILITIES.md.
-import type { RecruitData, RecruitOperator } from '../../src/games/recruit/types.ts'
+import type { RecruitData, RecruitFile, RecruitOperator } from '../../src/games/recruit/types.ts'
 
 export interface GachaTable {
   gachaTags: { tagId: number; tagName: string }[]
@@ -55,5 +55,22 @@ export function recruitData(gacha: GachaTable, characters: Record<string, Charac
 }
 
 /** One operator per line, so changes are easy to read. */
-export const recruitJson = (d: RecruitData) =>
-  `{\n  "tags": ${JSON.stringify(d.tags)},\n  "operators": [\n${d.operators.map((o) => `    ${JSON.stringify(o)}`).join(',\n')}\n  ]\n}\n`
+export const recruitJson = (d: RecruitFile) =>
+  `{\n  "changed": ${JSON.stringify(d.changed)},\n  "tags": ${JSON.stringify(d.tags)},\n  "operators": [\n${d.operators.map((o) => `    ${JSON.stringify(o)}`).join(',\n')}\n  ]\n}\n`
+
+// From three years of the source's history (looked up 2026-12-26): its recruitment file is updated about every
+// 14 days, at most 36 apart. Operators are added about every 92 days (mid January, April, July and October),
+// at most 105 apart.
+const SOURCE_DAYS = 45
+const POOL_DAYS = 120
+
+/** What to look into when updates stop coming. Says the same every day, so a closed issue isn't opened again. */
+export function staleProblems(today: string, sourceUpdated: string, poolChanged: string): string[] {
+  const days = (since: string) => (Date.parse(today) - Date.parse(since)) / 86_400_000
+  const problems: string[] = []
+  if (days(sourceUpdated) > SOURCE_DAYS)
+    problems.push(`The source hasn't updated its recruitment file since ${sourceUpdated}, over ${SOURCE_DAYS} days ago. It's usually every two weeks. It may have stopped: look for another one (docs/REFERENCES.md).`)
+  if (days(poolChanged) > POOL_DAYS)
+    problems.push(`No operators were added to recruitment since ${poolChanged}, over ${POOL_DAYS} days ago. It's usually every three months. Check the game's news and the "Recruit Rules" in the game: either the source is behind, or the game skipped a turn.`)
+  return problems
+}

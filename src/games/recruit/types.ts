@@ -8,6 +8,12 @@ export interface RecruitData {
   operators: RecruitOperator[]
 }
 
+/** The saved file. */
+export interface RecruitFile extends RecruitData {
+  /** When operators were last added or removed, by the source's date. */
+  changed: string
+}
+
 export interface RecruitConfig extends RecruitData {
   /** Most tags that can be picked at once. */
   maxTags: number
