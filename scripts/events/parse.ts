@@ -15,6 +15,7 @@ export interface Notice {
 }
 
 const SERVER = '-05:00' // America's clock, all year
+const HOUR = 3_600_000
 
 const HIDDEN = new Set([
   'Battle Pass',
@@ -77,7 +78,24 @@ export function officialLink(...urls: string[]): string | undefined {
 /** On every story quest, so that "always ignore" and pins hold for the later ones too. */
 export const STORY_SERIES = 'Main story'
 
-export type Sorted = { event: GameEvent; unknownGroup?: string } | { hidden: string } | { problem: string }
+/** `part`: a shorter event inside this one that belongs in another section. */
+export type Sorted = { event: GameEvent; part?: GameEvent; unknownGroup?: string } | { hidden: string } | { problem: string }
+
+/**
+ * The first 10 days of Stygian Onslaught, when its bosses can be farmed for artifacts. Its dates are
+ * only in the page's text; a new page can lack them for a while.
+ */
+function disturbanceOutbreak(text: string, stygian: GameEvent): GameEvent {
+  const day = new Date(Date.parse(`${stygian.start.slice(0, 10)}T00:00:00Z`) + 10 * 24 * HOUR).toISOString().slice(0, 10)
+  const event: GameEvent = { name: 'Disturbance Outbreak', section: 'resin', start: stygian.start, end: isoTime(`${day} 03:59:59`, ''), reward: 'Extra artifacts from Stygian Onslaught bosses (Hard and up)' }
+  const time = '(\\d{4})/(\\d\\d)/(\\d\\d) (\\d\\d:\\d\\d)'
+  const t = new RegExp(`Disturbance Outbreak: *${time} *[-~–] *${time}`).exec(text)
+  const start = t && isoTime(`${t[1]}-${t[2]}-${t[3]} ${t[4]}`, '')
+  const end = t && isoTime(`${t[5]}-${t[6]}-${t[7]} ${t[8]}${t[8].endsWith(':59') ? ':59' : ''}`, '')
+  if (start && end && Date.parse(end) > Date.parse(start)) Object.assign(event, { start, end })
+  if (stygian.link) event.link = stygian.link
+  return event
+}
 
 export function sortEvent(page: WikiPage): Sorted {
   const text = page.text.replace(/<!--[\s\S]*?-->/g, '')
@@ -140,6 +158,7 @@ export function sortEvent(page: WikiPage): Sorted {
   // Its seasons have names of their own.
   if (section === 'endgame') event.series = group
   if (section === 'story') event.series = STORY_SERIES
+  if (group === 'Stygian Onslaught') return { event, part: disturbanceOutbreak(text, event) }
   return { event, unknownGroup }
 }
 
@@ -147,8 +166,6 @@ export function sortEvent(page: WikiPage): Sorted {
 export const patchZone = (time: string) => (/ 05:59(:59)?$/.test(time) ? 'GMT+8' : '')
 
 export const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-
-const HOUR = 3_600_000
 
 /**
  * Corrects end dates with the official in-game notices. Most of their times are on the server's

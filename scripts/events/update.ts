@@ -364,6 +364,7 @@ async function listFromWiki(game: Game, old: GameEvent[], problems: string[]): P
       // Finished events can stay on the wiki's list for a while.
       if (sorted.event.end && Date.parse(sorted.event.end) <= now) continue
       found.push(sorted.event)
+      if (sorted.part && !isOver(sorted.part, now)) found.push(sorted.part)
       if (sorted.unknownGroup) problems.push(`${p.title}: new kind of event, "${sorted.unknownGroup}". Shown under in-game limited until it has a rule.`)
     } else if ('problem' in sorted) problems.push(`${sorted.problem}. Left out.`)
     else console.log(`Hidden: ${p.title} (${sorted.hidden})`)

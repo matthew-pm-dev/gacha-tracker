@@ -81,6 +81,16 @@ describe('sortEvent', () => {
   it('starts resin bonuses at the daily reset', () => {
     expect(event(page({ name: 'Overflowing Favor 2030-03-01' })).start).toBe('2030-03-01T04:00:00-05:00')
   })
+  it('lists the Disturbance Outbreak in Stygian Onslaught under resin', () => {
+    const part = (body: string) => sortEvent(page({ name: 'Stygian Onslaught: Made-Up', group: 'Stygian Onslaught', time_start: '2030-02-20 10:00:00', time_end: '2030-03-26 03:59:59' }, body))
+    const outbreak = { name: 'Disturbance Outbreak', section: 'resin', start: '2030-02-20T10:00:00-05:00' }
+    for (const dash of ['-', '~']) {
+      expect(part(`* Disturbance Outbreak: 2030/02/20 10:00 ${dash} 2030/03/04 03:59`)).toMatchObject({ event: { section: 'endgame' }, part: { ...outbreak, end: '2030-03-04T03:59:59-05:00' } })
+    }
+    // Without dates on the page: 10 days.
+    expect(part('* Disturbance Outbreak: In the first 10 days')).toMatchObject({ part: { ...outbreak, end: '2030-03-02T03:59:59-05:00' } })
+    expect(sortEvent(page({}))).not.toHaveProperty('part')
+  })
   it('ignores commented-out values, and leaves an unknown end out', () => {
     expect(event(page({ time_end: '<!--2030-03-11 03:59:59-->' }))).not.toHaveProperty('end')
   })

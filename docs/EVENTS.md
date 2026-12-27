@@ -38,7 +38,7 @@ until it's marked done. The point is keeping up with the game, even where the re
 
 1. **In-game limited events**
 2. **End game resets**: Stygian Onslaught, Spiral Abyss, Imaginarium Theater
-3. **Bonus rewards for resin**: Overflowing Favor and the like
+3. **Bonus rewards for resin**: Overflowing Favor and the like, and Stygian Onslaught's Disturbance Outbreak
 4. **Long-term bonus rewards**: exploration rewards, usually 2+ patches, and pick-a-free-5★ events
 5. **Web events**: main ones first, returnee/invite ones after them as low priority
 
@@ -78,6 +78,7 @@ they are now; a page for a new event can be thinner, so its section can change a
 - The notice board gives moments that are the same worldwide (the patch's end) in Asia's, Europe's or America's time, at random per request. So differences of up to 13 hours are ignored, and only the day of the patch's end is used.
 - Resin bonuses start at the daily reset, 04:00: the wiki's box said 10:00 for one whose own text said 04:00.
 - Stygian Onslaught always ends with the patch, whatever the wiki says (it had Jan 16 for 7.3; the notice and calendar say Jan 26).
+- Disturbance Outbreak is the first 10 days of Stygian Onslaught, when resin spent on its bosses gives extra artifacts. It's a row of its own under resin, not part of Stygian's, as it's about spending resin. It has no wiki page: its dates are in the text of Stygian's (10 days on all 14 so far), and without them the job counts 10 days from the start.
 - For others, the notice board's end beats the wiki's when they differ, and the job's log says so.
 - In-game times are server time: America. Web events give their own zone, usually UTC+8, and are converted.
 
