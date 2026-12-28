@@ -34,7 +34,14 @@ async function newReader(): Promise<Reader> {
 
 /** Several readers sharing the work, for when many lines have to be read at once. About 50 MB each. */
 export async function openReaders(count: number) {
-  const free = await Promise.all(Array.from({ length: count }, newReader))
+  const opened = await Promise.allSettled(Array.from({ length: count }, newReader))
+  const free = opened.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []))
+  const closeAll = (readers: Reader[]) => readers.forEach((r) => void r.terminate())
+  const failed = opened.find((o) => o.status === 'rejected')
+  if (failed) {
+    closeAll(free) // the ones that did load
+    throw failed.reason
+  }
   // The first few lines take much longer than the rest, so get those over with.
   const blank = new Blob([grayPgm(new Uint8ClampedArray(400 * 60).map((_, i) => (i % 400) % 23 < 4 && i > 6000 && i < 18000 ? 0 : 255), 400, 60)])
   await Promise.all(free.map(async (r) => { for (let i = 0; i < 4; i++) await r.recognize(blank) }))
@@ -52,7 +59,7 @@ export async function openReaders(count: number) {
         else free.push(reader)
       }
     },
-    close: () => all.forEach((r) => void r.terminate()),
+    close: () => closeAll(all),
   }
 }
 

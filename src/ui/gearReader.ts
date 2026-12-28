@@ -136,7 +136,10 @@ export class GearReader {
       warnIfLeaking(shared)
       this.used = performance.now()
       this.onState({ kind: 'starting' })
-      this.readers ??= openReaders(READERS)
+      this.readers ??= openReaders(READERS).catch((e: unknown) => {
+        this.readers = null // so the next try loads them again
+        throw e
+      })
       await this.readers
       if (run !== this.run) return false
       this.ready = true
@@ -144,7 +147,6 @@ export class GearReader {
     } catch (e) {
       if (run !== this.run) return false
       this.stop()
-      this.readers = null
       const cancelled = e instanceof DOMException && e.name === 'NotAllowedError'
       this.onState(cancelled ? { kind: 'idle', note: 'No window was shared.' } : { kind: 'error', message: `Sharing didn't work: ${e instanceof Error ? e.message : String(e)}` })
       return false

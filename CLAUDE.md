@@ -113,6 +113,11 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.
 - **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all` (hand-picked ones; delete the others and run the updater again).
 - **Text must never stick out of its box: it wraps instead.** In cards and other narrow boxes, keep short pieces together with the `unit` class (`index.css`), not `white-space: nowrap`. Nowrap is only for places that cut off with "…" or scroll. After layout changes, run the check over every page and width: `scripts/ui/overflow-check.js` (how is in the file).
+- **Clean up, and go easy on memory.** People keep this tab open next to a game, so it must not slow down their computer. Within reason: don't complicate code to save a few KB. For every new feature:
+  - Whatever is started also gets stopped: timers, listeners, workers, streams and screen sharing, sounds, `createObjectURL`, `ImageBitmap` and `VideoFrame`, requests. When it's done, when leaving the page, and also when it's cancelled, fails halfway or is started twice.
+  - Load large things (lists, pictures, libraries) only when needed. Anything that grows while the tab is open needs a limit.
+  - Do nothing in the background unless the feature needs it: no quick timers or redraws while nothing changes.
+  - Before shipping something that runs continuously, starts workers or handles pictures or video: start and stop it many times and check that nothing is left, with a test where possible (examples: `screen.test.ts`, `gearReader.test.ts`). Things left behind outside the browser, in Windows, count too: see [docs/SCREEN-READING.md](docs/SCREEN-READING.md).
 - Keep entry fast: smart defaults, remembered values, as few clicks as possible. That's the top UX priority.
 
 ## Repo hygiene
