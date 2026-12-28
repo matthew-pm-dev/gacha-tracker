@@ -98,7 +98,7 @@ function OddsTable({ cfg, lines, held, top }: { cfg: PullConfig; lines: PlanOdds
                 {l.banners.length > 0 && <div className="muted small">{l.banners.map((b) => shownName(cfg, b.name)).join(', ')}</div>}
                 {l.run && (
                   <div className="muted small">
-                    <span className="unit">{num(l.run.pulls)} pulls in</span>
+                    <span className="unit">{num(l.done)} pulls in</span>
                     {l.type.carries === false && <span className="unit">, pity {l.pity}</span>}
                   </div>
                 )}

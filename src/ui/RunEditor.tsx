@@ -9,18 +9,26 @@ import type { PullConfig } from '../games/types'
 
 export function RunEditor({
   run,
+  entries,
   cfg,
   count,
   onClose,
   onDeleted,
   onSaved,
+  onMerge,
+  onSplit,
 }: {
   run: Banner | null
+  /** Every entry for its banner, oldest first. */
+  entries: Banner[]
   cfg: PullConfig
   count: number
   onClose: () => void
   onDeleted: (id: string) => void
   onSaved: (id: string) => void
+  /** Show the banner as one entry, or in its parts again. */
+  onMerge: () => void
+  onSplit: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -29,25 +37,32 @@ export function RunEditor({
   }, [run])
   return (
     <dialog ref={dialog} onClose={onClose} onCancel={onClose}>
-      {run && <RunEditorBody key={run.id} run={run} cfg={cfg} count={count} onClose={onClose} onDeleted={onDeleted} onSaved={onSaved} />}
+      {run && <RunEditorBody key={run.id} run={run} entries={entries} cfg={cfg} count={count} onClose={onClose} onDeleted={onDeleted} onSaved={onSaved} onMerge={onMerge} onSplit={onSplit} />}
     </dialog>
   )
 }
 
 function RunEditorBody({
   run,
+  entries,
   cfg,
   count,
   onClose,
   onDeleted,
   onSaved,
+  onMerge,
+  onSplit,
 }: {
   run: Banner
+  entries: Banner[]
   cfg: PullConfig
   count: number
   onClose: () => void
   onDeleted: (id: string) => void
   onSaved: (id: string) => void
+  /** Show the banner as one entry, or in its parts again. */
+  onMerge: () => void
+  onSplit: () => void
 }) {
   const t = bannerType(cfg, run.type)
   const [startDate, setStartDate] = useState(run.startDate)
@@ -58,13 +73,18 @@ function RunEditorBody({
   const num = (s: string) => Math.max(0, Math.round(Number(s) || 0))
 
   async function save() {
-    await db.banners.update(run.id, {
-      startDate,
-      startPity: num(startPity),
-      startGuaranteed: guaranteed,
-      pulls: num(total),
-      note: note.trim() || undefined,
-      updatedAt: new Date().toISOString(),
+    const updatedAt = new Date().toISOString()
+    await db.transaction('rw', db.banners, async () => {
+      // The banner's first day is the same for all its entries.
+      if (startDate !== run.startDate) for (const e of entries) await db.banners.update(e.id, { startDate, updatedAt })
+      await db.banners.update(run.id, {
+        startDate,
+        startPity: num(startPity),
+        startGuaranteed: guaranteed,
+        pulls: num(total),
+        note: note.trim() || undefined,
+        updatedAt,
+      })
     })
     onClose()
     onSaved(run.id)
@@ -95,7 +115,7 @@ function RunEditorBody({
           <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </label>
         <label>
-          Pulls on this banner
+          {entries.length > 1 ? 'Pulls in this part' : 'Pulls on this banner'}
           <input type="number" min={0} value={total} onChange={(e) => setTotal(e.target.value)} />
         </label>
       </div>
@@ -115,6 +135,20 @@ function RunEditorBody({
         Note
         <input value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
+      {(entries.length > 1 || !!run.joined?.length) && (
+        <div>
+          <button
+            onClick={() => {
+              onClose()
+              if (entries.length > 1) onMerge()
+              else onSplit()
+            }}
+          >
+            {entries.length > 1 ? 'Show as one entry' : `Show in ${run.joined!.length + 1} parts`}
+          </button>
+          <p className="hint">Only changes how it's listed: pity and results stay the same, and you can switch back.</p>
+        </div>
+      )}
       <div className="actions">
         <button className="primary" onClick={() => void save()}>
           Save
@@ -122,7 +156,7 @@ function RunEditorBody({
         <button onClick={onClose}>Cancel</button>
         <span className="spacer" />
         <button className="link subtle" onClick={() => void remove()}>
-          Delete banner
+          Delete {entries.length > 1 ? 'this part' : 'banner'}
         </button>
       </div>
     </div>

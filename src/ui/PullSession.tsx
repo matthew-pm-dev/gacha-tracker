@@ -1,14 +1,15 @@
 import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { bannerType, claimLeft, focusLeft, isStandard, kindInfo, kindsOf, nextIsFeatured, pullNumber, rarityName, sparkLeft, type PullRow } from '../calc/pulls'
+import { bannerType, claimLeft, focusLeft, isStandard, kindInfo, kindsOf, nextIsFeatured, pullNumber, pullsBefore, rarityName, sameBanner, sparkLeft, type PullRow } from '../calc/pulls'
+import { splitAround } from '../calc/entries'
 import { ownersText, shownName } from '../calc/names'
 import {
   allBanners,
   bannersNow,
   cyclesLeft,
   findRun,
-  newRun,
   openSlots,
+  pickUp,
   pullDate,
   quickPicks,
   recentRuns,
@@ -134,10 +135,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
   const t = bannerType(cfg, choice.type)
   const owners = ownersText(cfg, data, choice.featured, t?.weaponArt)
   const cycles = data ? cyclesLeft(cfg, data, choice, todayISO()) : undefined
-  const run = findRun(cfg, runs, choice)
-  const state = run ? runNow(cfg, run, pulls) : newRun(cfg, choice, runs, pulls, todayISO())
-  const pity = 'pity' in state ? state.pity : state.startPity
-  const guaranteed = run ? nextIsFeatured(cfg, run, pulls) : 'startGuaranteed' in state && state.startGuaranteed
+  const { last: run, pulls: done, pity, sure: guaranteed } = pickUp(cfg, choice, runs, pulls, todayISO())
   // What a banner named by its title features: the player's own choice once it's made.
   const who = t?.titled && !t.dated ? (t.choose && !run ? `choose ${t.choose[0]} of ${choice.featured.length} ${rarityName(cfg, cfg.rarities[0])}` : (run ?? choice).featured.map((n) => shownName(cfg, n)).join(', ')) : ''
   return (
@@ -160,7 +158,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
         run && choice.featured.length > 0 && <span className="muted small nowrap">from {formatDate(choice.startDate)}</span>
       )}
       <span className="small">
-        {run ? `Continue · ${run.pulls} pulls` : 'Start'} · pity {pity}
+        {run ? `Continue · ${done} pulls` : 'Start'} · pity {pity}
         {guaranteed ? ', guaranteed' : ''}
       </span>
     </button>
@@ -217,17 +215,22 @@ export function PullSessionPanel({
   cfg,
   data,
   run,
+  runs: saved,
   pulls,
   rows,
   session,
   setSession,
   onEdit,
   onFinished,
+  keptApart,
+  onMerge,
+  onPoint,
 }: {
   game: GameConfig
   cfg: PullConfig
   data: PullData | null
   run: Banner
+  runs: Banner[]
   pulls: Pull[]
   rows: PullRow[]
   session: Session
@@ -235,13 +238,23 @@ export function PullSessionPanel({
   onEdit: (r: PullRow) => void
   /** Pulling on this run is done: check whether later banners need their starting pity updated. */
   onFinished: (runId: string) => void
+  /** Banners the user keeps in parts (see pullsKeptApart). Null: never mention that a banner is in parts. */
+  keptApart: string[] | null
+  /** Show a banner's entries as one. */
+  onMerge: (entries: Banner[]) => void
+  /** Pointing at the button for that (its entries), or not anymore (none). */
+  onPoint: (entries: Banner[]) => void
 }) {
   const t = bannerType(cfg, run.type)
   const owners = ownersText(cfg, data, run.featured)
   const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
+  // The banner's other entries count too, from before another one that shares its pity was pulled on.
+  const runs = useMemo(() => (saved.some((r) => r.id === run.id) ? saved : [...saved, run]), [saved, run])
+  const before = pullsBefore(cfg, runs, run)
+  const onBanner = before + run.pulls
   const now = runNow(cfg, run, pulls)
-  const sure = nextIsFeatured(cfg, run, pulls)
-  const focus = focusLeft(cfg, run, pulls)
+  const sure = nextIsFeatured(cfg, run, pulls, runs)
+  const focus = focusLeft(cfg, run, pulls, runs)
   const claim = claimLeft(cfg, run, pulls)
   const [shopping, setShopping] = useState(false)
   const [active, setActive] = useState<string | null>(null)
@@ -255,9 +268,10 @@ export function PullSessionPanel({
 
   const emptySlots = session.slots.filter((s) => !pullInSlot(runPulls, s))
   const activeSlot = session.slots.find((s) => slotKey(s) === active) ?? emptySlots[0] ?? null
-  const gotFeatured = rows.some((r) => r.run.id === run.id && (r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark'))
+  const bannerRows = rows.filter((r) => sameBanner(cfg, r.run, run))
+  const gotFeatured = bannerRows.some((r) => (r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark'))
 
-  const lastFeatured = Math.max(0, ...rows.filter((r) => r.run.id === run.id && r.outcome && r.outcome !== 'lost').map((r) => r.pull.n))
+  const lastFeatured = Math.max(0, ...bannerRows.filter((r) => r.outcome && r.outcome !== 'lost').map((r) => pullsBefore(cfg, runs, r.run) + r.pull.n))
 
   async function add(count: number, free = false) {
     if (free) {
@@ -406,6 +420,22 @@ export function PullSessionPanel({
         ) : (
           <p className="muted">Nothing logged this session.</p>
         )}
+        {/* Only a remark: it's fine to leave the parts, and there's no wrong moment to change it. */}
+        {(keptApart ? splitAround(cfg, runs, run, keptApart, todayISO()) : []).map((entries) => (
+          <p key={entries[0].id} className="hint">
+            {shownName(cfg, entries[0].name)} is listed in {entries.length} parts, because you pulled on another banner in between.{' '}
+            <button
+              className="link"
+              onClick={() => onMerge(entries)}
+              onMouseEnter={() => onPoint(entries)}
+              onMouseLeave={() => onPoint([])}
+              onFocus={() => onPoint(entries)}
+              onBlur={() => onPoint([])}
+            >
+              Show as one entry
+            </button>
+          </p>
+        ))}
         <div className="actions">
           <button className="primary" onClick={() => setSession(null)}>
             All good
@@ -460,7 +490,7 @@ export function PullSessionPanel({
         </label>
         <div className="counter-info small">
           <span>
-            Pull <b>{run.pulls}</b> on this banner
+            Pull <b>{onBanner}</b> on this banner
           </span>
           {t?.rateUp != null && <span>Next {rarityName(cfg, top)}: {sure ? <b className="good">guaranteed</b> : `a ${Math.round(t.rateUp * 100)}/${100 - Math.round(t.rateUp * 100)}`}</span>}
           <span className="muted">
@@ -474,12 +504,12 @@ export function PullSessionPanel({
           ) : null}
           {t?.sparkAgain && t.spark != null && (
             <span className="muted">
-              Featured within {t.spark} ({Math.max(0, t.spark + lastFeatured - run.pulls)} to go)
+              Featured within {t.spark} ({Math.max(0, t.spark + lastFeatured - onBanner)} to go)
             </span>
           )}
           {t?.spark != null && !t.sparkAgain && !gotFeatured && (
             <span className="muted">
-              Featured by pull {t.spark} ({Math.max(0, t.spark - run.pulls)} to go)
+              Featured by pull {t.spark} ({Math.max(0, t.spark - onBanner)} to go)
             </span>
           )}
         </div>
@@ -537,7 +567,7 @@ export function PullSessionPanel({
                   }}
                 >
                   <span className="slot-n">
-                    {s.free != null ? `free ${s.free + 1}` : pullNumber(cfg, run, rows, s.n)}
+                    {s.free != null ? `free ${s.free + 1}` : pullNumber(cfg, run, rows, s.n, runs)}
                     {ghost && p && ` · replaces ${shownName(cfg, p.name)}`}
                   </span>
                   {ghost ? (
@@ -584,7 +614,7 @@ export function PullSessionPanel({
           {activeSlot ? (
             <div className="picks">
               <div className="muted small">
-                {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `${t?.numberBy === 'banner' ? 'Pull' : 'Pity'} ${pullNumber(cfg, run, rows, activeSlot.n)}`}: pick what you got. Leave slots you don't care about
+                {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `${t?.numberBy === 'banner' ? 'Pull' : 'Pity'} ${pullNumber(cfg, run, rows, activeSlot.n, runs)}`}: pick what you got. Leave slots you don't care about
                 empty.
               </div>
               <div className="pick-list">

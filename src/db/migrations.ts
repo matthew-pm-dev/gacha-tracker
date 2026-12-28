@@ -77,5 +77,7 @@ export function migrateBackup(raw: unknown): unknown {
     r.roster ??= []
     b.format = 8
   }
+  // v8 → v9: optional fields added (banner.pulledFrom, banner.joined); nothing to change.
+  if (b.format === 8) b.format = 9
   return raw
 }

@@ -57,6 +57,8 @@ export class TrackerDB extends Dexie {
     this.version(7).stores({ ...withPulls, gear: 'id, gameId', loadouts: 'id, gameId' })
     // v8: the characters builds are made for. New table only.
     this.version(8).stores({ ...withPulls, gear: 'id, gameId', loadouts: 'id, gameId', roster: 'id, gameId' })
+    // v9: several entries for one banner (pulledFrom, joined). Both optional, so existing data needs no change.
+    this.version(9).stores({ ...withPulls, gear: 'id, gameId', loadouts: 'id, gameId', roster: 'id, gameId' })
   }
 }
 

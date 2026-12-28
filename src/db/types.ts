@@ -97,8 +97,26 @@ export interface Banner {
   /** Counted pulls done on this run so far: the live counter. Free pulls aren't counted. */
   pulls: number
   note?: string
+  /**
+   * Local date this entry was started, when the banner was running. A banner pulled on again after another one
+   * that shares its pity gets a new entry, and one without dated pulls still needs its place among them.
+   */
+  pulledFrom?: string
+  /** The entries merged into this one, in order: where each began, so pity stays what it was. */
+  joined?: JoinedPart[]
   createdAt: string
   updatedAt: string
+}
+
+/** An entry that was merged into another one of the same banner. Its pulls come after the first `after`. */
+export interface JoinedPart {
+  /** The entry's id from before, so adding an older file doesn't bring it back. */
+  id: string
+  after: number
+  startPity: number
+  startGuaranteed: boolean
+  pulledFrom?: string
+  createdAt: string
 }
 
 /**

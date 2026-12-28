@@ -1,5 +1,5 @@
 import type { BannerType, DupeRule, PullConfig, PullKind } from '../games/types'
-import type { Banner, Pull } from '../db/types'
+import type { Banner, JoinedPart, Pull } from '../db/types'
 
 // Pull history: pity, 50/50 outcomes and dupe tags, worked out from banner runs and their
 // logged pulls. Logs can be partial (only the pulls the user cared about), so everything
@@ -74,9 +74,9 @@ export function sortRuns(runs: Banner[]): Banner[] {
   return [...runs].sort((a, b) => a.startDate.localeCompare(b.startDate) || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-/** The first day a run was pulled on, as far as is known: its first dated pull, else the banner's first day. */
+/** The first day a run was pulled on, as far as is known: the day it was started or its first dated pull, else the banner's first day. */
 export function firstDay(run: Banner, pulls: Pull[]): string {
-  let day = ''
+  let day = run.pulledFrom ?? ''
   for (const p of pulls) if (p.bannerId === run.id && p.date && (!day || p.date < day)) day = p.date
   return day > run.startDate ? day : run.startDate
 }
@@ -88,6 +88,104 @@ export function firstDay(run: Banner, pulls: Pull[]): string {
 export function inPulledOrder(runs: Banner[], pulls: Pull[]): Banner[] {
   const day = new Map(runs.map((r) => [r.id, firstDay(r, pulls)]))
   return sortRuns(runs).sort((a, b) => day.get(a.id)!.localeCompare(day.get(b.id)!) || (a.startDate !== b.startDate ? a.createdAt.localeCompare(b.createdAt) : 0))
+}
+
+// ---- Several entries for one banner ----
+// Going back and forth between banners that share pity gives each stretch of pulls its own entry (a
+// run), so pity stays right. What counts per banner (guarantees after so many pulls) adds up over them.
+
+/** Whether two runs are entries for the same banner. */
+export function sameBanner(cfg: PullConfig, a: Banner, b: Banner): boolean {
+  if (a.id === b.id) return true
+  if (a.type !== b.type || a.startDate !== b.startDate) return false
+  const type = bannerType(cfg, a.type)
+  if (isStandard(type) || type?.outside) return false
+  const names = new Set(a.featured.map(nameKey))
+  return nameKey(a.name) === nameKey(b.name) || (names.size > 0 && names.size === new Set(b.featured.map(nameKey)).size && b.featured.every((n) => names.has(nameKey(n))))
+}
+
+/** Every entry for a run's banner, oldest first, itself included. */
+export function entriesOf(cfg: PullConfig, runs: Banner[], run: Banner): Banner[] {
+  const all = runs.filter((r) => sameBanner(cfg, r, run))
+  return sortRuns(all.some((r) => r.id === run.id) ? all : [...all, run])
+}
+
+/** The entries of a run's banner from before it. */
+function earlierEntries(cfg: PullConfig, runs: Banner[], run: Banner): Banner[] {
+  const all = entriesOf(cfg, runs, run)
+  return all.slice(0, all.findIndex((r) => r.id === run.id))
+}
+
+/** Pulls done on a run's banner in the entries before it. */
+export function pullsBefore(cfg: PullConfig, runs: Banner[], run: Banner): number {
+  return earlierEntries(cfg, runs, run).reduce((n, r) => n + r.pulls, 0)
+}
+
+/** One stretch of pulls: a run, or one of the entries merged into it as if it were still separate. */
+export interface Stretch {
+  run: Banner
+  /** The saved run it belongs to, and which part of it: 0 is the run's own start, then `joined`. */
+  of: Banner
+  part: number
+}
+
+/** Takes merged runs apart again, for everything that goes by the order banners were pulled on. */
+function stretches(runs: Banner[], pulls: Pull[]): { list: Stretch[]; pulls: Pull[] } {
+  if (!runs.some((r) => r.joined?.length)) return { list: runs.map((run) => ({ run, of: run, part: 0 })), pulls }
+  const list: Stretch[] = []
+  const parts = new Map<string, { id: string; after: number }[]>()
+  for (const of of runs) {
+    const { joined = [], ...first } = of
+    const ends = [...joined.map((j) => Math.min(j.after, of.pulls)), of.pulls]
+    list.push({ run: { ...first, pulls: ends[0] }, of, part: 0 })
+    joined.forEach((j, i) => {
+      const { after, ...start } = j
+      list.push({ run: { ...first, pulledFrom: undefined, ...start, id: `${of.id}#${i + 1}`, pulls: ends[i + 1] - Math.min(after, of.pulls) }, of, part: i + 1 })
+    })
+    if (joined.length) parts.set(of.id, joined.map((j, i) => ({ id: `${of.id}#${i + 1}`, after: j.after })))
+  }
+  return {
+    list,
+    pulls: pulls.map((p) => {
+      const part = parts.get(p.bannerId)?.filter((x) => p.n > x.after).at(-1)
+      return part ? { ...p, bannerId: part.id, n: p.n - part.after } : p
+    }),
+  }
+}
+
+/** Stretches in the order they were pulled on. `last`: by when each was last pulled on, instead of started. */
+function orderStretches(list: Stretch[], pulls: Pull[], last = false): Stretch[] {
+  const byId = new Map(list.map((s) => [s.run.id, s]))
+  const order = inPulledOrder(list.map((s) => s.run), pulls)
+  if (last) {
+    const at = new Map(order.map((r) => [r.id, { day: firstDay(r, pulls), time: r.createdAt }]))
+    for (const p of pulls) {
+      const x = at.get(p.bannerId)
+      if (!x || !p.date || p.date < x.day) continue
+      if (p.date > x.day) at.set(p.bannerId, { day: p.date, time: p.createdAt })
+      else if (p.createdAt > x.time) x.time = p.createdAt
+    }
+    order.sort((a, b) => at.get(a.id)!.day.localeCompare(at.get(b.id)!.day) || at.get(a.id)!.time.localeCompare(at.get(b.id)!.time))
+  }
+  return order.map((r) => byId.get(r.id)!)
+}
+
+/** Every stretch of pulls in the order they were started, merged runs taken apart, with the pulls to go with them. */
+export function pulledParts(runs: Banner[], pulls: Pull[]): { list: Stretch[]; pulls: Pull[] } {
+  const s = stretches(runs, pulls)
+  return { list: orderStretches(s.list, s.pulls), pulls: s.pulls }
+}
+
+/** The run a pity group was last pulled on. */
+export function lastPulledRun(cfg: PullConfig, typeId: string, runs: Banner[], pulls: Pull[]): Banner | undefined {
+  const s = stretches(runs.filter((r) => r.pulls > 0 && pityGroup(cfg, r.type) === pityGroup(cfg, typeId)), pulls)
+  return orderStretches(s.list, s.pulls, true).at(-1)?.of
+}
+
+/** A run with another starting pity and guarantee, for the whole run or for a part merged into it. */
+export function withStart(run: Banner, part: number, startPity: number, startGuaranteed: boolean): Banner {
+  if (!part) return { ...run, startPity, startGuaranteed }
+  return { ...run, joined: run.joined?.map((j, i) => (i === part - 1 ? { ...j, startPity, startGuaranteed } : j)) }
 }
 
 /** Pulls in the order they happened: by pull number; a free pull comes after the counted pull with its number. */
@@ -187,15 +285,22 @@ export interface PityState {
   guaranteed: boolean
 }
 
-/** The pity of counted pull `n`, given the pull numbers of the run's counted top-rarity pulls. */
-function pityAt(run: Banner, tops: number[], n: number): number {
-  const before = tops.filter((t) => t < n)
-  return n - (before.length ? Math.max(...before) : -run.startPity)
+/** The part of a merged run that counted pull `n` belongs to (undefined: the run's own start). */
+export function partAt(run: Banner, n: number): JoinedPart | undefined {
+  return run.joined?.filter((j) => j.after < n).at(-1)
 }
 
-/** The number shown for counted pull `n` of a run. `rows`: the run's logged pulls. */
-export function pullNumber(cfg: PullConfig, run: Banner, rows: PullRow[], n: number): number {
-  if (bannerType(cfg, run.type)?.numberBy === 'banner') return n
+/** The pity of counted pull `n`, given the pull numbers of the run's counted top-rarity pulls. */
+function pityAt(run: Banner, tops: number[], n: number): number {
+  const part = partAt(run, n)
+  const from = part?.after ?? 0
+  const before = tops.filter((t) => t < n && t > from)
+  return n - (before.length ? Math.max(...before) : from - (part ?? run).startPity)
+}
+
+/** The number shown for counted pull `n` of a run. `rows`: the run's logged pulls. `runs`: for the banner's earlier entries. */
+export function pullNumber(cfg: PullConfig, run: Banner, rows: PullRow[], n: number, runs: Banner[] = [run]): number {
+  if (bannerType(cfg, run.type)?.numberBy === 'banner') return pullsBefore(cfg, runs, run) + n
   const tops = rows.filter((r) => r.run.id === run.id && r.top && !r.pull.free).map((r) => r.pull.n)
   return pityAt(run, tops, n)
 }
@@ -234,16 +339,17 @@ function focusAt(type: BannerType, got: number, pulls: number): number | null {
   return at == null ? null : Math.max(0, at - pulls)
 }
 
-/** The featured units a run got, not counting one it was given. */
-export function featuredGot(cfg: PullConfig, run: Banner, pulls: Pull[]): Set<string> {
+/** The featured units a run got, not counting one it was given. With `runs`, the banner's earlier entries count too. */
+export function featuredGot(cfg: PullConfig, run: Banner, pulls: Pull[], runs: Banner[] = [run]): Set<string> {
   const featured = new Set(run.featured.map(nameKey))
-  return new Set(pulls.filter((p) => p.bannerId === run.id && !p.free && p.rarity === cfg.rarities[0] && featured.has(nameKey(p.name))).map((p) => nameKey(p.name)))
+  const ids = new Set([...earlierEntries(cfg, runs, run), run].map((r) => r.id))
+  return new Set(pulls.filter((p) => ids.has(p.bannerId) && !p.free && p.rarity === cfg.rarities[0] && featured.has(nameKey(p.name))).map((p) => nameKey(p.name)))
 }
 
 /** Where a run stands with its banner's focus (see focusAt). */
-export function focusLeft(cfg: PullConfig, run: Banner, pulls: Pull[]): number | null {
+export function focusLeft(cfg: PullConfig, run: Banner, pulls: Pull[], runs: Banner[] = [run]): number | null {
   const type = bannerType(cfg, run.type)
-  return type ? focusAt(type, featuredGot(cfg, run, pulls).size, run.pulls) : null
+  return type ? focusAt(type, featuredGot(cfg, run, pulls, runs).size, pullsBefore(cfg, runs, run) + run.pulls) : null
 }
 
 /** Pulls to go until the banner gives its free featured unit; null if it has none or it was taken. */
@@ -264,12 +370,33 @@ export function isClaim(cfg: PullConfig, pull: Pull, run: Banner): boolean {
 }
 
 /** Whether the next top-rarity pull is a featured one for sure. */
-export function nextIsFeatured(cfg: PullConfig, run: Banner, pulls: Pull[]): boolean {
-  return (bannerType(cfg, run.type)?.rateUp ?? 0) >= 1 || focusLeft(cfg, run, pulls) === 0 || runEnd(cfg, run, pulls).guaranteed
+export function nextIsFeatured(cfg: PullConfig, run: Banner, pulls: Pull[], runs: Banner[] = [run]): boolean {
+  return (bannerType(cfg, run.type)?.rateUp ?? 0) >= 1 || focusLeft(cfg, run, pulls, runs) === 0 || runEnd(cfg, run, pulls).guaranteed
 }
 
-/** Pity and outcomes inside one run. Pulls must be in order. */
-function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
+/** What the banner's earlier entries add to its own counts: their pulls, the featured units they gave, and at which pull the last one came. */
+interface Before {
+  pulls: number
+  got: string[]
+  lastFeatured: number
+}
+
+function beforeRun(cfg: PullConfig, run: Banner, runs: Banner[], pulls: Pull[]): Before {
+  const out: Before = { pulls: 0, got: [], lastFeatured: 0 }
+  for (const e of earlierEntries(cfg, runs, run)) {
+    const featured = new Set(e.featured.map(nameKey))
+    for (const p of pulls) {
+      if (p.bannerId !== e.id || p.spark != null || !featured.has(nameKey(p.name)) || isClaim(cfg, p, e)) continue
+      out.got.push(p.name.toLowerCase())
+      out.lastFeatured = Math.max(out.lastFeatured, out.pulls + p.n)
+    }
+    out.pulls += e.pulls
+  }
+  return out
+}
+
+/** Pity and outcomes inside one run. Pulls must be in order. `before`: see beforeRun; nothing about pity depends on it. */
+function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = { pulls: 0, got: [], lastFeatured: 0 }): RunResult {
   const type = bannerType(cfg, run.type)
   const top = cfg.rarities[0]
   const featured = new Set(run.featured.map((n) => n.toLowerCase()))
@@ -278,15 +405,26 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
   // Pull number of the last top-rarity pull; before any, pity carried in counts as pulls before 0.
   let lastTop = -run.startPity
   let guaranteed = run.startGuaranteed
-  const got = new Set<string>()
-  let lastFeatured = 0
+  const got = new Set<string>(before.got)
+  let lastFeatured = before.lastFeatured
+  // An entry merged into this one started with its own pity, from another banner in between.
+  const joined = [...(run.joined ?? [])]
+  const join = (n: number) => {
+    while (joined.length && joined[0].after < n) {
+      const part = joined.shift()!
+      lastTop = part.after - part.startPity
+      guaranteed = part.startGuaranteed
+    }
+  }
   const rows: Omit<PullRow, 'dupe'>[] = []
   for (const p of pulls) {
+    join(p.n)
     const name = p.name.toLowerCase()
+    const place = before.pulls + p.n
     // HI3 counts pity to the featured item itself; everywhere else to the top rarity.
     const isTop = type?.featuredPity ? featured.has(name) : p.rarity === top
     const claimed = isClaim(cfg, p, run)
-    const number = type?.numberBy === 'banner' ? p.n : p.n - lastTop
+    const number = type?.numberBy === 'banner' ? place : p.n - lastTop
     let pity: number | null = null
     let outcome: Outcome | null = null
     if (isTop && !p.free) {
@@ -295,13 +433,13 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
     }
     if (isTop && type?.rateUp != null) {
       if (featured.has(name)) {
-        const sparked = type.spark != null && !p.free && (type.sparkAgain || !got.size) && p.n - lastFeatured >= type.spark
+        const sparked = type.spark != null && !p.free && (type.sparkAgain || !got.size) && place - lastFeatured >= type.spark
         if (sparked || p.spark != null) outcome = 'spark'
-        else outcome = claimed || guaranteed || type.rateUp >= 1 || focusAt(type, got.size, p.n - 1) === 0 ? 'guaranteed' : 'win'
+        else outcome = claimed || guaranteed || type.rateUp >= 1 || focusAt(type, got.size, place - 1) === 0 ? 'guaranteed' : 'win'
         // One given or bought says nothing about the odds.
         if (!claimed && p.spark == null) {
           got.add(name)
-          lastFeatured = p.n
+          lastFeatured = place
           guaranteed = false
         }
       } else if (p.spark == null) {
@@ -311,6 +449,7 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[]): RunResult {
     }
     rows.push({ pull: p, run, number, top: isTop, pity, outcome, featuredMinor: !isTop && minor.has(name) })
   }
+  join(run.pulls)
   return { rows, end: { pity: Math.max(0, run.pulls - lastTop), guaranteed } }
 }
 
@@ -339,7 +478,7 @@ export function pullRows(cfg: PullConfig, runs: Banner[], pulls: Pull[], copies:
   const byRun = new Map<string, Pull[]>()
   for (const p of pulls) byRun.set(p.bannerId, [...(byRun.get(p.bannerId) ?? []), p])
   const rows: Omit<PullRow, 'dupe'>[] = []
-  for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? [])).rows)
+  for (const run of sortRuns(runs)) rows.push(...walkRun(cfg, run, sortPulls(byRun.get(run.id) ?? []), beforeRun(cfg, run, runs, pulls)).rows)
   const tags = dupeTags(
     cfg,
     inPullOrder(rows).map((r) => r.pull),
@@ -358,13 +497,14 @@ export function runEnd(cfg: PullConfig, run: Banner, pulls: Pull[]): PityState {
 }
 
 /**
- * Where each pity group stands now: the end of its latest run. Groups whose pity doesn't carry
+ * Where each pity group stands now: the end of the run last pulled on. Groups whose pity doesn't carry
  * over start the next banner at 0 (guarantee still carries if the game has one).
  */
 export function currentPity(cfg: PullConfig, runs: Banner[], pulls: Pull[]): Map<string, PityState> {
   const out = new Map<string, PityState>()
-  for (const run of inPulledOrder(runs, pulls)) {
-    const end = runEnd(cfg, run, pulls)
+  const s = stretches(runs, pulls)
+  for (const { run } of orderStretches(s.list, s.pulls, true)) {
+    const end = runEnd(cfg, run, s.pulls)
     const carries = bannerType(cfg, run.type)?.carries ?? true
     out.set(pityGroup(cfg, run.type), carries ? end : { pity: 0, guaranteed: end.guaranteed })
   }
@@ -374,6 +514,10 @@ export function currentPity(cfg: PullConfig, runs: Banner[], pulls: Pull[]): Map
 /** A later run whose stored start no longer matches where the run before it ended. */
 export interface StartFix {
   run: Banner
+  /** Which part of a merged run (see withStart). */
+  part: number
+  /** What it starts with now. */
+  was: PityState
   startPity: number
   startGuaranteed: boolean
 }
@@ -389,22 +533,28 @@ export function laterStartFixes(cfg: PullConfig, runs: Banner[], pulls: Pull[], 
   const changed = runs.find((r) => r.id === runId)
   if (!changed) return []
   const group = pityGroup(cfg, changed.type)
-  const chain = inPulledOrder(runs.filter((r) => pityGroup(cfg, r.type) === group), pulls)
+  const s = pulledParts(runs.filter((r) => pityGroup(cfg, r.type) === group), pulls)
   const out: StartFix[] = []
-  let prev = changed
-  for (const next of chain.slice(chain.findIndex((r) => r.id === runId) + 1)) {
-    // Pulled on again after the next one was started: that one's start was right when it began.
-    const began = firstDay(next, pulls)
-    const before = prev.id
-    if (pulls.some((p) => p.bannerId === before && p.date && p.date >= began && p.createdAt > next.createdAt)) break
-    const end = runEnd(cfg, prev, pulls)
-    const carries = bannerType(cfg, prev.type)?.carries ?? true
-    const startPity = carries ? end.pity : 0
-    const startGuaranteed = end.guaranteed
-    // Already lines up: the change stops here, and anything later is left as the user has it.
-    if (next.startPity === startPity && next.startGuaranteed === startGuaranteed) break
-    out.push({ run: next, startPity, startGuaranteed })
-    prev = { ...next, startPity, startGuaranteed }
+  // The one before, as it should be, while a change to it may still move the next one.
+  let prev: Banner | null = null
+  for (const { run, of, part } of s.list) {
+    let now = run
+    let moved = false
+    // Pulled on again after this one was started: its start was right when it began.
+    const began = firstDay(run, s.pulls)
+    const before: Banner | null = prev
+    if (before && !s.pulls.some((p) => p.bannerId === before.id && p.date && p.date >= began && p.createdAt > run.createdAt)) {
+      const end: PityState = runEnd(cfg, before, s.pulls)
+      const startPity: number = (bannerType(cfg, before.type)?.carries ?? true) ? end.pity : 0
+      const startGuaranteed: boolean = end.guaranteed
+      // If it already lines up the change stops here, and anything later is left as the user has it.
+      moved = run.startPity !== startPity || run.startGuaranteed !== startGuaranteed
+      if (moved) {
+        out.push({ run: of, part, was: { pity: run.startPity, guaranteed: run.startGuaranteed }, startPity, startGuaranteed })
+        now = { ...run, startPity, startGuaranteed }
+      }
+    }
+    prev = moved || of.id === runId ? now : null
   }
   return out
 }
@@ -521,7 +671,8 @@ export function bannerStats(cfg: PullConfig, runs: Banner[], rows: PullRow[]): B
       const pities = mine.map((r) => r.pity).filter((x): x is number => x != null)
       return {
         type: t.id,
-        runs: myRuns.length,
+        // Several entries for one banner are one banner.
+        runs: myRuns.filter((r) => entriesOf(cfg, myRuns, r)[0].id === r.id).length,
         pulls,
         top: mine.length,
         featured,

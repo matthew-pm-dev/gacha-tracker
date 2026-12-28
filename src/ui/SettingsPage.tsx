@@ -28,6 +28,7 @@ function when(iso: string): string {
 
 export function SettingsPage() {
   const fxFee = useGlobalSetting('fxFee')
+  const askToMerge = useGlobalSetting('askToMerge')
   const lastBackupAt = useGlobalSetting('lastBackupAt')
   const lastBackupKind = useGlobalSetting('lastBackupKind')
   const snapshots = useLiveQuery(listSnapshots, [])
@@ -259,6 +260,18 @@ export function SettingsPage() {
           Added to the exchange-rate estimate for purchases in other currencies, so estimates land closer to your bank
           statement (many Canadian cards charge 2.5%). Applies to new purchases. Rates come from the European Central
           Bank via frankfurter.dev.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Pull tracker</h2>
+        <label className="small-check">
+          <input type="checkbox" checked={askToMerge} onChange={(e) => void setGlobalSetting('askToMerge', e.target.checked)} />
+          Ask whether to show a banner as one entry when it's listed in parts
+        </label>
+        <p className="muted">
+          A banner is listed in parts when you go back and forth between banners that share pity. With this off, you can
+          still click “Show as one entry” in the list.
         </p>
       </div>
 

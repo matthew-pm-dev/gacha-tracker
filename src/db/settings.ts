@@ -50,6 +50,8 @@ export interface GameSettings {
   pullCopies: Record<string, boolean>
   /** Pull history: names the user confirmed are maxed (lower case), for the made-up filler pulls. */
   pullMaxed: string[]
+  /** Banners whose several entries the user chose not to merge, by the first entry's id. */
+  pullsKeptApart: string[]
   /** The maxed-units dialog was shown once for this game (it opens by itself the first time filling is turned on). */
   pullMaxedAsked: boolean
   /** Expiry date of the last monthly pass whose "ran out" notice was closed (it shows once per expiry). */
@@ -84,6 +86,7 @@ export const GAME_DEFAULTS: GameSettings = {
   pullFilters: { minRarity: null, hiddenNames: [], hidePastMax: false },
   pullCopies: {},
   pullMaxed: [],
+  pullsKeptApart: [],
   pullMaxedAsked: false,
   passNoticeSeen: null,
   eventMarks: [],
@@ -115,6 +118,8 @@ export interface GlobalSettings {
   overviewOrder: string[]
   /** How long the Overview's event cards get. */
   eventCardSize: CardSize
+  /** The Pull tracker may ask whether to show a banner's several entries as one. */
+  askToMerge: boolean
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -129,6 +134,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   overallRateDays: 182,
   overviewOrder: [],
   eventCardSize: { rows: CARD_ROWS, fixed: false },
+  askToMerge: true,
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

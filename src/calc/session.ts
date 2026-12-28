@@ -3,7 +3,7 @@ import type { DataBanner, EndNote, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
 import type { VersionList } from './patches'
-import { bannerType, firstDay, isStandard, nameKey, pityGroup, runEnd, sortRuns, startFor, type PityState } from './pulls'
+import { bannerType, firstDay, isStandard, lastPulledRun, nameKey, nextIsFeatured, partAt, pityGroup, pulledParts, pullsBefore, runEnd, sameBanner, sortRuns, startFor, withStart, type PityState } from './pulls'
 
 // Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
 // and filler for unlogged pulls (made up on display, never saved).
@@ -103,13 +103,51 @@ export function allBanners(cfg: PullConfig, data: PullData): BannerChoice[] {
 /**
  * The run already logged for this banner, if any (same type and featured units, starting the same
  * day; standard: same type). The run's own name can be anything ("Herrscher of Time Equipment").
+ * The newest one, if the banner has several entries.
  */
 export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banner | undefined {
   const type = bannerType(cfg, b.type)
   // These run one at a time, and a saved one only features what the player chose.
-  if (type?.titled) return runs.find((r) => r.type === b.type && r.startDate === b.startDate)
+  if (type?.titled) return sortRuns(runs.filter((r) => r.type === b.type && r.startDate === b.startDate)).at(-1)
   const standard = isStandard(type)
-  return runs.find((r) => r.type === b.type && (standard || (r.startDate === b.startDate && (nameKey(r.name) === nameKey(b.name) || (b.featured.length > 0 && sameNames(r.featured, b.featured))))))
+  const mine = runs.filter((r) => r.type === b.type && (standard || (r.startDate === b.startDate && (nameKey(r.name) === nameKey(b.name) || (b.featured.length > 0 && sameNames(r.featured, b.featured))))))
+  return standard ? mine[0] : sortRuns(mine).at(-1)
+}
+
+/** Whether a banner is running on `today`, as far as the built-in list knows (one added by hand has no end date). */
+function isRunning(b: BannerChoice, today: string): boolean {
+  return b.startDate <= today && (b.endDate ? today <= b.endDate : b.endNote === 'unknown')
+}
+
+/** Where a banner is picked up: what the picker shows, and whether that takes a new entry. */
+export interface PickUp {
+  /** The banner's latest entry, if it has one. */
+  last: Banner | undefined
+  /** Pulls go on in that entry. False: a new one, as the banner has none yet or another one that shares its pity was pulled on since. */
+  goesOn: boolean
+  /** Pulls on the banner so far, over all its entries. */
+  pulls: number
+  pity: number
+  /** The next top-rarity pull is a featured one for sure. */
+  sure: boolean
+}
+
+export function pickUp(cfg: PullConfig, b: BannerChoice, runs: Banner[], pulls: Pull[], today: string): PickUp {
+  const last = findRun(cfg, runs, b)
+  if (!last) {
+    const run = newRun(cfg, b, runs, pulls, today)
+    return { last, goesOn: false, pulls: 0, pity: run.startPity, sure: run.startGuaranteed }
+  }
+  const total = pullsBefore(cfg, runs, last) + last.pulls
+  // An older banner is being filled in, not gone back to.
+  const latest = isRunning(b, today) && bannerType(cfg, b.type)?.carries !== false ? lastPulledRun(cfg, b.type, runs, pulls) : undefined
+  if (latest && !sameBanner(cfg, latest, last)) {
+    const now = startFor(cfg, b.type, runs, pulls)
+    // As a run with nothing on it yet, so it goes by the pity from the other banner and the pulls on this one.
+    const again: Banner = { ...last, id: '', joined: undefined, startPity: now.pity, startGuaranteed: now.guaranteed, pulls: 0, createdAt: '9999' }
+    return { last, goesOn: false, pulls: total, pity: now.pity, sure: nextIsFeatured(cfg, again, pulls, [...runs, again]) }
+  }
+  return { last, goesOn: true, pulls: total, pity: runEnd(cfg, last, pulls).pity, sure: nextIsFeatured(cfg, last, pulls, runs) }
 }
 
 /**
@@ -124,15 +162,18 @@ export function newRun(
   today?: string,
 ): Omit<Banner, 'id' | 'gameId' | 'createdAt' | 'updatedAt'> {
   // Only runs before this banner count (when logging an older banner after newer ones).
-  const live = today != null && b.startDate <= today && b.endDate !== '' && today <= b.endDate
+  const live = today != null && isRunning(b, today)
   const before = live ? runs.filter((r) => firstDay(r, pulls) <= today) : runs.filter((r) => r.startDate <= b.startDate)
   const start = startFor(cfg, b.type, before, pulls)
+  // Another entry for the same banner keeps what the first one has (the rate-ups the player chose).
+  const same = findRun(cfg, runs, b) ?? b
   return {
     type: b.type,
-    name: b.name,
+    name: same.name,
     startDate: b.startDate,
-    featured: b.featured,
-    featuredMinor: b.featuredMinor,
+    ...(live ? { pulledFrom: today } : {}),
+    featured: same.featured,
+    featuredMinor: same.featuredMinor,
     startPity: start.pity,
     startGuaranteed: start.guaranteed,
     pulls: 0,
@@ -182,16 +223,22 @@ export function correctedRuns(cfg: PullConfig, data: PullData, runs: Banner[], p
       featuredMinor: minorOk ? run.featuredMinor : b.featuredMinor,
     })
   }
-  const last = new Map<string, Banner>() // pity group → the run before, as saved
-  for (const run of sortRuns(runs)) {
+  const parts = pulledParts(runs, pulls)
+  const last = new Map<string, { was: Banner; now: Banner }>() // pity group → the one before, as saved and as corrected
+  for (const { run, of, part } of parts.list) {
     const group = pityGroup(cfg, run.type)
     const prev = last.get(group)
-    last.set(group, run)
-    const prevFixed = prev && fixed.get(prev.id)
-    if (!prev || !prevFixed) continue
-    const was = runEnd(cfg, prev, pulls).guaranteed
-    const now = runEnd(cfg, prevFixed, pulls).guaranteed
-    if (was !== now && run.startGuaranteed === was) fixed.set(run.id, { ...(fixed.get(run.id) ?? run), startGuaranteed: now })
+    const right = fixed.get(of.id)
+    let now = right ? { ...run, featured: right.featured, featuredMinor: right.featuredMinor } : run
+    if (prev && prev.was !== prev.now) {
+      const was = runEnd(cfg, prev.was, parts.pulls).guaranteed
+      const is = runEnd(cfg, prev.now, parts.pulls).guaranteed
+      if (was !== is && run.startGuaranteed === was) {
+        now = { ...now, startGuaranteed: is }
+        fixed.set(of.id, withStart(right ?? of, part, run.startPity, is))
+      }
+    }
+    last.set(group, { was: run, now })
   }
   return [...fixed.values()]
 }
@@ -220,10 +267,17 @@ export function runNow(cfg: PullConfig, run: Banner, pulls: Pull[]): PityState {
  * The user types the pity they see in game. Before any top-rarity pull in the run that moves
  * the pity carried in; after one, it moves the pull count (pity counts from that pull).
  */
-export function setPity(cfg: PullConfig, run: Banner, pulls: Pull[], pity: number): Pick<Banner, 'startPity' | 'pulls'> {
+export function setPity(cfg: PullConfig, run: Banner, pulls: Pull[], pity: number): Pick<Banner, 'startPity' | 'pulls' | 'joined'> {
   const top = cfg.rarities[0]
   const tops = pulls.filter((p) => p.bannerId === run.id && p.rarity === top && !p.free).map((p) => p.n)
   const p = Math.max(0, Math.round(pity))
+  // Merged entries: the pity carried into the last one is what counts, until a top-rarity pull in it.
+  const part = partAt(run, run.pulls)
+  if (part && !tops.some((n) => n > part.after)) {
+    const carried = Math.max(0, p - (run.pulls - part.after))
+    const { joined } = withStart(run, run.joined!.indexOf(part) + 1, carried, part.startGuaranteed)
+    return { startPity: run.startPity, joined, pulls: part.after + p - carried }
+  }
   if (tops.length === 0) {
     const startPity = p - run.pulls
     return startPity >= 0 ? { startPity, pulls: run.pulls } : { startPity: 0, pulls: p }
@@ -453,12 +507,13 @@ export function maxedChoices(cfg: PullConfig, data: PullData, runs: Banner[], se
  * longer than the banner's "every 10" allows. Just enough of them to close each gap, at steady
  * random places. Any logged second-rarity-or-better pull counts, so a 5★ that pushes the sure 4★
  * back isn't a broken rule. How far the previous banner got isn't known, so the first one may
- * come as late as pull 10.
+ * come as late as pull 10. `before`: pulls on the banner in earlier entries, for rules that
+ * only count once per banner.
  */
-export function missingMids(cfg: PullConfig, run: Banner, logged: Pull[]): number[] {
+export function missingMids(cfg: PullConfig, run: Banner, logged: Pull[], before = 0): number[] {
   const { midEvery: every, midOnce } = bannerType(cfg, run.type)?.rates ?? {}
   const mid = cfg.rarities[1]
-  if (!every || mid == null) return []
+  if (!every || mid == null || (midOnce && before > 0)) return []
   const mine = logged.filter((p) => p.bannerId === run.id && !p.free)
   const taken = new Set(mine.map((p) => p.n))
   const ends = [...mine.filter((p) => p.rarity >= mid).map((p) => p.n), run.pulls + 1].sort((a, b) => a - b)
@@ -489,13 +544,13 @@ export function missingMids(cfg: PullConfig, run: Banner, logged: Pull[]): numbe
  * unlogged 4★ is most likely a dupe the user didn't bother logging), featured ones at the rate-up
  * chance. Top-rarity pulls are never made up. The same log always gives the same result.
  */
-export function fillerPulls(cfg: PullConfig, data: PullData, run: Banner, logged: Pull[], maxed: Set<string> = new Set()): Pull[] {
+export function fillerPulls(cfg: PullConfig, data: PullData, run: Banner, logged: Pull[], maxed: Set<string> = new Set(), before = 0): Pull[] {
   const type = bannerType(cfg, run.type)
   const kind = type?.kind ?? 'character'
   const lowList = data.filler[kind]?.length ? data.filler[kind]! : (Object.values(data.filler).find((l) => l?.length) ?? [])
   const lowKind = data.filler[kind]?.length ? kind : ((Object.keys(data.filler) as PullKind[]).find((k) => data.filler[k]?.length) ?? kind)
   const low = cfg.rarities[cfg.rarities.length - 1]
-  const mids = new Set(missingMids(cfg, run, logged))
+  const mids = new Set(missingMids(cfg, run, logged, before))
   const pools = mids.size ? fillerPools(cfg, data, run, maxed) : null
   const taken = new Set(logged.filter((p) => p.bannerId === run.id && !p.free).map((p) => p.n))
   const make = (n: number, name: string, rarity: number, k: PullKind): Pull => ({
@@ -538,7 +593,7 @@ export function fillerNeeds(cfg: PullConfig, data: PullData | null, runs: Banner
   let have: number | null = null
   if (data) {
     for (const run of runs) {
-      if (!missingMids(cfg, run, pulls).length) continue
+      if (!missingMids(cfg, run, pulls, pullsBefore(cfg, runs, run)).length) continue
       const pools = fillerPools(cfg, data, run, maxed, settled)
       for (const i of pools.unconfirmed) featured.set(i.name.toLowerCase(), i)
       if (pools.offRate.length < MIN_FILLER_POOL && pools.candidates.length) have = Math.min(have ?? Infinity, pools.offRate.length)

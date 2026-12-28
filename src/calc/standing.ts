@@ -1,6 +1,6 @@
 import type { BannerType, PullConfig } from '../games/types'
 import type { Banner, Pull } from '../db/types'
-import { nextIsFeatured, pullRows, runEnd, startFor } from './pulls'
+import { entriesOf, focusLeft, pullRows, pullsBefore, runEnd, sameBanner, startFor } from './pulls'
 
 // Where each banner type stands now, for the Pull savings tab: pity, guarantee, and how many pulls
 // at most until a featured top-rarity unit is certain. Games with a `plan` show odds.ts's table instead.
@@ -26,7 +26,8 @@ export interface Standing {
  * haven't pulled on it yet: pity then comes from the history, as a new run would start).
  */
 export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pulls: Pull[], current: Banner | null): Standing {
-  const state = current ? runEnd(cfg, current, pulls) : startFor(cfg, type.id, runs, pulls)
+  // Shared pity is wherever the player pulled last, also when that was another banner.
+  const state = current && type.carries === false ? runEnd(cfg, current, pulls) : startFor(cfg, type.id, runs, pulls)
   const toHardPity = Math.max(0, type.hardPity - state.pity)
   let toFeatured: number | null = null
   if (type.featuredPity) toFeatured = toHardPity
@@ -35,13 +36,15 @@ export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pull
   let toSpark: number | null = null
   if (type.spark != null) {
     const featured = current
-      ? pullRows(cfg, [current], pulls.filter((p) => p.bannerId === current.id)).filter((r) => r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark')
+      ? pullRows(cfg, entriesOf(cfg, runs, current), pulls.filter((p) => runs.some((r) => r.id === p.bannerId && sameBanner(cfg, r, current)))).filter((r) => r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark')
       : []
     if (!featured.length || type.sparkAgain) {
-      toSpark = Math.max(0, type.spark + (featured.at(-1)?.pull.n ?? 0) - (current?.pulls ?? 0))
+      const last = featured.at(-1)
+      const lastAt = last ? pullsBefore(cfg, runs, last.run) + last.pull.n : 0
+      toSpark = Math.max(0, type.spark + lastAt - (current ? pullsBefore(cfg, runs, current) + current.pulls : 0))
       toFeatured = toFeatured == null ? toSpark : Math.min(toFeatured, toSpark)
     }
   }
-  const guaranteed = current ? nextIsFeatured(cfg, current, pulls) : state.guaranteed || (type.rateUp ?? 0) >= 1
+  const guaranteed = state.guaranteed || (type.rateUp ?? 0) >= 1 || (!!current && focusLeft(cfg, current, pulls, runs) === 0)
   return { type, pity: state.pity, guaranteed, current, toHardPity, toFeatured, toSpark }
 }

@@ -15,7 +15,8 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Loadouts tab (Genshin):** artifact builds per character, saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Live since 2026-12-27, being tried out.
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Arknights pull tracker:** all its banner kinds, their guarantees, chances per kind of banner on Pull savings, spark shop purchases, and 6★s from recruitment (built 2026-12-27).
-- **Next:** separate entries when switching between banners that share pity, for all games, then the other entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
+- **Switching between banners that share pity:** each stretch of pulls is its own entry, in all games, which can be shown as one at any time (built 2026-12-28).
+- **Next:** the entries in [TODO.md](TODO.md), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
 ## Goals
 

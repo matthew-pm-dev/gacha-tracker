@@ -1,6 +1,6 @@
 import type { Banner, Pull } from '../db/types'
 import type { BannerType, PlanRow, PullConfig } from '../games/types'
-import { bannerType, claimLeft, featuredGot, runEnd, startFor } from './pulls'
+import { bannerType, claimLeft, featuredGot, pullsBefore, runEnd, startFor } from './pulls'
 import { type BannerChoice, findRun } from './session'
 import { standing } from './standing'
 
@@ -105,6 +105,8 @@ export interface PlanOdds {
   /** The player's run, when they've started on the banner. */
   run: Banner | null
   pity: number
+  /** Pulls on the banner so far. */
+  done: number
   /** Featured units got on the banner so far. */
   got: number
   odds: number[]
@@ -132,8 +134,8 @@ export function planOdds(cfg: PullConfig, live: BannerChoice[], runs: Banner[], 
     return lines.map(({ banners, run }) => {
       // Shared pity is wherever the player pulled last, on any banner of the group.
       const pity = run && type.carries === false ? runEnd(cfg, run, pulls).pity : startFor(cfg, type.id, runs, pulls).pity
-      const got = run ? featuredGot(cfg, run, pulls).size : 0
-      const done = run?.pulls ?? 0
+      const got = run ? featuredGot(cfg, run, pulls, runs).size : 0
+      const done = run ? pullsBefore(cfg, runs, run) + run.pulls : 0
       const focus = type.focus?.map((n) => Math.max(0, n - done))
       const claim = run ? claimLeft(cfg, run, pulls) : (type.claim ?? null)
       const spark = type.spark != null ? standing(cfg, type, runs, pulls, run).toSpark : null
@@ -144,7 +146,7 @@ export function planOdds(cfg: PullConfig, live: BannerChoice[], runs: Banner[], 
       const next = focus?.[row.of && type.focus ? Math.max(got, of - 1) : got]
       const limit: Limit | null =
         sureBy != null ? { kind: 'by', pulls: sureBy } : rateUp >= 1 && !row.of ? { kind: 'by', pulls: Math.max(0, type.hardPity - pity) } : next != null ? { kind: 'next', pulls: next } : null
-      return { key: `${i}|${run?.id ?? ''}`, row, type, banners, run, pity, got, odds, limit }
+      return { key: `${i}|${run?.id ?? ''}`, row, type, banners, run, pity, done, got, odds, limit }
     })
   })
 }

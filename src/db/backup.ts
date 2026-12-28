@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
+import { sortRuns } from '../calc/pulls'
 import { GAMES } from '../games'
 import { db } from './db'
 import type { Banner, CustomItem, Pull, Purchase } from './types'
@@ -11,7 +12,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 8
+export const BACKUP_FORMAT = 9
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -77,6 +78,19 @@ const bannerSchema = z.object({
   startGuaranteed: z.boolean(),
   pulls: z.number().int().nonnegative(),
   note: z.string().optional(),
+  pulledFrom: z.string().optional(),
+  joined: z
+    .array(
+      z.object({
+        id: z.string(),
+        after: z.number().int().nonnegative(),
+        startPity: z.number().int().nonnegative(),
+        startGuaranteed: z.boolean(),
+        pulledFrom: z.string().optional(),
+        createdAt: z.string(),
+      }),
+    )
+    .optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 })
@@ -270,19 +284,32 @@ function bannerKey(b: Banner): string {
 /**
  * Adds banner runs and their pulls. A run already there (same id, or same game, type, name and
  * start date) keeps its pulls; the file's pulls for it are added only if not there yet
- * (same id, or same pull number and name). Returns the number of pulls added.
+ * (same id, or same pull number and name). A banner can have several entries: those are told apart
+ * by their order, and one that was merged since goes to where its pulls are now. Returns the number of pulls added.
  */
 async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
   const existing = await db.banners.toArray()
   const byId = new Map(existing.map((b) => [b.id, b]))
-  const byKey = new Map(existing.map((b) => [bannerKey(b), b]))
-  const target = new Map<string, string>() // file banner id → banner id in the app
+  /** Each banner with its key and which entry of that banner it is. */
+  const keyed = (list: Banner[]) => {
+    const seen = new Map<string, number>()
+    return sortRuns(list).map((b) => {
+      const nth = seen.get(bannerKey(b)) ?? 0
+      seen.set(bannerKey(b), nth + 1)
+      return [`${bannerKey(b)}|${nth}`, b] as const
+    })
+  }
+  const byKey = new Map(keyed(existing))
+  const merged = new Map(existing.flatMap((b) => (b.joined ?? []).map((j) => [j.id, { id: b.id, after: j.after }] as const)))
+  const target = new Map<string, { id: string; after: number }>() // file banner id → banner id in the app, and the pulls before it there
   const fresh: Banner[] = []
-  for (const b of banners) {
-    const have = byId.get(b.id) ?? byKey.get(bannerKey(b))
-    if (have) target.set(b.id, have.id)
+  for (const [nthKey, b] of keyed(banners)) {
+    const into = merged.get(b.id)
+    const have = byId.get(b.id) ?? byKey.get(nthKey)
+    if (into) target.set(b.id, into)
+    else if (have) target.set(b.id, { id: have.id, after: 0 })
     else {
-      target.set(b.id, b.id)
+      target.set(b.id, { id: b.id, after: 0 })
       fresh.push(b)
     }
   }
@@ -291,7 +318,7 @@ async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
   const keys = new Set((await db.pulls.toArray()).map(key))
   const newPulls = pulls
     .filter((p) => target.has(p.bannerId))
-    .map((p) => ({ ...p, bannerId: target.get(p.bannerId)! }))
+    .map((p) => ({ ...p, bannerId: target.get(p.bannerId)!.id, n: p.n + target.get(p.bannerId)!.after }))
     .filter((p) => !ids.has(p.id) && !keys.has(key(p)))
   await db.banners.bulkAdd(fresh)
   await db.pulls.bulkAdd(newPulls)

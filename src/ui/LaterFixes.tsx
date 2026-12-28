@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { shownName } from '../calc/names'
-import { bannerType, type StartFix } from '../calc/pulls'
+import { bannerType, withStart, type StartFix } from '../calc/pulls'
 import { db } from '../db/db'
 import type { PullConfig } from '../games/types'
 import { formatDate } from '../lib/dates'
@@ -18,7 +18,10 @@ export function LaterFixes({ fixes, cfg, onClose }: { fixes: StartFix[]; cfg: Pu
   async function apply() {
     const now = new Date().toISOString()
     await db.transaction('rw', db.banners, async () => {
-      for (const f of fixes) await db.banners.update(f.run.id, { startPity: f.startPity, startGuaranteed: f.startGuaranteed, updatedAt: now })
+      for (const f of fixes) {
+        const run = await db.banners.get(f.run.id) // a merged one can have several parts to change
+        if (run) await db.banners.put({ ...withStart(run, f.part, f.startPity, f.startGuaranteed), updatedAt: now })
+      }
     })
     onClose()
   }
@@ -42,13 +45,13 @@ export function LaterFixes({ fixes, cfg, onClose }: { fixes: StartFix[]; cfg: Pu
             <table className="data">
               <tbody>
                 {fixes.map((f) => (
-                  <tr key={f.run.id}>
+                  <tr key={`${f.run.id}|${f.part}`}>
                     <td className="muted">{formatDate(f.run.startDate)}</td>
                     <td>
                       {shownName(cfg, f.run.name)} <span className="muted small">{bannerType(cfg, f.run.type)?.name}</span>
                     </td>
                     <td className="nowrap">
-                      <span className="muted">{start(f.run.startPity, f.run.startGuaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>
+                      <span className="muted">{start(f.was.pity, f.was.guaranteed)}</span> → <b>{start(f.startPity, f.startGuaranteed)}</b>
                     </td>
                   </tr>
                 ))}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { bannerType, isStandard } from '../calc/pulls'
-import { correctedRuns, findRun, newRun, type BannerChoice } from '../calc/session'
+import { correctedRuns, newRun, pickUp, type BannerChoice } from '../calc/session'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import type { Banner, Pull } from '../db/types'
@@ -92,10 +92,13 @@ export function useSession(gameId: GameId): [Session | null, (s: Session | null)
   return [s, set]
 }
 
-/** The run to pull on for a banner: the one already logged, or a new one (not saved yet: the first pull does that). */
+/**
+ * The run to pull on for a banner: the one already logged, or a new one (not saved yet: the first pull does that).
+ * Also a new one when another banner that shares its pity was pulled on in between.
+ */
 export function startRun(game: GameConfig, cfg: PullConfig, choice: BannerChoice, runs: Banner[], pulls: Pull[]): { run: Banner; isNew: boolean } {
-  const existing = findRun(cfg, runs, choice)
-  if (existing) return { run: existing, isNew: false }
+  const { last, goesOn } = pickUp(cfg, choice, runs, pulls, todayISO())
+  if (last && goesOn) return { run: last, isNew: false }
   const now = new Date().toISOString()
   const standard = isStandard(bannerType(cfg, choice.type))
   const run: Banner = {

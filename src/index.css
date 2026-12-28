@@ -167,6 +167,7 @@ button.primary { background: var(--accent); color: var(--accent-text); border-co
 button.danger { color: var(--bad); }
 button.link { background: none; border: none; padding: 0; color: var(--accent); }
 button.link.danger { color: var(--bad); }
+.hint > button.link { font-size: inherit; }
 button.icon { background: none; border: none; padding: 0.2rem 0.4rem; color: var(--muted); }
 button:disabled { opacity: 0.5; cursor: default; }
 
@@ -585,6 +586,9 @@ section.danger-zone h3 { margin-top: 0; }
 .filters .jump { margin-left: auto; max-width: 18rem; }
 .chip-btn { font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; margin-right: 0.3rem; }
 .run { margin-top: 1.75rem; scroll-margin-top: 1rem; }
+/* The entries "Show as one entry" would put together. The shadow gives it room around the text without moving anything. */
+.run { border-radius: 2px; transition: background 0.15s, box-shadow 0.15s; }
+.run.pointed { --tint: color-mix(in srgb, var(--accent) 10%, var(--bg)); background: var(--tint); box-shadow: 0 0 0 0.6rem var(--tint); }
 .run-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
 .run-head h2 { margin: 0; }
 .run-stats { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; white-space: nowrap; }

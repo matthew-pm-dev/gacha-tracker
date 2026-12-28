@@ -1,8 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState } from 'react'
 import {
   bannerType,
   copyNames,
+  entriesOf,
   firstDay,
   inPulledOrder,
   kindInfo,
@@ -11,6 +12,7 @@ import {
   impossiblePity,
   isClaim,
   pullNumber,
+  pullsBefore,
   laterStartFixes,
   levelLabel,
   maxedNames,
@@ -22,25 +24,28 @@ import {
   type PullRow,
   type StartFix,
 } from '../calc/pulls'
+import { toJoin } from '../calc/entries'
 import { keepPicked, openingPick, shownIds } from '../calc/shown'
-import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
+import { builtInBanner, fillerNeeds, fillerPulls, maxedChoices, withEnds } from '../calc/session'
 import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
-import { dropEmptyRun } from '../db/runs'
-import { setGameSetting, useGameSettings } from '../db/settings'
+import { dropEmptyRun, mergeRuns, splitRun } from '../db/runs'
+import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { Banner } from '../db/types'
 import type { GameConfig, PullConfig, PullKind } from '../games/types'
-import { formatDate } from '../lib/dates'
+import { formatDate, todayISO } from '../lib/dates'
 import { KindMark } from './KindMark'
 import { LaterFixes } from './LaterFixes'
+import { MergeNotice } from './MergeNotice'
 import { PullEditor } from './PullEditor'
 import { BannerPicker, PullSessionPanel } from './PullSession'
 import { PullStats } from './PullStats'
 import { pullClass, rarityColor } from './pullStyle'
-import { usePullData, useSession } from './pullSessionState'
+import { startRun, usePullData, useSession } from './pullSessionState'
 import { RunEditor } from './RunEditor'
 import { ShownPicker } from './ShownPicker'
+import { UndoBar } from './UndoBar'
 
 interface Props {
   game: GameConfig
@@ -81,6 +86,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   const runs = useLiveQuery(() => db.banners.where('gameId').equals(game.id).toArray(), [game.id])
   const pulls = useLiveQuery(() => db.pulls.where('gameId').equals(game.id).toArray(), [game.id])
   const settings = useGameSettings(game.id)
+  const askToMerge = useGlobalSetting('askToMerge')
   const saved = settings.pullFilters
   const [search, setSearch] = useState('')
   const [showHidden, setShowHidden] = useState(false)
@@ -146,13 +152,13 @@ export function PullHistoryView({ game, cfg }: Props) {
       // Made-up pulls for the unlogged ones (display only), in pull order. Second-rarity ones
       // are maxed units, so they show as such ("C6+").
       for (const run of runs) {
-        const fill = fillerPulls(cfg, data, run, pulls, maxed).map((p): PullRow => {
+        const fill = fillerPulls(cfg, data, run, pulls, maxed, pullsBefore(cfg, runs, run)).map((p): PullRow => {
           const rule = kindInfo(cfg, p.kind).dupe
           const isMid = p.rarity === cfg.rarities[1]
           return {
             pull: p,
             run,
-            number: pullNumber(cfg, run, m.get(run.id) ?? [], p.n),
+            number: pullNumber(cfg, run, m.get(run.id) ?? [], p.n, runs),
             top: false,
             pity: null,
             outcome: null,
@@ -177,11 +183,48 @@ export function PullHistoryView({ game, cfg }: Props) {
     setFixes(laterStartFixes(cfg, allRuns, allPulls, runId))
   }
 
+  // Showing a banner as one entry, or in parts again. An open session follows the entry its pulls are in now.
+  const [shownAsOne, setShownAsOne] = useState<{ id: string; name: string } | null>(null)
+  // Entries highlighted while pointing at the button that would make them one.
+  const [pointed, setPointed] = useState<string[]>([])
+  const point = (entries: Banner[]) => setPointed(entries.map((e) => e.id))
+  const follow = (from: string[], to: string) => {
+    if (session && from.includes(session.runId)) setSession({ ...session, runId: to, draft: undefined, slots: [], added: 0 })
+  }
+  const merge = async (entries: Banner[], quiet = false) => {
+    const ids = entries.map((e) => e.id)
+    setPointed([]) // the button goes away, so the pointer never leaves it
+    if (!(await mergeRuns(ids, quiet))) return
+    follow(ids, ids[0])
+    if (!quiet) setShownAsOne({ id: ids[0], name: shownName(cfg, entries[0].name) })
+  }
+  const split = async (id: string) => {
+    setShownAsOne(null)
+    const ids = await splitRun(id)
+    if (ids.length) follow([id], ids.at(-1)!)
+  }
+  // Pulled on again after that: the new entry joins once its session is over, so it stays one.
+  const pulling = session && !session.done ? session.runId : null
+  const joining = runs ? toJoin(cfg, runs).find((l) => !l.some((e) => e.id === pulling)) : undefined
+  const join = useEffectEvent(() => joining && void merge(joining, true))
+  const joinKey = joining?.map((e) => e.id).join()
+  useEffect(() => {
+    if (joinKey) join()
+  }, [joinKey])
+
   if (!runs || !pulls || data === undefined) return null
   const sessionRun = session ? (runs.find((r) => r.id === session.runId) ?? session.draft) : undefined
   const startSession = (run: Banner, isNew = false) => {
     setSession({ runId: run.id, ...(isNew ? { draft: run } : {}), slots: [], added: 0, startedAt: new Date().toISOString() })
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  // On a banner that's running, "Log pulls" means now, which can take a new entry. An older one is filled in.
+  const logOn = (run: Banner) => {
+    const banner = data && builtInBanner(withEnds(cfg, data), run)
+    const today = todayISO()
+    if (!banner || banner.startDate > today || (banner.endDate && banner.endDate < today)) return startSession(run)
+    const next = startRun(game, cfg, banner, runs, pulls)
+    startSession(next.run, next.isNew)
   }
   // Always at the top: the live logger while pulling, otherwise the banners to pull on.
   const live =
@@ -191,12 +234,16 @@ export function PullHistoryView({ game, cfg }: Props) {
         cfg={cfg}
         data={data}
         run={sessionRun}
+        runs={runs}
         pulls={pulls}
         rows={rows}
         session={session}
         setSession={setSession}
         onEdit={setEditing}
         onFinished={(id) => void checkLater(id)}
+        keptApart={askToMerge ? settings.pullsKeptApart : null}
+        onMerge={(entries) => void merge(entries)}
+        onPoint={point}
       />
     ) : (
       <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => !shownTabs.includes(tab) && setPicked({ ...picked, ids: [tab] })} />
@@ -316,6 +363,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           {shownRuns.map((r) => (
             <option key={r.id} value={r.id}>
               {formatDate(r.startDate)} · {shownName(cfg, r.name)}
+              {entriesOf(cfg, runs, r).length > 1 && ` (from ${formatDate(firstDay(r, pulls))})`}
             </option>
           ))}
         </select>
@@ -332,32 +380,55 @@ export function PullHistoryView({ game, cfg }: Props) {
         </p>
       )}
       {sections.length === 0 && <p className="muted">Nothing matches.</p>}
-      {sections.map(({ run, all, list }) => (
+      {sections.map(({ run, all, list }) => {
+        const entries = entriesOf(cfg, runs, run)
+        const part = entries.length > 1 ? { n: entries.findIndex((r) => r.id === run.id) + 1, of: entries.length } : null
+        return (
         <RunSection
           key={run.id}
           run={run}
+          part={part}
+          // On the newest part only, and not while it's being pulled on.
+          onMerge={part?.n === part?.of && !entries.some((r) => r.id === pulling) && !entries[0].joined?.length ? () => void merge(entries) : undefined}
+          onPoint={(on) => point(on ? entries : [])}
+          pointed={pointed.includes(run.id)}
           all={all}
           // While pulling live, a batch goes past hard pity until its 5★ is filled in.
           wrong={run.id === sessionRun?.id && !session?.done ? [] : impossiblePity(cfg, run, pulls)}
           list={list}
           cfg={cfg}
           owners={ownersText(cfg, data, run.featured)}
-          from={!byKinds && shownTabs.length > 1 ? firstDay(run, pulls) : run.startDate}
+          from={part || (!byKinds && shownTabs.length > 1) ? firstDay(run, pulls) : run.startDate}
           hidden={(r) => !r.filler && !pullVisible(r, filters)}
           onEdit={setEditing}
           onEditRun={() => setEditingRun(run)}
-          onLog={() => startSession(run)}
+          onLog={() => logOn(run)}
         />
-      ))}
+        )
+      })}
       {editor}
       <RunEditor
         run={editingRun}
+        entries={editingRun ? entriesOf(cfg, runs, editingRun) : []}
         cfg={cfg}
         count={editingRun ? pulls.filter((p) => p.bannerId === editingRun.id).length : 0}
         onClose={() => setEditingRun(null)}
         onDeleted={(id) => session?.runId === id && setSession(null)}
         onSaved={(id) => void checkLater(id)}
+        onMerge={() => editingRun && void merge(entriesOf(cfg, runs, editingRun))}
+        onSplit={() => editingRun && void split(editingRun.id)}
       />
+      {data && !session && <MergeNotice game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onMerge={(entries) => void merge(entries)} onPoint={point} />}
+      {shownAsOne && (
+        <UndoBar change={shownAsOne} ms={8000} onClose={() => setShownAsOne(null)}>
+          <span>
+            <b>{shownAsOne.name}</b> is now one entry
+          </span>
+          <button className="link" onClick={() => void split(shownAsOne.id)}>
+            Undo
+          </button>
+        </UndoBar>
+      )}
       <LaterFixes fixes={fixes} cfg={cfg} onClose={() => setFixes([])} />
       {canFill && (
         <FillerConfirm
@@ -378,6 +449,10 @@ export function PullHistoryView({ game, cfg }: Props) {
 
 function RunSection({
   run,
+  part,
+  onMerge,
+  onPoint,
+  pointed,
   all,
   wrong,
   list,
@@ -390,6 +465,14 @@ function RunSection({
   onLog,
 }: {
   run: Banner
+  /** Which of the banner's entries it is, when there are several. */
+  part: { n: number; of: number } | null
+  /** Shows all its parts as one entry. Absent: not offered here. */
+  onMerge?: () => void
+  /** Pointing at the button for that, or not anymore. */
+  onPoint: (on: boolean) => void
+  /** It's one of the entries that button would put together. */
+  pointed: boolean
   all: PullRow[]
   wrong: ReturnType<typeof impossiblePity>
   list: PullRow[]
@@ -428,13 +511,14 @@ function RunSection({
   const tops = all.filter((r) => r.top)
   const logged = all.some((r) => !r.filler)
   return (
-    <section className="run" id={`run-${run.id}`}>
+    <section className={pointed ? 'run pointed' : 'run'} id={`run-${run.id}`}>
       <header className="run-head">
         <div>
           <h2>{shownName(cfg, run.name)}</h2>
           {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
             {t?.name ?? run.type} · {formatDate(run.startDate)}
+            {part && <> · <span className="unit" title="This banner has several entries, because another one that shares its pity was pulled on in between">part {part.n} of {part.of}</span></>}
             {from !== run.startDate && <> · <span className="unit">pulled from {formatDate(from)}</span></>}
             {t?.choose && run.featured.length > 0 && <> · {run.featured.map((n) => shownName(cfg, n)).join(', ')}</>}
             {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
@@ -448,6 +532,19 @@ function RunSection({
             started at {run.startPity} pity{run.startGuaranteed ? ', guaranteed' : ''}
           </span>
           <span className="run-actions">
+            {part && onMerge && (
+              <button
+                className="link subtle"
+                onClick={onMerge}
+                onMouseEnter={() => onPoint(true)}
+                onMouseLeave={() => onPoint(false)}
+                onFocus={() => onPoint(true)}
+                onBlur={() => onPoint(false)}
+                title={`Lists its ${part.of} parts together. Pity and results stay the same, you can keep pulling, and you can switch back`}
+              >
+                Show as one entry
+              </button>
+            )}
             <button className="link subtle" onClick={onLog}>
               Log pulls
             </button>
