@@ -309,15 +309,26 @@ export function itemIndex(data: PullData): Map<string, ItemInfo> {
   return out
 }
 
+/** Past limiteds a loss can give on this banner: featured on the last few of its type (Endfield's Chartered banners), latest first. */
+function pastLimiteds(cfg: PullConfig, data: PullData, run: Banner): string[] {
+  const count = bannerType(cfg, run.type)?.lossToLimited
+  if (!count) return []
+  const before = data.banners.filter((b) => b[0] === run.type && b[1] < run.startDate).sort((a, b) => b[1].localeCompare(a[1]))
+  return before.slice(0, count).flatMap((b) => b[3])
+}
+
+/** Quick picks: how many recent lower-rarity pulls are offered on a banner without lower-rarity rate-ups. */
+const RECENT_PICKS = 8
+
 /**
  * Quick picks for a slot, most likely first: the featured top-rarity units, the featured
- * lower-rarity ones, the lower-rarity things the user pulled lately on this game (and past
- * limiteds where a loss can go to them), then the standard top-rarity pool.
+ * lower-rarity ones, past limiteds where a loss can go to them, then the standard top-rarity pool. Other lower-rarity items are all equally unlikely, so they're found by typing;
+ * only a banner without rate-ups of that rarity offers a few the user pulled lately.
  * Names not in the game data (and logged before) keep their logged rarity and kind. Where nothing
  * else of note drops (BannerType.onlyFeatured), just the banner's own items and its extra picks.
  * `valid` (see validItems) leaves out recent pulls this banner can't give.
  */
-export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], limit = 24, valid: Set<string> | null = null): ItemInfo[] {
+export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], valid: Set<string> | null = null): ItemInfo[] {
   const index = itemIndex(data)
   const kind = bannerType(cfg, run.type)?.kind ?? 'character'
   const out = new Map<string, ItemInfo>()
@@ -332,17 +343,18 @@ export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history
   for (const i of type?.extraPicks ?? []) add(i)
   for (const n of data.also?.[`${run.type}|${run.startDate}`] ?? []) add(index.get(n.toLowerCase()))
   if (type?.onlyFeatured) return [...out.values()]
-  // Recent lower-rarity pulls; top-rarity ones only where a loss can go to a past limited (Endfield).
-  const pastLimited = bannerType(cfg, run.type)?.lossToLimited
   const recent = [...history]
     .filter((p) => !valid || valid.has(p.name.toLowerCase()))
-    .filter((p) => p.rarity === mid || (pastLimited && p.rarity === top && p.kind === kind))
+    .filter((p) => p.rarity === mid)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const mids = run.featuredMinor.length ? 0 : RECENT_PICKS
+  const seen = new Set<string>()
   for (const p of recent) {
-    if (out.size >= limit) break
+    if (!seen.has(p.name.toLowerCase()) && seen.size >= mids) continue
+    seen.add(p.name.toLowerCase())
     add(index.get(p.name.toLowerCase()) ?? { name: p.name, rarity: p.rarity, kind: p.kind })
   }
-  for (const n of data.standard[kind] ?? []) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
+  for (const n of [...pastLimiteds(cfg, data, run), ...(data.standard[kind] ?? [])]) add(index.get(n.toLowerCase()) ?? { name: n, rarity: top, kind })
   if (isStandard(type)) return [...out.values()]
   for (const [n, since] of Object.entries(data.lossOnly ?? {})) {
     const info = index.get(n.toLowerCase())
@@ -398,10 +410,7 @@ export function validItems(cfg: PullConfig, data: PullData, run: Banner, today: 
       else add(of(top, kind).filter((n) => !featured.has(n.toLowerCase())))
       if (!standard) add(Object.entries(data.lossOnly ?? {}).flatMap(([n, since]) => (since <= run.startDate && of(top, kind).includes(n) ? [n] : [])))
     }
-    if (type.lossToLimited) {
-      const before = data.banners.filter((b) => b[0] === run.type && b[1] < run.startDate).sort((a, b) => b[1].localeCompare(a[1]))
-      add(before.slice(0, type.lossToLimited).flatMap((b) => b[3]))
-    }
+    add(pastLimiteds(cfg, data, run))
   }
   if (mid != null && type.rates?.midRateUp !== 1) {
     const random = randomMids(cfg, data, run, standard && !type.dated ? today : run.startDate)

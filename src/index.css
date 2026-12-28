@@ -637,6 +637,26 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .session { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .session h2 { margin: 0; }
 .session .form-head { align-items: flex-start; gap: 1rem; }
+/* A picked banner: its art across the top, fading out behind the slots. Everything about it is stacked on the
+   left, because the art has its subject on the right. No wider than this, or the art gets blurry and is cut off. */
+.session.live { max-width: 50rem; }
+.session.art { position: relative; isolation: isolate; --art-shade: linear-gradient(90deg, color-mix(in srgb, var(--surface) 95%, transparent) 35%, color-mix(in srgb, var(--surface) 80%, transparent) 48%, transparent 72%); }
+.session.art.weapon-art { --art-shade: linear-gradient(90deg, color-mix(in srgb, var(--surface) 94%, transparent) 30%, color-mix(in srgb, var(--surface) 72%, transparent) 50%, transparent 74%); }
+.session.art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--art-shade), var(--art) right top / max(100%, 44rem) auto no-repeat;
+  mask-image: linear-gradient(#000 12rem, transparent 24rem);
+}
+.session.art .form-head, .session.art .counter-info, .session.art .pity > span, .session.art > p, .session.art .counter .link { text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg); }
+.session.art > p { max-width: 25rem; } /* stays off the subject */
+.session.art button:not(.link) { text-shadow: none; }
+.session.art .live-title .muted, .session.art .live-title .owners, .session.art .counter .muted, .session.art .counter .link, .session.art > p { color: var(--text); }
+.session.art .slot { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+.live-title { max-width: 24rem; }
 /* auto-fit: a row with room to spare widens its cards instead of keeping an empty spot for one more. */
 .banner-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
 .fold { overflow: hidden; }
@@ -669,7 +689,7 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .counter .pity input { width: 5.5rem; font-size: 2.2rem; font-weight: 700; text-align: center; padding: 0.1rem 0.25rem; font-variant-numeric: tabular-nums; }
 .counter-info { display: flex; flex-direction: column; gap: 0.15rem; white-space: nowrap; }
 .counter-info .good { color: var(--good); }
-.counter-buttons { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+.counter-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; flex-basis: 100%; }
 .counter-buttons button { min-width: 4rem; font-size: 1.1rem; padding: 0.5rem 0.9rem; }
 .counter-buttons button.link { min-width: 0; font-size: 0.85rem; }
 .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
@@ -701,7 +721,9 @@ table.pulls-table tr.filler td:not(.pull-name) { color: var(--muted); }
 table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 @media (max-width: 640px) {
   .slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .counter-buttons { margin-left: 0; }
+  /* No room beside the subject: the shade covers all of it. */
+  .session.art, .session.art.weapon-art { --art-shade: linear-gradient(90deg, color-mix(in srgb, var(--surface) 88%, transparent) 30%, color-mix(in srgb, var(--surface) 62%, transparent)); }
+  .session.art::before { background-size: auto, max(100%, 36rem) auto; mask-image: linear-gradient(#000 9rem, transparent 20rem); }
 }
 
 /* Weapon / character: a small grey marker, and the other kind than the banner's muted (rarity color kept). */

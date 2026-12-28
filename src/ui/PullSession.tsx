@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { useMemo, useRef, useState, type MouseEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { bannerType, claimLeft, focusLeft, isStandard, kindInfo, kindsOf, nextIsFeatured, pullNumber, pullsBefore, rarityName, sameBanner, sparkLeft, type PullRow } from '../calc/pulls'
 import { splitAround } from '../calc/entries'
@@ -6,6 +6,7 @@ import { ownersText, shownName } from '../calc/names'
 import {
   allBanners,
   bannersNow,
+  builtInBanner,
   cyclesLeft,
   findRun,
   openSlots,
@@ -35,6 +36,7 @@ import { newId } from '../lib/id'
 import { FoldedCards } from './FoldedCards'
 import { KindMark } from './KindMark'
 import { ChooseRateUps } from './ChooseRateUps'
+import { withArt } from './artBackground'
 import { OutsideUnit } from './OutsideUnit'
 import { SparkShop } from './SparkShop'
 import { startRun, type Session, type Slot } from './pullSessionState'
@@ -86,7 +88,7 @@ export function BannerPicker({
 
   if (adding) return <OutsideUnit game={game} cfg={cfg} type={adding} onClose={() => setAdding(null)} onAdded={() => onOutside(cfg.tabs?.find((t) => t.types.includes(adding.id))?.id ?? adding.id)} />
   if (choosing) {
-    return <ChooseRateUps key={`${choosing.type}|${choosing.startDate}`} cfg={cfg} choice={choosing} onCancel={() => setChoosing(null)} onDone={(c) => start(c, true)} />
+    return <ChooseRateUps key={`${choosing.type}|${choosing.startDate}`} cfg={cfg} choice={choosing} art={bannerArt(game.id, choosing)} onCancel={() => setChoosing(null)} onDone={(c) => start(c, true)} />
   }
   return (
     <div className="session picker">
@@ -139,7 +141,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
   // What a banner named by its title features: the player's own choice once it's made.
   const who = t?.titled && !t.dated ? (t.choose && !run ? `choose ${t.choose[0]} of ${choice.featured.length} ${rarityName(cfg, cfg.rarities[0])}` : (run ?? choice).featured.map((n) => shownName(cfg, n)).join(', ')) : ''
   return (
-    <button className={art ? `banner-choice art${t?.weaponArt ? ' weapon-art' : ''}` : 'banner-choice'} style={art ? ({ '--art': `url("${art}")` } as CSSProperties) : undefined} onClick={onPick}>
+    <button {...withArt('banner-choice', art, t?.weaponArt)} onClick={onPick}>
       {/* Cut off with … on a narrow card; pointing at it shows the whole name. */}
       <strong title={shownName(cfg, choice.name)}>{shownName(cfg, choice.name)}</strong>
       {owners && <span className="owners small" title={owners}>{owners}</span>}
@@ -247,6 +249,8 @@ export function PullSessionPanel({
 }) {
   const t = bannerType(cfg, run.type)
   const owners = ownersText(cfg, data, run.featured)
+  // The same picture as on the card that was clicked. By the built-in list: a saved run can have another name or fewer rate-ups.
+  const art = useMemo(() => bannerArt(game.id, (data && builtInBanner(allBanners(cfg, data), run)) ?? run), [game.id, cfg, data, run])
   const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
   // The banner's other entries count too, from before another one that shares its pity was pulled on.
   const runs = useMemo(() => (saved.some((r) => r.id === run.id) ? saved : [...saved, run]), [saved, run])
@@ -381,7 +385,7 @@ export function PullSessionPanel({
   const today = todayISO()
   const possible = useMemo(() => data && validItems(cfg, data, run, today), [cfg, data, run, today])
   // The quick picks always keep to it; the switch is only for the search.
-  const picks = data ? quickPicks(cfg, data, run, pulls, undefined, possible) : []
+  const picks = data ? quickPicks(cfg, data, run, pulls, possible) : []
   const valid = session.anyItem ? null : possible
   const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n), valid) : []
   const custom = search.trim()
@@ -395,7 +399,7 @@ export function PullSessionPanel({
 
   if (session.done) {
     return (
-      <div className="session done">
+      <div {...withArt('session live done', art, t?.weaponArt)}>
         <div className="form-head">
           <h2>Before you go: check the dupe tags</h2>
           <button onClick={() => setSession(null)} aria-label="Close">
@@ -447,9 +451,9 @@ export function PullSessionPanel({
   }
 
   return (
-    <div className="session">
+    <div {...withArt('session live', art, t?.weaponArt)}>
       <div className="form-head">
-        <div>
+        <div className="live-title">
           <h2>{shownName(cfg, run.name)}</h2>
           {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
@@ -636,7 +640,7 @@ export function PullSessionPanel({
                   onClick={() => setSession({ ...session, anyItem: !session.anyItem })}
                 >
                   <span className="track" aria-hidden="true" />
-                  Only what this banner can give
+                  Only search what this banner can give
                 </button>
               )}
               {/* Shortcuts: Enter takes the first result, Escape clears the text. Enter never adds an unknown name. */}

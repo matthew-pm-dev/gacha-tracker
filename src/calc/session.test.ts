@@ -210,16 +210,31 @@ describe('the pull counter', () => {
 })
 
 describe('quick picks and search', () => {
-  it('featured first, then recent pulls, then the standard pool', () => {
+  it('featured first, then the standard pool; recent 4★s only without 4★ rate-ups', () => {
     const r = run({ id: 'r', name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Diona', 'Faruzan'] })
     const hist = [pull('x', 1, 'Noelle', 4), pull('x', 2, 'Cool Steel', 3, { kind: 'weapon' }), pull('x', 3, 'The Bell', 4, { kind: 'weapon' })]
-    expect(quickPicks(G, data, r, hist).map((i) => i.name)).toEqual(['Vesna', 'Diona', 'Faruzan', 'The Bell', 'Noelle', 'Diluc', 'Jean'])
-    expect(quickPicks(G, data, r, hist).find((i) => i.name === 'The Bell')).toEqual({ name: 'The Bell', rarity: 4, kind: 'weapon' })
-    // Another banner's limited 5★ can't drop here; on Endfield's operator banner a loss can go to one.
+    expect(quickPicks(G, data, r, hist).map((i) => i.name)).toEqual(['Vesna', 'Diona', 'Faruzan', 'Diluc', 'Jean'])
+    const bare = { ...r, featuredMinor: [] }
+    expect(quickPicks(G, data, bare, hist).map((i) => i.name)).toEqual(['Vesna', 'The Bell', 'Noelle', 'Diluc', 'Jean'])
+    expect(quickPicks(G, data, bare, hist).find((i) => i.name === 'The Bell')).toEqual({ name: 'The Bell', rarity: 4, kind: 'weapon' })
+    // Just a few: the latest, each once.
+    const many = Array.from({ length: 30 }, (_, i) => pull('x', i, `Old ${i % 15}`, 4))
+    expect(quickPicks(G, data, bare, many).filter((i) => i.rarity === 4).map((i) => i.name)).toEqual([14, 13, 12, 11, 10, 9, 8, 7].map((i) => `Old ${i}`))
+    // Another banner's limited 5★ can't drop here.
     const odette = pull('x', 4, 'Odette', 5)
     expect(quickPicks(G, data, r, [...hist, odette]).map((i) => i.name)).not.toContain('Odette')
-    const ef = run({ id: 'e', gameId: 'endfield', name: 'Rossi', startDate: '2026-09-01', featured: ['Rossi'] })
-    expect(quickPicks(E, data, ef, [pull('y', 1, 'Gilberta', 6)]).map((i) => i.name)).toContain('Gilberta')
+  })
+
+  it("offers the last two limiteds on Endfield's Chartered banners, pulled before or not, and none on reruns", () => {
+    const list: PullData = {
+      banners: [['character', '2026-01-01', '', ['A'], [], ''], ['character', '2026-02-01', '', ['B'], [], ''], ['rerun', '2026-02-10', '', ['Z'], [], ''], ['character', '2026-03-01', '', ['C'], [], ''], ['character', '2026-04-01', '', ['D'], [], '']],
+      items: { character: { 6: ['A', 'B', 'C', 'D', 'Z', 'Std'] } },
+      standard: { character: ['Std'] },
+      filler: {},
+    }
+    const picks = (type: string, featured: string) => quickPicks(E, list, run({ id: 'e', gameId: 'endfield', type, name: featured, startDate: '2026-04-01', featured: [featured] }), [pull('y', 1, 'A', 6)]).map((i) => i.name)
+    expect(picks('character', 'D')).toEqual(['D', 'C', 'B', 'Std'])
+    expect(picks('rerun', 'A')).toEqual(['A', 'Std'])
   })
 
   it('offers past limiteds a loss can give, from the day it could and never on the standard banner', () => {
@@ -281,7 +296,7 @@ describe('what a banner can give', () => {
     expect(searchItems(list, 'fa', undefined, undefined, ok)).toEqual([])
     expect(searchItems(list, 'be', undefined, undefined, ok).map((i) => i.name)).toEqual(['The Bell'])
     const hist = [pull('x', 1, 'Favonius Lance', 4, { kind: 'weapon' }), pull('x', 2, 'Noelle', 4)]
-    expect(quickPicks(G, list, r, hist, undefined, ok).map((i) => i.name)).toEqual(['Vesna', 'Diona', 'Noelle', 'Diluc', 'Jean'])
+    expect(quickPicks(G, list, { ...r, featuredMinor: [] }, hist, ok).map((i) => i.name)).toEqual(['Vesna', 'Noelle', 'Diluc', 'Jean'])
   })
 
   it("isn't known without any pool", () => {

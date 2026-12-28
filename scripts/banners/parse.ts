@@ -286,7 +286,7 @@ export interface ArtJob {
   game: string
   file: string
   wiki: string
-  /** `part`: only show this part of the width, on the right of the card (the text is on the left). */
+  /** `part`: where the subject is; the card ends there, so that it's on the right (the text is on the left). */
   pictures: { title: string; part?: [number, number] }[]
 }
 

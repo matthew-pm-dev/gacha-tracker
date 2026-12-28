@@ -13,10 +13,11 @@ day on GitHub; HI3's come with its own updater (scripts/hi3/). What was picked b
                    (src/games/bannerartkey.ts; a test checks them).
     url         -> the picture, or
     wiki, title -> a picture on a wiki, by its file name
-    figure      -> true for a character picture without a background: put on the right of an empty card
+    figure      -> true for a character picture without a background: put on the right, in front of a blur of its own colors
 
-    part        -> [left, right] as fractions of the width: only show that part, on the right of the
-                   card. For art with its subject on the left, where the card's text covers it
+    part        -> [left, right], where the subject is, as fractions of the width: the card ends there.
+                   For art with its subject on the left, where the card's text covers it. What's left of
+                   it stays; where the picture ends, it goes on mirrored and blurred
 
     box         -> HI3 equipment, the weapon on the right and its stigmata next to it: "panel" for the
                    last picture of a debut post (weapon in the left panel, then the stigmata), which only
@@ -24,7 +25,8 @@ day on GitHub; HI3's come with its own updater (scripts/hi3/). What was picked b
     stigmata    -> and with that, the names of their pictures on the wiki, or a url and the boxes in it
 
 SIZE: cards on the banner picker are about 260 to 450 px wide, so 640x360 stays sharp on most
-screens. Change it, and run with --all, whenever the cards change size.
+screens. The live logger shows them up to 800 px wide (.session.live in src/index.css), a little
+enlarged: fine for a background. Change it, and run with --all, whenever the cards change size.
 """
 import argparse, io, json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -54,13 +56,36 @@ def wiki_url(host, title):
 
 
 def right_side(im):
-    """The picture on the right of an empty card, its left edge fading out."""
-    fade = Image.linear_gradient('L').rotate(90).resize((60, im.height))
-    alpha = im.getchannel('A')
-    alpha.paste(ImageChops.multiply(alpha.crop((0, 0, 60, im.height)), fade), (0, 0))
-    im.putalpha(alpha)
-    card = Image.new('RGBA', SIZE, (0, 0, 0, 0))
-    card.paste(im, (SIZE[0] - im.width, max(0, (SIZE[1] - im.height) // 2)))
+    """A cut-out character on the right of the card, in front of a blur of its own colors."""
+    color = im.convert('RGBA').resize((1, 1), Image.BOX).getpixel((0, 0))[:3]
+    back = Image.new('RGBA', im.size, (*color, 255))
+    back.alpha_composite(im)
+    card = ImageEnhance.Brightness(back.resize(SIZE).filter(ImageFilter.GaussianBlur(50))).enhance(0.75)
+    card.alpha_composite(im, (SIZE[0] - im.width, max(0, (SIZE[1] - im.height) // 2)))
+    return card.convert('RGB')
+
+
+def up_to(im, right):
+    """The card ends where the subject does (`right`, a fraction of the width), so that it's on the right. What's
+    left of it stays; where the picture has nothing more there, it goes on mirrored and blurred, never empty."""
+    im = high(im.convert('RGB'))
+    end = round(im.width * right)
+    im = im.crop((max(0, end - SIZE[0]), 0, end, SIZE[1]))
+    gap = SIZE[0] - im.width
+    if not gap:
+        return im
+    card = Image.new('RGB', SIZE)
+    card.paste(im, (gap, 0))
+    mirrored = ImageOps.mirror(im)
+    for x in range(gap - im.width, -im.width, -im.width):
+        card.paste(mirrored, (x, 0))
+        mirrored = ImageOps.mirror(mirrored)
+    # Blurred where it's made up, turning sharp just before the real picture starts.
+    ramp = min(gap, 24)
+    mask = Image.new('L', SIZE, 0)
+    mask.paste(255, (0, 0, gap, SIZE[1]))
+    mask.paste(ImageOps.mirror(Image.linear_gradient('L').rotate(90)).resize((ramp, SIZE[1])), (gap - ramp, 0))
+    card.paste(card.filter(ImageFilter.GaussianBlur(24)), (0, 0), mask)
     return card
 
 
@@ -132,8 +157,7 @@ def shrink(data, figure=None, part=None, box=None, stigmata=()):
     if box:
         return equipment(im, box, stigmata)
     if part:
-        im = im.convert('RGBA').crop((int(im.width * part[0]), 0, int(im.width * part[1]), im.height))
-        return right_side(im.resize((round(im.width * SIZE[1] / im.height), SIZE[1]), Image.LANCZOS))
+        return up_to(im, part[1])
     if not figure:
         return ImageOps.fit(im.convert('RGB'), SIZE, Image.LANCZOS)
     im = im.convert('RGBA')

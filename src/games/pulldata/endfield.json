@@ -60,6 +60,10 @@
     "character": ["Akekuri","Antal","Catcher","Estella","Fluorite"],
     "weapon": ["Aggeloslayer","Fluorescent Roc","Howling Guard","Hypernova Auto","Industry 0.1","Long Road","Pathfinder's Beacon","Prominent Edge","Quencher","Wave Tide"]
   },
+  "also": {
+    "character|2026-01-21": ["Gilberta","Yvonne"],
+    "character|2026-02-07": ["Yvonne"]
+  },
   "owners": {
     "Amaranthine Tassel": "Mi Fu",
     "Artzy Tyrannical": "Yvonne",

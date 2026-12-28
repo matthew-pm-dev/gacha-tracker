@@ -32,7 +32,9 @@ A picture that isn't on the wiki yet is tried again the next day, with a plain c
 running banner without one, it's reported.
 
 A game's pictures have the subject in the same place every time, so there's one crop per game and kind (`ART` in
-`parse.ts`). Tried on 41 banners from August to November 2026, about half of them not looked at beforehand:
+`parse.ts`). Where the subject isn't on the right already, the card ends at the subject's right edge; the picture's own
+left side stays, and past its edge it goes on mirrored and blurred (`up_to` in `banner-art.py`). Never leave a part
+empty: behind the live logger that looks like the art fades out halfway. Tried on 41 banners from August to November 2026, about half of them not looked at beforehand:
 all usable. **If one looks bad:** delete the file, add an entry with another picture or `part` to
 `scripts/art/banner-art.json`, and run `python scripts/art/banner-art.py`. If a game changes its layout, change its crop.
 Art of finished banners is kept (about 25 kB each).
