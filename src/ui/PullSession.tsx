@@ -366,8 +366,9 @@ export function PullSessionPanel({
   // What this banner can give, or null when that isn't known: then there's nothing to restrict to.
   const today = todayISO()
   const possible = useMemo(() => data && validItems(cfg, data, run, today), [cfg, data, run, today])
+  // The quick picks always keep to it; the switch is only for the search.
+  const picks = data ? quickPicks(cfg, data, run, pulls, undefined, possible) : []
   const valid = session.anyItem ? null : possible
-  const picks = data ? quickPicks(cfg, data, run, pulls, undefined, valid) : []
   const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n), valid) : []
   const custom = search.trim()
   // Shown in the active slot while typing. Enter, or a click on the slot, puts it there.
@@ -586,7 +587,14 @@ export function PullSessionPanel({
                 {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `${t?.numberBy === 'banner' ? 'Pull' : 'Pity'} ${pullNumber(cfg, run, rows, activeSlot.n)}`}: pick what you got. Leave slots you don't care about
                 empty.
               </div>
-              {/* Above the picks: it changes how many there are, and mustn't move away under the mouse. */}
+              <div className="pick-list">
+                {picks.map((i) => (
+                  <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
+                    {shownName(cfg, i.name)}
+                    <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
+                  </button>
+                ))}
+              </div>
               {possible && (
                 <button
                   type="button"
@@ -601,14 +609,6 @@ export function PullSessionPanel({
                   Only what this banner can give
                 </button>
               )}
-              <div className="pick-list">
-                {picks.map((i) => (
-                  <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
-                    {shownName(cfg, i.name)}
-                    <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
-                  </button>
-                ))}
-              </div>
               {/* Shortcuts: Enter takes the first result, Escape clears the text. Enter never adds an unknown name. */}
               <input
                 ref={searchBox}
