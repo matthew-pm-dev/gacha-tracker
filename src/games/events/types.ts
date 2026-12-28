@@ -63,6 +63,31 @@ export interface TaskPart {
   /** The reset that starts the week its first task opens in. */
   from: string
   tasks: number
+  /** The number of tasks isn't known yet. */
+  guess?: boolean
+  /** For finishing the part. */
+  reward?: string
+}
+
+/** One entry of genshin-tasks.json. */
+export interface TaskSeries {
+  name: string
+  cardName?: string
+  /** When its first part came out. */
+  start: string
+  note?: string
+  /** The wiki page with its tasks, for the updater. */
+  page?: string
+  /** Found by its wording alone: the job asks for a look until this is taken out. */
+  check?: boolean
+  parts: TaskPart[]
+}
+
+/** Where the user said they are: this was their task in the week starting at `week`. One past the last means all done. */
+export interface TaskPlace {
+  part: string
+  task: number
+  week: string
 }
 
 export interface TaskProgress {
@@ -72,6 +97,10 @@ export interface TaskProgress {
   task: number
   /** Tasks done in this part, this week's included once it's marked. */
   done: number
+  /** Nobody said so: the user is only taken to have kept up. */
+  assumed: boolean
+  /** The number of tasks isn't known yet. */
+  guess?: boolean
 }
 
 type ResetInfo = Pick<GameEvent, 'name' | 'cardName' | 'reward' | 'series' | 'order' | 'own' | 'pinned'>
@@ -102,6 +131,8 @@ export interface CycleReset extends ResetInfo {
   moved?: MovedReset[]
   /** One task a week, in parts that follow each other. Hidden once the last one is done, until another part opens. */
   parts?: TaskPart[]
+  /** Where the user said they are in those. */
+  place?: TaskPlace
 }
 
 /** Something open at the same times every week and closed in between, in the end game section unless it says otherwise. */

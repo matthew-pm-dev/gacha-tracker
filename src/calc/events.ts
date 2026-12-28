@@ -1,4 +1,4 @@
-import type { CycleReset, EventSection, EventsConfig, GameEvent, ListedEvent, TaskPart, TaskProgress, WeeklyRounds } from '../games/events/types'
+import type { CycleReset, EventSection, EventsConfig, GameEvent, ListedEvent, TaskPart, TaskPlace, TaskProgress, WeeklyRounds } from '../games/events/types'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -128,28 +128,95 @@ export function phaseOf(phases: EventPhases, e: Marked): number {
   return saved && Math.abs(Date.parse(saved.start) - Date.parse(e.start)) < SAME_RUN_MS ? saved.phase : 1
 }
 
+/** Where the user is in each series with one task a week, by its name. */
+export type TaskPlaces = Record<string, TaskPlace>
+
+/** The game's events with what the user said about their progress. */
+export function withPlaces(cfg: EventsConfig, places: TaskPlaces): EventsConfig {
+  return { ...cfg, resets: cfg.resets.map((r) => ('parts' in r && places[r.name] ? { ...r, place: places[r.name] } : r)) }
+}
+
+/** How many of a part's tasks have opened by the week starting at `at`, that week's included, for someone who keeps up. */
+export const openTasks = (p: TaskPart, at: number) => Math.max(0, Math.min(p.tasks, Math.round((at - Date.parse(p.from)) / (7 * DAY)) + 1))
+
 /**
- * Which task the user is on in the week starting at `week`, or null when none is left. The marks are the count:
- * every week marked done is one task. Before the first mark, the user is taken to have kept up. After it, a week
- * that wasn't marked done leaves them a task behind, so the tasks can go on after the last one has opened.
+ * Which task the user is on in the week starting at `week`, or null when none is left. It counts from where the
+ * user said they were; every week marked done since then is one task. If they never said, they're taken to have
+ * kept up until their first mark. A week that wasn't marked done leaves them a task behind, so the tasks can go on
+ * after the last one has opened.
  */
-export function taskProgress(name: string, parts: TaskPart[], week: string, marks: EventMark[]): TaskProgress | null {
+export function taskProgress({ name, parts = [], place }: Pick<CycleReset, 'name' | 'parts' | 'place'>, week: string, marks: EventMark[]): TaskProgress | null {
   const now = Date.parse(week)
-  /** Tasks that opened in the weeks before this one, for someone who keeps up. */
-  const opened = (at: number) => parts.reduce((n, p) => n + Math.max(0, Math.min(p.tasks, Math.round((at - Date.parse(p.from)) / (7 * DAY)))), 0)
   const own = marks.filter((m) => m.name === name && !m.id && !m.always && !m.shop).map((m) => ({ at: Date.parse(m.start), done: m.mark === 'done' }))
-  const before = own.filter((m) => m.at < now)
-  const done = before.length ? opened(Math.min(...before.map((m) => m.at))) + before.filter((m) => m.done).length : opened(now)
-  let first = 0
-  for (const p of parts) {
-    if (Date.parse(p.from) > now) return null
-    if (done < first + p.tasks) {
-      const task = done - first + 1
-      return { part: p.name, tasks: p.tasks, task, done: own.some((m) => m.at === now && m.done) ? task : task - 1 }
-    }
-    first += p.tasks
-  }
-  return null
+  /** Tasks in the parts before this one. */
+  const earlier = (i: number) => parts.slice(0, i).reduce((n, p) => n + p.tasks, 0)
+  const said = place ? parts.findIndex((p) => p.name === place.part) : -1
+  const first = Math.min(...own.map((m) => m.at), now)
+  const from = said >= 0 ? Date.parse(place!.week) : first
+  /** Tasks done before the week it counts from. */
+  const base = said >= 0 ? earlier(said) + place!.task - 1 : parts.reduce((n, p) => n + openTasks(p, first - 7 * DAY), 0)
+  const done = base + own.filter((m) => m.done && m.at >= from && m.at < now).length
+  const i = parts.findIndex((_, k) => done < earlier(k + 1))
+  if (i < 0 || Date.parse(parts[i].from) > now) return null
+  const task = done - earlier(i) + 1
+  const { tasks, guess } = parts[i]
+  return { part: parts[i].name, tasks, task, done: own.some((m) => m.at === now && m.done) ? task : task - 1, assumed: said < 0 && !own.length, ...(guess && { guess }) }
+}
+
+/** A series with one task a week, in the week that's running. */
+export interface TaskSeriesNow {
+  name: string
+  /** The start of the running week. */
+  week: string
+  /** The parts that are out. */
+  parts: TaskPart[]
+  /** Null when there's nothing left to do. */
+  progress: TaskProgress | null
+  /** Its last task opened in an earlier week: only someone who's behind still has something to do. */
+  old: boolean
+}
+
+/** Every series that's out, also those the user is done with: they don't expire, so someone can still be behind. */
+export function taskSeries(cfg: EventsConfig, now: number, marks: EventMark[]): TaskSeriesNow[] {
+  return cfg.resets.flatMap((r) => {
+    const round = 'parts' in r && r.parts ? currentRound(r, now) : null
+    if (!round) return []
+    const at = Date.parse(round.start)
+    const { parts } = r as CycleReset
+    const out = parts!.filter((p) => Date.parse(p.from) <= at)
+    if (!out.length) return []
+    return [{ name: r.name, week: round.start, parts: out, progress: taskProgress(r as CycleReset, round.start, marks), old: out.every((p) => openTasks(p, at - 7 * DAY) === p.tasks) }]
+  })
+}
+
+/** How far the user is: tasks done in a part, with everything before that part done too. */
+export interface TaskCount {
+  part: string
+  done: number
+}
+
+/** What the count is now. With nothing left to do, that's the last part, all of it. */
+export function taskCount({ parts, progress }: TaskSeriesNow): TaskCount {
+  const last = parts[parts.length - 1]
+  return progress ? { part: progress.part, done: progress.done } : { part: last.name, done: last.tasks }
+}
+
+/**
+ * What to save when the user corrects their count, and whether this week's task is done then. A lower count means
+ * there's something to do this week. A higher one leaves this week as it was, unless the last task counted
+ * only opened this week.
+ */
+export function correctCount(series: TaskSeriesNow, count: TaskCount, weekDone: boolean): { place: TaskPlace; weekDone: boolean } {
+  const { parts, week } = series
+  const total = (c: TaskCount) => parts.slice(0, parts.findIndex((p) => p.name === c.part)).reduce((n, p) => n + p.tasks, 0) + c.done
+  const before = parts.reduce((n, p) => n + openTasks(p, Date.parse(week) - 7 * DAY), 0)
+  const now = total(count)
+  const done = now > before || (weekDone && now > 0 && now >= total(taskCount(series)))
+  // The task that's this week's: the last one counted, or the one after it. It can be in the part before.
+  let task = done ? now : now + 1
+  let i = 0
+  while (i < parts.length - 1 && task > parts[i].tasks) task -= parts[i++].tasks
+  return { place: { part: parts[i].name, task, week }, weekDone: done }
 }
 
 export interface ShownEvent extends ListedEvent {
@@ -176,8 +243,10 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     const round = currentRound(r, now)
     if (!round) return []
     if (!r.parts) return [{ ...base, ...round }]
-    const progress = taskProgress(r.name, r.parts, round.start, marks)
-    return progress ? [{ ...base, ...round, progress }] : []
+    const progress = taskProgress(r, round.start, marks)
+    if (!progress) return []
+    const reward = r.parts.find((p) => p.name === progress.part)?.reward
+    return [{ ...base, reward: [reward && `${reward} for finishing ${progress.part}`, r.reward].filter(Boolean).join(' · ') || undefined, ...round, progress }]
   })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)

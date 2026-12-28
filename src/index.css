@@ -826,6 +826,26 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .event-phases button:first-of-type { margin-left: 0.25rem; }
 .event-phases .past { color: var(--good); border-color: var(--good); opacity: 1; }
 .event-phases .on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.event-phases select { width: auto; padding: 0.1rem 0.3rem; font-size: 0.8rem; }
+.event.editing { border-color: var(--accent); }
+/* They'd be about the week, not the edit. In wide windows their place is kept, so nothing moves. */
+.event.editing .event-actions { visibility: hidden; }
+/* Only this row can be used until the edit is closed. */
+:root:has(.event.editing) body { pointer-events: none; }
+.event.editing { pointer-events: auto; }
+.event.editing .event-name { margin-right: 0.5rem; } /* on the name, so Save isn't indented if it wraps */
+.older-content .event-actions button.primary { color: var(--accent-text); }
+/* Quiet, as it's rarely needed. The padding is for fingers; the margin keeps it from making the row taller. */
+.event-gear { display: inline-flex; position: relative; top: -2px; padding: 0.4rem; margin: -0.4rem 0 -0.4rem 0.1rem; vertical-align: middle; color: var(--muted); background: none; border: 0; opacity: 0.7; }
+.event-gear:hover, .event-gear:focus-visible { color: var(--text); background: none; opacity: 1; }
+/* While editing it has to look like something to click: a bare check mark says "finished". */
+.event.editing .event-gear { align-items: center; gap: 0.3rem; margin: -0.4rem 0; padding: 0.15rem 0.6rem; font-size: 0.8rem; font-weight: 600; color: var(--accent-text); background: var(--accent); opacity: 1; }
+.event.editing .event-gear:hover { background: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+.head-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+dialog.older-content { width: min(560px, calc(100vw - 2rem)); padding: 1.25rem; }
+.older-content ul { margin: 0; padding: 0; list-style: none; }
+.older-content li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1rem; padding: 0.75rem 0; border-top: 1px solid var(--border); }
+.older-content li > div:first-child { flex: 1 1 16rem; min-width: 0; }
 .event-time, .event-dates { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .event.live .event-time { color: var(--accent); }
 .event.week .event-time { color: var(--this-week); }
@@ -834,9 +854,15 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .event.upcoming .event-time, .event.ignored .event-time { color: var(--muted); font-weight: inherit; }
 /* A done end game mode still warns when it's about to reset: that's when the next round is out. */
 .event.done:not(.endgame:is(.soon, .last)) .event-time { color: var(--done); font-weight: inherit; }
+/* The hidden buttons' room goes to the name, so Save fits next to it. */
+@media (max-width: 1200px) {
+  .event.editing { grid-template-columns: minmax(0, 1fr) minmax(9rem, auto) minmax(8.5rem, auto); }
+  .event.editing .event-actions { display: none; }
+}
 @container page (max-width: 720px) {
-  .event { grid-template-columns: minmax(0, 1fr) auto; }
+  .event, .event.editing { grid-template-columns: minmax(0, 1fr) auto; }
   .event-actions { grid-area: 1 / 2; }
+  .event.editing .event-main { grid-column: 1 / -1; }
   .event-dates { text-align: right; }
 }
 
@@ -931,9 +957,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .character-tile b { padding: 0.35rem 0.3rem 0; color: var(--el); line-height: 1.2; }
 .character-tile small { margin-top: auto; padding: 0.1rem 0.3rem 0.45rem; color: var(--muted); }
 .pin-tile { position: relative; display: grid; min-width: 0; }
-.pin { position: absolute; top: 5px; left: 5px; width: 28px; height: 28px; padding: 0; font-size: 1.1rem; line-height: 1; color: var(--gear-stars); background: color-mix(in srgb, var(--bg) 75%, transparent); border: 0; border-radius: 50%; opacity: 0; }
-.pin[aria-pressed='true'], .pin:focus-visible, .pin-tile:hover .pin { opacity: 1; }
-@media (hover: none) { .pin { opacity: 0.75; } }
+.pin-tile .pin { position: absolute; top: 5px; left: 5px; width: 28px; height: 28px; padding: 0; font-size: 1.1rem; line-height: 1; color: var(--gear-stars); background: color-mix(in srgb, var(--bg) 75%, transparent); border: 0; border-radius: 50%; opacity: 0; }
+.pin-tile .pin[aria-pressed='true'], .pin-tile .pin:focus-visible, .pin-tile:hover .pin { opacity: 1; }
+@media (hover: none) { .pin-tile .pin { opacity: 0.75; } }
 .character-tile.add { align-items: center; justify-content: center; gap: 0.3rem; min-height: 9rem; border-style: dashed; background: none; color: var(--accent); }
 .character-tile.add span { font-size: 2rem; line-height: 1; }
 dialog.add-character { width: min(900px, calc(100vw - 2rem)); }

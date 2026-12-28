@@ -1,0 +1,5 @@
+[
+  {"name":"Silvermoon Hall: Selenic Chronicles","cardName":"Selenic Chronicles","start":"2025-09-10T11:00:00+08:00","note":"The next one opens 7 days after the last","parts":[{"name":"Part I","from":"2025-09-08T04:00:00-05:00","tasks":6,"reward":"Furnishings"},{"name":"Part II","from":"2025-10-20T04:00:00-05:00","tasks":6,"reward":"Namecard"},{"name":"Part III","from":"2026-01-12T04:00:00-05:00","tasks":6,"reward":"Wind glider"}]},
+  {"name":"Special Recruitment Project: Cycle Training","cardName":"Cycle Training","start":"2026-08-12T11:00:00+08:00","parts":[{"name":"Part I","from":"2026-08-10T04:00:00-05:00","tasks":6,"reward":"Namecard"}]},
+  {"name":"Secret Tsarist Assignment","start":"2026-09-23T11:00:00+08:00","page":"Special Recruitment Project","parts":[{"name":"Part I","from":"2026-09-21T04:00:00-05:00","tasks":6,"reward":"Furnishings"},{"name":"Part II","from":"2026-11-02T04:00:00-05:00","tasks":6,"reward":"Wind glider and recipe"},{"name":"Part III","from":"2026-12-14T04:00:00-05:00","tasks":6,"reward":"Weapon appearance and namecard"}]}
+]

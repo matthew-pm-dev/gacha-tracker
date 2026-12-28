@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { endingRows, inOrder, openRows } from '../calc/eventcards'
 import { withCustom, type CustomEvent } from '../calc/customevents'
-import { markEvent, withPins, type EventMark, type ShownEvent } from '../calc/events'
+import { markEvent, withPins, withPlaces, type EventMark, type ShownEvent, type TaskPlaces } from '../calc/events'
 import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
 import { type BankAmounts, groupPulls, plannedPulls } from '../calc/bank'
 import { patchOn } from '../calc/patches'
@@ -113,7 +113,7 @@ export function HomePage() {
     }
     const dated = ps.map((p) => ({ date: p.date, spent: purchaseAmounts(game, p).spent }))
     const marks = (gs.eventMarks as EventMark[] | undefined) ?? []
-    const eventsCfg = game.events && withCustom({ cfg: withPins(game.events, (gs.eventPins as string[] | undefined) ?? []), versions: VERSIONS[game.id] }, (gs.customEvents as CustomEvent[] | undefined) ?? [], now)
+    const eventsCfg = game.events && withCustom({ cfg: withPlaces(withPins(game.events, (gs.eventPins as string[] | undefined) ?? []), (gs.taskPlaces as TaskPlaces | undefined) ?? {}), versions: VERSIONS[game.id] }, (gs.customEvents as CustomEvent[] | undefined) ?? [], now)
     const events = eventsCfg ? openRows(eventsCfg, now, marks, VERSIONS[game.id]) : []
     // Money purchases only: B-Chip spends aren't purchases of their own.
     return { game, marks, eventsCfg, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }

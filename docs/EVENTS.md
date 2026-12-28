@@ -34,6 +34,24 @@ until it's marked done. The point is keeping up with the game, even where the re
 - All share the series "Main story", so "Always" ignores the later ones too. No pin button: it's always shown.
 - The job reports it when HSR's, ZZZ's or Endfield's notes have no story. Checked on the notes of HSR 4.2 to 4.8, ZZZ 3.0 to 3.4 and Endfield 1.1 to 1.7: each has one.
 
+## One task a week
+
+Genshin's Secret Tsarist Assignment, Columbina's Selenic Chronicles before it, and Cycle Training: tasks open one a week, in parts of six, and never expire. Someone who misses a week is a task behind until they catch up after the last one. Not the same as phases (Operation Bagel), which the user sets freely and which don't make the row go away.
+
+- `src/games/events/genshin-tasks.json`: the series and their parts, written by the job; hand fixes are kept. `taskProgress` and `taskSeries` in `events.ts` do the counting, `src/ui/TaskBoxes.tsx` and `OlderContent.tsx` show it, `scripts/events/tasks.ts` finds new ones.
+- **The done marks are the count:** each week marked done is one task, and undoing it takes that back, from the Events tab and the Overview alike.
+- **Where it counts from** is what the user said (`taskPlaces` setting: the task that was theirs in a given week). Marks from before that don't count. If they never said, they're taken to have kept up until their first mark, and the row says "Assumes you're up to date".
+- The row has a box per task. Only this week's can be ticked, same as Done. The Overview has the count in the tooltip.
+- **The gear turns on editing, in place.** It's a small icon after the name, not a button among the others: most people never need it, or once. Pick the part and click the last task that's done. Meanwhile the gear is a filled Save button in the same spot (a bare check mark looked like "finished"). A click anywhere outside the row saves too, and does nothing else: the rest of the page can't be used while editing, so no other event gets marked by accident. Escape closes without saving. The row's other buttons are hidden, as their Done is about the week. The same pattern is meant for other rows that get settings. `correctCount` works out the rest: a lower count means there's something to do this week; a higher one leaves this week as it was, unless it includes a task that only opened this week.
+- Once the last task is done, the row stays until the reset, then goes. A new part brings it back by itself.
+- **Older content** is a panel of its own, behind a button at the top of the tab, as it isn't important enough for the page itself. It logs what isn't current anymore but can still be played: every series whose last task opened in an earlier week, or that the user is done with. "Track" asks how far they are and puts it on the weekly list. The default stays that the user is up to date. No button in games without any.
+- All go by the Monday reset. Selenic Chronicles really opens its next task 7 daily resets after the last one was done, so its row can come back a few days early; it says so. Timing it from the click on Done was left out on purpose: it isn't current, and newer series use the weekly reset.
+
+**Finding new ones** (Genshin, checked with the notes of Luna II to 7.3: it finds all three series' parts from 7.0 on, and Columbina's Parts II and III once her series is known)
+- New parts: the patch notes name them, `Secret Tsarist Assignment: Part III`, or by the short name (`cardName`). Added without a check.
+- New series: the sentence "Each week, you can … accept new X", with the name in quotes shortly before it. In the notes of 1.2 to 7.3 only 7.0 and 7.1 have it, and both are right. Columbina's didn't ("from time to time"), so a series can still be missed. It's added at once and gets `check`, which lists it in the GitHub issue until that's taken out.
+- The number of tasks isn't in the notes: six (`guess`, and the row says it isn't confirmed) until the wiki's `page` has the part's whole table. A new series has no `page` until it's checked.
+
 ## Sections, in display order (Genshin; ZZZ's are further down)
 
 1. **In-game limited events**
@@ -90,13 +108,7 @@ In the end game section, the time left of a done mode still turns orange, then r
 
 - A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
 - What resets: done and ignored both last until the reset.
-- One task a week (`parts` on a reset, `taskProgress` in `events.ts`), like Genshin's Secret Tsarist Assignment: tasks open one a week and never expire, so someone who misses a week is a task behind and catches up after the last one.
-  - The done marks are the count, nothing else is saved: each week marked done is one task, and undoing it takes that back. This works from the Events tab and the Overview alike.
-  - Without marks, the user is taken to have kept up. From the first mark on, a week not marked done means a task behind.
-  - The row has a box per task. Only this week's can be ticked, same as Done. The Overview has the count in the tooltip.
-  - Once the last task is done, the row stays until the reset, then goes for good. With another part listed, that one follows at the reset, or when it opens. A new part is added by hand in the game's settings.
-  - Not the same as phases (Operation Bagel), which the user sets freely and which don't make the row go away.
-  - Not built yet: correcting the count, and older parts ([TODO.md](../TODO.md)).
+- Content with one task a week counts its done weeks: "One task a week" above.
 - An ignored event offers **Always**: from then on every later run or reset starts ignored, until undone. It goes by the event's name, or its `series` where names change or several rows belong together (Stygian Onslaught, Return to Ridu, a side mode's two rows).
 - **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. The shop gets a row of its own only once the event is marked done or over, and it stays until it's marked too; a done event stays where it is. The shop's row goes in the shops section in games that have one (Arknights, HI3), otherwise in the event's. In Arknights it has a "Story" tag there (`shopTag`). Ignoring the event covers the shop.
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, taskProgress, weeklyRound, type EventMark } from './events'
+import { closes, correctCount, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, taskProgress, taskSeries, weeklyRound, withPlaces, type EventMark } from './events'
 
 const SECTIONS: EventsConfig['sections'] = (['limited', 'endgame', 'weekly', 'resin', 'web'] as const).map((id) => ({ id, name: id }))
 const at = (s: string) => Date.parse(s)
@@ -117,7 +117,7 @@ describe('one task a week', () => {
 
   it('takes someone without marks to have kept up, and stops after the last week', () => {
     expect(eventSections(cfg, at('2030-03-05T00:00:00Z')).flatMap((s) => s.events)).toEqual([])
-    expect(row(1).progress).toEqual({ part: 'I', tasks: 3, task: 1, done: 0 })
+    expect(row(1).progress).toEqual({ part: 'I', tasks: 3, task: 1, done: 0, assumed: true })
     expect(row(3).progress).toMatchObject({ task: 3, done: 2 })
     expect(row(4)).toBeUndefined()
   })
@@ -147,12 +147,67 @@ describe('one task a week', () => {
   })
   it('moves on to the next part at the reset, once that is open', () => {
     const two = (from: number) => [...parts, { name: 'II', from: week(from), tasks: 2 }]
-    expect(taskProgress('Tasks', two(4), week(4), [])).toEqual({ part: 'II', tasks: 2, task: 1, done: 0 })
-    expect(taskProgress('Tasks', two(6), week(4), [])).toBeNull()
-    expect(taskProgress('Tasks', two(6), week(6), [])).toMatchObject({ part: 'II', task: 1 })
+    const progress = (from: number, n: number, marks: EventMark[] = []) => taskProgress({ name: 'Tasks', parts: two(from) }, week(n), marks)
+    expect(progress(4, 4)).toEqual({ part: 'II', tasks: 2, task: 1, done: 0, assumed: true })
+    expect(progress(6, 4)).toBeNull()
+    expect(progress(6, 6)).toMatchObject({ part: 'II', task: 1 })
     // One behind: the last task of the first part comes first.
     const behind = mark(mark([], 1, 'done'), 3, 'done')
-    expect(taskProgress('Tasks', two(4), week(4), behind)).toMatchObject({ part: 'I', task: 3 })
+    expect(progress(4, 4, behind)).toMatchObject({ part: 'I', task: 3 })
+  })
+  it('goes by what the user said, and counts on from there', () => {
+    const at = (n: number, task: number) => withPlaces(cfg, { Tasks: { part: 'I', task, week: week(n) } })
+    expect(row(3, [], at(3, 1)).progress).toEqual({ part: 'I', tasks: 3, task: 1, done: 0, assumed: false })
+    // Marks from before that don't count, the ones since do.
+    const marks = mark(mark([], 2, 'done'), 3, 'done')
+    expect(row(3, marks, at(3, 1)).progress).toMatchObject({ task: 1, done: 1 })
+    expect(row(4, marks, at(3, 1)).progress).toMatchObject({ task: 2, done: 1 })
+    // Long after the last one opened.
+    expect(row(30, [], at(30, 2)).progress).toMatchObject({ task: 2, done: 1 })
+  })
+  it('can be said to be all done, until another part opens', () => {
+    const place = { part: 'I', task: 4, week: week(2) }
+    expect(row(3, [], withPlaces(cfg, { Tasks: place }))).toBeUndefined()
+    const parts2 = [...parts, { name: 'II', from: week(4), tasks: 2 }]
+    expect(taskProgress({ name: 'Tasks', parts: parts2, place }, week(3), [])).toBeNull()
+    expect(taskProgress({ name: 'Tasks', parts: parts2, place }, week(4), [])).toMatchObject({ part: 'II', task: 1 })
+  })
+  it('takes a corrected count, and works out if this week is done', () => {
+    const two: EventsConfig = { ...cfg, resets: [{ name: 'Tasks', section: 'weekly', days: 7, from: week(1), parts: [...parts, { name: 'II', from: week(4), tasks: 3 }] }] }
+    /** The row after a correction in week 5, when the second task of II opens. */
+    const fix = (part: string, done: number, marks: EventMark[] = []) => {
+      const now = Date.parse(week(5)) + 1000
+      const { place, weekDone } = correctCount(taskSeries(two, now, marks)[0], { part, done }, marks.length > 0)
+      const after = taskProgress({ name: 'Tasks', parts: [...parts, { name: 'II', from: week(4), tasks: 3 }], place }, week(5), weekDone ? [{ name: 'Tasks', start: week(5), mark: 'done' }] : [])
+      return { weekDone, part: after?.part, task: after?.task, done: after?.done }
+    }
+    const marked: EventMark[] = [{ name: 'Tasks', start: week(5), mark: 'done' }]
+    // Counting this week's own task means it's done; one less means it isn't.
+    expect(fix('II', 2)).toEqual({ weekDone: true, part: 'II', task: 2, done: 2 })
+    expect(fix('II', 1, marked)).toEqual({ weekDone: false, part: 'II', task: 2, done: 1 })
+    // Behind, in an earlier part: the next one is still to do this week.
+    expect(fix('I', 1)).toEqual({ weekDone: false, part: 'I', task: 2, done: 1 })
+    expect(fix('I', 0)).toEqual({ weekDone: false, part: 'I', task: 1, done: 0 })
+    // All of a part is the start of the next.
+    expect(fix('I', 3)).toEqual({ weekDone: false, part: 'II', task: 1, done: 0 })
+    // Nothing changed.
+    expect(fix('II', 2, marked)).toEqual({ weekDone: true, part: 'II', task: 2, done: 2 })
+  })
+  it('is gone once the count says everything is done, for something old', () => {
+    const now = Date.parse(week(9)) + 1000
+    const [old] = taskSeries(cfg, now, [])
+    expect(old).toMatchObject({ old: true, progress: null })
+    const all = correctCount(old, { part: 'I', done: 3 }, false)
+    expect(taskSeries(withPlaces(cfg, { Tasks: all.place }), now, [])[0].progress).toBeNull()
+    const some = correctCount(old, { part: 'I', done: 1 }, false)
+    expect(taskSeries(withPlaces(cfg, { Tasks: some.place }), now, [])[0].progress).toMatchObject({ task: 2, done: 1 })
+    expect(taskSeries(cfg, Date.parse(week(3)) + 1000, [])[0].old).toBe(false)
+  })
+  it('lists every series that is out, with nothing left for the finished ones', () => {
+    const now = (n: number) => Date.parse(week(n)) + 86_400_000 * 2
+    expect(taskSeries(cfg, at('2030-03-05T00:00:00Z'), [])).toEqual([])
+    expect(taskSeries(cfg, now(2), [])).toMatchObject([{ name: 'Tasks', week: week(2), progress: { task: 2 } }])
+    expect(taskSeries(cfg, now(9), [])).toMatchObject([{ name: 'Tasks', parts: [{ name: 'I' }], progress: null }])
   })
 })
 

@@ -7,7 +7,7 @@
 // A game whose wiki can't be read keeps its list, and is named in tmp/events-failed.txt. What needs
 // a person goes in tmp/events-problems.md.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import type { GameEvent, MovedReset } from '../../src/games/events/types.ts'
+import type { GameEvent, MovedReset, TaskSeries } from '../../src/games/events/types.ts'
 import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
 import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknightsWikiOnly, wikiRows, type Activity, type GameData } from './arknights.ts'
@@ -17,6 +17,7 @@ import { hi3Notes, hi3Patch, htmlLines, keepUnread, latestPatchNotes, notesOnly,
 import { saysNothing } from '../../src/games/events/names.ts'
 import { noticeText, patchNotes } from './notes.ts'
 import { applyNotices, isOver, listedEvents, nextList, plain, sortEvent, type Notice, type Sorted, type WikiPage } from './parse.ts'
+import { taskProblems, tasksInNotes, tasksOnWiki } from './tasks.ts'
 import { addRewards, enigmaSeason, movedInNotes, movedResets, roundsOnCalendar, roundsOnWiki, seasonPhases, sortZzzEvent, storyInNotes as zzzStory, type Calendar } from './zzz.ts'
 
 async function read(url: string, seconds = 20): Promise<string> {
@@ -319,13 +320,38 @@ async function listHi3(old: GameEvent[], problems: string[]): Promise<GameEvent[
   return [...events, ...extra, ...kept.filter((k) => !names.includes(k.name))]
 }
 
+const GENSHIN_WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&'
+const GENSHIN_NOTICES = (what: string) =>
+  `https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/${what}?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1`
+const GENSHIN_TASKS = 'src/games/events/genshin-tasks.json'
+
+/** Adds what the patch notes say about content with one task a week. The events are left as they are. */
+const finishGenshin: Game['finish'] = async (events, { notices, problems }) => {
+  const saved = JSON.parse(readFileSync(GENSHIN_TASKS, 'utf8')) as TaskSeries[]
+  const contents = await optional('The patch notes', json<{ data: { list: { ann_id: number; content: string }[] } }>(GENSHIN_NOTICES('getAnnContent')))
+  const patch = patchNotes(notices, now)
+  const text = noticeText(contents?.data.list.find((n) => n.ann_id === patch?.id)?.content ?? '')
+  let tasks = patch && text ? tasksInNotes(saved, text, patch.start) : saved
+  const pages = [...new Set(tasks.flatMap((s) => (s.page && s.parts.some((p) => p.guess) ? [s.page] : [])))]
+  if (pages.length) {
+    const wiki = await optional('The pages about weekly tasks', json<Pages>(`${GENSHIN_WIKI}${REVISIONS}&titles=${encodeURIComponent(pages.join('|'))}`))
+    for (const p of readPages(wiki ?? {})) tasks = tasks.map((s) => (s.page === p.title ? tasksOnWiki(s, p.text) : s))
+  }
+  if (JSON.stringify(tasks) !== JSON.stringify(saved)) {
+    console.log('Weekly tasks changed.')
+    writeFileSync(GENSHIN_TASKS, `[\n${tasks.map((s) => `  ${JSON.stringify(s)}`).join(',\n')}\n]\n`)
+  }
+  problems.push(...taskProblems(tasks))
+  return events
+}
+
 const GAMES: (Game | { id: string; list: typeof listEndfield })[] = [
   {
     id: 'genshin',
-    pages: () => fromEventPage('https://genshin-impact.fandom.com/api.php?format=json&'),
+    pages: () => fromEventPage(GENSHIN_WIKI),
     sort: sortEvent,
-    notices:
-      'https://sg-hk4e-api.hoyoverse.com/common/hk4e_global/announcement/api/getAnnList?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa&lang=en&platform=pc&level=60&uid=100000000&channel_id=1',
+    notices: GENSHIN_NOTICES('getAnnList'),
+    finish: finishGenshin,
   },
   {
     id: 'hsr',

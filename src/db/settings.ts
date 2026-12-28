@@ -1,4 +1,4 @@
-import type { EventMark, EventPhases } from '../calc/events'
+import type { EventMark, EventPhases, TaskPlaces } from '../calc/events'
 import { dropOld, type CustomEvent } from '../calc/customevents'
 import { CARD_ROWS, type CardSize } from '../calc/eventcards'
 import type { RosterSort } from '../calc/loadouts'
@@ -60,6 +60,8 @@ export interface GameSettings {
   eventMarks: EventMark[]
   /** The phase the user is on, for events that come in phases. */
   eventPhases: EventPhases
+  /** Where the user said they are in events with one task a week. */
+  taskPlaces: TaskPlaces
   /** Events always shown on the Overview (pinKey in calc/events). */
   eventPins: string[]
   /** The user's own entries on the Events tab. */
@@ -91,6 +93,7 @@ export const GAME_DEFAULTS: GameSettings = {
   passNoticeSeen: null,
   eventMarks: [],
   eventPhases: {},
+  taskPlaces: {},
   eventPins: [],
   customEvents: [],
   recruitShow: { robots: true, threeStars: false },
@@ -169,6 +172,11 @@ export async function setGameSetting<K extends keyof GameSettings>(
   value: GameSettings[K],
 ): Promise<void> {
   await db.settings.put({ key: gameKey(gameId, key), value })
+}
+
+/** Changes a setting from what it is at that moment, so two changes right after each other both count. */
+export async function updateGameSetting<K extends keyof GameSettings>(gameId: GameId, key: K, change: (value: GameSettings[K]) => GameSettings[K]): Promise<void> {
+  await db.transaction('rw', db.settings, async () => setGameSetting(gameId, key, change(await getGameSetting(gameId, key))))
 }
 
 /** Changes the user's own events. Old ones are cleared out along the way. */
