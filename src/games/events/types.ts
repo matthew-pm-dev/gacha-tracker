@@ -53,7 +53,26 @@ export type ListedEvent = GameEvent & {
   resets?: boolean
   /** Closed for a while after its end, then opens again. */
   round?: boolean
+  /** For something with one task a week: which one this week's is. */
+  progress?: TaskProgress
 } & Pick<WeeklyRounds, 'warn'>
+
+/** Tasks that open one a week, and never expire: miss a week and you're a task behind until you catch up after the last one. */
+export interface TaskPart {
+  name: string
+  /** The reset that starts the week its first task opens in. */
+  from: string
+  tasks: number
+}
+
+export interface TaskProgress {
+  part: string
+  tasks: number
+  /** This week's task, from 1. */
+  task: number
+  /** Tasks done in this part, this week's included once it's marked. */
+  done: number
+}
 
 type ResetInfo = Pick<GameEvent, 'name' | 'cardName' | 'reward' | 'series' | 'order' | 'own' | 'pinned'>
 
@@ -81,6 +100,8 @@ export interface CycleReset extends ResetInfo {
   /** Only runs inside this period. The last round is cut short when it ends. */
   within?: { start?: string; end?: string }
   moved?: MovedReset[]
+  /** One task a week, in parts that follow each other. Hidden once the last one is done, until another part opens. */
+  parts?: TaskPart[]
 }
 
 /** Something open at the same times every week and closed in between, in the end game section unless it says otherwise. */

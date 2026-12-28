@@ -1,4 +1,4 @@
-import type { CycleReset, EventSection, EventsConfig, GameEvent, ListedEvent, WeeklyRounds } from '../games/events/types'
+import type { CycleReset, EventSection, EventsConfig, GameEvent, ListedEvent, TaskPart, TaskProgress, WeeklyRounds } from '../games/events/types'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR
@@ -128,6 +128,30 @@ export function phaseOf(phases: EventPhases, e: Marked): number {
   return saved && Math.abs(Date.parse(saved.start) - Date.parse(e.start)) < SAME_RUN_MS ? saved.phase : 1
 }
 
+/**
+ * Which task the user is on in the week starting at `week`, or null when none is left. The marks are the count:
+ * every week marked done is one task. Before the first mark, the user is taken to have kept up. After it, a week
+ * that wasn't marked done leaves them a task behind, so the tasks can go on after the last one has opened.
+ */
+export function taskProgress(name: string, parts: TaskPart[], week: string, marks: EventMark[]): TaskProgress | null {
+  const now = Date.parse(week)
+  /** Tasks that opened in the weeks before this one, for someone who keeps up. */
+  const opened = (at: number) => parts.reduce((n, p) => n + Math.max(0, Math.min(p.tasks, Math.round((at - Date.parse(p.from)) / (7 * DAY)))), 0)
+  const own = marks.filter((m) => m.name === name && !m.id && !m.always && !m.shop).map((m) => ({ at: Date.parse(m.start), done: m.mark === 'done' }))
+  const before = own.filter((m) => m.at < now)
+  const done = before.length ? opened(Math.min(...before.map((m) => m.at))) + before.filter((m) => m.done).length : opened(now)
+  let first = 0
+  for (const p of parts) {
+    if (Date.parse(p.from) > now) return null
+    if (done < first + p.tasks) {
+      const task = done - first + 1
+      return { part: p.name, tasks: p.tasks, task, done: own.some((m) => m.at === now && m.done) ? task : task - 1 }
+    }
+    first += p.tasks
+  }
+  return null
+}
+
 export interface ShownEvent extends ListedEvent {
   status: Exclude<EventStatus, 'over'>
   mark?: MarkChoice
@@ -150,7 +174,10 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     if ('rounds' in r) return [{ ...base, round: true, warn: r.warn, ...weeklyRound(r.rounds, now) }]
     if ('day' in r) return [{ ...base, resets: true, ...currentSeason(r.day, r.hour, cfg.serverOffset, now) }]
     const round = currentRound(r, now)
-    return round ? [{ ...base, ...round }] : []
+    if (!round) return []
+    if (!r.parts) return [{ ...base, ...round }]
+    const progress = taskProgress(r.name, r.parts, round.start, marks)
+    return progress ? [{ ...base, ...round, progress }] : []
   })
   const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)

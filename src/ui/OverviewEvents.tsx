@@ -39,7 +39,7 @@ function tipOf(row: CardRow, sections: EventsConfig['sections']) {
   const e = row.event
   const kind = e?.shopOnly ? 'Shop for event rewards' : [sections.find((s) => s.id === e?.section)?.name, e?.tag].filter(Boolean).join(' · ')
   const when = [e?.status === 'upcoming' && !e.startUnknown && `From ${full(e.start)}`, row.end && `${e?.stays ? 'Patch ends' : 'Until'} ${full(row.end)}`].filter((x) => !!x) as string[]
-  return { name: row.full, kind, notes: [row.context === 'done' && 'Done, but not everything under it', e?.reward].filter((x) => !!x) as string[], when }
+  return { name: row.full, kind, notes: [row.context === 'done' && 'Done, but not everything under it', e?.progress && `${e.progress.part}: ${e.progress.done} of ${e.progress.tasks} done`, e?.reward].filter((x) => !!x) as string[], when }
 }
 
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void

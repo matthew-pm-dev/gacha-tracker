@@ -3,7 +3,7 @@ import { keepSeparate, withCustom, type CustomEvent } from '../calc/customevents
 import { endsThisWeek } from '../calc/eventcards'
 import { closes, eventSections, formatTimeLeft, isPinned, markEvent, phaseOf, pinKey, withPins, type MarkChoice, type ShownEvent } from '../calc/events'
 import { getGameSetting, setGameSetting, updateCustomEvents, useGameSettings } from '../db/settings'
-import type { EventsConfig } from '../games/events/types'
+import type { EventsConfig, TaskProgress } from '../games/events/types'
 import type { GameId } from '../games/types'
 import { VERSIONS } from '../games/versions'
 import { CustomEventForm } from './CustomEventForm'
@@ -119,6 +119,24 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X']
 
+/** One box per task. Only this week's can be ticked, which is the same as the row's Done button. */
+function TaskBoxes({ progress: { part, tasks, task, done: count }, done, onDone }: { progress: TaskProgress; done: boolean; onDone: (done: boolean) => void }) {
+  return (
+    <div className="event-phases" role="group" aria-label={`${part}: ${count} of ${tasks} done`}>
+      {part}
+      {Array.from({ length: tasks }, (_, i) => i + 1).map((n) => {
+        const current = n === task
+        const label = current ? (done ? `Task ${n} is done. Click to undo` : `Mark this week's task (${n}) done`) : n < task ? `Task ${n} is done` : `Task ${n} comes in a later week`
+        return (
+          <button key={n} type="button" className={n <= count ? 'past' : current ? 'on' : undefined} aria-pressed={n <= count} aria-label={label} title={label} disabled={!current} onClick={() => onDone(!done)}>
+            {n}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 interface RowProps {
   event: ShownEvent
   now: number
@@ -189,6 +207,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase, onEdit, onUnmerge, on
             })}
           </div>
         )}
+        {e.progress && !ignored && <TaskBoxes progress={e.progress} done={e.mark === 'done'} onDone={(done) => onMark(done ? 'done' : null)} />}
       </div>
       <span className="event-time">{time}</span>
       <span className="event-dates" title={e.startUnknown ? undefined : `${full(e.start)} to ${e.end ? full(e.end) : 'unknown'}`}>
@@ -209,7 +228,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase, onEdit, onUnmerge, on
         ) : (
           <>
             {e.status !== 'upcoming' && (
-              <button aria-pressed="false" onClick={() => onMark('done')} title={e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : e.shop && !e.shopOnly ? 'Done with the event. Its shop is then listed by itself, until you mark that done too.' : undefined}>
+              <button aria-pressed="false" onClick={() => onMark('done')} title={e.progress && e.progress.task === e.progress.tasks ? "Done with the last task. It's gone from the list after the reset." : e.resets ? 'Done until the next reset' : e.round ? 'Done until the next round' : e.shop && !e.shopOnly ? 'Done with the event. Its shop is then listed by itself, until you mark that done too.' : undefined}>
                 Done
               </button>
             )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, GameEvent } from '../games/events/types'
-import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, weeklyRound, type EventMark } from './events'
+import { closes, currentRound, currentSeason, eventSections, eventStatus, formatTimeLeft, markEvent, phaseOf, taskProgress, weeklyRound, type EventMark } from './events'
 
 const SECTIONS: EventsConfig['sections'] = (['limited', 'endgame', 'weekly', 'resin', 'web'] as const).map((id) => ({ id, name: id }))
 const at = (s: string) => Date.parse(s)
@@ -103,6 +103,56 @@ describe('eventSections', () => {
 
   it('adds the monthly resets', () => {
     expect(names('endgame')).toEqual(['Tower'])
+  })
+})
+
+describe('one task a week', () => {
+  const FIRST = at('2030-03-04T09:00:00Z')
+  const week = (n: number) => new Date(FIRST + (n - 1) * 7 * 86_400_000).toISOString()
+  const parts = [{ name: 'I', from: week(1), tasks: 3 }]
+  const cfg: EventsConfig = { sections: SECTIONS, serverOffset: -5, resets: [{ name: 'Tasks', section: 'weekly', days: 7, from: week(1), within: { start: '2030-03-06T00:00:00Z' }, parts }], source: { name: '', url: '' }, list: [] }
+  /** The row two days into a week. */
+  const row = (n: number, marks: EventMark[] = [], c = cfg) => eventSections(c, Date.parse(week(n)) + 2 * 86_400_000, marks).flatMap((s) => s.events)[0]
+  const mark = (marks: EventMark[], n: number, m: 'done' | 'ignored' | 'always' | null) => markEvent(marks, row(n, marks), m, Date.parse(week(n)))
+
+  it('takes someone without marks to have kept up, and stops after the last week', () => {
+    expect(eventSections(cfg, at('2030-03-05T00:00:00Z')).flatMap((s) => s.events)).toEqual([])
+    expect(row(1).progress).toEqual({ part: 'I', tasks: 3, task: 1, done: 0 })
+    expect(row(3).progress).toMatchObject({ task: 3, done: 2 })
+    expect(row(4)).toBeUndefined()
+  })
+  it('counts a week marked done, and takes that back when undone', () => {
+    const marks = mark([], 2, 'done')
+    expect(row(2, marks)).toMatchObject({ mark: 'done', progress: { task: 2, done: 2 } })
+    expect(row(3, marks)).toMatchObject({ mark: undefined, progress: { task: 3, done: 2 } })
+    expect(row(2, mark(marks, 2, null)).progress).toMatchObject({ task: 2, done: 1 })
+  })
+  it('stays for the rest of the week once the last task is done, then goes for good', () => {
+    const marks = mark(mark([], 2, 'done'), 3, 'done')
+    expect(row(3, marks)).toMatchObject({ mark: 'done', progress: { task: 3, done: 3 } })
+    expect(row(4, marks)).toBeUndefined()
+    expect(row(40, marks)).toBeUndefined()
+  })
+  it('goes on after the last week for someone who missed one', () => {
+    const marks = mark(mark([], 1, 'done'), 3, 'done')
+    expect(row(3, marks).progress).toMatchObject({ task: 2, done: 2 })
+    expect(row(4, marks).progress).toMatchObject({ task: 3, done: 2 })
+    expect(row(5, mark(marks, 4, 'done'))).toBeUndefined()
+  })
+  it("doesn't count an ignored week as done, and drops an always ignored one after the last week", () => {
+    expect(row(3, mark([], 2, 'ignored')).progress).toMatchObject({ task: 2, done: 1 })
+    const always = mark([], 2, 'always')
+    expect(row(3, always).mark).toBe('always')
+    expect(row(4, always)).toBeUndefined()
+  })
+  it('moves on to the next part at the reset, once that is open', () => {
+    const two = (from: number) => [...parts, { name: 'II', from: week(from), tasks: 2 }]
+    expect(taskProgress('Tasks', two(4), week(4), [])).toEqual({ part: 'II', tasks: 2, task: 1, done: 0 })
+    expect(taskProgress('Tasks', two(6), week(4), [])).toBeNull()
+    expect(taskProgress('Tasks', two(6), week(6), [])).toMatchObject({ part: 'II', task: 1 })
+    // One behind: the last task of the first part comes first.
+    const behind = mark(mark([], 1, 'done'), 3, 'done')
+    expect(taskProgress('Tasks', two(4), week(4), behind)).toMatchObject({ part: 'I', task: 3 })
   })
 })
 

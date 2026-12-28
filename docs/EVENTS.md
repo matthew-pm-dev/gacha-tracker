@@ -90,6 +90,13 @@ In the end game section, the time left of a done mode still turns orange, then r
 
 - A mark belongs to one run of an event: same name, start within a week, so a corrected date keeps it and a returning event starts fresh.
 - What resets: done and ignored both last until the reset.
+- One task a week (`parts` on a reset, `taskProgress` in `events.ts`), like Genshin's Secret Tsarist Assignment: tasks open one a week and never expire, so someone who misses a week is a task behind and catches up after the last one.
+  - The done marks are the count, nothing else is saved: each week marked done is one task, and undoing it takes that back. This works from the Events tab and the Overview alike.
+  - Without marks, the user is taken to have kept up. From the first mark on, a week not marked done means a task behind.
+  - The row has a box per task. Only this week's can be ticked, same as Done. The Overview has the count in the tooltip.
+  - Once the last task is done, the row stays until the reset, then goes for good. With another part listed, that one follows at the reset, or when it opens. A new part is added by hand in the game's settings.
+  - Not the same as phases (Operation Bagel), which the user sets freely and which don't make the row go away.
+  - Not built yet: correcting the count, and older parts ([TODO.md](../TODO.md)).
 - An ignored event offers **Always**: from then on every later run or reset starts ignored, until undone. It goes by the event's name, or its `series` where names change or several rows belong together (Stygian Onslaught, Return to Ridu, a side mode's two rows).
 - **A shop that outlasts its event has its own mark** (`shop` on the mark): done with the event doesn't mean done buying. The shop gets a row of its own only once the event is marked done or over, and it stays until it's marked too; a done event stays where it is. The shop's row goes in the shops section in games that have one (Arknights, HI3), otherwise in the event's. In Arknights it has a "Story" tag there (`shopTag`). Ignoring the event covers the shop.
 
@@ -153,7 +160,7 @@ per game. Written 2026-12-25 from building Genshin's and ZZZ's; what's marked "n
 ZZZ's and HSR's setups are the ones to start from, not Genshin's.
 
 **What carries over (decided with the user)**
-- Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, a weekly section with just the weekly bosses (Monday 04:00 server time), and no log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
+- Section order is order of importance: limited events, end game resets, weekly content, seasonal content, bonus rewards for stamina, log-in rewards, spending rewards, web events. That's ZZZ's full set; Genshin has long-term rewards instead of seasonal, a weekly section with the weekly bosses and the Secret Tsarist Assignment (Monday 04:00 server time), and no log-in or spending sections so far. The stamina one is called "resin" only in Genshin.
 - Weekly: small chores that start over each week, ordered by importance. Leave out what fills up by itself while playing.
 - Seasonal: modes that run a patch or longer and get updated now and then. A mode with both weekly and season missions gets a row in each section, sharing a `series` so Always ignore covers both.
 - Spending rewards: top-up and pull-count events. Log-in rewards: check-ins and free characters.
