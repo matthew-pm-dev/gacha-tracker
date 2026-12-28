@@ -55,6 +55,34 @@ made up, so the browser's own work capturing a real game, and any effect on its 
 - Things on screen for less than about half a second can be missed.
 - Run one reader at a time, and only while it's needed.
 
+## Windows gets slow after sharing a window
+
+Before Windows 11 24H2, sharing **one window** from a Chromium browser makes the Start menu, taskbar and Alt+Tab slower and
+slower, and it stays that way after sharing stops and the browser is closed. Only restarting Explorer (or the PC) clears it.
+
+- **Why:** Windows never forgets a "capture item" made for a window (`CreateForWindow`), and Explorer calls every forgotten one
+  whenever any window changes. Chromium makes a new one for every picture. So it grows with pictures a second × time shared.
+  Fixed in 24H2, maybe in some 23H2, never in Windows 10. Sources: "Screen sharing" in [REFERENCES.md](REFERENCES.md).
+- **The app can't undo it**, and stopping properly doesn't prevent it. What it does (`leaksHere` in `src/lib/screen.ts`): on those versions
+  the browser offers the entire screen first, which reportedly doesn't leak, and is asked for half as many pictures. `LeakNote` says what to pick,
+  and a message follows when a window is picked anyway.
+- **Entire screen** needs the game in fullscreen or borderless: the artifact reader expects the panel at a fixed place. Closing or minimizing the game doesn't
+  end or pause the sharing then.
+- The browser reports 24H2 as platform version 19, and 22H2 as 15. If it won't say, the app assumes the worst.
+- `shareWindow` allows one share at a time, and `stop` lets go of everything (`screen.test.ts`).
+
+Tried on an affected Windows: the entire screen left Explorer's work per window as it was. One minute of sharing a window made it several times higher.
+
+**Test**, on an affected Windows. Save open work first; step 3 makes the PC sluggish on purpose.
+
+1. Restart Explorer (Task Manager, Windows Explorer, Restart) and run `scripts/ui/explorer-check.ps1` two or three times. The first is often
+   higher. Healthy was about 5 to 35 ms of work per window.
+2. **Entire screen:** in Loadouts, share the entire screen for 2 minutes, scan at least 10 builds, and stop and share again 5 times. Stop, close the browser, run the script
+   again: about the same as in step 1. Open the Start menu, right-click the taskbar and press Alt+Tab: no delay.
+3. **To compare, one window:** the same for 1 minute, ignoring the advice. Expected: clearly more work per window, also after closing the browser.
+   If not, this Windows has the fix.
+4. Restart Explorer again.
+
 ## Accuracy
 
 - **Known answers beat good reading.** Matching against a list of names, or accepting only possible values, fixes most

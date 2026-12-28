@@ -7,6 +7,7 @@ import type { RecruitConfig } from '../games/recruit/types'
 import type { GameId } from '../games/types'
 import { prepareOcr } from '../lib/ocr'
 import { canShareScreen } from '../lib/screen'
+import { LeakNote } from './LeakNote'
 import { setNotice } from './notices'
 import { ScreenshotButton } from './ScreenshotButton'
 import { RecruitReader, type ReaderState } from './recruitReader'
@@ -130,6 +131,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
         )}
         <ScreenshotButton onPicture={readPicture} />
       </div>
+      {!sharing && <LeakNote />}
       <div className="recruit-options">
         <label className="check">
           <input type="checkbox" checked={show.robots} onChange={(e) => setShow({ robots: e.target.checked })} />

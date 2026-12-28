@@ -172,6 +172,10 @@ each), so opening the site never fetches art from anywhere else.
 - Exchange rates: Frankfurter API (`https://api.frankfurter.dev/v1`), used by `src/lib/`.
 - Store prices: from the official top-up pages and real purchases; see the comments in `src/games/*.ts`.
 
+## Screen sharing
+
+- Windows slow after sharing a window: [Microsoft's issue](https://github.com/microsoft/Windows.UI.Composition-Win32-Samples/issues/122) (fixed in 24H2, not in Windows 10) · [how the cause was found](https://marekfiser.com/blog/windows-10-slow-start-menu-after-screen-sharing/), with measurements per browser · Chromium's code: `CaptureFrame` and `SelectSource` in [wgc_capturer_win.cc](https://webrtc.googlesource.com/src/+/refs/heads/main/modules/desktop_capture/win/wgc_capturer_win.cc). Checked 2026-12-27.
+
 ## Character builds
 
 - Genshin, who was buffed and when: fandom `Category:Additional Talents`; each page has `character` and `{{Change History|<version>}}`. Checked 2026-12-27 against `gi.yatta.moe/api/v2/en/avatar` (`buff: true`): the same 14.

@@ -3,6 +3,7 @@ import { findTagButtons, keepDigits, pickedButtons, timerBox, type Box } from '.
 import type { RecruitConfig } from '../games/recruit/types'
 import { closeOcr, loadOcr, readLine } from '../lib/ocr'
 import { shareWindow, toCanvas, type SharedWindow } from '../lib/screen'
+import { warnIfLeaking } from './notices'
 
 export type ReaderState =
   /** `tags`: the last set, still shown after sharing stopped. */
@@ -77,6 +78,7 @@ const same = (a: Uint8ClampedArray[], b: Uint8ClampedArray[] | null) =>
 export class RecruitReader {
   private shared: SharedWindow | null = null
   private busy = false
+  private asking = false // the browser's question which window to share is open
   private run = 0 // goes up when a share starts or stops, so late results are dropped
   private lastTags: string[] | null = null
   private lastBoxes: Box[] | null = null
@@ -115,21 +117,24 @@ export class RecruitReader {
 
   /** True once a window is shared. */
   async start(): Promise<boolean> {
+    if (this.asking) return false
     this.stop()
     const run = this.run
     try {
+      this.asking = true
       const shared = await shareWindow(
         () => void this.tick(),
         () => {
           this.stop()
           this.onState({ kind: 'idle', note: 'Sharing ended: the game was closed, or sharing was stopped in the browser.' })
         },
-      )
+      ).finally(() => (this.asking = false))
       if (run !== this.run) {
         shared.stop() // left the page while choosing
         return false
       }
       this.shared = shared
+      warnIfLeaking(shared)
       this.keepGoing()
     } catch (e) {
       if (run !== this.run) return false
@@ -171,6 +176,7 @@ export class RecruitReader {
     try {
       const picture = await createImageBitmap(file)
       if (run === this.run) await this.look(toCanvas(picture, picture.width, picture.height))
+      picture.close()
     } catch (e) {
       if (run === this.run) this.onState({ kind: 'error', message: `Couldn't read that picture: ${text(e)}` })
     }

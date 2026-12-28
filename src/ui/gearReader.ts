@@ -4,6 +4,7 @@ import type { Box } from '../calc/recruitscreen'
 import type { GearConfig } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
 import { shareWindow, type SharedWindow } from '../lib/screen'
+import { warnIfLeaking } from './notices'
 
 const PER_SECOND = 20 // how often it looks
 const BLEND = 30 // pictures combined to remove what drifts by
@@ -97,6 +98,7 @@ export class GearReader {
   private shared: SharedWindow | null = null
   private readers: Promise<Readers> | null = null
   private run = 0
+  private asking = false // the browser's question which window to share is open
   private count = 0
   private missing = 0
   private ready = false // the text readers are loaded and warmed up
@@ -113,9 +115,11 @@ export class GearReader {
   }
 
   async start(): Promise<boolean> {
+    if (this.asking) return false
     this.stop()
     const run = this.run
     try {
+      this.asking = true
       const shared = await shareWindow(
         () => this.tick(),
         () => {
@@ -123,12 +127,13 @@ export class GearReader {
           this.onState({ kind: 'idle', note: 'Sharing ended.' })
         },
         PER_SECOND,
-      )
+      ).finally(() => (this.asking = false))
       if (run !== this.run) {
         shared.stop()
         return false
       }
       this.shared = shared
+      warnIfLeaking(shared)
       this.used = performance.now()
       this.onState({ kind: 'starting' })
       this.readers ??= openReaders(READERS)

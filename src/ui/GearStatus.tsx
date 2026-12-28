@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { canShareScreen } from '../lib/screen'
 import type { GearMessage } from './gearText'
+import { LeakNote } from './LeakNote'
 import type { GearScreen } from './useGearScreen'
 
 /** What the box says: trouble with the picture first, then how the work is going. */
@@ -47,6 +48,7 @@ export function GearStatus({ screen, message, children }: { screen: GearScreen; 
         <p>{status.text}</p>
         {status === message && children}
       </div>
+      {!screen.sharing && <LeakNote />}
       {screen.sharing && (
         <p className="hint">
           Something read wrong?{' '}
