@@ -28,7 +28,7 @@ How each game's shop and currencies work, where it isn't obvious from `src/games
 
 - 1 Originite Prime = 180 Orundum, 600 per pull. Store prices are USD, converted at the day's rate.
 
-**Headhunting** (checked 2026-12-27 against the wiki's `Headhunting/Banners` page and the rule texts in the game's data; not in game yet)
+**Headhunting** (checked 2026-12-27 against the wiki's `Headhunting/Banners` page and the rule texts in the game's data; not in game yet; 150 and 120 checked again 2026-12-28)
 - Base rates 6★ 2%, 5★ 8%, 4★ 50%, 3★ 40%. After 50 pulls without a 6★, each pull adds 2 points, so 6★ by pull 99. A 5★ or better within the first 10 pulls of each banner, once.
 - Usually 3 to 5 banners run at once: one standard and one kernel always (each changes every two weeks, on different days), plus event banners.
 

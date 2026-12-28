@@ -74,7 +74,22 @@ export const arknights: GameConfig = {
       { id: 'celebration', name: 'Celebration', types: ['celebration', 'kernel-celebration'] },
       { id: 'recruitment', name: 'Recruitment', types: ['recruitment'] },
     ],
+    statsFirst: ['limited', 'crossover', 'event'],
     // 6★: 2%, and 2 points more per pull after 50 without one, so certain on the 99th.
+    topRate: { base: 0.02, step: 0.02 },
+    plan: [
+      { type: 'event', name: 'Event' },
+      { type: 'standard', name: 'Standard', goal: 'either one' },
+      { type: 'standard', name: 'Standard', goal: 'a specific one', of: 2 },
+      { type: 'joint', name: 'Joint Operation', goal: 'any of them', whenRunning: true },
+      { type: 'orient', name: 'Orienteering', goal: 'any you choose', whenRunning: true },
+      { type: 'front', name: 'The Front That Was', goal: 'any of them', whenRunning: true },
+      { type: 'crossover', name: 'Crossover' },
+      { type: 'limited', name: 'Limited', goal: 'the limited one', of: 2 },
+      { type: 'kernel', name: 'Kernel', goal: 'either one' },
+      { type: 'kernel', name: 'Kernel', goal: 'a specific one', of: 2 },
+      { type: 'locating', name: 'Kernel Locating', goal: 'either one you choose', whenRunning: true },
+    ],
     bannerTypes: [
       { id: 'standard', name: 'Standard Headhunting', kind: 'character', hardPity: 99, softPity: 51, pityGroup: 'standard', rateUp: 0.5, focus: [150, 300], pool: 'standard', rates: { mid: 0.08, midEvery: 10, midOnce: true, midRateUp: 0.5, midKinds: ['character'] } },
       { id: 'event', name: 'Event Headhunting', kind: 'character', hardPity: 99, softPity: 51, pityGroup: 'standard', rateUp: 0.5, focus: [150], pool: 'standard', rates: { mid: 0.08, midEvery: 10, midOnce: true, midRateUp: 0.5, midKinds: ['character'] } },

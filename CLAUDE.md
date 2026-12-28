@@ -66,7 +66,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
 - `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one
 - `backupstatus.ts`: when the last backup is too old
-- `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `standing.ts`: pity cards
+- `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `shown.ts`: which banner types are listed together · `standing.ts`: pity cards · `odds.ts`: chance of a featured unit by number of pulls (Arknights)
 
 **`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
@@ -74,14 +74,14 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `CardSizeButton.tsx`: how long its cards get · `SortableCards.tsx`: cards that can be dragged into another order · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings
-- `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
+- `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`, or `PullOdds` for Arknights), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `EventsView.tsx`: the Events tab · `CustomEventForm.tsx`: adds and edits the user's own entries · `DuplicateNotice.tsx`: asks, on every page, whether one is the same as a listed event
 - `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo · `LeakNote.tsx`: what to share on a Windows that gets slow from sharing a window
 - `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
 - `LoadoutsView.tsx`: the Loadouts tab · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
-- `PullSession.tsx`: banner picker and live logger · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `FillerConfirm.tsx`: confirm-maxed dialog
+- `PullSession.tsx`: banner picker and live logger · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `ShownPicker.tsx`: buttons that show one, several or all banner types · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
 **`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ, Endfield and Arknights (`arknights.ts`), run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).

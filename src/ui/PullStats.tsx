@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { bannerStats, bannerType, rarityName, type PullRow } from '../calc/pulls'
 import type { Banner } from '../db/types'
 import type { PullConfig } from '../games/types'
@@ -7,16 +8,21 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : '�
 
 /** First stats per banner type, from the logged pulls (what the old sheets tracked). */
 export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]; rows: PullRow[] }) {
-  const stats = bannerStats(cfg, runs, rows)
-  if (!stats.length) return null
+  const [open, setOpen] = useState(false)
+  const every = bannerStats(cfg, runs, rows)
+  if (!every.length) return null
+  // With many banner types: the ones players care about most (or the first few, if none of those), and an arrow for the rest.
+  const first = cfg.statsFirst && every.filter((s) => cfg.statsFirst!.includes(s.type))
+  const main = first && (first.length ? cfg.statsFirst!.flatMap((id) => first.filter((s) => s.type === id)) : every.slice(0, 2))
+  const rest = main ? every.filter((s) => !main.includes(s)) : []
+  const stats = main ? [...main, ...(open ? rest : [])] : every
   const top = rarityName(cfg, cfg.rarities[0])
   const anyLimited = cfg.bannerTypes.some((t) => t.lossToLimited)
   const anySpark = cfg.bannerTypes.some((t) => t.spark != null || t.shop)
   // Games without rate-up odds (HI3: pity counts to the featured item) skip the win/loss columns.
   const odds = cfg.bannerTypes.some((t) => t.rateUp != null)
-  return (
-    <details className="pull-stats" open>
-      <summary>Stats</summary>
+  const table = (
+    <>
       <div className="wide">
         <table className="data">
           <thead>
@@ -96,7 +102,25 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
           </tbody>
         </table>
       </div>
-      <p className="hint">Counts only what's logged here; pity counts from pull numbers, so unlogged low-rarity pulls don't matter.</p>
+      {rest.length > 0 && (
+        <button className="link subtle" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? '▾ Fewer banner types' : `▸ ${rest.length} more banner type${rest.length === 1 ? '' : 's'}`}
+        </button>
+      )}
+      {(!main || open) && <p className="hint">Counts only what's logged here; pity counts from pull numbers, so unlogged low-rarity pulls don't matter.</p>}
+    </>
+  )
+  if (main)
+    return (
+      <section className="pull-stats">
+        <h3>Stats</h3>
+        {table}
+      </section>
+    )
+  return (
+    <details className="pull-stats" open>
+      <summary>Stats</summary>
+      {table}
     </details>
   )
 }

@@ -235,7 +235,7 @@ function focusAt(type: BannerType, got: number, pulls: number): number | null {
 }
 
 /** The featured units a run got, not counting one it was given. */
-function gotOn(cfg: PullConfig, run: Banner, pulls: Pull[]): Set<string> {
+export function featuredGot(cfg: PullConfig, run: Banner, pulls: Pull[]): Set<string> {
   const featured = new Set(run.featured.map(nameKey))
   return new Set(pulls.filter((p) => p.bannerId === run.id && !p.free && p.rarity === cfg.rarities[0] && featured.has(nameKey(p.name))).map((p) => nameKey(p.name)))
 }
@@ -243,7 +243,7 @@ function gotOn(cfg: PullConfig, run: Banner, pulls: Pull[]): Set<string> {
 /** Where a run stands with its banner's focus (see focusAt). */
 export function focusLeft(cfg: PullConfig, run: Banner, pulls: Pull[]): number | null {
   const type = bannerType(cfg, run.type)
-  return type ? focusAt(type, gotOn(cfg, run, pulls).size, run.pulls) : null
+  return type ? focusAt(type, featuredGot(cfg, run, pulls).size, run.pulls) : null
 }
 
 /** Pulls to go until the banner gives its free featured unit; null if it has none or it was taken. */

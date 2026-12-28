@@ -204,6 +204,19 @@ export interface BannerType {
   rates?: DropRates
 }
 
+/** A line of the planning table on the Pull savings tab: the chance of a featured unit on one kind of banner. */
+export interface PlanRow {
+  /** Banner type id. */
+  type: string
+  name: string
+  /** Which featured unit counts, when a banner has several ("either one"). */
+  goal?: string
+  /** One specific unit out of this many featured ones. Absent: any of them counts. */
+  of?: number
+  /** Only listed while such a banner is running. */
+  whenRunning?: boolean
+}
+
 /** Pull tracking rules for a game. */
 export interface PullConfig {
   /** Rarities from highest to lowest, e.g. [5, 4, 3]. The first is the "top rarity" that pity counts. */
@@ -218,8 +231,14 @@ export interface PullConfig {
    */
   view?: 'banners' | 'kinds'
   bannerTypes: BannerType[]
+  /** Chance of a top-rarity pull, and how much each pull from the soft pity on adds to it. Needed for `plan`. */
+  topRate?: { base: number; step: number }
+  /** Pull savings shows one table with the chances on each kind of banner, instead of a pity card per banner type. */
+  plan?: PlanRow[]
   /** The Pull tracker's buttons, where one per banner type would be too many. Every type belongs to one. */
   tabs?: { id: string; name: string; types: string[] }[]
+  /** Banner types whose stats are always shown on the Pull tracker, where there are too many: the rest is folded. */
+  statsFirst?: string[]
   /** Names shown with a title (Anastasya → Tsaritsa Anastasya). Display only: the data keeps the plain name. */
   displayNames?: Record<string, string>
   /** Things banners give that aren't units or gear (upgrade materials): copies mean nothing, so no dupe tag. */

@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react'
 import {
   bannerType,
   copyNames,
+  firstDay,
+  inPulledOrder,
   kindInfo,
   kindsOf,
   knownLevels,
@@ -15,12 +17,12 @@ import {
   pullRows,
   pullVisible,
   rarityName,
-  sortRuns,
   type Outcome,
   type PullFilters,
   type PullRow,
   type StartFix,
 } from '../calc/pulls'
+import { shownIds } from '../calc/shown'
 import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
 import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
@@ -38,7 +40,7 @@ import { PullStats } from './PullStats'
 import { pullClass, rarityColor } from './pullStyle'
 import { usePullData, useSession } from './pullSessionState'
 import { RunEditor } from './RunEditor'
-import { TabBar } from './TabBar'
+import { ShownPicker } from './ShownPicker'
 
 interface Props {
   game: GameConfig
@@ -89,18 +91,21 @@ export function PullHistoryView({ game, cfg }: Props) {
   const [session, setSession] = useSession(game.id)
   const data = usePullData(game.id)
 
-  // Banner types flip with buttons; HI3 ('kinds' view) keeps one list with an on/off button per kind.
+  // Which banner types are listed (HI3, 'kinds' view: which kinds): one, several or all.
   const byKinds = cfg.view === 'kinds'
   const allKinds = Object.keys(cfg.kinds) as PullKind[]
   const tabs = cfg.tabs ?? cfg.bannerTypes.map((t) => ({ id: t.id, name: t.name, types: [t.id] }))
-  const tab = byKinds ? null : (tabs.find((t) => t.id === saved.tab) ?? tabs[0])
+  // Before several could be shown it was one (`tab`). With many types, all is the better start.
+  const savedTabs = saved.tabs ?? (saved.tab ? [saved.tab] : cfg.tabs ? [] : [tabs[0].id])
+  const shownTabs = shownIds(tabs.map((t) => t.id), savedTabs)
+  const shownTypes = new Set(tabs.filter((t) => shownTabs.includes(t.id)).flatMap((t) => t.types))
   const filters: PullFilters = {
     minRarity: saved.minRarity ?? cfg.rarities[1] ?? cfg.rarities[0],
     hiddenNames: saved.hiddenNames,
     hidePastMax: saved.hidePastMax,
     search: '',
     shown: (n) => shownName(cfg, n),
-    kinds: byKinds ? (saved.kinds ?? allKinds) : undefined,
+    kinds: byKinds ? shownIds(allKinds, saved.kinds ?? []) : undefined,
   }
   const saveFilters = (f: Partial<typeof saved>) => void setGameSetting(game.id, 'pullFilters', { ...saved, ...f })
 
@@ -184,7 +189,7 @@ export function PullHistoryView({ game, cfg }: Props) {
         onFinished={(id) => void checkLater(id)}
       />
     ) : (
-      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => saveFilters({ tab })} />
+      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => !shownTabs.includes(tab) && saveFilters({ tabs: [tab] })} />
     )
   const editor = (
     <PullEditor
@@ -215,9 +220,10 @@ export function PullHistoryView({ game, cfg }: Props) {
   }
 
   const q = search.trim()
-  const shownRuns = sortRuns(runs)
+  // Newest first by when they were pulled on: banners overlap, so the one that began last isn't always the last one pulled on.
+  const shownRuns = inPulledOrder(runs, pulls)
     .reverse()
-    .filter((r) => !tab || tab.types.includes(r.type))
+    .filter((r) => byKinds || shownTypes.has(r.type))
     .filter((r) => !byKinds || (kindsOf(bannerType(cfg, r.type)) ?? allKinds).some((k) => filters.kinds!.includes(k)))
   // Units the filler would like confirmed maxed, for the banners in view.
   const needs = fillerNeeds(cfg, data, shownRuns, pulls, maxed, settled)
@@ -240,34 +246,20 @@ export function PullHistoryView({ game, cfg }: Props) {
   return (
     <div className="pull-history">
       {live}
-      {!byKinds && (
-        <TabBar current={tab?.id ?? ''} className="seg banner-tabs" role="tablist">
-          {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={t.id === tab?.id} className={t.id === tab?.id ? 'active' : ''} onClick={() => saveFilters({ tab: t.id })}>
-              {t.name}
-              <span className="muted small"> {runs.filter((r) => t.types.includes(r.type)).length}</span>
-            </button>
-          ))}
-        </TabBar>
-      )}
-      {byKinds && (
-        <TabBar current="" className="seg banner-tabs" role="group" aria-label="Shown">
-          {allKinds.map((k) => {
-            const on = filters.kinds!.includes(k)
-            return (
-              <button
-                key={k}
-                aria-pressed={on}
-                className={on ? 'active' : ''}
-                title={on ? 'Click to hide' : 'Click to show'}
-                onClick={() => saveFilters({ kinds: on ? filters.kinds!.filter((x) => x !== k) : [...filters.kinds!, k] })}
-              >
-                {kindInfo(cfg, k).name}
-                <span className="muted small"> {runs.filter((r) => kindsOf(bannerType(cfg, r.type))?.includes(k)).length}</span>
-              </button>
-            )
-          })}
-        </TabBar>
+      {byKinds ? (
+        <ShownPicker
+          choices={allKinds.map((k) => ({ id: k, name: kindInfo(cfg, k).name, count: runs.filter((r) => kindsOf(bannerType(cfg, r.type))?.includes(k)).length }))}
+          saved={saved.kinds ?? []}
+          several={!!saved.several}
+          onPick={(kinds, several) => saveFilters({ kinds, several })}
+        />
+      ) : (
+        <ShownPicker
+          choices={tabs.map((t) => ({ id: t.id, name: t.name, count: runs.filter((r) => t.types.includes(r.type)).length }))}
+          saved={savedTabs}
+          several={!!saved.several}
+          onPick={(picked, several) => saveFilters({ tabs: picked, several })}
+        />
       )}
       <div className="filters">
         <input placeholder="Search names, banners, C2…" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -340,6 +332,7 @@ export function PullHistoryView({ game, cfg }: Props) {
           list={list}
           cfg={cfg}
           owners={ownersText(cfg, data, run.featured)}
+          from={!byKinds && shownTabs.length > 1 ? firstDay(run, pulls) : run.startDate}
           hidden={(r) => !r.filler && !pullVisible(r, filters)}
           onEdit={setEditing}
           onEditRun={() => setEditingRun(run)}
@@ -380,6 +373,7 @@ function RunSection({
   list,
   cfg,
   owners,
+  from,
   hidden,
   onEdit,
   onEditRun,
@@ -392,6 +386,8 @@ function RunSection({
   cfg: PullConfig
   /** Whose weapons the banner features (empty when it features none). */
   owners: string
+  /** First day pulled on. Shown when it isn't the banner's first day, as the list goes by it. */
+  from: string
   hidden: (r: PullRow) => boolean
   onEdit: (r: PullRow) => void
   onEditRun: () => void
@@ -429,6 +425,7 @@ function RunSection({
           {owners && <div className="owners small">{owners}</div>}
           <div className="muted small">
             {t?.name ?? run.type} · {formatDate(run.startDate)}
+            {from !== run.startDate && <> · <span className="unit">pulled from {formatDate(from)}</span></>}
             {t?.choose && run.featured.length > 0 && <> · {run.featured.map((n) => shownName(cfg, n)).join(', ')}</>}
             {run.featuredMinor.length > 0 && <> · with {run.featuredMinor.join(', ')}</>}
           </div>

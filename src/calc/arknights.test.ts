@@ -41,13 +41,6 @@ describe('Arknights guarantees', () => {
     expect(standing(A, type('event'), [r], [], null).guaranteed).toBe(false)
   })
 
-  it('at most: an off-rate 6★ just before the 150 starts the pity over', () => {
-    const r = run({ id: 'e', type: 'event', startDate: '2026-03-01', featured: ['Ann'], pulls: 40 })
-    expect(standing(A, type('event'), [r], [], r)).toMatchObject({ pity: 40, toFocus: 110, toFeatured: 209 })
-    const late = { ...r, pulls: 170 }
-    expect(standing(A, type('event'), [late], [pull('e', 145, 'Zed')], late)).toMatchObject({ pity: 25, toFocus: 0, guaranteed: true, toFeatured: 74 })
-  })
-
   it('Joint Operation gives nothing but its featured 6★s', () => {
     const r = run({ id: 'j', type: 'joint', startDate: '2026-03-01', pulls: 30 })
     expect(outcomes(r, [pull('j', 5, 'Ann')])).toEqual(['guaranteed'])
@@ -63,7 +56,7 @@ describe('Arknights guarantees', () => {
     expect(pullLabel(A, pullRows(A, [r], all)[1])).toBe('free pull')
     expect(claimLeft(A, r, all)).toBeNull()
     expect(runEnd(A, r, all).pity).toBe(10)
-    expect(standing(A, type('limited'), [r], all, null)).toMatchObject({ pity: 0, toClaim: 300, toFeatured: 300 })
+    expect(standing(A, type('limited'), [r], all, null).pity).toBe(0)
   })
 
   it('collab: its 6★ within 120, counted again from each one', () => {

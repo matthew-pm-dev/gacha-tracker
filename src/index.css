@@ -722,6 +722,7 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 
 /* ---- Pull stats ---- */
 .pull-stats { margin: 0.75rem 0 0.5rem; }
+.pull-stats h3 { margin: 0; }
 .pull-stats summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 .pull-stats table { width: auto; margin-top: 0.5rem; }
 .pull-stats th { white-space: nowrap; font-weight: 500; color: var(--muted); font-size: 0.8rem; }
@@ -738,6 +739,24 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .seg button { border: none; border-radius: 0; background: none; padding: 0.45rem 1rem; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
+/* The buttons with their multi-select toggle, which goes below when there's no room */
+.shown-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+.shown-picker .scroll-wrap { margin-bottom: 0; min-width: 0; max-width: 100%; }
+.shown-picker .seg button { white-space: nowrap; flex: none; }
+/* Bold text is wider: room for it is always kept, so the buttons don't move when they light up. */
+.same-width { display: grid; justify-items: center; }
+.same-width > * { grid-area: 1 / 1; }
+.bold-copy { visibility: hidden; font-weight: 600; }
+
+/* A sliding on/off switch with its label */
+.switch { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; background: none; border: none; color: var(--muted); font-size: 0.85rem; white-space: nowrap; }
+.switch .track { position: relative; flex: none; width: 2.2rem; height: 1.25rem; border-radius: 1rem; background: var(--surface-2); border: 1px solid var(--border); transition: background 0.15s, border-color 0.15s; }
+.switch .track::after { content: ''; position: absolute; top: 50%; left: 0.15rem; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--muted); translate: 0 -50%; transition: translate 0.15s, background 0.15s; }
+.switch:hover, .switch[aria-checked='true'] { color: var(--text); }
+.switch:hover .track { border-color: var(--muted); }
+.switch[aria-checked='true'] .track { background: var(--accent); border-color: var(--accent); }
+.switch[aria-checked='true'] .track::after { translate: 0.92rem -50%; background: var(--accent-text); }
+@media (prefers-reduced-motion: reduce) { .switch .track, .switch .track::after { transition: none; } }
 
 /* Fill unlogged pulls: help and the confirm-maxed dialog */
 .check-help { display: inline-flex; align-items: center; gap: 0.4rem; position: relative; }
