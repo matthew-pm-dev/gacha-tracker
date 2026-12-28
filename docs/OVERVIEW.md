@@ -24,7 +24,7 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 - **Parts of a card get a dashed line between them**, also when they're one row each. Mixing kinds of things in one part was misread: a shop next to a weekly looked like the weekly's shop.
 - **Part names are small, all one color, and sit in the dashed lines**, a few dashes in, so they're not in line with the events. Icons and colored bars for each part were tried first: they drew the eye before the events did, which made the cards harder to scan.
 - **Folds only when a card is full, and only from three items.** Folding while there was room hid things for nothing, and opening one to see a single thing is a wasted click. Choose folded or not when the cards load, never while the user is clicking.
-- **Time left:** blue is fine, orange is soon, red is the last day, grey hasn't started. Grey for running events was confusing.
+- **Time left:** blue is fine, vivid green ends within 7 days (so before the same time next week: what to do before a weekly reset), orange is soon, red is the last day, grey hasn't started. Grey for running events was confusing. The green is more vivid than the one for done (`--this-week`, `endsThisWeek`).
 - **Buttons on a row** show on hover, and always on touch screens. Anything that makes a row disappear needs `UndoBar`, which closes by itself.
 - **Text wraps rather than sticking out**: see "Conventions" in [CLAUDE.md](../CLAUDE.md), and run `scripts/ui/overflow-check.js`. It doesn't open dialogs.
 

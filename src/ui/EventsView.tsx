@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { keepSeparate, withCustom, type CustomEvent } from '../calc/customevents'
+import { endsThisWeek } from '../calc/eventcards'
 import { closes, eventSections, formatTimeLeft, isPinned, markEvent, phaseOf, pinKey, withPins, type MarkChoice, type ShownEvent } from '../calc/events'
 import { getGameSetting, setGameSetting, updateCustomEvents, useGameSettings } from '../db/settings'
 import type { EventsConfig } from '../games/events/types'
@@ -144,7 +145,7 @@ function EventRow({ event: e, now, onMark, phase, onPhase, onEdit, onUnmerge, on
         ? `${e.shopOnly ? (e.shop!.name === 'Rewards' ? 'Rewards close' : 'Shop closes') : e.resets ? 'Resets' : e.stays ? 'Patch ends' : 'Ends'} in ${e.custom?.estimated ? 'about ' : ''}${formatTimeLeft(Date.parse(end) - now)}`
         : 'Live, end not known'
   return (
-    <li className={`event ${e.status}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${e.custom?.under ? ' under' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
+    <li className={`event ${e.status}${endsThisWeek({ status: e.status, end }, now) ? ' week' : ''}${e.section === 'endgame' ? ' endgame' : ''}${e.lowPriority ? ' low' : ''}${e.custom?.under ? ' under' : ''}${ignored ? ' ignored' : e.mark === 'done' ? ' done' : ''}`}>
       <div className="event-main">
         <span className="event-name">
           {e.link ? (

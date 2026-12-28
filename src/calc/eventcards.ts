@@ -113,6 +113,9 @@ function toRows(items: { event: ShownEvent; parent?: ShownEvent }[]): CardRow[] 
 
 const timeLeft = (end: string | undefined, now: number) => (end ? Date.parse(end) - now : Infinity)
 
+/** Running, and over before the same time next week: what has to be done before a weekly reset. Not once it has a warning color. */
+export const endsThisWeek = (r: Pick<CardRow, 'status' | 'end'>, now: number) => r.status === 'live' && timeLeft(r.end, now) < PRESSING_MS
+
 const soonest = (now: number) => (a: { end?: string }, b: { end?: string }) => timeLeft(a.end, now) - timeLeft(b.end, now) || 0
 
 /** Everything a game still asks for, ending soonest first. Without `versions`, long-term bonuses only show near their end. */

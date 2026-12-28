@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cardParts, cardRows, foldRows, foldsFor, groupRows, LATE_MS, openRows, PART_NAMES, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
+import { cardParts, cardRows, endsThisWeek, foldRows, foldsFor, groupRows, LATE_MS, openRows, PART_NAMES, PRESSING_MS, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
 import { formatTimeLeft, LAST_MS, type EventMark, type ShownEvent } from '../calc/events'
 import { nextPatch } from '../calc/patches'
 import type { EventsConfig } from '../games/events/types'
@@ -8,6 +8,7 @@ import { gamePath } from '../games/tabs'
 import type { GameConfig } from '../games/types'
 import { VERSIONS } from '../games/versions'
 import { todayISO } from '../lib/dates'
+import { TipRow } from './EventTip'
 
 const DAY = 86_400_000
 const WEEK = 7 * DAY
@@ -29,6 +30,17 @@ const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? on
 
 /** Two of the user's own entries can have the same name. */
 const rowKey = (r: CardRow) => r.event?.custom?.id ?? `${r.full} ${r.event?.start}`
+
+/** Its color: the status, or green when it ends within 7 days. */
+const look = (r: CardRow, now: number) => (endsThisWeek(r, now) ? `${r.status} week` : r.status)
+
+/** What an event is, what it gives and until when, for its tooltip. */
+function tipOf(row: CardRow, sections: EventsConfig['sections']) {
+  const e = row.event
+  const kind = e?.shopOnly ? 'Shop for event rewards' : [sections.find((s) => s.id === e?.section)?.name, e?.tag].filter(Boolean).join(' · ')
+  const when = [e?.status === 'upcoming' && !e.startUnknown && `From ${full(e.start)}`, row.end && `${e?.stays ? 'Patch ends' : 'Until'} ${full(row.end)}`].filter((x) => !!x) as string[]
+  return { name: row.full, kind, notes: [row.context === 'done' && 'Done, but not everything under it', e?.reward].filter((x) => !!x) as string[], when }
+}
 
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 
@@ -58,7 +70,7 @@ export function EventCard({ game, events, marks, now, size, onMark }: { game: Ga
             </div>
             <ul className="card-events" aria-label={PART_NAMES[part.id]}>
               {part.rows.map((r) => (
-                <Group key={r.fold?.id ?? rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
+                <Group key={r.fold?.id ?? rowKey(r)} row={r} sections={events!.sections} to={to} now={now} onMark={onMark} />
               ))}
             </ul>
           </div>
@@ -83,17 +95,18 @@ export function EventCard({ game, events, marks, now, size, onMark }: { game: Ga
 
 interface RowProps {
   row: CardRow
+  sections: EventsConfig['sections']
   to: string
   now: number
   onMark: MarkEvent
 }
 
 /** Several events in one row, which opens to show and mark them. It starts closed on every visit. */
-function Fold({ row, fold, to, now, onMark }: RowProps & { fold: NonNullable<CardRow['fold']> }) {
+function Fold({ row, fold, sections, to, now, onMark }: RowProps & { fold: NonNullable<CardRow['fold']> }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
-    <li className={`fold ${row.status}`}>
+    <li className={`fold ${look(row, now)}`}>
       <button type="button" className="fold-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} title={fold.rows.flatMap((r) => [r.full, ...(r.subs ?? []).map((s) => s.full)]).join('\n')}>
         <span className="fold-name">{row.name}</span>
         <svg viewBox="0 0 16 10" width="10" height="7" aria-hidden="true">
@@ -103,7 +116,7 @@ function Fold({ row, fold, to, now, onMark }: RowProps & { fold: NonNullable<Car
       </button>
       <ul id={id} hidden={!open}>
         {fold.rows.map((r) => (
-          <Group key={rowKey(r)} row={r} to={to} now={now} onMark={onMark} />
+          <Group key={rowKey(r)} row={r} sections={sections} to={to} now={now} onMark={onMark} />
         ))}
       </ul>
     </li>
@@ -122,17 +135,12 @@ function Group({ row, ...rest }: RowProps) {
   )
 }
 
-function Row({ row, to, now, onMark }: RowProps) {
+function Row({ row, sections, to, now, onMark }: RowProps) {
   const { event } = row
-  if (row.fold) return <Fold row={row} fold={row.fold} to={to} now={now} onMark={onMark} />
+  if (row.fold) return <Fold row={row} fold={row.fold} sections={sections} to={to} now={now} onMark={onMark} />
   const upcoming = row.status === 'upcoming'
-  const title = [row.full, row.context === 'done' && 'Done, but not everything under it', event?.reward, upcoming && !event?.startUnknown && `From ${full(event!.start)}`, row.end && `${event?.stays ? 'Patch ends' : 'Until'} ${full(row.end)}`].filter(Boolean).join('\n')
   return (
-    <li className={`${row.status}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`}>
-      <Link to={to} className="name" title={title}>
-        {row.context === 'done' && '✓ '}
-        {row.name}
-      </Link>
+    <TipRow className={`${look(row, now)}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`} to={to} label={`${row.context === 'done' ? '✓ ' : ''}${row.name}`} tip={tipOf(row, sections)}>
       {event && !row.context && (
         <span className="mark-buttons">
           {!upcoming && (
@@ -146,7 +154,7 @@ function Row({ row, to, now, onMark }: RowProps) {
         </span>
       )}
       <span className="time">{upcoming ? opensIn(event!, now) : row.end ? timeTo(row.end, now) : 'no end date'}</span>
-    </li>
+    </TipRow>
   )
 }
 
@@ -162,12 +170,9 @@ function CaughtUp({ game, events, marks, now }: { game: GameConfig; events: Even
           <span className="muted small">Coming up</span>
           <ul className="card-events">
             {coming.map((r) => (
-              <li key={rowKey(r)} className="upcoming">
-                <span className="name" title={r.full}>
-                  {r.name}
-                </span>
+              <TipRow key={rowKey(r)} className="upcoming" to={gamePath(game, 'events')} label={r.name} tip={tipOf(r, events!.sections)}>
                 <span className="time">{opensIn(r.event!, now)}</span>
-              </li>
+              </TipRow>
             ))}
           </ul>
         </>
@@ -216,7 +221,7 @@ export function UrgentEvents({ games, now }: { games: { game: GameConfig; rows: 
         const names = l.rows.map((r) => r.full).join(', ')
         return (
           <p key={`${l.game.id} ${l.end}`} className="urgent-line" title={`${names}\nUntil ${full(l.end)}`}>
-            <b className={left <= LAST_MS ? 'last' : left <= LATE_MS ? 'soon' : undefined}>{timeTo(l.end, now)}</b>
+            <b className={left <= LAST_MS ? 'last' : left <= LATE_MS ? 'soon' : left < PRESSING_MS ? 'week' : undefined}>{timeTo(l.end, now)}</b>
             <Link to={gamePath(l.game, 'events')}>{l.rows.length > 1 ? `${l.rows.length} events: ${names}` : names}</Link>
             <span className="tag">{l.game.name}</span>
           </p>

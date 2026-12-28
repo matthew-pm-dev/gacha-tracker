@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, EventSection, GameEvent } from '../games/events/types'
-import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, foldRows, foldsFor, groupRows, inOrder, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
+import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, endsThisWeek, foldRows, foldsFor, groupRows, inOrder, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
 import { withCustom, type CustomEvent } from './customevents'
 import { eventSections, markEvent, withPins, type EventMark } from './events'
 
@@ -11,6 +11,22 @@ const ev = (name: string, days: number, section: EventSection = 'limited', more:
 const IDS: EventSection[] = ['limited', 'endgame', 'weekly', 'seasonal', 'resin', 'login', 'spending', 'web', 'story', 'longterm']
 const cfg = (...list: GameEvent[]): EventsConfig => ({ sections: IDS.map((id) => ({ id, name: id })), serverOffset: -5, resets: [], source: { name: '', url: '' }, list })
 const names = (c: EventsConfig, marks: EventMark[] = [], when = now) => openRows(c, when, marks).map((r) => r.name)
+
+describe('endsThisWeek', () => {
+  const check = (days: number, more: Partial<GameEvent> = {}) => openRows(cfg(ev('A', days, 'weekly', more)), now).map((r) => endsThisWeek(r, now))
+  it('is for the days between 7 days left and the warning colors', () => {
+    expect([check(7.1), check(7), check(6.9), check(3.1), check(3), check(0.5)]).toEqual([[false], [false], [true], [true], [false], [false]])
+  })
+  it('leaves out events without an end date', () => {
+    expect(check(0, { end: undefined })).toEqual([false])
+  })
+  it('follows a mode whose warnings come later than usual', () => {
+    const c = cfg()
+    c.resets = [{ name: 'Arena', section: 'endgame', rounds: [{ opens: inDays(-4), closes: inDays(2.5) }], warn: { soon: 48, last: 18 } }]
+    expect(openRows(c, now).map((r) => endsThisWeek(r, now))).toEqual([true])
+    expect(openRows(c, now + DAY).map((r) => endsThisWeek(r, now + DAY))).toEqual([false])
+  })
+})
 
 describe('openRows', () => {
   it('has limited events, end game and bonuses, ending soonest first', () => {
