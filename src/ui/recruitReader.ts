@@ -175,8 +175,11 @@ export class RecruitReader {
     const run = this.run
     try {
       const picture = await createImageBitmap(file)
-      if (run === this.run) await this.look(toCanvas(picture, picture.width, picture.height))
-      picture.close()
+      try {
+        if (run === this.run) await this.look(toCanvas(picture, picture.width, picture.height))
+      } finally {
+        picture.close()
+      }
     } catch (e) {
       if (run === this.run) this.onState({ kind: 'error', message: `Couldn't read that picture: ${text(e)}` })
     }
@@ -265,8 +268,10 @@ export class RecruitReader {
       return
     }
     const read: string[] = []
-    for (const crop of crops) read.push(await readLine(crop))
-    if (run !== this.run) return
+    for (const crop of crops) {
+      read.push(await readLine(crop))
+      if (run !== this.run) return // after leaving the page, the next line would load the text reader again
+    }
     const reading = nextReading(read.map((t) => matchTag(t, this.cfg.tags)), this.lastTags)
     if (reading.kind === 'clear') {
       this.lastTags = reading.tags

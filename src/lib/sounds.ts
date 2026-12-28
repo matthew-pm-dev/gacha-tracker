@@ -9,6 +9,12 @@ export function allowSounds() {
   if (audio.state !== 'running') void audio.resume()
 }
 
+/** For when there's nothing to say for now. An open one keeps the computer's sound output busy, even in silence. */
+export function closeSounds() {
+  audio?.close().catch(() => {})
+  audio = null
+}
+
 /** Notes one after another: pitch, when it starts and how long it lasts, in seconds. */
 function play(notes: [pitch: number, at: number, length: number][], volume: number) {
   allowSounds()

@@ -94,10 +94,11 @@ a { color: var(--accent); }
 .sidebar a.backup-status.warn { color: var(--warn); }
 .sidebar a.backup-status.ok { color: var(--good); }
 /* No backup for 30 days: red and pulsing until it's clicked. */
-.backup-urgent { display: flex; flex-direction: column; margin-bottom: 0.35rem; padding: 0.45rem 0.6rem; font-size: 0.85rem; line-height: 1.3; text-align: left; color: var(--bg); background: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius); }
-.backup-urgent, .timer-note.wrong { animation: urgent-pulse 1.4s ease-in-out infinite; }
-@keyframes urgent-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 40%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .backup-urgent, .timer-note.wrong { animation: none; } }
+.backup-urgent { position: relative; display: flex; flex-direction: column; margin-bottom: 0.35rem; padding: 0.45rem 0.6rem; font-size: 0.85rem; line-height: 1.3; text-align: left; color: var(--bg); background: var(--bad); border: 1px solid var(--bad); border-radius: var(--radius); }
+/* Only the see-through part changes: the graphics card can do that alone, while a growing shadow is drawn anew every time. */
+.backup-urgent::after, .timer-note.wrong::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 40%, transparent); opacity: 0; pointer-events: none; animation: urgent-pulse 1.4s ease-in-out infinite; }
+@keyframes urgent-pulse { 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .backup-urgent::after, .timer-note.wrong::after { animation: none; } }
 main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; container: page / inline-size; }
 main.swiping { overflow-x: clip; } /* the page slides sideways with the finger (switchGames.ts) */
 
@@ -700,6 +701,24 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .pity-verdict.good { color: var(--good); }
 .pity-verdict.warn { color: var(--warn); }
 .pity-verdict.bad { color: var(--bad); }
+/* One table with the chances per kind of banner (Arknights) */
+.pull-odds { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.8rem 1rem; max-width: 60rem; }
+.odds-top { display: flex; flex-wrap: wrap; gap: 0.35rem 2rem; margin-bottom: 0.6rem; }
+.odds-top b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.pull-odds table.data th { vertical-align: bottom; }
+.pull-odds table.data tr:last-child td { border-bottom: none; }
+.pull-odds td.chance { font-weight: 600; }
+.pull-odds .good { color: var(--good); }
+.pull-odds .warn { color: var(--warn); }
+.pull-odds .bad { color: var(--bad); }
+.pull-odds details { border-top: 1px solid var(--border); margin-top: 0.5rem; padding-top: 0.6rem; }
+.pull-odds summary { cursor: pointer; color: var(--muted); }
+.odds-less, .odds-more { display: none; }
+@media (max-width: 760px) {
+  .pull-odds .odds-wide { display: none; }
+  .odds-more { display: inline-block; }
+  .pull-odds.more .odds-less { display: block; }
+}
 
 /* ---- Pull stats ---- */
 .pull-stats { margin: 0.75rem 0 0.5rem; }

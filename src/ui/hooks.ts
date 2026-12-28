@@ -21,12 +21,12 @@ export function useToday(): string {
   return useSyncExternalStore(onReturn, todayISO)
 }
 
-/** The current time, kept up to date every half minute and when the user comes back to the tab. */
+/** The current time, kept up to date every half minute while the tab can be seen, and when the user comes back to the tab. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const tick = () => setNow(Date.now())
-    const timer = setInterval(tick, 30_000)
+    const timer = setInterval(() => !document.hidden && tick(), 30_000)
     const stop = onReturn(tick)
     return () => {
       clearInterval(timer)

@@ -13,13 +13,13 @@ import {
   deleteAllData,
   importData,
   isPersisted,
+  listSnapshots,
   parseBackup,
   reconnectBackupFolder,
   requestPersistence,
   restoreSnapshot,
   writeFolderBackup,
 } from '../db/backup'
-import { db } from '../db/db'
 import { setGlobalSetting, useGlobalSetting } from '../db/settings'
 
 function when(iso: string): string {
@@ -30,7 +30,7 @@ export function SettingsPage() {
   const fxFee = useGlobalSetting('fxFee')
   const lastBackupAt = useGlobalSetting('lastBackupAt')
   const lastBackupKind = useGlobalSetting('lastBackupKind')
-  const snapshots = useLiveQuery(() => db.snapshots.orderBy('createdAt').reverse().toArray(), [])
+  const snapshots = useLiveQuery(listSnapshots, [])
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const [folder, setFolder] = useState<{ state: FolderState; name: string }>({ state: 'none', name: '' })
   const [message, setMessage] = useState('')
@@ -220,26 +220,18 @@ export function SettingsPage() {
         <div className="wide">
           <table className="data">
             <tbody>
-              {(snapshots ?? []).map((s) => {
-                let count = 0
-                try {
-                  count = (JSON.parse(s.data) as { purchases: unknown[] }).purchases.length
-                } catch {
-                  /* ignore */
-                }
-                return (
-                  <tr key={s.id}>
-                    <td>{when(s.createdAt)}</td>
-                    <td>{s.reason}</td>
-                    <td className="n">{count} purchases</td>
-                    <td>
-                      <button className="link" onClick={() => onRestore(s.id, `${s.reason}, ${when(s.createdAt)}`)}>
-                        Restore
-                      </button>
-                    </td>
-                  </tr>
-                )
-              })}
+              {(snapshots ?? []).map((s) => (
+                <tr key={s.id}>
+                  <td>{when(s.createdAt)}</td>
+                  <td>{s.reason}</td>
+                  <td className="n">{s.purchases} purchases</td>
+                  <td>
+                    <button className="link" onClick={() => onRestore(s.id, `${s.reason}, ${when(s.createdAt)}`)}>
+                      Restore
+                    </button>
+                  </td>
+                </tr>
+              ))}
               {snapshots?.length === 0 && (
                 <tr>
                   <td className="muted">None yet.</td>

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
-import { addData, adoptOrphanItems, createSnapshot, deleteAllData, deleteGameData, exportData, importData, parseBackup, restoreSnapshot } from './backup'
+import { addData, adoptOrphanItems, createSnapshot, deleteAllData, deleteGameData, exportData, importData, listSnapshots, parseBackup, restoreSnapshot } from './backup'
 import type { Banner, Pull, Purchase } from './types'
 
 const sample: Purchase = {
@@ -196,7 +196,21 @@ describe('backups', () => {
   })
 
   it('keeps at most 10 restore points', async () => {
-    for (let i = 0; i < 12; i++) await createSnapshot(`s${i}`)
+    for (let i = 0; i < 12; i++) {
+      await createSnapshot(`s${i}`)
+      await new Promise((done) => setTimeout(done, 2)) // so each has its own time
+    }
     expect(await db.snapshots.count()).toBe(10)
+    expect((await listSnapshots()).map((s) => s.reason)).toEqual(['s11', 's10', 's9', 's8', 's7', 's6', 's5', 's4', 's3', 's2'])
+  })
+
+  it('lists restore points without their data, also a damaged one', async () => {
+    await db.purchases.add(sample)
+    await createSnapshot('Good')
+    await db.snapshots.add({ id: 'old', createdAt: '2020-01-01T00:00:00Z', reason: 'Damaged', data: '{' })
+    expect(await listSnapshots()).toEqual([
+      { id: expect.any(String), createdAt: expect.any(String), reason: 'Good', purchases: 1 },
+      { id: 'old', createdAt: '2020-01-01T00:00:00Z', reason: 'Damaged', purchases: 0 },
+    ])
   })
 })

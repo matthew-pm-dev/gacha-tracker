@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { backupStatus } from '../calc/backupstatus'
-import { dailySnapshot, requestPersistence, writeFolderBackup } from '../db/backup'
+import { dailySnapshot, getBackupFolder, requestPersistence, writeFolderBackup } from '../db/backup'
 import { db } from '../db/db'
 import { getGlobalSetting, setGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
@@ -16,8 +16,10 @@ import { TabIcon } from './TabIcon'
 
 /** Writes a folder backup a few seconds after any data change (if a folder is connected). */
 function useAutoBackup() {
-
+  const connected = useLiveQuery(async () => !!(await getBackupFolder()))
   useEffect(() => {
+    // Watching means reading everything again after each change, so only when it's for something.
+    if (!connected) return
     let timer: ReturnType<typeof setTimeout> | undefined
     let first = true
     const sub = liveQuery(() =>
@@ -46,7 +48,7 @@ function useAutoBackup() {
       clearTimeout(timer)
       sub.unsubscribe()
     }
-  }, [])
+  }, [connected])
 }
 
 /** How old the last backup is. After 30 days it's a red warning, and clicking that dismisses it (backupstatus.ts). */

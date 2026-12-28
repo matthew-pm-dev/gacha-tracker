@@ -44,7 +44,12 @@ export async function openReaders(count: number) {
   }
   // The first few lines take much longer than the rest, so get those over with.
   const blank = new Blob([grayPgm(new Uint8ClampedArray(400 * 60).map((_, i) => (i % 400) % 23 < 4 && i > 6000 && i < 18000 ? 0 : 255), 400, 60)])
-  await Promise.all(free.map(async (r) => { for (let i = 0; i < 4; i++) await r.recognize(blank) }))
+  try {
+    await Promise.all(free.map(async (r) => { for (let i = 0; i < 4; i++) await r.recognize(blank) }))
+  } catch (e) {
+    closeAll(free)
+    throw e
+  }
   const all = [...free]
   const waiting: ((r: Reader) => void)[] = []
   return {

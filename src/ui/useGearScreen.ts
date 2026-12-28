@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GearConfig } from '../games/gear/types'
 import { prepareOcr } from '../lib/ocr'
-import { allowSounds } from '../lib/sounds'
+import { allowSounds, closeSounds } from '../lib/sounds'
 import { GearReader, type GearJob, type GearState, type SeenPiece } from './gearReader'
 import { setNotice } from './notices'
 
@@ -34,10 +34,16 @@ export function useGearScreen(cfg: GearConfig) {
     }
   }, [cfg])
 
+  useEffect(() => {
+    if (sharing) return closeSounds
+  }, [sharing])
+
   /** Call it from a click: browsers only ask which window to share after one. */
   const share = useCallback(async () => {
     allowSounds()
-    setSharing((await reader.current?.start()) ?? false)
+    const started = (await reader.current?.start()) ?? false
+    setSharing(started)
+    if (!started && !reader.current?.sharing) closeSounds()
   }, [])
   const stop = useCallback(() => {
     reader.current?.stop()

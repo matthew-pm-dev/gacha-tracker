@@ -380,9 +380,34 @@ export async function deleteAllData(): Promise<void> {
 export async function createSnapshot(reason: string): Promise<void> {
   const data = await exportData()
   await db.snapshots.add({ id: newId(), createdAt: new Date().toISOString(), reason, data })
-  const all = await db.snapshots.orderBy('createdAt').toArray()
+  const all = await db.snapshots.orderBy('createdAt').primaryKeys() // not the data: that's a full copy each
   const extra = all.length - MAX_SNAPSHOTS
-  if (extra > 0) await db.snapshots.bulkDelete(all.slice(0, extra).map((s) => s.id))
+  if (extra > 0) await db.snapshots.bulkDelete(all.slice(0, extra))
+}
+
+export interface SnapshotInfo {
+  id: string
+  createdAt: string
+  reason: string
+  purchases: number
+}
+
+/** The restore points, newest first, without their data. Read one at a time, because each is a full copy. */
+export async function listSnapshots(): Promise<SnapshotInfo[]> {
+  const list: SnapshotInfo[] = []
+  await db.snapshots
+    .orderBy('createdAt')
+    .reverse()
+    .each(({ data, ...info }) => {
+      let purchases = 0
+      try {
+        purchases = (JSON.parse(data) as { purchases: unknown[] }).purchases.length
+      } catch {
+        /* unreadable: still listed */
+      }
+      list.push({ ...info, purchases })
+    })
+  return list
 }
 
 export async function restoreSnapshot(id: string): Promise<void> {
