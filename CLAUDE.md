@@ -96,6 +96,8 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/gear/`**: updater for Genshin's artifact sets, characters and their pictures, run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`.
 
+**`scripts/dev/busy.ts`**: checks whether a game or other demanding app is open; `npm test` then runs fewer tests at once. `FULL_TESTS=1` turns that off. Windows only, never on GitHub.
+
 **`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
