@@ -68,6 +68,8 @@ export interface Session {
   /** How many pulls the last batch added to the count (0 for free pulls), for undo. */
   added: number
   startedAt: string
+  /** Search offers every item in the game, not just what the banner can give. Off for each new session. */
+  anyItem?: boolean
   /** Pull session over: show the check-your-tags reminder. */
   done?: boolean
 }

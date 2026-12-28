@@ -151,6 +151,7 @@ const arknights: Game = {
     const { found, extra, problems } = arknightsBanners(gacha.gachaPoolClient, characters, pages.map((p) => p.text).join('\n'), standard.query.categorymembers.map((m) => m.title), series.map((p) => p.text).join('\n'), today)
     if (found.length < 10) throw new Error(`only ${found.length} banners found: has the game's data changed?`)
     for (const [pool, names] of Object.entries(extra.midPools!)) if (names.length < 20) throw new Error(`only ${names.length} 5★s in the ${pool} pool`)
+    for (const [pool, names] of Object.entries(extra.topPools!)) if (names.length < 20) throw new Error(`only ${names.length} 6★s in the ${pool} pool`)
     return { found, extra, problems, log: [] }
   },
 }

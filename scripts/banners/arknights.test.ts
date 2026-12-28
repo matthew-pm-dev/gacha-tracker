@@ -31,6 +31,7 @@ describe('Arknights banner updater', () => {
     expect(r.found[0].image).toBe('EN Standard Pool 9 banner.png')
     expect(r.problems).toEqual([])
     expect(r.extra.midPools).toEqual({ standard: ['Młot', 'Vi'], kernel: ['Kay'] })
+    expect(r.extra.topPools).toEqual({ standard: ['Anná'], kernel: ['Kern', 'Nel'] })
   })
 
   it('limited: the new limited operator first, the older ones apart', () => {

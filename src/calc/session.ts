@@ -261,8 +261,9 @@ export function itemIndex(data: PullData): Map<string, ItemInfo> {
  * limiteds where a loss can go to them), then the standard top-rarity pool.
  * Names not in the game data (and logged before) keep their logged rarity and kind. Where nothing
  * else of note drops (BannerType.onlyFeatured), just the banner's own items and its extra picks.
+ * `valid` (see validItems) leaves out recent pulls this banner can't give.
  */
-export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], limit = 24): ItemInfo[] {
+export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history: Pull[], limit = 24, valid: Set<string> | null = null): ItemInfo[] {
   const index = itemIndex(data)
   const kind = bannerType(cfg, run.type)?.kind ?? 'character'
   const out = new Map<string, ItemInfo>()
@@ -280,6 +281,7 @@ export function quickPicks(cfg: PullConfig, data: PullData, run: Banner, history
   // Recent lower-rarity pulls; top-rarity ones only where a loss can go to a past limited (Endfield).
   const pastLimited = bannerType(cfg, run.type)?.lossToLimited
   const recent = [...history]
+    .filter((p) => !valid || valid.has(p.name.toLowerCase()))
     .filter((p) => p.rarity === mid || (pastLimited && p.rarity === top && p.kind === kind))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   for (const p of recent) {
@@ -310,11 +312,56 @@ export function sparkChoices(cfg: PullConfig, data: PullData | null, run: Banner
   ]
 }
 
-/** Items whose name contains the text, best matches (name starts with it) first. */
-export function searchItems(data: PullData, text: string, limit = 12, shown: (name: string) => string = (n) => n): ItemInfo[] {
+/**
+ * Lower-case names of everything a banner can give, by the game's rules, or null when that isn't
+ * known (HI3's part 1 supplies). Where only a part isn't known, that part leaves nothing out.
+ * `today`: a standard banner never ends, so what counts is what's in it now.
+ */
+export function validItems(cfg: PullConfig, data: PullData, run: Banner, today: string): Set<string> | null {
+  const type = bannerType(cfg, run.type)
+  if (!type) return null
+  const key = `${run.type}|${run.startDate}`
+  const out = new Set<string>()
+  const add = (names: string[]) => names.forEach((n) => out.add(n.toLowerCase()))
+  add([...run.featured, ...run.featuredMinor, ...(type.extraPicks ?? []).map((i) => i.name), ...(data.also?.[key] ?? [])])
+  if (type.onlyFeatured) return out
+  if (!data.topPools && !Object.values(data.standard).some((l) => l?.length)) return null
+
+  const [top, mid, ...low] = cfg.rarities
+  const standard = isStandard(type)
+  const kinds = type.rates?.midKinds ?? (Object.keys(cfg.kinds) as PullKind[])
+  const pool = type.pool ? data.topPools?.[type.pool] : undefined
+  const inPool = pool && new Set(pool.map((n) => n.toLowerCase()))
+  const of = (rarity: number, kind: PullKind) => data.items[kind]?.[rarity] ?? []
+
+  // Top rarity, unless it's only ever a featured one.
+  if (type.rateUp !== 1 && !type.dated) {
+    const featured = new Set(data.banners.flatMap((b) => b[3]).map((n) => n.toLowerCase()))
+    for (const kind of standard ? kinds : [type.kind]) {
+      if (inPool) add(of(top, kind).filter((n) => inPool.has(n.toLowerCase())))
+      else if (data.standard[kind]?.length) add(data.standard[kind]!)
+      // Not listed (Endfield's weapons): anything that never had a banner of its own.
+      else add(of(top, kind).filter((n) => !featured.has(n.toLowerCase())))
+      if (!standard) add(Object.entries(data.lossOnly ?? {}).flatMap(([n, since]) => (since <= run.startDate && of(top, kind).includes(n) ? [n] : [])))
+    }
+    if (type.lossToLimited) {
+      const before = data.banners.filter((b) => b[0] === run.type && b[1] < run.startDate).sort((a, b) => b[1].localeCompare(a[1]))
+      add(before.slice(0, type.lossToLimited).flatMap((b) => b[3]))
+    }
+  }
+  if (mid != null && type.rates?.midRateUp !== 1) {
+    const random = randomMids(cfg, data, run, standard && !type.dated ? today : run.startDate)
+    for (const kind of kinds) add(of(mid, kind).filter((n) => !random || random.has(n.toLowerCase())))
+  }
+  for (const rarity of low) for (const kind of kinds) add(of(rarity, kind))
+  return out
+}
+
+/** Items whose name contains the text, best matches (name starts with it) first. `valid`: only these (see validItems). */
+export function searchItems(data: PullData, text: string, limit = 12, shown: (name: string) => string = (n) => n, valid: Set<string> | null = null): ItemInfo[] {
   const q = text.trim().toLowerCase()
   if (!q) return []
-  const all = [...itemIndex(data).values()].filter((i) => i.name.toLowerCase().includes(q) || shown(i.name).toLowerCase().includes(q))
+  const all = [...itemIndex(data).values()].filter((i) => !valid || valid.has(i.name.toLowerCase())).filter((i) => i.name.toLowerCase().includes(q) || shown(i.name).toLowerCase().includes(q))
   all.sort((a, b) => Number(!a.name.toLowerCase().startsWith(q)) - Number(!b.name.toLowerCase().startsWith(q)) || b.rarity - a.rarity || a.name.localeCompare(b.name))
   return all.slice(0, limit)
 }
@@ -343,12 +390,12 @@ const chance = (key: string) => hash(key) / 4294967296
 /** Fewest maxed second-rarity units, per banner, for the made-up ones to look random. */
 export const MIN_FILLER_POOL = 6
 
-/** Lower-case names of the second-rarity items a run can give at random (rate-ups aside), or null when not known. */
-function randomMids(cfg: PullConfig, data: PullData, run: Banner): Set<string> | null {
+/** Lower-case names of the second-rarity items a run can give at random on a day (rate-ups aside), or null when not known. */
+function randomMids(cfg: PullConfig, data: PullData, run: Banner, day = run.startDate): Set<string> | null {
   const pool = data.midPools?.[bannerType(cfg, run.type)?.pool ?? '']
   if (pool) return new Set(pool.map((n) => n.toLowerCase()))
   if (!data.midPool) return null
-  const names = Object.entries(data.midPool).flatMap(([since, list]) => (since <= run.startDate ? list : []))
+  const names = Object.entries(data.midPool).flatMap(([since, list]) => (since <= day ? list : []))
   const standard = isStandard(bannerType(cfg, run.type))
   return new Set([...names, ...(standard ? (data.midStandard ?? []) : [])].map((n) => n.toLowerCase()))
 }

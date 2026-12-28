@@ -78,7 +78,7 @@ The list starts in January 2026. Rules in `scripts/banners/arknights.ts`, with t
   ("rate-ups not known yet") until the wiki has them; a banner already pulled on then gets them too.
 - Limited banners list the new limited operator first. Older limited ones with a higher chance are in `also`, for the quick picks.
 - Who is in a limited banner's spark shop (`shops`) comes from the series on the wiki's `Operator/Limited` page. The page has no prices: 300 or 200 is worked out from how many newer banners the series has had (`SERIES`), so a wrong one is fixed there.
-- The operator lists and 5★ pools (`midPools`) are rebuilt every time: kernel ones from the game's data, standard ones from the wiki's category.
+- The operator lists and pools (`topPools` for 6★s, `midPools` for 5★s) are rebuilt every time: kernel ones from the game's data, standard ones from the wiki's category.
 - It reports a new kind of banner, a guarantee other than the usual 300 or 120, an unknown operator, and when no standard or
   kernel banner is running (there always is one, so the sources have probably stopped).
 - Not listed: Starter's and Returning banners, and banners from the Chinese server without a global date.

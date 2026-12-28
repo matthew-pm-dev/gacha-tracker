@@ -181,9 +181,10 @@ export interface BannerType {
   carries?: boolean
   /**
    * A loss can also be to a past limited unit (Endfield operators): a non-featured pull not in
-   * the game's standardPool counts as "lost to limited" instead of a plain loss.
+   * the game's standardPool counts as "lost to limited" instead of a plain loss. The number: how many
+   * banners of this type after its own a unit stays in that pool.
    */
-  lossToLimited?: boolean
+  lossToLimited?: number
   /** Only multi-pulls of this size (Endfield's Arsenal: 10 at a time). Default: single pulls and 10-pulls. */
   pullsOf?: number
   /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */

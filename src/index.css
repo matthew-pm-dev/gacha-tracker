@@ -674,6 +674,7 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .slot .slot-clear { position: absolute; top: 0.15rem; right: 0.2rem; padding: 0 0.3rem; border: none; background: none; color: var(--muted); font-size: 0.75rem; }
 .slot .slot-clear:hover { color: var(--bad); }
 .picks { display: flex; flex-direction: column; gap: 0.5rem; }
+.only-valid { align-self: flex-start; padding: 0; }
 .pick-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .pick { padding: 0.3rem 0.65rem; font-size: 0.9rem; white-space: nowrap; }
 .pick.chosen { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 600; }

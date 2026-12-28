@@ -119,7 +119,7 @@ export const endfield: GameConfig = {
     },
     bannerTypes: [
       // 6★ by 80 (carries over), the featured operator by 120 on one banner (doesn't carry).
-      { id: 'character', name: 'Chartered Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, lossToLimited: true, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
+      { id: 'character', name: 'Chartered Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, lossToLimited: 2, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },
       // Reruns (since 2026-09): pity is its own, never shared with Chartered Headhunting, and losses are standard ones only.
       // Simplified: on a later rerun of the same operator the game carries pity and the 120 over; here each starts at 0.
       { id: 'rerun', name: 'RE-Factor Headhunting', kind: 'character', hardPity: 80, softPity: 65, rateUp: 0.5, spark: 120, carries: false, numberBy: 'banner', freePulls: 10, rates: { mid: 0.08, midEvery: 10, midKinds: ['character'] } },

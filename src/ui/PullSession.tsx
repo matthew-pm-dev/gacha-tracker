@@ -18,6 +18,7 @@ import {
   setPity,
   sparkChoices,
   standardChoices,
+  validItems,
   type BannerChoice,
   type ItemInfo,
 } from '../calc/session'
@@ -362,8 +363,12 @@ export function PullSessionPanel({
     await db.banners.update(run.id, { ...changes, updatedAt: new Date().toISOString() })
   }
 
-  const picks = data ? quickPicks(cfg, data, run, pulls) : []
-  const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n)) : []
+  // What this banner can give, or null when that isn't known: then there's nothing to restrict to.
+  const today = todayISO()
+  const possible = useMemo(() => data && validItems(cfg, data, run, today), [cfg, data, run, today])
+  const valid = session.anyItem ? null : possible
+  const picks = data ? quickPicks(cfg, data, run, pulls, undefined, valid) : []
+  const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n), valid) : []
   const custom = search.trim()
   // Shown in the active slot while typing. Enter, or a click on the slot, puts it there.
   const preview = typing ? found[0] : undefined
@@ -581,6 +586,21 @@ export function PullSessionPanel({
                 {activeSlot.free != null ? `Free pull ${activeSlot.free + 1}` : `${t?.numberBy === 'banner' ? 'Pull' : 'Pity'} ${pullNumber(cfg, run, rows, activeSlot.n)}`}: pick what you got. Leave slots you don't care about
                 empty.
               </div>
+              {/* Above the picks: it changes how many there are, and mustn't move away under the mouse. */}
+              {possible && (
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!session.anyItem}
+                  className="switch only-valid"
+                  // Keeps the cursor in the search box.
+                  onMouseDown={(e) => typing && e.preventDefault()}
+                  onClick={() => setSession({ ...session, anyItem: !session.anyItem })}
+                >
+                  <span className="track" aria-hidden="true" />
+                  Only what this banner can give
+                </button>
+              )}
               <div className="pick-list">
                 {picks.map((i) => (
                   <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
@@ -611,7 +631,9 @@ export function PullSessionPanel({
                       <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
                     </button>
                   ))}
-                  {!found.some((i) => i.name.toLowerCase() === custom.toLowerCase()) &&
+                  {valid && !found.length && <span className="hint">This banner can't give anything by that name. Turn off the switch above to search everything, or to add it yourself.</span>}
+                  {!valid &&
+                    !found.some((i) => i.name.toLowerCase() === custom.toLowerCase()) &&
                     customKinds.flatMap((kind) =>
                       cfg.rarities.map((r) => (
                         <button key={`${kind}|${r}`} className="pick" onClick={() => void fill({ name: custom, rarity: r, kind })}>

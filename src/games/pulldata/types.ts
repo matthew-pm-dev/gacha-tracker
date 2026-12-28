@@ -35,6 +35,8 @@ export interface PullData {
   midPool?: Record<string, string[]>
   /** In place of midPool, for games whose banner types draw from different pools (BannerType.pool): as they are today. */
   midPools?: Record<string, string[]>
+  /** The top-rarity items in those pools (Arknights). */
+  topPools?: Record<string, string[]>
   /** Other top-rarity items worth offering on one banner, by "type|first day" (Arknights: older limited operators). */
   also?: Record<string, string[]>
   /** Older units in a banner's spark shop, by "type|first day", then cost. The rate-ups are sold too (BannerType.shop). */

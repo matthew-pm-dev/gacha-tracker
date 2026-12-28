@@ -5,7 +5,7 @@ import { hi3 } from '../games/hi3'
 import { loadPullData, type PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { copyNames, maxedNames, pullRows } from './pulls'
-import { bannersNow, choiceFromData, correctedRuns, cyclesLeft, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices } from './session'
+import { bannersNow, choiceFromData, correctedRuns, cyclesLeft, fillerNeeds, fillerPools, fillerPulls, findRun, maxedChoices, missingMids, newRun, openSlots, pullDate, quickPicks, recentRuns, runNow, searchItems, setPity, standardChoices, validItems } from './session'
 
 const G = genshin.pulls!
 const E = endfield.pulls!
@@ -234,6 +234,58 @@ describe('quick picks and search', () => {
     expect(searchItems(data, 'fa').map((i) => i.name)).toEqual(['Faruzan', 'Favonius Lance'])
     // Then higher rarity first.
     expect(searchItems(data, 'on').map((i) => i.name)).toEqual(['Beyond the Chrysalis', 'Chongyun', 'Diona', 'Favonius Lance'])
+  })
+})
+
+describe('what a banner can give', () => {
+  const list: PullData = {
+    ...data,
+    standard: { character: ['Diluc', 'Jean'], weapon: ['Skyward Harp'] },
+    items: { ...data.items, weapon: { ...data.items.weapon, 5: [...data.items.weapon![5], 'Skyward Harp'] } },
+    midPool: { '': ['Diona', 'Noelle', 'The Bell'], '2026-10-14': ['Faruzan'] },
+    midStandard: ['Chongyun'],
+    lossOnly: { Odette: '2026-10-14' },
+  }
+  const valid = (over: Partial<Banner>, d = list) => [...validItems(G, d, run({ id: 'r', name: 'r', startDate: '2026-09-23', ...over }), '2026-12-01')!].sort()
+  const low = ['cool steel', 'slingshot']
+
+  it('its rate-ups, standard units of its own kind, and the random lower ones', () => {
+    expect(valid({ featured: ['Vesna'], featuredMinor: ['Chongyun'] })).toEqual(['chongyun', 'diluc', 'diona', 'jean', 'noelle', 'the bell', 'vesna', ...low].sort())
+    expect(valid({ type: 'weapon', featured: ['Beyond the Chrysalis'], featuredMinor: ['Favonius Lance'] })).toEqual(['beyond the chrysalis', 'diona', 'favonius lance', 'noelle', 'skyward harp', 'the bell', ...low].sort())
+  })
+
+  it('newcomers and past limiteds from the day they joined; standard goes by today', () => {
+    expect(valid({ startDate: '2026-10-14' })).toEqual(expect.arrayContaining(['faruzan', 'odette']))
+    const standard = valid({ type: 'standard' })
+    expect(standard).toEqual(expect.arrayContaining(['faruzan', 'chongyun', 'diluc', 'skyward harp']))
+    expect(standard).not.toContain('odette')
+  })
+
+  it('Endfield: a loss can go to the operators of the two banners before, not on a rerun', () => {
+    const banner = (type: string, start: string, name: string): PullData['banners'][number] => [type, start, '', [name], [], '']
+    const d: PullData = {
+      banners: [banner('character', '2026-01-01', 'A'), banner('character', '2026-02-01', 'B'), banner('character', '2026-03-01', 'C'), banner('character', '2026-04-01', 'D'), banner('weapon', '2026-04-01', 'Sword')],
+      items: { character: { 6: ['A', 'B', 'C', 'D', 'Std'], 5: ['Five'], 4: ['Four'] }, weapon: { 6: ['Sword', 'Axe', 'Bow'], 5: ['Knife'] } },
+      standard: { character: ['Std'], weapon: [] },
+      filler: {},
+    }
+    const names = (type: string, featured: string) => [...validItems(E, d, run({ id: 'e', name: featured, type, featured: [featured], startDate: '2026-04-01' }), '2026-04-02')!].sort()
+    expect(names('character', 'D')).toEqual(['b', 'c', 'd', 'five', 'four', 'std'])
+    expect(names('rerun', 'A')).toEqual(['a', 'five', 'four', 'std'])
+    expect(names('weapon', 'Sword')).toEqual(['axe', 'bow', 'knife', 'sword'])
+  })
+
+  it('search and recent picks keep to it when asked', () => {
+    const r = run({ id: 'r', name: 'Vesna', startDate: '2026-09-23', featured: ['Vesna'], featuredMinor: ['Diona'] })
+    const ok = validItems(G, list, r, '2026-12-01')
+    expect(searchItems(list, 'fa', undefined, undefined, ok)).toEqual([])
+    expect(searchItems(list, 'be', undefined, undefined, ok).map((i) => i.name)).toEqual(['The Bell'])
+    const hist = [pull('x', 1, 'Favonius Lance', 4, { kind: 'weapon' }), pull('x', 2, 'Noelle', 4)]
+    expect(quickPicks(G, list, r, hist, undefined, ok).map((i) => i.name)).toEqual(['Vesna', 'Diona', 'Noelle', 'Diluc', 'Jean'])
+  })
+
+  it("isn't known without any pool", () => {
+    expect(validItems(G, { ...list, standard: {} }, run({ id: 'r', name: 'r', startDate: '2026-09-23' }), '2026-12-01')).toBeNull()
   })
 })
 

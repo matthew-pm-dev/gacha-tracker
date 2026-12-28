@@ -168,14 +168,17 @@ export function arknightsBanners(pools: Pool[], characters: Record<string, Opera
   if (!running(['standard']) || !running(['kernel', 'locating', 'kernel-celebration'])) problems.push('No standard or no kernel banner is running according to the sources, and there always is one. Have they stopped updating? See docs/REFERENCES.md.')
 
   const byStars = (n: number) => sorted(operators.filter((o) => stars(o) === n).map((o) => o.name))
-  const fives = new Set(byStars(5))
+  const byPool = {
+    standard: standardPool.flatMap((n) => byName.get(plain(n)) ?? []),
+    kernel: operators.filter((o) => o.classicPotentialItemId),
+  }
+  // Not the lower ones: the wiki's category has almost none of them, though they do drop.
+  const poolNames = (rarity: number) => Object.fromEntries(Object.entries(byPool).map(([id, ops]) => [id, sorted(ops.filter((o) => stars(o) === rarity).map((o) => o.name))]))
   const extra: Partial<PullData> = {
     items: { character: { 3: byStars(3), 4: byStars(4), 5: byStars(5), 6: byStars(6) } },
     filler: { character: byStars(3) },
-    midPools: {
-      standard: sorted(standardPool.flatMap((n) => byName.get(plain(n))?.name ?? []).filter((n) => fives.has(n))),
-      kernel: sorted(operators.filter((o) => stars(o) === 5 && o.classicPotentialItemId).map((o) => o.name)),
-    },
+    midPools: poolNames(5),
+    topPools: poolNames(6),
     also,
     shops,
   }
