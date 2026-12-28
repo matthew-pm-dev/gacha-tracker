@@ -1,4 +1,5 @@
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
 import { bannerType, claimLeft, focusLeft, isStandard, kindInfo, kindsOf, nextIsFeatured, pullNumber, rarityName, sparkLeft, type PullRow } from '../calc/pulls'
 import { ownersText, shownName } from '../calc/names'
 import {
@@ -245,6 +246,9 @@ export function PullSessionPanel({
   const [active, setActive] = useState<string | null>(null)
   const [pityText, setPityText] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const searchBox = useRef<HTMLInputElement>(null)
+  /** The cursor is in the search box: the first result is previewed in the active slot. */
+  const [typing, setTyping] = useState(false)
   const top = cfg.rarities[0]
   const mid = cfg.rarities[1] ?? top
 
@@ -318,21 +322,33 @@ export function PullSessionPanel({
       ...(date ? { date } : {}),
       createdAt: existing?.createdAt ?? new Date().toISOString(),
     }
-    // The first thing on a new banner can be a free pull.
-    if (session.draft) await saveRun(run)
-    await db.pulls.put(pull)
-    // On to the next empty slot after this one.
+    // On to the next empty slot after this one. Before saving, so a name typed right away isn't wiped.
     const i = session.slots.findIndex((s) => slotKey(s) === slotKey(activeSlot))
     const next = session.slots.slice(i + 1).find((s) => !pullInSlot(runPulls, s) && slotKey(s) !== slotKey(activeSlot))
     setActive(next ? slotKey(next) : null)
     setSearch('')
+    // The first thing on a new banner can be a free pull.
+    if (session.draft) await saveRun(run)
+    await db.pulls.put(pull)
+  }
+
+  /** Selects a slot, ready to type a name for it. Not on touch screens: the keyboard would cover the quick picks. */
+  function selectSlot(slot: Slot, e: MouseEvent) {
+    // Drawn right away: with every slot filled, the search box isn't there until one is selected.
+    flushSync(() => {
+      if (!activeSlot || slotKey(slot) !== slotKey(activeSlot)) setSearch('')
+      setActive(slotKey(slot))
+    })
+    if ((e.nativeEvent as PointerEvent).pointerType === 'touch') return
+    searchBox.current?.focus({ preventScroll: true })
+    // Text left from before is replaced by typing.
+    searchBox.current?.select()
   }
 
   async function clearSlot(slot: Slot) {
     const p = pullInSlot(runPulls, slot)
     if (p) await db.pulls.delete(p.id)
     if (p && session.draft) await dropEmptyRun(run.id)
-    setActive(slotKey(slot))
   }
 
   async function savePity() {
@@ -349,6 +365,8 @@ export function PullSessionPanel({
   const picks = data ? quickPicks(cfg, data, run, pulls) : []
   const found = data ? searchItems(data, search, undefined, (n) => shownName(cfg, n)) : []
   const custom = search.trim()
+  // Shown in the active slot while typing. Enter, or a click on the slot, puts it there.
+  const preview = typing ? found[0] : undefined
   // Added by hand: the banner's own kinds first, then the rest.
   const customKinds = [...new Set([...(kindsOf(t) ?? []), ...(Object.keys(cfg.kinds) as PullKind[])])]
   const sessionRows = rows.filter((r) => r.pull.createdAt >= session.startedAt && r.pull.rarity >= mid && !r.filler)
@@ -498,16 +516,40 @@ export function PullSessionPanel({
               const p = pullInSlot(runPulls, s)
               const row = p && rows.find((r) => r.pull.id === p.id)
               const isActive = activeSlot && slotKey(activeSlot) === slotKey(s)
+              const ghost = isActive ? preview : undefined
+              const hasTag = !!row && !!(row.dupe.label || row.outcome)
               return (
-                <div key={slotKey(s)} className={`slot ${isActive ? 'active' : ''} ${p ? 'filled' : ''}`} onClick={() => setActive(slotKey(s))}>
-                  <span className="slot-n">{s.free != null ? `free ${s.free + 1}` : pullNumber(cfg, run, rows, s.n)}</span>
-                  {p ? (
+                <div
+                  key={slotKey(s)}
+                  className={`slot ${isActive ? 'active' : ''} ${p ? 'filled' : ''} ${ghost ? 'preview' : ''}`}
+                  // Keeps the cursor in the search box, so the preview is still there when the click lands.
+                  onMouseDown={(e) => typing && e.preventDefault()}
+                  onClick={(e) => {
+                    if (ghost) void fill(ghost)
+                    // The second half of a double-click would go back to the slot just filled.
+                    else if (e.detail < 2) selectSlot(s, e)
+                  }}
+                >
+                  <span className="slot-n">
+                    {s.free != null ? `free ${s.free + 1}` : pullNumber(cfg, run, rows, s.n)}
+                    {ghost && p && ` · replaces ${shownName(cfg, p.name)}`}
+                  </span>
+                  {ghost ? (
+                    <>
+                      <span className={`pull-name ${pullClass(cfg, ghost.rarity, ghost.kind, kindsOf(t))}`}>
+                        {shownName(cfg, ghost.name)}
+                        <KindMark kind={ghost.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
+                      </span>
+                      {/* Same height as before, so nothing below moves. */}
+                      {hasTag && <span className="slot-tag">&nbsp;</span>}
+                    </>
+                  ) : p ? (
                     <>
                       <span className={`pull-name ${pullClass(cfg, p.rarity, p.kind, kindsOf(t))}`}>
                         {shownName(cfg, p.name)}
                         <KindMark kind={p.kind} cfg={cfg} bannerKinds={kindsOf(t)} />
                       </span>
-                      {row && (row.dupe.label || row.outcome) && (
+                      {row && hasTag && (
                         <span className="slot-tag">
                           {row.dupe.copy && <span className="dupe copy">x{row.dupe.copy}</span>}
                           {row.dupe.label && <span className={`dupe ${row.dupe.isNew ? 'new' : ''}`}>{row.dupe.label}</span>}
@@ -519,6 +561,7 @@ export function PullSessionPanel({
                         title="Clear"
                         onClick={(e) => {
                           e.stopPropagation()
+                          selectSlot(s, e)
                           void clearSlot(s)
                         }}
                       >
@@ -546,11 +589,24 @@ export function PullSessionPanel({
                   </button>
                 ))}
               </div>
-              <input placeholder="Something else? Type a name…" value={search} onChange={(e) => setSearch(e.target.value)} />
+              {/* Shortcuts: Enter takes the first result, Escape clears the text. Enter never adds an unknown name. */}
+              <input
+                ref={searchBox}
+                placeholder="Something else? Type a name…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing) return
+                  if (e.key === 'Enter' && found[0]) void fill(found[0])
+                  if (e.key === 'Escape') setSearch('')
+                }}
+              />
               {custom && (
                 <div className="pick-list">
                   {found.map((i) => (
-                    <button key={i.name} className={`pick ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
+                    <button key={i.name} className={`pick ${i === preview ? 'chosen' : ''} ${pullClass(cfg, i.rarity, i.kind, kindsOf(t))}`} onClick={() => void fill(i)}>
                       {shownName(cfg, i.name)}
                       <KindMark kind={i.kind} cfg={cfg} bannerKinds={kindsOf(t)} /> <span className="muted small">{rarityName(cfg, i.rarity)}</span>
                     </button>

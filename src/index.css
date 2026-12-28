@@ -662,6 +662,12 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .slots { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.4rem; }
 .slot { position: relative; display: flex; flex-direction: column; gap: 0.15rem; min-height: 3.6rem; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); cursor: pointer; font-size: 0.85rem; overflow: hidden; }
 .slot.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+/* The first search result, not placed yet: faded until the mouse is on it, as a click places it. */
+.slot.preview { border-style: dashed; }
+.slot.preview .pull-name { opacity: 0.6; }
+.slot.preview .slot-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot.preview:hover { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); }
+.slot.preview:hover .pull-name { opacity: 1; }
 .slot .slot-n { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .slot .pull-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .slot .slot-tag { white-space: nowrap; font-size: 0.75rem; }
