@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   bannerType,
   copyNames,
@@ -22,7 +22,7 @@ import {
   type PullRow,
   type StartFix,
 } from '../calc/pulls'
-import { shownIds } from '../calc/shown'
+import { keepPicked, openingPick, shownIds } from '../calc/shown'
 import { fillerNeeds, fillerPulls, maxedChoices } from '../calc/session'
 import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
@@ -91,13 +91,23 @@ export function PullHistoryView({ game, cfg }: Props) {
   const [session, setSession] = useSession(game.id)
   const data = usePullData(game.id)
 
-  // Which banner types are listed (HI3, 'kinds' view: which kinds): one, several or all.
+  // Which banner types are listed (HI3, 'kinds' view: which kinds): one, several or all (an empty list).
+  // The page opens on all of them with multi-select off, so one click narrows it down. Coming back soon
+  // (or reloading) keeps the last selection: the time counts from leaving.
+  const keepKey = `pull-shown-${game.id}`
+  const [picked, setPicked] = useState(() => openingPick(sessionStorage.getItem(keepKey), Date.now()))
+  useEffect(() => {
+    const keep = () => sessionStorage.setItem(keepKey, keepPicked(picked, Date.now()))
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.removeEventListener('pagehide', keep)
+      keep()
+    }
+  }, [keepKey, picked])
   const byKinds = cfg.view === 'kinds'
   const allKinds = Object.keys(cfg.kinds) as PullKind[]
   const tabs = cfg.tabs ?? cfg.bannerTypes.map((t) => ({ id: t.id, name: t.name, types: [t.id] }))
-  // Before several could be shown it was one (`tab`). With many types, all is the better start.
-  const savedTabs = saved.tabs ?? (saved.tab ? [saved.tab] : cfg.tabs ? [] : [tabs[0].id])
-  const shownTabs = shownIds(tabs.map((t) => t.id), savedTabs)
+  const shownTabs = shownIds(tabs.map((t) => t.id), picked.ids)
   const shownTypes = new Set(tabs.filter((t) => shownTabs.includes(t.id)).flatMap((t) => t.types))
   const filters: PullFilters = {
     minRarity: saved.minRarity ?? cfg.rarities[1] ?? cfg.rarities[0],
@@ -105,7 +115,7 @@ export function PullHistoryView({ game, cfg }: Props) {
     hidePastMax: saved.hidePastMax,
     search: '',
     shown: (n) => shownName(cfg, n),
-    kinds: byKinds ? shownIds(allKinds, saved.kinds ?? []) : undefined,
+    kinds: byKinds ? shownIds(allKinds, picked.ids) : undefined,
   }
   const saveFilters = (f: Partial<typeof saved>) => void setGameSetting(game.id, 'pullFilters', { ...saved, ...f })
 
@@ -189,7 +199,7 @@ export function PullHistoryView({ game, cfg }: Props) {
         onFinished={(id) => void checkLater(id)}
       />
     ) : (
-      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => !shownTabs.includes(tab) && saveFilters({ tabs: [tab] })} />
+      <BannerPicker game={game} cfg={cfg} data={data} runs={runs} pulls={pulls} onStart={startSession} onOutside={(tab) => !shownTabs.includes(tab) && setPicked({ ...picked, ids: [tab] })} />
     )
   const editor = (
     <PullEditor
@@ -249,16 +259,16 @@ export function PullHistoryView({ game, cfg }: Props) {
       {byKinds ? (
         <ShownPicker
           choices={allKinds.map((k) => ({ id: k, name: kindInfo(cfg, k).name, count: runs.filter((r) => kindsOf(bannerType(cfg, r.type))?.includes(k)).length }))}
-          saved={saved.kinds ?? []}
-          several={!!saved.several}
-          onPick={(kinds, several) => saveFilters({ kinds, several })}
+          picked={picked.ids}
+          several={picked.several}
+          onPick={(ids, several) => setPicked({ ids, several })}
         />
       ) : (
         <ShownPicker
           choices={tabs.map((t) => ({ id: t.id, name: t.name, count: runs.filter((r) => t.types.includes(r.type)).length }))}
-          saved={savedTabs}
-          several={!!saved.several}
-          onPick={(picked, several) => saveFilters({ tabs: picked, several })}
+          picked={picked.ids}
+          several={picked.several}
+          onPick={(ids, several) => setPicked({ ids, several })}
         />
       )}
       <div className="filters">

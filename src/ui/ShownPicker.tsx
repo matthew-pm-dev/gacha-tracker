@@ -5,7 +5,7 @@ import { TabBar } from './TabBar'
 interface Props<T extends string> {
   choices: { id: T; name: string; count: number }[]
   /** What's shown: see calc/shown.ts. */
-  saved: readonly string[]
+  picked: readonly string[]
   /** Multi-select is on. */
   several: boolean
   onPick: (ids: T[], several: boolean) => void
@@ -13,24 +13,24 @@ interface Props<T extends string> {
 
 /**
  * A row of buttons for what's listed: the lit ones are shown (with All, every one of them is lit).
- * A click shows only that one; with multi-select on, it switches it on or off instead. All turns
- * multi-select on, as it's more than one.
+ * A click shows only that one; with multi-select on, it switches it on or off instead. All
+ * leaves multi-select as it is.
  */
-export function ShownPicker<T extends string>({ choices, saved, several, onPick }: Props<T>) {
+export function ShownPicker<T extends string>({ choices, picked, several, onPick }: Props<T>) {
   const all = choices.map((c) => c.id)
-  const shown = shownIds(all, saved)
+  const shown = shownIds(all, picked)
   const every = shown.length === all.length
   return (
     <div className="shown-picker">
       <TabBar current="" className="seg banner-tabs" role="group" aria-label="Shown">
-        <button aria-pressed={every} className={every ? 'active' : ''} onClick={() => onPick([], true)}>
+        <button aria-pressed={every} className={every ? 'active' : ''} onClick={() => onPick([], several)}>
           <SameWidth>All</SameWidth>
         </button>
         {choices.map((c) => {
           const on = shown.includes(c.id)
           return (
             // Ctrl+click (Cmd on a Mac) adds or removes one without the toggle: a shortcut, on purpose not mentioned on the page.
-            <button key={c.id} aria-pressed={on} className={on ? 'active' : ''} onClick={(e) => onPick(pickShown(all, saved, c.id, several || e.ctrlKey || e.metaKey), several)}>
+            <button key={c.id} aria-pressed={on} className={on ? 'active' : ''} onClick={(e) => onPick(pickShown(all, picked, c.id, several || e.ctrlKey || e.metaKey), several)}>
               <SameWidth>
                 {c.name}
                 <span className="muted small"> {c.count}</span>

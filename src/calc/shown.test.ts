@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickShown, shownIds } from './shown'
+import { KEEP_MINUTES, keepPicked, openingPick, pickShown, shownIds } from './shown'
 
 const ALL = ['a', 'b', 'c'] as const
 
@@ -29,5 +29,21 @@ describe('showing several at once', () => {
 
   it('every one of them is all again', () => {
     expect(pickShown(ALL, ['a', 'c'], 'b', true)).toEqual([])
+  })
+})
+
+describe('coming back to the page', () => {
+  const left = 1_000_000
+  const kept = keepPicked({ ids: ['b'], several: true }, left)
+  const fresh = { ids: [], several: false }
+
+  it('keeps the selection for a while, then opens on all with multi-select off', () => {
+    expect(openingPick(kept, left)).toEqual({ ids: ['b'], several: true })
+    expect(openingPick(kept, left + KEEP_MINUTES * 60_000)).toEqual({ ids: ['b'], several: true })
+    expect(openingPick(kept, left + KEEP_MINUTES * 60_000 + 1)).toEqual(fresh)
+  })
+
+  it('opens fresh the first time, or when what was kept is unreadable', () => {
+    for (const bad of [null, '', 'oops', '{}', '{"ids":["b"]}', '{"ids":"b","at":1000000}']) expect(openingPick(bad, left)).toEqual(fresh)
   })
 })
