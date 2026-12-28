@@ -29,6 +29,8 @@ Check the terms of each game before adding it.
 
 ## The tab
 
+- **Level of detail:** a general philosophy, not a rule. Stay near what the game itself shows; optimizers go far beyond that (how good each roll was, for example).
+  Totals and a character's attributes are fine.
 - **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts), sort. "Add character" lists all others, newest first,
   and opens the page of the one picked. The Traveler is one entry, without an element.
 - **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the day of the buff: those are the ones played
@@ -37,8 +39,7 @@ Check the terms of each game before adding it.
 - **Removing a character** with builds asks first, and makes a restore point.
 - **A character's page** has its own address. Each build is a box with its five pieces: icon, main stat, substats with stat icons. CRIT DMG has the CRIT
   icon with a ring, because the game uses one icon for both. Buttons have words, not only icons.
-- **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. Never add how good each roll was, or stat totals: that's
-  what optimizers are for. On touch screens, tapping a piece opens the swap screen, which shows the same card.
+- **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. On touch screens, tapping a piece opens the swap screen, which shows the same card.
 - **Recommended substats** are gold. The game's own choice: it puts a lighter bar behind them, for the character on screen. The app remembers it per character while
   saving, swapping or equipping (`recommendedLines`, `learnRecommended`), so it fills in with use. Only when it's sure whose screen is open: the last worn piece was theirs.
   When equipping, the match being put on counts as that.
@@ -94,4 +95,3 @@ Three text readers work at once (about 50 MB each). Looks must never pile up: `s
 - **Teams:** group characters into the teams the player uses, to equip builds on all four without looking up each one.
 - Other games: [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md).
 - Other window shapes than 16:9, HDR, and languages other than English.
-- An always-on-top window.

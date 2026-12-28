@@ -107,7 +107,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 - **Warnings are small and block nothing.** Every step needs a Cancel.
 - **Don't make a list look like advice.** Saved pieces in a plain list were taken for suggestions, so it's folded and sorted by set.
 - **Say what to filter for before starting**, large, with the icon. Off pieces come last.
-- **Not an optimizer.** No levels, talents, stat totals or roll quality.
+- **Not an optimizer.** A general philosophy, not a rule: stay near the level of detail the game itself shows.
 - Recommended substats and roll counts cost nothing extra: the first are told by color, the second are worked out when shown.
 
 ## Finding a highlight
