@@ -1,6 +1,6 @@
 import type { EventMark, EventPhases, TaskPlaces } from '../calc/events'
 import { dropOld, type CustomEvent } from '../calc/customevents'
-import { CARD_ROWS, type CardSize } from '../calc/eventcards'
+import { CARD_ROWS, type CardSize, type SeenRound } from '../calc/eventcards'
 import type { RosterSort } from '../calc/loadouts'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -64,6 +64,8 @@ export interface GameSettings {
   taskPlaces: TaskPlaces
   /** Events always shown on the Overview (pinKey in calc/events). */
   eventPins: string[]
+  /** Content that just started over whose "New" tag on the Overview the user has seen. */
+  eventsSeen: SeenRound[]
   /** The user's own entries on the Events tab. */
   customEvents: CustomEvent[]
   /** What the recruitment helper lists besides the good combos. */
@@ -95,6 +97,7 @@ export const GAME_DEFAULTS: GameSettings = {
   eventPhases: {},
   taskPlaces: {},
   eventPins: [],
+  eventsSeen: [],
   customEvents: [],
   recruitShow: { robots: true, threeStars: false },
   rosterSort: 'new',

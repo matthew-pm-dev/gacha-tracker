@@ -116,6 +116,39 @@ const timeLeft = (end: string | undefined, now: number) => (end ? Date.parse(end
 /** Running, and over before the same time next week: what has to be done before a weekly reset. Not once it has a warning color. */
 export const endsThisWeek = (r: Pick<CardRow, 'status' | 'end'>, now: number) => r.status === 'live' && timeLeft(r.end, now) < PRESSING_MS
 
+/** How long something that started over is new. */
+export const NEW_MS = DAY
+
+/** A round the user has pointed at: its "New" tag is gone. */
+export interface SeenRound {
+  name: string
+  start: string
+}
+
+/**
+ * Content that started over in the last 24 hours, if its rounds are longer than a week. With that much time left
+ * nothing else would draw attention to it. Weekly resets are left out: everyone knows when those are.
+ */
+export function justReset(e: ShownEvent | undefined, now: number): boolean {
+  if (!e || e.status === 'upcoming' || e.shopOnly) return false
+  const startsOver = !!e.resets || (!e.custom && (e.section === 'endgame' || e.section === 'seasonal'))
+  const age = now - Date.parse(e.start)
+  return startsOver && age >= 0 && age < NEW_MS && (!e.end || Date.parse(e.end) - Date.parse(e.start) > 7 * DAY)
+}
+
+const seenId = (e: ShownEvent) => e.custom?.id ?? e.name
+// Within a day: a corrected start is still the same round.
+const isSeen = (e: ShownEvent, seen: SeenRound[]) => seen.some((s) => s.name === seenId(e) && Math.abs(Date.parse(s.start) - Date.parse(e.start)) < DAY)
+
+/** Whether a row gets the "New" tag; a fold does if anything in it would. */
+export const isNew = (r: CardRow, now: number, seen: SeenRound[]) => eventsIn(r).some((x) => justReset(x.event, now) && !isSeen(x.event!, seen))
+
+/** The rounds seen after the user points at one. Those that aren't new anymore are dropped. */
+export const markSeen = (seen: SeenRound[], e: ShownEvent, now: number): SeenRound[] => [
+  ...seen.filter((s) => now - Date.parse(s.start) < 2 * NEW_MS && s.name !== seenId(e)),
+  { name: seenId(e), start: e.start },
+]
+
 const soonest = (now: number) => (a: { end?: string }, b: { end?: string }) => timeLeft(a.end, now) - timeLeft(b.end, now) || 0
 
 /** Everything a game still asks for, ending soonest first. Without `versions`, long-term bonuses only show near their end. */
@@ -156,6 +189,8 @@ export function groupRows(rows: CardRow[], now: number): CardRow[] {
 
 /** What a row has left to do: itself, unless it's only there for context, and the rows under it. */
 const inside = (r: CardRow): CardRow[] => [...(r.context ? [] : [r]), ...(r.subs ?? [])]
+/** The same, with a fold's own rows. */
+const eventsIn = (r: CardRow): CardRow[] => (r.fold ? r.fold.rows.flatMap(inside) : inside(r))
 const endOf = (r: CardRow, now: number) => Math.min(...inside(r).map((x) => timeLeft(x.end, now)))
 const firstEnd = (now: number) => (a: CardRow, b: CardRow) => endOf(a, now) - endOf(b, now) || 0
 const hasPin = (r: CardRow) => inside(r).some((x) => isPinned(x.event))
@@ -204,7 +239,9 @@ export function foldRows(groups: CardRow[], ids: FoldId[], now: number): CardRow
 export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows: CARD_ROWS, fixed: false }): { rows: CardRow[]; more: number; moreSoon: number } {
   // Stamina bonuses are for using every day, not for finishing before they end, so they show from the first day on.
   // With a target, folds are always there too: they're one short row.
-  const must = (r: CardRow) => hasPin(r) || isStory(r) || r.event?.section === 'resin' || (!size.fixed && (!!r.fold || endOf(r, now) < PRESSING_MS))
+  // What just started over is there for its first day, seen or not: pointing at a row must not make it go away.
+  const fresh = (r: CardRow) => eventsIn(r).some((x) => justReset(x.event, now))
+  const must = (r: CardRow) => hasPin(r) || isStory(r) || r.event?.section === 'resin' || (!size.fixed && (!!r.fold || fresh(r) || endOf(r, now) < PRESSING_MS))
   const length = (r: CardRow) => inside(r).length
   let room = size.rows - groups.filter(must).reduce((n, r) => n + length(r), 0)
   const fits = (r: CardRow) => {
@@ -214,10 +251,11 @@ export function cardRows(groups: CardRow[], now: number, size: CardSize = { rows
     return true
   }
   // In their last 7 days, long-term bonuses get a place before anything else: it's the last chance after a long time.
-  const place = (r: CardRow) => (goesFirst(r, now) ? 2 : isLongTerm(r) ? 0 : 1)
+  // With a fixed size, new rounds come right after what ends within 7 days.
+  const place = (r: CardRow) => (goesFirst(r, now) ? 4 : isLongTerm(r) ? 0 : endOf(r, now) < PRESSING_MS ? 1 : fresh(r) ? 2 : 3)
   const kept = new Set([...groups].sort((a, b) => place(a) - place(b)).filter(fits))
   const shown = groups.filter((r) => kept.has(r))
-  const left = groups.filter((r) => !shown.includes(r)).flatMap((r) => (r.fold ? r.fold.rows.flatMap(inside) : inside(r)))
+  const left = groups.filter((r) => !shown.includes(r)).flatMap(eventsIn)
   return { rows: shown, more: left.length, moreSoon: left.filter((r) => timeLeft(r.end, now) < PRESSING_MS).length }
 }
 

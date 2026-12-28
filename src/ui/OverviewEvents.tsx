@@ -1,6 +1,6 @@
 import { Fragment, useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { cardParts, cardRows, endsThisWeek, foldRows, foldsFor, groupRows, LATE_MS, openRows, PART_NAMES, PRESSING_MS, upcomingRows, urgentLines, type CardRow, type CardSize } from '../calc/eventcards'
+import { cardParts, cardRows, endsThisWeek, foldRows, foldsFor, groupRows, isNew, LATE_MS, openRows, PART_NAMES, PRESSING_MS, upcomingRows, urgentLines, type CardRow, type CardSize, type SeenRound } from '../calc/eventcards'
 import { formatTimeLeft, LAST_MS, type EventMark, type ShownEvent } from '../calc/events'
 import { nextPatch } from '../calc/patches'
 import type { EventsConfig } from '../games/events/types'
@@ -45,7 +45,7 @@ function tipOf(row: CardRow, sections: EventsConfig['sections']) {
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 
 /** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. Give it another `key` when `size` changes, so it folds for the new one. */
-export function EventCard({ game, events, marks, now, size, onMark }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent }) {
+export function EventCard({ game, events, marks, now, size, onMark, seen, onSeen }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent; seen: SeenRound[]; onSeen: (event: ShownEvent) => void }) {
   const to = gamePath(game, 'events')
   const open = events ? groupRows(openRows(events, now, marks, VERSIONS[game.id]), now) : []
   // Only chosen when the card loads: ticking things off shouldn't turn a fold into rows, or rows into a fold.
@@ -70,7 +70,7 @@ export function EventCard({ game, events, marks, now, size, onMark }: { game: Ga
             </div>
             <ul className="card-events" aria-label={PART_NAMES[part.id]}>
               {part.rows.map((r) => (
-                <Group key={r.fold?.id ?? rowKey(r)} row={r} sections={events!.sections} to={to} now={now} onMark={onMark} />
+                <Group key={r.fold?.id ?? rowKey(r)} row={r} sections={events!.sections} to={to} now={now} onMark={onMark} seen={seen} onSeen={onSeen} />
               ))}
             </ul>
           </div>
@@ -99,16 +99,20 @@ interface RowProps {
   to: string
   now: number
   onMark: MarkEvent
+  /** New rounds the user has already pointed at. */
+  seen: SeenRound[]
+  onSeen: (event: ShownEvent) => void
 }
 
 /** Several events in one row, which opens to show and mark them. It starts closed on every visit. */
-function Fold({ row, fold, sections, to, now, onMark }: RowProps & { fold: NonNullable<CardRow['fold']> }) {
+function Fold({ row, fold, sections, to, now, onMark, seen, onSeen }: RowProps & { fold: NonNullable<CardRow['fold']> }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
     <li className={`fold ${look(row, now)}`}>
       <button type="button" className="fold-row" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} title={fold.rows.flatMap((r) => [r.full, ...(r.subs ?? []).map((s) => s.full)]).join('\n')}>
         <span className="fold-name">{row.name}</span>
+        {isNew(row, now, seen) && <NewTag />}
         <svg viewBox="0 0 16 10" width="10" height="7" aria-hidden="true">
           <path d="M2 2l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -116,7 +120,7 @@ function Fold({ row, fold, sections, to, now, onMark }: RowProps & { fold: NonNu
       </button>
       <ul id={id} hidden={!open}>
         {fold.rows.map((r) => (
-          <Group key={rowKey(r)} row={r} sections={sections} to={to} now={now} onMark={onMark} />
+          <Group key={rowKey(r)} row={r} sections={sections} to={to} now={now} onMark={onMark} seen={seen} onSeen={onSeen} />
         ))}
       </ul>
     </li>
@@ -135,12 +139,17 @@ function Group({ row, ...rest }: RowProps) {
   )
 }
 
-function Row({ row, sections, to, now, onMark }: RowProps) {
+/** On content that just started over, until the user points at it. */
+const NewTag = () => <span className="new-tag">New</span>
+
+function Row({ row, sections, to, now, onMark, seen, onSeen }: RowProps) {
   const { event } = row
-  if (row.fold) return <Fold row={row} fold={row.fold} sections={sections} to={to} now={now} onMark={onMark} />
+  if (row.fold) return <Fold row={row} fold={row.fold} sections={sections} to={to} now={now} onMark={onMark} seen={seen} onSeen={onSeen} />
   const upcoming = row.status === 'upcoming'
+  const fresh = !!event && isNew(row, now, seen)
   return (
-    <TipRow className={`${look(row, now)}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`} to={to} label={`${row.context === 'done' ? '✓ ' : ''}${row.name}`} tip={tipOf(row, sections)}>
+    <TipRow className={`${look(row, now)}${row.parent ? ' sub' : ''}${row.context ? ` context ${row.context}` : ''}`} to={to} label={`${row.context === 'done' ? '✓ ' : ''}${row.name}`} tip={tipOf(row, sections)} onSeen={fresh ? () => onSeen(event) : undefined}>
+      {fresh && <NewTag />}
       {event && !row.context && (
         <span className="mark-buttons">
           {!upcoming && (

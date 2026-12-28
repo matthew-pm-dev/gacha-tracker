@@ -9,7 +9,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Done, live and in daily use:** spend tracking for all six games (Arknights' shop is only the Monthly Card), pull bank (Pull savings tab), Overview (Spending and Events views, cards in any order), monthly pass warnings, sharing, backups, delete data.
 - **Automatic updates:** events and banners (art included) for all games, and versions for all but Arknights, which has none, every day on GitHub.
 - **Main story:** each patch's story quest is on top of the Events tabs and the Overview's cards (built 2026-12-26).
-- **Overview event cards:** named sections, and sections only fold when a card is full (built 2026-12-26).
+- **Overview event cards:** named sections, and sections only fold when a card is full (built 2026-12-26). "New" tag for a day on content that started over, if its rounds are longer than a week (built 2026-12-28).
 - **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
 - **Loadouts tab (Genshin):** artifact builds per character, saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Live since 2026-12-27, being tried out.

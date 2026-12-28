@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { endingRows, inOrder, openRows } from '../calc/eventcards'
+import { endingRows, inOrder, markSeen, openRows, type SeenRound } from '../calc/eventcards'
 import { withCustom, type CustomEvent } from '../calc/customevents'
 import { markEvent, withPins, withPlaces, type EventMark, type ShownEvent, type TaskPlaces } from '../calc/events'
 import { currentRate, overallPerDay, RATE_PERIODS } from '../calc/overall'
@@ -11,7 +11,7 @@ import { purchaseAmounts } from '../calc/purchase'
 import { daysLeftText, lastOfCategory, passLevel, subscriptionStatus, summarize } from '../calc/summary'
 import { convertOverview, type SharedOverview } from '../calc/share'
 import { db } from '../db/db'
-import { getGameSetting, setGameSetting, setGlobalSetting, updateCustomEvents, useGlobalSetting } from '../db/settings'
+import { getGameSetting, setGameSetting, setGlobalSetting, updateCustomEvents, updateGameSetting, useGlobalSetting } from '../db/settings'
 import { GAMES } from '../games'
 import { OVERVIEW_VIEWS, overviewView } from '../games/tabs'
 import type { GameId } from '../games/types'
@@ -115,8 +115,9 @@ export function HomePage() {
     const marks = (gs.eventMarks as EventMark[] | undefined) ?? []
     const eventsCfg = game.events && withCustom({ cfg: withPlaces(withPins(game.events, (gs.eventPins as string[] | undefined) ?? []), (gs.taskPlaces as TaskPlaces | undefined) ?? {}), versions: VERSIONS[game.id] }, (gs.customEvents as CustomEvent[] | undefined) ?? [], now)
     const events = eventsCfg ? openRows(eventsCfg, now, marks, VERSIONS[game.id]) : []
+    const seen = (gs.eventsSeen as SeenRound[] | undefined) ?? []
     // Money purchases only: B-Chip spends aren't purchases of their own.
-    return { game, marks, eventsCfg, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
+    return { game, marks, seen, eventsCfg, events, count: t.count, t, last, pass, bp, livePatch, pulls, dated, startDate, first }
   })
   const total = stats.reduce((a, s) => ({ spent: a.spent + s.t.spent, discount: a.discount + s.t.discount }), {
     spent: 0,
@@ -245,13 +246,13 @@ export function HomePage() {
       </div>
       <SortableCards
         onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
-        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
+        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, seen, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
           if (view === 'events') {
             const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
               void saveMark(game.id, event, mark)
               setMarked({ gameId: game.id, event, mark })
             }
-            return { id: game.id, name: game.name, card: <EventCard key={cardSize.rows} game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} /> }
+            return { id: game.id, name: game.name, card: <EventCard key={cardSize.rows} game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} seen={seen} onSeen={(event) => void updateGameSetting(game.id, 'eventsSeen', (all) => markSeen(all, event, Date.now()))} /> }
           }
           const ending = endingRows(events, now)
           const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!

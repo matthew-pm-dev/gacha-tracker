@@ -392,6 +392,8 @@ button.help {
 .card-events li { display: flex; align-items: center; gap: 0.5rem; min-height: 1.65rem; }
 .card-events .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
 .card-events .time { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Content that just started over. */
+.new-tag { flex: none; padding: 0 0.4rem; border-radius: 999px; font-size: 0.7rem; font-weight: 700; line-height: 1.15rem; background: var(--accent); color: var(--accent-text); }
 /* Several events in one row, which opens. */
 .card-events li.fold { display: block; }
 .fold-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 1.65rem; padding: 0; background: none; border: none; color: inherit; font: inherit; text-align: left; }
@@ -438,7 +440,7 @@ button.help {
 @media (hover: hover) {
   .mark-buttons { position: absolute; right: 0; padding-left: 0.4rem; background: var(--surface-2); }
   .card-events li:not(:hover, :focus-within) > .mark-buttons { opacity: 0; pointer-events: none; }
-  .card-events li:is(:hover, :focus-within):has(> .mark-buttons) > .time { opacity: 0; }
+  .card-events li:is(:hover, :focus-within):has(> .mark-buttons) > :is(.time, .new-tag) { opacity: 0; }
   .card-events li:not(.fold):hover, .fold-row:hover { background: linear-gradient(var(--surface-2), var(--surface-2)); box-shadow: -0.4rem 0 var(--surface-2), 0.4rem 0 var(--surface-2); }
   .card-ending li:hover { background: none; box-shadow: none; }
 }

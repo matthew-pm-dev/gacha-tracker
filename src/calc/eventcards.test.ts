@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, EventSection, GameEvent } from '../games/events/types'
-import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, endsThisWeek, foldRows, foldsFor, groupRows, inOrder, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
+import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, endsThisWeek, foldRows, foldsFor, groupRows, inOrder, isNew, markSeen, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
 import { withCustom, type CustomEvent } from './customevents'
 import { eventSections, markEvent, withPins, type EventMark } from './events'
 
@@ -116,6 +116,41 @@ describe('an event and its shop', () => {
   })
 })
 
+describe('isNew', () => {
+  const HOUR = DAY / 24
+  const tower = (days: number, from: number, section: EventSection = 'endgame'): EventsConfig => ({ ...cfg(), resets: [{ name: 'Tower', section, days, from: inDays(from) }] })
+  const tagged = (c: EventsConfig, when = now, seen: Parameters<typeof isNew>[2] = []) => openRows(c, when).filter((r) => isNew(r, when, seen)).map((r) => r.name)
+  it('is for the first 24 hours of a round', () => {
+    const c = tower(42, 0)
+    expect([0, 23.9 * HOUR, DAY, 42 * DAY - 1, 42 * DAY].map((t) => tagged(c, now + t).length)).toEqual([1, 1, 0, 0, 1])
+  })
+  it('only goes on rounds longer than a week', () => {
+    expect([7, 8, 14].map((d) => tagged(tower(d, 0)).length)).toEqual([0, 1, 1])
+    expect(tagged(tower(7, 0, 'weekly'))).toEqual([])
+  })
+  it('includes monthly resets and seasons from the saved list, but no limited events', () => {
+    const start = inDays(-0.5)
+    const c = cfg(ev('Season', 40, 'seasonal', { start }), ev('Endless', 0, 'endgame', { start, end: undefined }), ev('Fishing', 20, 'limited', { start }))
+    c.resets = [{ name: 'Monthly', day: 10, hour: 4 }]
+    expect(tagged(c).sort()).toEqual(['Endless', 'Monthly', 'Season'])
+  })
+  it('goes away once seen, and is back for the next round', () => {
+    const c = tower(42, 0)
+    const seen = markSeen([], openRows(c, now)[0].event!, now)
+    expect(tagged(c, now + HOUR, seen)).toEqual([])
+    expect(tagged(c, now + 42 * DAY, seen)).toEqual(['Tower'])
+    expect(markSeen(seen, { ...openRows(c, now)[0].event!, name: 'Other', start: inDays(42) }, now + 42 * DAY)).toHaveLength(1)
+  })
+  it('is on a fold for as long as something in it is new', () => {
+    const start = inDays(-0.5)
+    const c = cfg(ev('A', 40, 'endgame', { start }), ev('B', 40, 'endgame', { start }), ev('C', 20, 'endgame'))
+    const [fold] = foldRows(openRows(c, now), ['endgame'], now)
+    const event = (name: string) => openRows(c, now).find((r) => r.name === name)!.event!
+    const one = markSeen([], event('A'), now)
+    expect([isNew(fold, now, []), isNew(fold, now, one), isNew(fold, now, markSeen(one, event('B'), now))]).toEqual([true, true, false])
+  })
+})
+
 describe('cardRows', () => {
   const many = (days: number, n: number, section?: EventSection) => Array.from({ length: n }, (_, i) => ev(`${days}-${i}`, days, section))
   const card = (...list: GameEvent[]) => cardRows(openRows(cfg(...list), now), now)
@@ -132,6 +167,14 @@ describe('cardRows', () => {
     const { rows, more } = cardRows(foldRows(list, ['seasonal'], now), now, { rows: 4, fixed: false })
     expect(rows.map((r) => r.name)).toEqual(['9-0', '9-1', 'Double drops', 'Seasonal (3 left)'])
     expect(more).toBe(5)
+  })
+  it('shows what just started over, however much time it has left', () => {
+    const rows = openRows(cfg(...many(6, 2), ...many(9, 5), ev('Tower', 42, 'endgame', { start: inDays(-0.5) })), now)
+    const on = (size: number, fixed: boolean, when = now) => cardRows(rows, when, { rows: size, fixed }).rows.map((r) => r.name)
+    expect(on(4, false)).toEqual(['6-0', '6-1', '9-0', 'Tower'])
+    expect(on(3, true)).toEqual(['6-0', '6-1', 'Tower'])
+    expect(on(2, true)).toEqual(['6-0', '6-1'])
+    expect(on(4, false, now + DAY)).not.toContain('Tower')
   })
   it('always shows stamina bonuses, even past a fixed size', () => {
     const { rows, more } = cardRows(openRows(cfg(...many(2, 6), ev('Double drops', 12, 'resin')), now), now, { rows: 2, fixed: true })

@@ -12,6 +12,8 @@ export interface Tip {
 
 const WIDTH = 270
 const GAP = 8
+/** The tooltip was up this long: the user looked at the row, and wasn't only passing over it. */
+const LOOKED_MS = 300
 
 /** Room for a tall one below the cursor; with less than this it goes above. */
 const TALL = 190
@@ -40,7 +42,7 @@ function placeFor(row: HTMLElement): CSSProperties {
  * An event's row on the Overview, with a tooltip that shows at once: on mouse over, on keyboard focus, or with a tap.
  * The row is a link, so on touch screens the first tap shows the tooltip and the second one follows the link.
  */
-export function TipRow({ className, to, label, tip, children }: { className: string; to: string; label: string; tip: Tip; children: ReactNode }) {
+export function TipRow({ className, to, label, tip, onSeen, children }: { className: string; to: string; label: string; tip: Tip; /** Called when the tooltip closes after the user had a look. */ onSeen?: () => void; children: ReactNode }) {
   const row = useRef<HTMLLIElement>(null)
   const [at, setAt] = useState<CSSProperties | null>(null)
   const [touched, setTouched] = useState(false)
@@ -51,6 +53,19 @@ export function TipRow({ className, to, label, tip, children }: { className: str
     if (e.pointerType !== 'mouse') return
     setAt(e.buttons || (e.target as Element).closest('.mark-buttons') ? null : placeAt(e.clientX, e.clientY))
   }
+
+  const seen = useRef(onSeen)
+  useEffect(() => {
+    seen.current = onSeen
+  })
+  // Only once it closes, also by leaving the page, so nothing in the row changes while it's being looked at.
+  useEffect(() => {
+    if (!shown) return
+    const since = Date.now()
+    return () => {
+      if (Date.now() - since >= LOOKED_MS) seen.current?.()
+    }
+  }, [shown])
 
   // It doesn't move along with the page, so it mostly closes when that moves.
   useEffect(() => {
