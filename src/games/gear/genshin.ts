@@ -25,6 +25,7 @@ export const genshinGear: GearConfig = {
     { id: 'cd', label: 'CRIT DMG', percent: true, rolls: { 5: [5.44, 6.22, 6.99, 7.77], 4: [4.35, 4.97, 5.6, 6.22] } },
   ],
   substatCount: 4,
+  teamSize: 4,
   mains: [
     { id: 'hp', label: 'HP', percent: false, max: { 5: 4780, 4: 3571 } },
     { id: 'atk', label: 'ATK', percent: false, max: { 5: 311, 4: 232 } },

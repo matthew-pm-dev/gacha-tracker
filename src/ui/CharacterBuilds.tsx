@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copyName, factsOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout } from '../db/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
@@ -17,13 +17,16 @@ import type { GearScreen } from './useGearScreen'
 
 type Open = { kind: 'save' } | { kind: 'equip'; id: string } | { kind: 'swap'; id: string; slot: string }
 
-/** One character's builds, and saving, equipping and changing them. `builds`: everyone's. */
-export function CharacterBuilds({ game, character, builds, gear, screen, onBack }: {
+/** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others. */
+export function CharacterBuilds({ game, character, builds, gear, screen, team, backTo, onBack }: {
   game: GearGame
   character: RosterCharacter
   builds: Loadout[]
   gear: Map<string, GearPiece>
   screen: GearScreen
+  team?: ReactNode
+  /** Where `onBack` goes. */
+  backTo: string
   onBack: () => void
 }) {
   const { gameId, cfg } = game
@@ -56,9 +59,10 @@ export function CharacterBuilds({ game, character, builds, gear, screen, onBack 
     <section className="builds" style={elementStyle(character)}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
-          ← {open ? `${character.name}'s builds` : 'All characters'}
+          ← {open ? `${character.name}'s builds` : backTo}
         </button>
       </p>
+      {team}
       <header className={open ? 'character-head small' : 'character-head'}>
         <Portrait game={game} character={character} />
         <div className="who">

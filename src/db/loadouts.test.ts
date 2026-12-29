@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
-import { exportData, importData, parseBackup } from './backup'
+import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
+import { getGameSetting, setGameSetting } from './settings'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
@@ -133,8 +134,11 @@ describe('characters', () => {
   it('can be searched and filtered', () => {
     const names = (f: Parameters<typeof filterCharacters>[1]) => filterCharacters(list, f).map((c) => c.name)
     expect(names({ text: ' SAR' })).toEqual(['Kujou Sara'])
-    expect(names({ text: '', element: 'Electro' })).toEqual(['Kujou Sara', 'Lisa'])
-    expect(names({ text: '', element: 'Electro', weapon: 'Bow' })).toEqual(['Kujou Sara'])
+    expect(names({ text: '', elements: ['Electro'] })).toEqual(['Kujou Sara', 'Lisa'])
+    expect(names({ text: '', elements: ['Electro'], weapons: ['Bow'] })).toEqual(['Kujou Sara'])
+    expect(names({ text: '', elements: ['Electro', 'Pyro'] })).toEqual(['Amber', 'Kujou Sara', 'Lisa'])
+    expect(names({ text: '', elements: ['Electro', 'Pyro'], weapons: ['Bow'] })).toEqual(['Amber', 'Kujou Sara'])
+    expect(names({ text: '', elements: [], weapons: [] })).toHaveLength(3)
   })
   it('are on the roster once', async () => {
     await addToRoster('genshin', 'Lisa')
@@ -169,4 +173,31 @@ describe('characters', () => {
     expect(names('new')).toEqual(['Favorite', 'By hand', 'Improved', 'New', 'Old'])
     expect(names('name')).toEqual(['Favorite', 'By hand', 'Improved', 'New', 'Old'])
   })
+})
+
+it('sorts the new characters of a patch before the ones it buffed', () => {
+  const list = [
+    { name: 'Aged', released: '2020-09-28', buffed: '2026-07-01' },
+    { name: 'By hand', released: '2021-01-01' },
+    { name: 'Second half', released: '2026-07-22' },
+    { name: 'Star', released: '2026-07-01' },
+    { name: 'Before', released: '2026-06-09' },
+  ]
+  expect(sortRoster(list, 'new', { elements: [], buffs: { 'By hand': '2026-07-01' } }).map((c) => c.name)).toEqual(['Second half', 'Star', 'Aged', 'By hand', 'Before'])
+})
+
+it('keeps teams in backups, and adds missing ones from another device', async () => {
+  const mine = { id: 't1', name: 'Mine', members: ['Amber', 'Lisa'] }
+  await setGameSetting('genshin', 'teams', [mine])
+  const file = await exportData()
+  await setGameSetting('genshin', 'teams', [{ ...mine, name: 'Renamed' }, { ...mine, id: 't2', name: 'New' }])
+  await addData(file)
+  await addData(file)
+  expect((await getGameSetting('genshin', 'teams')).map((t) => t.name)).toEqual(['Renamed', 'New'])
+  await setGameSetting('genshin', 'teams', [])
+  await addData(file)
+  expect(await getGameSetting('genshin', 'teams')).toEqual([mine])
+  await setGameSetting('genshin', 'teams', [])
+  await importData(file)
+  expect(await getGameSetting('genshin', 'teams')).toEqual([mine])
 })

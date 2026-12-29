@@ -2,6 +2,7 @@ import type { EventMark, EventPhases, TaskPlaces } from '../calc/events'
 import { dropOld, type CustomEvent } from '../calc/customevents'
 import { CARD_ROWS, type CardSize, type SeenRound } from '../calc/eventcards'
 import type { RosterSort } from '../calc/loadouts'
+import type { Team } from '../calc/teams'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
@@ -75,6 +76,10 @@ export interface GameSettings {
   rosterSort: RosterSort
   /** Loadouts: opens the overlay on top of the game when sharing starts. */
   useOverlay: boolean
+  /** Loadouts: characters played together. */
+  teams: Team[]
+  /** Loadouts: what the first page lists. */
+  loadoutsView: 'characters' | 'teams'
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -105,6 +110,8 @@ export const GAME_DEFAULTS: GameSettings = {
   recruitShow: { robots: true, threeStars: false },
   rosterSort: 'new',
   useOverlay: false,
+  teams: [],
+  loadoutsView: 'characters',
 }
 
 export interface GlobalSettings {

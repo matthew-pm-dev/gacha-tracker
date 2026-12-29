@@ -1118,6 +1118,52 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .character-tile.add span { font-size: 2rem; line-height: 1; }
 dialog.add-character { width: min(900px, calc(100vw - 2rem)); }
 .add-character .character-tiles { height: 60vh; overflow-y: auto; align-content: start; padding: 2px; }
+.edit-team .character-tiles { height: 44vh; }
+.character-tile[aria-pressed='true'] { border-color: var(--el); box-shadow: inset 0 0 0 1px var(--el); background: color-mix(in srgb, var(--el) 22%, var(--surface)); }
+
+/* Teams: the members look the same on their card and on a member's page. */
+.teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+@container page (max-width: 680px) { .teams { grid-template-columns: minmax(0, 1fr); } }
+.loadout-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; min-height: 2.4rem; margin-bottom: 1rem; }
+.loadout-views .seg { margin: 0; }
+.loadout-views button { padding-inline: 1.1rem; }
+.team { min-width: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+article.team { flex: 1; cursor: pointer; }
+.card-slot.dragged > .team { border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.teams .card-slot:not(:only-of-type) .team-head { padding-left: 1.1rem; }
+.teams .card-grip { top: 0.5rem; right: auto; left: 0.15rem; opacity: 0.5; }
+.teams .card-slot:hover .card-grip, .teams .card-grip:focus-visible, .teams .dragged .card-grip { opacity: 0.9; }
+article.team:hover { border-color: var(--muted); }
+.team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.7rem; margin-bottom: 0.5rem; }
+.team-head b { font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }
+.team .members button { padding-bottom: 0.4rem; font-size: clamp(0.78rem, 1.7cqi, 0.95rem); }
+@container page (max-width: 400px) { .team .members button { font-size: 0.7rem; letter-spacing: -0.01em; } }
+.members { display: grid; gap: 0.3rem; }
+.members button { --el: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 0; padding: 0 0 0.3rem; overflow: hidden; background: var(--surface-2); border-radius: 8px; font-size: 0.78rem; line-height: 1.15; }
+.members button:hover, .members button[aria-current] { border-color: var(--el); }
+.members button[aria-current] { box-shadow: inset 0 0 0 1px var(--el); background: color-mix(in srgb, var(--el) 25%, var(--surface)); }
+.members .portrait { width: 100%; aspect-ratio: 1; object-fit: cover; background: linear-gradient(160deg, color-mix(in srgb, var(--el) 12%, var(--surface-2)), color-mix(in srgb, var(--el) 50%, var(--surface))); }
+.members span:not(.portrait) { max-width: 100%; margin: auto 0; padding: 0 1px; overflow-wrap: anywhere; color: var(--el); }
+.team-bar { margin-bottom: 1rem; }
+.team-bar > b { display: block; margin-bottom: 0.4rem; }
+.team-bar .members { max-width: 760px; }
+.team-bar .members button { flex-direction: row; gap: 0.6rem; padding: 0; font-size: 0.95rem; text-align: left; }
+.team-bar .portrait { flex: none; width: 56px; }
+@container page (max-width: 640px) {
+  .team-bar .members button { flex-direction: column; gap: 0.2rem; padding: 0.3rem 0; font-size: 0.78rem; text-align: center; }
+  .team-bar .portrait { width: 48px; border-radius: 6px; }
+}
+.team-picked { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem 1.2rem; }
+.team-picked label { flex: 1 1 12rem; max-width: 20rem; }
+.picked-members, .picked-order { position: relative; display: flex; gap: 0.5rem; }
+.picked-order:empty { display: none; }
+.open-place, .picked-order .card-slot { width: 60px; height: 60px; }
+.open-place { border: 1px dashed var(--border); border-radius: 8px; }
+.picked-order .card-slot { touch-action: none; }
+.picked-order button { --el: var(--muted); width: 100%; height: 100%; padding: 0; overflow: hidden; border-color: var(--el); background: color-mix(in srgb, var(--el) 30%, var(--surface)); border-radius: 8px; }
+.picked-order .card-slot:not(:only-child) button { cursor: grab; }
+.picked-order .dragged button { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
+.team-picked .portrait { width: 100%; height: 100%; object-fit: cover; }
 dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .name-build h2 { margin: 0; overflow-wrap: anywhere; }
 

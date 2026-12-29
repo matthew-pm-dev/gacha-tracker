@@ -46,12 +46,24 @@ Check the terms of each game before adding it.
 
 - **Level of detail:** a general philosophy, not a rule. Stay near what the game itself shows; optimizers go far beyond that (how good each roll was, for example).
   Totals and a character's attributes are fine.
-- **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts), sort. "Add character" lists all others, newest first,
+- **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts; several at once, as in the game), sort. "Add character" lists all others, newest first,
   and opens the page of the one picked. The Traveler is one entry, without an element.
-- **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the day of the buff: those are the ones played
-  most. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
+- **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the first day of that patch: those are the ones played
+  most. On the same day the new character goes first, so a patch's own characters always come before the ones it buffed. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
   their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand.
-- **Removing a character** with builds asks first, and makes a restore point.
+- **Removing a character** with builds asks first, and makes a restore point. They stay in their teams, where a click still opens their page.
+- **Teams** (`Teams.tsx`, `src/calc/teams.ts`): only a shortcut to up to four characters (`teamSize`). The first page has two views, Characters and Teams: a player
+  picks one or the other, not both at once. It opens on the one used last (`loadoutsView`), and "back" on a page goes to the one it was opened from. A team has no builds of its own: all of a
+  character's builds are on their page. Someone can be in several teams.
+  - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
+    (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page shows no team.
+  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists the player's characters first, then everyone else, who are added when the team is saved. Enter in the search picks the only one left and clears it,
+    so a team can be typed; not explained in the app.
+  - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
+    A click takes them out.
+  - The boxes are dragged into order like the Overview's cards, with the mouse also by a portrait (`byButtons`); on touch screens by the dots, which also take the
+    arrow keys. New teams come first, being the likeliest to be played. "New team" is beside the views, so it's never below a long list.
+  - Kept as a per-game setting (`teams`), like the user's own events, so backups have them. Adding data from a file adds the teams that aren't there yet.
 - **A character's page** has its own address. Each build is a box with its five pieces: icon, main stat, substats with stat icons. CRIT DMG has the CRIT
   icon with a ring, because the game uses one icon for both. Buttons have words, not only icons.
 - **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. On touch screens, tapping a piece opens the swap screen, which shows the same card.
@@ -80,6 +92,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
+- `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
 - `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
 - `src/assets/gear/genshin/`: portraits, pieces and icons, by the same updater; `art.ts` finds them by name. About 5 MB, each loaded only when shown
@@ -114,6 +127,5 @@ Three text readers work at once (about 50 MB each). Looks must never pile up: `s
   - Game-data projects (genshin-db and the like) seem to have no build advice; only their descriptions were looked at. The wiki search found nothing either.
   - The game has an "Artifact Recommendations" button on the same screen. What it shows hasn't been looked at.
 
-- **Teams:** group characters into the teams the player uses, to equip builds on all four without looking up each one.
 - Other games: [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md).
 - Other window shapes than 16:9, HDR, and languages other than English.

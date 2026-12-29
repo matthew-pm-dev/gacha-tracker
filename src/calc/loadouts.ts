@@ -73,24 +73,28 @@ export function characterFor(list: GearCharacter[], name: string): GearCharacter
 
 export interface CharacterFilter {
   text: string
-  element?: string
-  weapon?: string
+  /** Any of these, like the game's own filter. None: all. */
+  elements?: string[]
+  weapons?: string[]
 }
 
 /** Any part of the name, without accents or capitals. */
 export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter>>(list: T[], f: CharacterFilter): T[] {
   const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
   const text = plain(f.text.trim())
-  return list.filter((c) => plain(c.name).includes(text) && (!f.element || c.element === f.element) && (!f.weapon || c.weapon === f.weapon))
+  const any = (wanted: string[] | undefined, is: string | undefined) => !wanted?.length || (!!is && wanted.includes(is))
+  return list.filter((c) => plain(c.name).includes(text) && any(f.elements, c.element) && any(f.weapons, c.weapon))
 }
 
 export type RosterSort = 'new' | 'name' | 'element' | 'recent'
 
-/** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most. `last`: when their builds changed. */
+/** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most.
+ * A buff counts from the first day of its patch, so on the same day the new character goes first. `last`: when their builds changed. */
 export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
   const since = (c: T) => [c.released, c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
+  const isNew = (c: T) => Number(!!c.released && c.released === since(c))
   const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
-  const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)
+  const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) || isNew(b) - isNew(a) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)
   return [...list].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || order(a, b) || a.name.localeCompare(b.name))
 }
 

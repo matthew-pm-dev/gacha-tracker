@@ -33,7 +33,9 @@ export interface GearConfig {
   weapons: string[]
   /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
   ownNames: string[]
-  /** Buffs the updater doesn't find, by character: they sort like new ones from that day. */
+  /** How many characters play together. */
+  teamSize: number
+  /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */
   buffs: Record<string, string>
 }
 

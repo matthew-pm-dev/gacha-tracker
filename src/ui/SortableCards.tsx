@@ -6,6 +6,10 @@ interface Props {
   onReorder: (ids: string[]) => void
   /** How they're laid out: the Overview's grid, or one below the other. */
   className?: string
+  /** Small cards that are only a button: dragged from anywhere, also on touch screens, and moved with the arrow keys on the button itself. */
+  noGrip?: boolean
+  /** The mouse can also drag a card by the buttons in it, for cards that are mostly buttons. */
+  byButtons?: boolean
 }
 
 /** Moved this far (pixels), a press is a drag and not a click. */
@@ -24,7 +28,7 @@ function moved(ids: string[], id: string, to: number): string[] {
  * The Overview's cards, or a character's builds, which can be dragged into another order: with the mouse from anywhere on the card, on touch
  * screens (where dragging the card scrolls the page) by its handle. The handle also takes the arrow keys.
  */
-export function SortableCards({ cards, onReorder, className = 'game-cards' }: Props) {
+export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false }: Props) {
   const given = cards.map((c) => c.id)
   const givenKey = given.join()
   // The order while dragging, and after it until the saved order arrives.
@@ -70,7 +74,7 @@ export function SortableCards({ cards, onReorder, className = 'game-cards' }: Pr
 
   function press(e: PointerEvent<HTMLElement>, id: string) {
     const onGrip = (e.target as Element).closest('.card-grip')
-    if (cards.length < 2 || e.button !== 0 || stop.current || (!onGrip && (e.pointerType !== 'mouse' || (e.target as Element).closest('button')))) return
+    if (cards.length < 2 || e.button !== 0 || stop.current || (!onGrip && !noGrip && (e.pointerType !== 'mouse' || (!byButtons && (e.target as Element).closest('button'))))) return
     const el = slots.current.get(id)!
     const pointer = e.pointerId
     const from = { x: e.pageX, y: e.pageY, left: el.offsetLeft, top: el.offsetTop }
@@ -118,7 +122,8 @@ export function SortableCards({ cards, onReorder, className = 'game-cards' }: Pr
         setDragging(id)
         document.body.classList.add('dragging-card')
         window.getSelection()?.removeAllRanges()
-        frame = requestAnimationFrame(scroll)
+        // Behind a dialog, the page stays where it is.
+        if (!el.closest('dialog')) frame = requestAnimationFrame(scroll)
       }
       update()
     }
@@ -143,11 +148,16 @@ export function SortableCards({ cards, onReorder, className = 'game-cards' }: Pr
       window.addEventListener('click', noClick, { capture: true, once: true })
       setTimeout(() => window.removeEventListener('click', noClick, { capture: true }), 0)
     }
+    const onKey = (k: globalThis.KeyboardEvent) => {
+      if (k.key !== 'Escape') return
+      if (started) k.preventDefault() // only stops the drag, and doesn't close the dialog it's in
+      end(false)
+    }
     const listeners = [
       ['pointermove', onMove],
       ['pointerup', (u: globalThis.PointerEvent) => u.pointerId === pointer && end(true)],
       ['pointercancel', (u: globalThis.PointerEvent) => u.pointerId === pointer && end(false)],
-      ['keydown', (k: globalThis.KeyboardEvent) => k.key === 'Escape' && end(false)],
+      ['keydown', onKey],
     ] as const
     for (const [type, fn] of listeners) window.addEventListener(type, fn as EventListener)
     stop.current = () => end(false)
@@ -179,9 +189,10 @@ export function SortableCards({ cards, onReorder, className = 'game-cards' }: Pr
           style={{ order: order.indexOf(id) }}
           onPointerDown={(e) => press(e, id)}
           onDragStart={(e) => e.preventDefault()}
+          onKeyDown={noGrip ? (e) => onGripKey(e, id) : undefined}
         >
           {card}
-          {cards.length > 1 && (
+          {cards.length > 1 && !noGrip && (
             <button type="button" className="card-grip" aria-label={`Move ${name}`} title="Drag to move" onKeyDown={(e) => onGripKey(e, id)}>
               <svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true">
                 {[3, 8, 13].flatMap((y) => [2.5, 7.5].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="1.4" />))}

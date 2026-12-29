@@ -1,21 +1,27 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { characterFor, filterCharacters, sortRoster, type CharacterFilter, type RosterSort } from '../calc/loadouts'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { characterFor, filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { db } from '../db/db'
 import { addToRoster, setPinned } from '../db/loadouts'
-import { setGameSetting, useGameSettings } from '../db/settings'
+import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
+import { newTeamName, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
+import { newId } from '../lib/id'
 import { CharacterBuilds } from './CharacterBuilds'
-import { CharacterFilters, CharacterTile } from './CharacterTiles'
+import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import type { GearGame, RosterCharacter } from './gearText'
+import { Members, Teams } from './Teams'
 import { useGearScreen } from './useGearScreen'
 
 /** The Loadouts tab: the characters the player added, and one character's builds. `path`: its address. */
 export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId; cfg: GearConfig; path: string; character?: string }) {
   const screen = useGearScreen(gameId, cfg)
   const navigate = useNavigate()
+  /** Whose page is open can be part of a team, which stays in the address: reloading and going back keep it. */
+  const [params] = useSearchParams()
+  const [editing, setEditing] = useState<Team | null>(null)
   const [lists, setLists] = useState<{ sets: GearSet[]; characters: GearCharacter[] } | null>(null)
   useEffect(() => {
     let gone = false
@@ -26,8 +32,8 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   }, [cfg])
   const data = useLiveQuery(async () => {
     const of = { gameId }
-    const [builds, gear, roster] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray()])
-    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster }
+    const [builds, gear, roster, teams, view] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView')])
+    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view }
   }, [gameId])
   const game = useMemo<GearGame | null>(() => lists && { gameId, cfg, ...lists }, [lists, gameId, cfg])
   if (!game || !data) return null
@@ -35,20 +41,57 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   // Under the name in the game's list, also when it was read with a wrong letter.
   const nameOf = (name: string) => characterFor(game.characters, name)?.name ?? name
   const builds = data.builds.map((b) => ({ ...b, character: nameOf(b.character) })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-  const open = (name?: string) => void navigate(name ? `${path}/${encodeURIComponent(name)}` : path)
+  const open = (name?: string, team?: string) => {
+    const to = name ? `${path}/${encodeURIComponent(name)}` : path
+    // From one member to the next, "back" still goes to all characters.
+    void navigate(team ? `${to}?team=${encodeURIComponent(team)}` : to, { replace: !!character && !!team })
+  }
   const find = (name: string): RosterCharacter => game.characters.find((c) => c.name === name) ?? { name }
 
   const rows = new Map(data.roster.map((r) => [nameOf(r.character), r]))
-  if (character) return <CharacterBuilds key={character} game={{ ...game, recommended: rows.get(character)?.recommended }} character={find(character)} builds={builds} gear={data.gear} screen={screen} onBack={() => open()} />
+  const teams = data.teams.map((t) => ({ ...t, members: t.members.map(nameOf) }))
+  const team = teams.find((t) => t.id === params.get('team') && character && t.members.includes(character))
+  if (character) return <CharacterBuilds key={character} game={{ ...game, recommended: rows.get(character)?.recommended }} character={find(character)} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, team.id)} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {
     const own = builds.filter((b) => b.character === name)
     return { ...find(name), count: own.length, pinned: !!rows.get(name)?.pinned, last: [rows.get(name)?.createdAt ?? '', ...own.map((b) => b.updatedAt)].sort().at(-1)! }
   })
-  return <Roster game={game} roster={roster} onOpen={open} />
+  // Kept from last time, so the page opens on whichever the player uses.
+  const view = (id: typeof data.view, label: string, count: number) => (
+    <button type="button" aria-pressed={data.view === id} className={data.view === id ? 'active' : ''} onClick={() => void setGameSetting(gameId, 'loadoutsView', id)}>
+      {label} <span className="muted small">{count}</span>
+    </button>
+  )
+  return (
+    <section className="builds">
+      {(roster.length > 0 || teams.length > 0) && (
+        <div className="loadout-views">
+          <div className="seg" role="group" aria-label="Shown">
+            {view('characters', 'Characters', roster.length)}
+            {view('teams', 'Teams', teams.length)}
+          </div>
+          {data.view === 'teams' && (
+            <button type="button" className="primary" onClick={() => setEditing({ id: newId(), name: newTeamName(teams), members: [] })}>
+              + New team
+            </button>
+          )}
+        </div>
+      )}
+      {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={open} /> : <Roster game={game} roster={roster} onOpen={open} />}
+    </section>
+  )
 }
 
-const SORTS: Record<RosterSort, string> = { new: 'Newest or buffed', name: 'Name', element: 'Element', recent: 'Last changed' }
+/** On a character's page that was opened from a team: the others, one click away. */
+function TeamBar({ game, team, current, find, onOpen }: { game: GearGame; team: Team; current: string; find: (name: string) => RosterCharacter; onOpen: (name: string) => void }) {
+  return (
+    <nav className="team-bar" aria-label={team.name}>
+      <b>{team.name}</b>
+      <Members game={game} members={team.members.map(find)} current={current} onOpen={(name) => name !== current && onOpen(name)} />
+    </nav>
+  )
+}
 
 function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterCharacter & { count: number; pinned: boolean; last: string })[]; onOpen: (name: string) => void }) {
   const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
@@ -56,19 +99,10 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
   const { rosterSort: sort } = useGameSettings(game.gameId)
   const shown = sortRoster(filterCharacters(roster, filter), sort, game.cfg)
   return (
-    <section className="builds">
+    <>
       {roster.length > 0 && (
         <CharacterFilters game={game} list={roster} filter={filter} onChange={setFilter} placeholder="Search your characters">
-          <label className="sort">
-            Sort
-            <select value={sort} onChange={(e) => void setGameSetting(game.gameId, 'rosterSort', e.target.value as RosterSort)}>
-              {Object.entries(SORTS).map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SortPicker gameId={game.gameId} />
         </CharacterFilters>
       )}
       {!roster.length && <p>Save which artifacts your characters wear, and find them again when you want to switch. Start by adding a character.</p>}
@@ -93,7 +127,7 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
           }}
         />
       )}
-    </section>
+    </>
   )
 }
 

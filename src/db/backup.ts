@@ -3,11 +3,12 @@ import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
 import { sortRuns } from '../calc/pulls'
+import { addTeams, type Team } from '../calc/teams'
 import { GAMES } from '../games'
 import { db } from './db'
 import type { Banner, CustomItem, Pull, Purchase } from './types'
 import { migrateBackup } from './migrations'
-import { DEVICE_ONLY_KEYS, setGlobalSetting } from './settings'
+import { DEVICE_ONLY_KEYS, setGlobalSetting, updateGameSetting } from './settings'
 
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
@@ -246,7 +247,7 @@ export async function addData(json: string): Promise<AddResult> {
   await createSnapshot('Before adding purchases')
   let added = 0
   let pullsAdded = 0
-  await db.transaction('rw', [db.purchases, db.customItems, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
+  await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
     const existing = await db.purchases.toArray()
     const ids = new Set(existing.map((p) => p.id))
     const keys = new Set(existing.map(purchaseKey))
@@ -272,6 +273,11 @@ export async function addData(json: string): Promise<AddResult> {
     await db.loadouts.bulkAdd(file.loadouts.filter((l) => !has.has(l.id)))
     const known = new Set(await db.roster.toCollection().primaryKeys()) // the same character has the same id
     await db.roster.bulkAdd(file.roster.filter((r) => !known.has(r.id)))
+    // Teams go with the characters. They're kept as a setting; other settings stay as they are here.
+    for (const { id } of GAMES) {
+      const teams = file.settings.find((s) => s.key === `game.${id}.teams`)?.value
+      if (Array.isArray(teams) && teams.length) await updateGameSetting(id, 'teams', (have) => addTeams(have, teams as Team[]))
+    }
   })
   await adoptOrphanItems()
   return { added, skipped: file.purchases.length - added, pullsAdded, pullsSkipped: file.pulls.length - pullsAdded }

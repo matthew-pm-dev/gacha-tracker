@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import { filterCharacters, type CharacterFilter } from '../calc/loadouts'
+import { filterCharacters, type CharacterFilter, type RosterSort } from '../calc/loadouts'
+import { setGameSetting, useGameSettings } from '../db/settings'
 import { gearArt } from '../games/gear/art'
+import type { GameId } from '../games/types'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
 export function Portrait({ game, character: c }: { game: GearGame; character: RosterCharacter }) {
@@ -8,10 +10,10 @@ export function Portrait({ game, character: c }: { game: GearGame; character: Ro
   return src ? <img className="portrait" src={src} alt="" loading="lazy" /> : <span className="portrait letter">{c.name[0]}</span>
 }
 
-/** `onPin`: with a star that makes them a favorite. */
-export function CharacterTile({ game, character: c, note, pinned, onPin, onClick }: { game: GearGame; character: RosterCharacter; note: string; pinned?: boolean; onPin?: () => void; onClick: () => void }) {
+/** `onPin`: with a star that makes them a favorite. `picked`: for choosing several, whether this is one of them. */
+export function CharacterTile({ game, character: c, note, picked, disabled, pinned, onPin, onClick }: { game: GearGame; character: RosterCharacter; note: string; picked?: boolean; disabled?: boolean; pinned?: boolean; onPin?: () => void; onClick: () => void }) {
   const tile = (
-    <button type="button" className="character-tile" style={elementStyle(c)} onClick={onClick}>
+    <button type="button" className="character-tile" style={elementStyle(c)} aria-pressed={picked} disabled={disabled} onClick={onClick}>
       <span className="picture">
         <Portrait game={game} character={c} />
         {c.element && <img className="element" src={gearArt(game.gameId, 'icons', c.element)} alt={c.element} />}
@@ -31,7 +33,7 @@ export function CharacterTile({ game, character: c, note, pinned, onPin, onClick
   )
 }
 
-/** Search, and a button per element (and weapon) that says how many characters it leaves. */
+/** Search, and a button per element (and weapon) that says how many characters it has. Several can be on, as in the game. */
 export function CharacterFilters({ game, list, filter, onChange, placeholder, weapons, children }: {
   game: GearGame
   list: RosterCharacter[]
@@ -41,13 +43,14 @@ export function CharacterFilters({ game, list, filter, onChange, placeholder, we
   weapons?: boolean
   children?: ReactNode
 }) {
-  const buttons = (kind: 'element' | 'weapon', options: string[]) => (
-    <div className="character-filter" role="group" aria-label={kind === 'element' ? 'Element' : 'Weapon'}>
+  const buttons = (kind: 'elements' | 'weapons', options: string[]) => (
+    <div className="character-filter" role="group" aria-label={kind === 'elements' ? 'Element' : 'Weapon'}>
       {options.map((o) => {
-        const on = filter[kind] === o
-        const count = filterCharacters(list, { ...filter, [kind]: o }).length
+        const picked = filter[kind] ?? []
+        const on = picked.includes(o)
+        const count = filterCharacters(list, { ...filter, [kind]: [o] }).length
         return (
-          <button key={o} type="button" title={o} aria-pressed={on} disabled={!count && !on} style={kind === 'element' ? elementStyle({ name: '', element: o }) : undefined} onClick={() => onChange({ ...filter, [kind]: on ? undefined : o })}>
+          <button key={o} type="button" title={o} aria-pressed={on} disabled={!count && !on} style={kind === 'elements' ? elementStyle({ name: '', element: o }) : undefined} onClick={() => onChange({ ...filter, [kind]: on ? picked.filter((p) => p !== o) : [...picked, o] })}>
             <img src={gearArt(game.gameId, 'icons', o)} alt={o} />
             {count}
           </button>
@@ -58,9 +61,28 @@ export function CharacterFilters({ game, list, filter, onChange, placeholder, we
   return (
     <div className="character-filters">
       <input type="search" value={filter.text} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange({ ...filter, text: e.target.value })} />
-      {buttons('element', game.cfg.elements)}
-      {weapons && buttons('weapon', game.cfg.weapons)}
+      {buttons('elements', game.cfg.elements)}
+      {weapons && buttons('weapons', game.cfg.weapons)}
       {children}
     </div>
+  )
+}
+
+const SORTS: Record<RosterSort, string> = { new: 'Newest or buffed', name: 'Name', element: 'Element', recent: 'Last changed' }
+
+/** The order of the characters. One setting for the Characters view and the team editor. */
+export function SortPicker({ gameId }: { gameId: GameId }) {
+  const { rosterSort: sort } = useGameSettings(gameId)
+  return (
+    <label className="sort">
+      Sort
+      <select value={sort} onChange={(e) => void setGameSetting(gameId, 'rosterSort', e.target.value as RosterSort)}>
+        {Object.entries(SORTS).map(([id, label]) => (
+          <option key={id} value={id}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </label>
   )
 }

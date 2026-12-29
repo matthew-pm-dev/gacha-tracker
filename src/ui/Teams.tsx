@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState } from 'react'
+import { filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { orderTeams, putTeam, restoreTeam, toggleMember, type Team } from '../calc/teams'
+import { addToRoster } from '../db/loadouts'
+import { updateGameSetting, useGameSettings } from '../db/settings'
+import { CharacterFilters, CharacterTile, Portrait, SortPicker } from './CharacterTiles'
+import { SortableCards } from './SortableCards'
+import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
+import { UndoBar } from './UndoBar'
+
+type Listed = RosterCharacter & { count: number; pinned: boolean; last: string }
+
+/** The player's teams. A click on anyone opens their builds, with the rest of the team one click away. `editing`: the team in the editor, which can be a new one. */
+export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }: { game: GearGame; teams: Team[]; editing: Team | null; setEditing: (team: Team | null) => void; roster: Listed[]; find: (name: string) => RosterCharacter; onOpen: (name: string, team: string) => void }) {
+  const [deleted, setDeleted] = useState<{ team: Team; at: number } | null>(null)
+  const change = (to: (teams: Team[]) => Team[]) => updateGameSetting(game.gameId, 'teams', to)
+  return (
+    <>
+      {!teams.length && <p>Group the characters you play together. Opening one of them then keeps the others one click away, to equip the whole team in a row.</p>}
+      <SortableCards
+        className="teams"
+        byButtons
+        onReorder={(ids) => void change((all) => orderTeams(all, ids))}
+        cards={teams.map((t) => ({
+          id: t.id,
+          name: t.name,
+          card: (
+            // Anywhere but on a button opens the first member. With the keyboard, that's their own button.
+            <article className="team" onClick={(e) => !(e.target as Element).closest('button') && t.members[0] && onOpen(t.members[0], t.id)}>
+              <div className="team-head">
+                <b>{t.name}</b>
+                <button type="button" className="link" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
+                  Edit
+                </button>
+              </div>
+              <Members game={game} members={t.members.map(find)} onOpen={(name) => onOpen(name, t.id)} />
+            </article>
+          ),
+        }))}
+      />
+      {editing && (
+        <EditTeam
+          game={game}
+          team={editing}
+          isNew={!teams.some((t) => t.id === editing.id)}
+          roster={roster}
+          find={find}
+          onClose={() => setEditing(null)}
+          onSave={async (team) => {
+            for (const name of team.members) if (!roster.some((r) => r.name === name)) await addToRoster(game.gameId, name)
+            await change((all) => putTeam(all, team))
+            setEditing(null)
+          }}
+          onDelete={async () => {
+            await change((all) => all.filter((t) => t.id !== editing.id))
+            setDeleted({ team: editing, at: teams.findIndex((t) => t.id === editing.id) })
+            setEditing(null)
+          }}
+        />
+      )}
+      {deleted && (
+        <UndoBar change={deleted} ms={10_000} onClose={() => setDeleted(null)}>
+          <span>
+            Deleted: <b>{deleted.team.name}</b>
+          </span>
+          <button
+            type="button"
+            className="link"
+            onClick={async () => {
+              await change((all) => restoreTeam(all, deleted.team, deleted.at))
+              setDeleted(null)
+            }}
+          >
+            Undo
+          </button>
+        </UndoBar>
+      )}
+    </>
+  )
+}
+
+/** The team's members side by side. `current`: whose page is open. */
+export function Members({ game, members, current, onOpen }: { game: GearGame; members: RosterCharacter[]; current?: string; onOpen: (name: string) => void }) {
+  return (
+    <div className="members" style={{ gridTemplateColumns: `repeat(${game.cfg.teamSize}, minmax(0, 1fr))` }}>
+      {members.map((c) => (
+        <button key={c.name} type="button" style={elementStyle(c)} aria-current={c.name === current ? 'true' : undefined} onClick={() => onOpen(c.name)}>
+          <Portrait game={game} character={c} />
+          <span>{c.name}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }: {
+  game: GearGame
+  team: Team
+  isNew: boolean
+  roster: Listed[]
+  find: (name: string) => RosterCharacter
+  onSave: (team: Team) => Promise<void>
+  onDelete: () => Promise<void>
+  onClose: () => void
+}) {
+  const size = game.cfg.teamSize
+  const { rosterSort: sort } = useGameSettings(game.gameId)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [name, setName] = useState(team.name)
+  const [members, setMembers] = useState(team.members)
+  const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
+  useEffect(() => {
+    dialog.current?.showModal()
+    // On a phone, the keyboard would cover the list.
+    if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus()
+  }, [])
+  // The player's own first. Anyone else can be picked too, and is added to them.
+  const list: (RosterCharacter & Partial<Listed>)[] = [...sortRoster(roster, sort, game.cfg), ...sortRoster(game.characters.filter((c) => !roster.some((r) => r.name === c.name)), sort, game.cfg)]
+  const shown = filterCharacters(list, filter)
+  const pick = (who: string) => {
+    setMembers(toggleMember(members, who, size))
+    if (filter.text) setFilter({ ...filter, text: '' })
+  }
+  const noteOf = (c: Partial<Listed>) => (c.count === undefined ? 'Not added yet' : c.count ? `${c.count} ${c.count === 1 ? 'build' : 'builds'}` : 'No builds yet')
+  return (
+    <dialog ref={dialog} className="add-character edit-team" onClose={onClose}>
+      <form
+        className="purchase-form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (members.length) void onSave({ ...team, name: name.trim() || team.name, members })
+        }}
+        onKeyDown={(e) => {
+          // Enter in the search picks the only one left, so a team can be typed without the mouse. Elsewhere it saves.
+          if (e.key !== 'Enter' || (e.target as HTMLInputElement).type !== 'search') return
+          e.preventDefault()
+          if (shown.length === 1) pick(shown[0].name)
+        }}
+      >
+        <div className="form-head">
+          <h2>{isNew ? 'New team' : 'Edit team'}</h2>
+          <button type="button" className="icon" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <div className="team-picked">
+          <label>
+            Team name
+            <input value={name} onChange={(e) => setName(e.target.value)} />
+          </label>
+          <div className="picked-members" role="group" aria-label="Members">
+            <SortableCards
+              noGrip
+              className="picked-order"
+              onReorder={setMembers}
+              cards={members.map(find).map((c) => ({
+                id: c.name,
+                name: c.name,
+                card: (
+                  <button type="button" style={elementStyle(c)} aria-label={`Remove ${c.name}`} aria-description="Arrow keys move" title={`${c.name}: click to remove, drag to move`} onClick={() => setMembers(members.filter((m) => m !== c.name))}>
+                    <Portrait game={game} character={c} />
+                  </button>
+                ),
+              }))}
+            />
+            {Array.from({ length: size - members.length }, (_, i) => (
+              <span key={i} className="open-place" />
+            ))}
+          </div>
+        </div>
+        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder="Search all characters">
+          <SortPicker gameId={game.gameId} />
+        </CharacterFilters>
+        <div className="character-tiles">
+          {shown.map((c) => {
+            const on = members.includes(c.name)
+            return <CharacterTile key={c.name} game={game} character={c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c.name)} />
+          })}
+          {!shown.length && <p className="hint">Nobody matches.</p>}
+        </div>
+        <div className="recruit-actions">
+          <button className="primary" disabled={!members.length}>
+            Save team
+          </button>
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          {!isNew && (
+            <button type="button" className="danger" onClick={() => void onDelete()}>
+              Delete team
+            </button>
+          )}
+        </div>
+      </form>
+    </dialog>
+  )
+}
