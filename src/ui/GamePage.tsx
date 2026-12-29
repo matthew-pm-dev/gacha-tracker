@@ -46,10 +46,14 @@ interface LastChange {
 
 const TOAST_MS = 12_000
 
+/** The tabs about spending: only these have the buttons to add a purchase, and the shortcut. */
+const SPENDING_TABS: TabId[] = ['summary', 'history']
+
 function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item?: string }) {
   const game = getGame(gameId)!
   const purchases = usePurchases(game.id)
   const items = useItems(game)
+  const spending = SPENDING_TABS.includes(tab)
   // 'spend': something bought in game with a game currency (HI3 B-Chips).
   const [editing, setEditing] = useState<Purchase | 'new' | 'spend' | null>(null)
   const spendCurrency = game.catalog.find((i) => i.paidWith)?.paidWith
@@ -63,8 +67,9 @@ function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item
     else dialog.current?.close()
   }, [editing])
 
-  // Press N anywhere (outside a text field) to add a purchase.
+  // Press N anywhere on a spending tab (outside a text field) to add a purchase.
   useEffect(() => {
+    if (!spending) return
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement
       if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey) return
@@ -74,7 +79,7 @@ function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  }, [spending])
 
   async function undo() {
     if (!last) return
@@ -109,17 +114,19 @@ function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item
               Share…
             </button>
           )}
-          {spendCurrency && (
+          {spending && spendCurrency && (
             <button onClick={() => setEditing('spend')} title={`Record something bought in game with ${spendName}s`}>
               Spend<span className="wide-only"> {spendName}s</span>
             </button>
           )}
-          <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
-            + Add<span className="wide-only"> purchase</span>
-          </button>
+          {spending && (
+            <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
+              + Add<span className="wide-only"> purchase</span>
+            </button>
+          )}
         </div>
       </header>
-      {game.wip && (
+      {game.wip && (spending || tab === 'prices') && (
         <p className="hint wip-note">
           Work in progress: only the Monthly Card is set up so far. Use "＋ New item" in the purchase form for anything else.
         </p>

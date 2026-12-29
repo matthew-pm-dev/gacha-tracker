@@ -583,9 +583,13 @@ section.danger-zone h3 { margin-top: 0; }
 .icon-btn-space { width: 2rem; flex-shrink: 0; }
 
 /* ---- Pull history ---- */
+/* Everything on the page lines up with the live logger. No wider than this, or its banner art gets blurry and is cut off
+   (a way around that: "Pull tracker: wider than now" in TODO.md). */
+.pull-history { max-width: 60rem; }
 .filters label.check { display: inline-flex; }
 .filters input[type='checkbox'] { width: auto; }
 .filters .jump { margin-left: auto; max-width: 18rem; }
+.filters .checks { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .chip-btn { font-size: 0.75rem; padding: 0.05rem 0.5rem; border-radius: 999px; margin-right: 0.3rem; }
 .run { margin-top: 1.75rem; scroll-margin-top: 1rem; }
 /* The entries "Show as one entry" would put together. The shadow gives it room around the text without moving anything. */
@@ -601,7 +605,7 @@ section.danger-zone h3 { margin-top: 0; }
 .run-tops .chip.outcome-lost { border-style: dashed; }
 .run-tops .chip.outcome-lostLimited { border-style: dashed; }
 /* Fixed column widths, so names, tags and outcomes line up from one banner to the next. */
-table.pulls-table { table-layout: fixed; width: 100%; min-width: 560px; max-width: 46rem; }
+table.pulls-table { table-layout: fixed; width: 100%; min-width: 560px; }
 table.pulls-table td { padding: 0.3rem 0.6rem; vertical-align: middle; }
 .pull-n { width: 3.5rem; color: var(--muted); }
 .pull-name { min-width: 16rem; white-space: nowrap; }
@@ -638,8 +642,7 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .session h2 { margin: 0; }
 .session .form-head { align-items: flex-start; gap: 1rem; }
 /* A picked banner: its art across the top, fading out behind the slots. Everything about it is stacked on the
-   left, because the art has its subject on the right. No wider than this, or the art gets blurry and is cut off. */
-.session.live { max-width: 50rem; }
+   left, because the art has its subject on the right. How wide it gets: .pull-history. */
 .session.art { position: relative; isolation: isolate; --art-shade: linear-gradient(90deg, color-mix(in srgb, var(--surface) 95%, transparent) 35%, color-mix(in srgb, var(--surface) 80%, transparent) 48%, transparent 72%); }
 .session.art.weapon-art { --art-shade: linear-gradient(90deg, color-mix(in srgb, var(--surface) 94%, transparent) 30%, color-mix(in srgb, var(--surface) 72%, transparent) 50%, transparent 74%); }
 .session.art::before {
@@ -657,8 +660,9 @@ table.pulls-table .pull-outcome { width: 13rem; }
 .session.art .live-title .muted, .session.art .live-title .owners, .session.art .counter .muted, .session.art .counter .link, .session.art > p { color: var(--text); }
 .session.art .slot { background: color-mix(in srgb, var(--bg) 82%, transparent); }
 .live-title { max-width: 24rem; }
-/* auto-fit: a row with room to spare widens its cards instead of keeping an empty spot for one more. */
-.banner-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
+/* auto-fit: a row with room to spare widens its cards instead of keeping an empty spot for one more.
+   All cards are equally tall, in every game: room for five lines, or as much as the fullest one needs. */
+.banner-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); grid-auto-rows: minmax(7.8rem, 1fr); gap: 0.6rem; }
 .fold { overflow: hidden; }
 .fold-card { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; } /* long names never widen a card */
 .banner-choices > .fold-card { max-width: 30rem; } /* the art is saved for cards up to about this wide */
@@ -767,8 +771,8 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .pull-stats h3 { margin: 0; }
 .pull-stats summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
 .pull-stats table { width: auto; margin-top: 0.5rem; }
-.pull-stats th { white-space: nowrap; font-weight: 500; color: var(--muted); font-size: 0.8rem; }
-.pull-stats td { white-space: nowrap; }
+/* Where it's tight, the headings and the number of banners go to a second line before the table scrolls. */
+.pull-stats table.data th { white-space: normal; vertical-align: bottom; }
 
 /* Whose weapons a weapon banner features */
 .owners { color: var(--muted); }
@@ -781,10 +785,13 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .seg button { border: none; border-radius: 0; background: none; padding: 0.45rem 1rem; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button.active { background: var(--surface-2); color: var(--text); font-weight: 600; }
-/* The buttons with their multi-select toggle, which goes below when there's no room */
-.shown-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+/* The buttons with their multi-select toggle, which goes above when there's no room */
+/* Only as wide as it needs, so the toggle's margin does nothing on one line, and puts it on the right when it wraps. It wraps to above
+   the buttons, which belong with the filters below them. */
+.shown-picker { display: flex; flex-wrap: wrap-reverse; align-items: center; gap: 0.5rem 0.75rem; width: fit-content; max-width: 100%; margin-bottom: 0.75rem; }
+.shown-picker > .switch { margin-left: auto; }
 .shown-picker .scroll-wrap { margin-bottom: 0; min-width: 0; max-width: 100%; }
-.shown-picker .seg button { white-space: nowrap; flex: none; }
+.shown-picker .seg button { white-space: nowrap; flex: none; padding-inline: 0.85rem; }
 /* Bold text is wider: room for it is always kept, so the buttons don't move when they light up. */
 .same-width { display: grid; justify-items: center; }
 .same-width > * { grid-area: 1 / 1; }

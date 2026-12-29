@@ -37,7 +37,7 @@ left side stays, and past its edge it goes on mirrored and blurred (`up_to` in `
 empty: behind the live logger that looks like the art fades out halfway. Tried on 41 banners from August to November 2026, about half of them not looked at beforehand:
 all usable. **If one looks bad:** delete the file, add an entry with another picture or `part` to
 `scripts/art/banner-art.json`, and run `python scripts/art/banner-art.py`. If a game changes its layout, change its crop.
-Art of finished banners is kept (about 25 kB each).
+Art of finished banners is kept (about 50 kB each).
 
 **HI3** has one picture per battlesuit, weapon and AstralOp instead (`vita.webp`), because the same ones keep coming
 back. `scripts/hi3/update.ts` fetches the ones that are missing and lists what it couldn't find. Weapon cards have

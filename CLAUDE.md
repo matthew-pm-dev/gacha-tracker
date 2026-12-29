@@ -127,7 +127,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
   - Pick what people would try by themselves because other apps work that way: Ctrl+click (Cmd on a Mac) to add to a selection, Shift+click for a range, Enter, Escape, arrow keys, a single letter. Only where it saves real effort; most features need none.
   - Never the only way to do something, and it doesn't take over what the browser, a screen reader or typing in a field already uses.
   - It doesn't need explaining in the app: no hints or tooltips. Do write it in a code comment and the feature's doc, so it isn't removed by accident.
-  - Examples: Ctrl+click on the Pull tracker's banner types (`ShownPicker.tsx`), N for a new purchase (`GamePage.tsx`), arrows or A/D for the next game (`switchGames.ts`).
+  - Examples: Ctrl+click on the Pull tracker's banner types (`ShownPicker.tsx`), N for a new purchase on the Summary and Purchases tabs (`GamePage.tsx`), arrows or A/D for the next game (`switchGames.ts`).
 
 ## Repo hygiene
 

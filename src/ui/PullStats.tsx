@@ -76,8 +76,8 @@ export function PullStats({ cfg, runs, rows }: { cfg: PullConfig; runs: Banner[]
               return (
                 <tr key={s.type}>
                   <td>
-                    {t?.name ?? s.type}{' '}
-                    <span className="muted small">
+                    <span className="nowrap">{t?.name ?? s.type}</span>{' '}
+                    <span className="muted small nowrap">
                       ({s.runs} banner{s.runs === 1 ? '' : 's'})
                     </span>
                   </td>

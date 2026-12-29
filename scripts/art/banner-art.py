@@ -24,9 +24,9 @@ day on GitHub; HI3's come with its own updater (scripts/hi3/). What was picked b
                    needs swapping around. Or where the weapon is, [left, top, right, bottom] as fractions,
     stigmata    -> and with that, the names of their pictures on the wiki, or a url and the boxes in it
 
-SIZE: cards on the banner picker are about 260 to 450 px wide, so 640x360 stays sharp on most
-screens. The live logger shows them up to 800 px wide (.session.live in src/index.css), a little
-enlarged: fine for a background. Change it, and run with --all, whenever the cards change size.
+SIZE: the live logger shows them up to 900 px wide (.pull-history in src/index.css), the cards on the
+banner picker about 280 px, so 960x540 stays sharp. A page loads only the banners it lists. Change it,
+and run with --all, whenever they're shown at another size (see "Conventions" in CLAUDE.md).
 """
 import argparse, io, json, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -34,10 +34,15 @@ from pathlib import Path
 from urllib.parse import quote
 from PIL import Image, ImageChops, ImageEnhance, ImageFilter, ImageOps, ImageStat
 
-SIZE = (640, 360)
+SIZE = (960, 540)
 QUALITY = 72
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent.parent / 'src' / 'assets' / 'banners'
+
+
+def px(n):
+    """Sizes below are for a picture 360 high."""
+    return round(n * SIZE[1] / 360)
 
 
 def get(url):
@@ -60,7 +65,7 @@ def right_side(im):
     color = im.convert('RGBA').resize((1, 1), Image.BOX).getpixel((0, 0))[:3]
     back = Image.new('RGBA', im.size, (*color, 255))
     back.alpha_composite(im)
-    card = ImageEnhance.Brightness(back.resize(SIZE).filter(ImageFilter.GaussianBlur(50))).enhance(0.75)
+    card = ImageEnhance.Brightness(back.resize(SIZE).filter(ImageFilter.GaussianBlur(px(50)))).enhance(0.75)
     card.alpha_composite(im, (SIZE[0] - im.width, max(0, (SIZE[1] - im.height) // 2)))
     return card.convert('RGB')
 
@@ -81,11 +86,11 @@ def up_to(im, right):
         card.paste(mirrored, (x, 0))
         mirrored = ImageOps.mirror(mirrored)
     # Blurred where it's made up, turning sharp just before the real picture starts.
-    ramp = min(gap, 24)
+    ramp = min(gap, px(24))
     mask = Image.new('L', SIZE, 0)
     mask.paste(255, (0, 0, gap, SIZE[1]))
     mask.paste(ImageOps.mirror(Image.linear_gradient('L').rotate(90)).resize((ramp, SIZE[1])), (gap - ramp, 0))
-    card.paste(card.filter(ImageFilter.GaussianBlur(24)), (0, 0), mask)
+    card.paste(card.filter(ImageFilter.GaussianBlur(px(24))), (0, 0), mask)
     return card
 
 
@@ -114,15 +119,16 @@ def on_dark(im):
 
 def alone(im):
     """A weapon cut out of a bigger picture, on a blurred background in its own colors."""
-    w, h = 236, SIZE[1]
+    w, h = px(236), SIZE[1]
     im = on_dark(im)
-    scale = min(w / im.width, 330 / im.height)
+    scale = min(w / im.width, px(330) / im.height)
     im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
-    back = im.resize((w, h)).filter(ImageFilter.GaussianBlur(45))
+    back = im.resize((w, h)).filter(ImageFilter.GaussianBlur(px(45)))
     # Its edges fade into the background.
     mask = Image.new('L', im.size, 0)
-    mask.paste(255, (10, 10, im.width - 10, im.height - 10))
-    back.paste(im, ((w - im.width) // 2, round(h * 0.45) - im.height // 2), mask.filter(ImageFilter.GaussianBlur(5)))
+    edge = px(10)
+    mask.paste(255, (edge, edge, im.width - edge, im.height - edge))
+    back.paste(im, ((w - im.width) // 2, round(h * 0.45) - im.height // 2), mask.filter(ImageFilter.GaussianBlur(px(5))))
     return back
 
 
@@ -134,21 +140,21 @@ def equipment(im, box, stigmata):
     else:
         right, left = alone(cut(im.convert('RGBA'), box)), None
         if stigmata:
-            tiles = [ImageOps.fit(on_dark(t), (150, SIZE[1]), Image.LANCZOS) for t in stigmata]
-            left = Image.new('RGBA', (156 * len(tiles), SIZE[1]), right.getpixel((3, 180)))
+            tiles = [ImageOps.fit(on_dark(t), (px(150), SIZE[1]), Image.LANCZOS) for t in stigmata]
+            left = Image.new('RGBA', (px(156) * len(tiles), SIZE[1]), right.getpixel((3, SIZE[1] // 2)))
             for i, t in enumerate(tiles):
-                left.paste(t, (156 * i, 0))
+                left.paste(t, (px(156) * i, 0))
     # White backgrounds are toned down: they outshine the weapon, and the text that reaches them.
     light = ImageStat.Stat(right.convert('L')).mean[0]
     if light > 150:
         right = ImageEnhance.Brightness(right).enhance(150 / light)
-    card = Image.new('RGBA', SIZE, right.getpixel((3, 180)))
+    card = Image.new('RGBA', SIZE, right.getpixel((3, SIZE[1] // 2)))
     x = SIZE[0] - right.width
     if left:
-        card.paste(left, (x - left.width + 6, 0))
+        card.paste(left, (x - left.width + px(6), 0))
     mask = Image.new('L', right.size, 0)
-    mask.paste(255, (12, 0, right.width, right.height))
-    card.paste(right, (x, 0), mask.filter(ImageFilter.BoxBlur((6, 0))))
+    mask.paste(255, (px(12), 0, right.width, right.height))
+    card.paste(right, (x, 0), mask.filter(ImageFilter.BoxBlur((px(6), 0))))
     return card.convert('RGB')
 
 

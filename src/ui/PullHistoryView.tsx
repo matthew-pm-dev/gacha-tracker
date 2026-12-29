@@ -327,37 +327,6 @@ export function PullHistoryView({ game, cfg }: Props) {
             </option>
           ))}
         </select>
-        <label className="check">
-          <input type="checkbox" checked={filters.hidePastMax} onChange={(e) => saveFilters({ hidePastMax: e.target.checked })} />
-          Hide maxed dupes
-        </label>
-        <label className="check">
-          <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
-          Show hidden ({hiddenCount})
-        </label>
-        {canFill && (
-          <span className="check-help">
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={!!saved.showFiller}
-                onChange={(e) => {
-                  saveFilters({ showFiller: e.target.checked })
-                  // Ask once per game; after that only when too few maxed units are known for a natural mix.
-                  const asked = settings.pullMaxedAsked || settings.pullMaxed.length > 0
-                  if (e.target.checked && (needs.have != null || (!asked && knownCount < units.length))) reviewMaxed()
-                }}
-              />
-              Fill unlogged pulls
-            </label>
-            <FillerHelp cfg={cfg} />
-            {saved.showFiller && (
-              <button className="link subtle nowrap" onClick={reviewMaxed} title="Choose which units the made-up pulls may use">
-                Maxed units: {knownCount} known · review{needs.have != null ? ' (more needed)' : ''}
-              </button>
-            )}
-          </span>
-        )}
         <select value="" onChange={(e) => e.target.value && jump(e.target.value)} className="jump">
           <option value="">Jump to banner…</option>
           {shownRuns.map((r) => (
@@ -367,6 +336,39 @@ export function PullHistoryView({ game, cfg }: Props) {
             </option>
           ))}
         </select>
+        <div className="checks">
+          <label className="check">
+            <input type="checkbox" checked={filters.hidePastMax} onChange={(e) => saveFilters({ hidePastMax: e.target.checked })} />
+            Hide maxed dupes
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} />
+            Show hidden ({hiddenCount})
+          </label>
+          {canFill && (
+            <span className="check-help">
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={!!saved.showFiller}
+                  onChange={(e) => {
+                    saveFilters({ showFiller: e.target.checked })
+                    // Ask once per game; after that only when too few maxed units are known for a natural mix.
+                    const asked = settings.pullMaxedAsked || settings.pullMaxed.length > 0
+                    if (e.target.checked && (needs.have != null || (!asked && knownCount < units.length))) reviewMaxed()
+                  }}
+                />
+                Fill unlogged pulls
+              </label>
+              <FillerHelp cfg={cfg} />
+              {saved.showFiller && (
+                <button className="link subtle nowrap" onClick={reviewMaxed} title="Choose which units the made-up pulls may use">
+                  Maxed units: {knownCount} known · review{needs.have != null ? ' (more needed)' : ''}
+                </button>
+              )}
+            </span>
+          )}
+        </div>
       </div>
       <PullStats cfg={cfg} runs={runs} rows={rows} />
       {filters.hiddenNames.length > 0 && (
