@@ -2,7 +2,8 @@ import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './t
 import { withUpcoming } from './upcoming.ts'
 
 /** For trying custom sets without one that isn't out: the dev server doesn't know the set named in `.env.local`. */
-const { env } = import.meta as { env?: Record<string, string | undefined> } // the updater runs this without Vite
+// Written out as `import.meta.env`, or Vite doesn't fill it in. The updater runs this without Vite.
+const env = (import.meta as { env?: Record<string, string | undefined> }).env
 const HIDDEN = env?.MODE === 'development' ? env.VITE_HIDE_SET : undefined
 
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
