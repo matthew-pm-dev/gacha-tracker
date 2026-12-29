@@ -21,6 +21,8 @@ export interface GameEvent {
   link?: string
   /** What "always ignore" covers, when that isn't just later events with the same name. */
   series?: string
+  /** One of a series of rounds that follow each other: of those still to come, only the next one is listed. */
+  nextOnly?: boolean
   /** Place in its section, for sections ordered by importance; lower is higher up. */
   order?: number
   /** Number of phases the user can keep track of. */

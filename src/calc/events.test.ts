@@ -61,6 +61,13 @@ describe('currentRound', () => {
 })
 
 describe('eventSections', () => {
+  it('lists only the next of several rounds that follow each other', () => {
+    const round = (name: string, from: number, more: Partial<GameEvent> = {}) => ev(name, `2030-03-0${from}T00:00:00Z`, `2030-03-0${from + 1}T00:00:00Z`, { series: 'Mode', nextOnly: true, ...more })
+    const list = [round('I', 1), round('II', 2), round('III', 3), round('IV', 4), round('Other', 5, { series: 'Another mode' }), round('Plain', 6, { nextOnly: undefined })]
+    const shown = (now: string) => eventSections({ sections: SECTIONS, serverOffset: -5, resets: [], source: { name: '', url: '' }, list }, at(now)).flatMap((s) => s.events.map((e) => e.name))
+    expect(shown('2030-03-02T12:00:00Z')).toEqual(['II', 'III', 'Other', 'Plain'])
+    expect(shown('2030-03-04T12:00:00Z')).toEqual(['IV', 'Other', 'Plain'])
+  })
   const now = at('2030-03-05T00:00:00Z')
   const cfg: EventsConfig = {
     sections: SECTIONS,

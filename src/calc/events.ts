@@ -248,7 +248,7 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     const reward = r.parts.find((p) => p.name === progress.part)?.reward
     return [{ ...base, reward: [reward && `${reward} for finishing ${progress.part}`, r.reward].filter(Boolean).join(' · ') || undefined, ...round, progress }]
   })
-  const shown = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
+  const all = [...cfg.list, ...resets].flatMap((e): ShownEvent[] => {
     const status = eventStatus(e, now)
     const mark = markOf(marks, e)
     const shop = e.shop ? eventStatus({ start: e.start, end: e.shop.end }, now) : 'over'
@@ -256,6 +256,8 @@ export function eventSections(cfg: EventsConfig, now: number, marks: EventMark[]
     if (shop === 'over' || (status !== 'over' && (status === 'upcoming' || mark !== 'done'))) return event
     return [...event, { ...e, status: shop, shopOnly: true, mark: markOf(marks, { ...e, shopOnly: true }) }]
   })
+  const waits = (e: ShownEvent) => !!e.nextOnly && e.status === 'upcoming'
+  const shown = all.filter((e) => !waits(e) || !all.some((o) => waits(o) && o.series === e.series && Date.parse(o.start) < Date.parse(e.start)))
   const when = (e: ShownEvent) => (e.startUnknown ? Infinity : e.status === 'upcoming' ? Date.parse(e.start) : e.end ? Date.parse(closes(e)!) : Infinity)
   const rank = (e: ShownEvent) => (e.lowPriority ? 2 : 0) + (e.status === 'upcoming' ? 1 : 0)
   const order = (a: ShownEvent, b: ShownEvent) => (a.order ?? 0) - (b.order ?? 0) || rank(a) - rank(b) || (when(a) === when(b) ? a.name.localeCompare(b.name) : when(a) - when(b))

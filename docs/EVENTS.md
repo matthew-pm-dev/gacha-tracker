@@ -314,13 +314,18 @@ Untagged spending events should be caught by text too ("purchasing Monochromes",
 | Section | What goes in |
 | --- | --- |
 | In-game limited | Fun & Games, Challenge (all but the end game ones), Guide, Camera, Building, AIC Production, Supply, Space Exploration, Fest, puzzle sets (Delver of the Cryptic), and unknown kinds, which are also reported |
-| End game | Echoes of War (a season is 3 to 4 weeks, two per patch, back to back), Umbral Monument's reward event ("Monumental ...", 2 to 4 weeks, one per patch), Contingency Contract (June and November so far) |
+| End game | Echoes of War (its cycles, about a week each: see below), Umbral Monument's reward event ("Monumental ...", 2 to 4 weeks, one per patch), Contingency Contract (June and November so far) |
 | Weekly | Weekly Routine (Monday 04:00, 500 Oroberyl) |
 | Sanity | Sanity Supply (about every 3 weeks, 7 days), Contingency Readiness |
 | Log-in rewards | Sign-In, Giveaway (a free 5★ operator), Celebration events that are check-ins; other Celebration ones are limited events |
 | Spending rewards | Tribute (monthly pass); one so far |
 | Web events | Events played on a web page. The notes call them Fun & Games; only the details say "web event" (OrbiPom, Prezzies). Inviting returning players: dimmed |
 
+- **Echoes of War shows the cycle, not the season** (asked for by the user). A season (3 to 4 weeks, two per patch, back to back) has three cycles, each with three stages of its own, and stars start over with each. The last one ends with the season, so the season itself isn't listed.
+  - Dates are worked out (`splitSeasons`): the second and third cycle start 7 and 14 days after the season, at 04:00; the third lasts until the season ends. The season's dates come from the notes, which don't give the cycles' own. The job reports it when they stop saying "3 cycles".
+  - **Don't use the wiki's dates for the cycles**: checked for all eight seasons on 2026-12-29, both of 1.7's were a day early. The dates in its list of stages are right, and match the rule in every season.
+  - The stages, under the name, are from the wiki's `Echoes of War` page (`{{EoW season}}`). Without it a cycle is listed without them. The season's 300 Oroberyl isn't shown: it's only for new stages, spread over the cycles.
+  - Of the cycles to come, only the next one is listed (`nextOnly`).
 - Hidden: banners and Combat Drills, Protocol Pass, permanent and beginner activities, Return, giveaways by mail, Discord and other community events.
 - Weekly chores left out as minor, mostly done along with the dailies: Stock Bill shops. Etchspace Salvage is a defunct legacy mode.
 - **Delver of the Cryptic**: the stages are permanent, but a limited event comes with each new set. The notes give its start and no end; it's taken to end with the patch (decided 2026-12-25). Esoteric Mycology (1.7) is the last set; a new version is promised for 2.X, and the same rule should apply.

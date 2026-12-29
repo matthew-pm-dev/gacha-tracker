@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GameEvent } from '../../src/games/events/types.ts'
-import { bulletinLines, endfieldKind, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly } from './endfield.ts'
+import { bulletinLines, endfieldKind, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, splitSeasons, warStages, wikiOnly } from './endfield.ts'
 
 const patch = { start: '2030-02-28T23:00:00-05:00', end: '2030-04-09T17:00:00-05:00' }
 const NOTES = `▼// Maintenance Update & Compensation Details
@@ -45,8 +45,10 @@ Apr. 3, 2030 at 04:00 – Apr. 9, 2030 at 17:00 (server time)
 1. [Echoes of War] Permanent Challenge Mode Update
 ○[Season of Tests]
 · Season Update: After [Test Patch] version update – Mar. 20, 2030 at 11:59 (server time)
+· Update Notes: This season features 3 cycles, each including 3 stages.
 ○ [Season of Checks]
 · Season Update: Mar. 20, 2030 at 12:00 (server time) – Before version update and maintenance
+· Update Notes: This season features 3 cycles, each including 3 stages.
 2. [Umbral Monument] Challenge Gameplay Updated, [Test Series] Stages Available
 · Availability: Mar. 6, 2030 at 12:00 (server time)
 [Monumental Etching: Test] limited-time challenge event will be available at the same time.
@@ -98,6 +100,10 @@ describe('endfieldNotes', () => {
     expect(get('Monumental Etching: Test')[0]).toMatchObject({ section: 'endgame', start: '2030-03-06T12:00:00-05:00', end: '2030-03-20T04:00:00-05:00' })
     expect(get('Arena Trial')[0]).toMatchObject({ section: 'limited', start: '2030-03-08T12:00:00-05:00', end: patch.end })
   })
+  it("reports a season that doesn't have three cycles", () => {
+    const other = NOTES.map((l) => l.replace('3 cycles', '4 cycles'))
+    expect(endfieldNotes(other, patch).problems.filter((p) => p.includes('3 cycles'))).toHaveLength(2)
+  })
   it('shows puzzle sets as limited events, until the patch ends', () => {
     expect(get('Delver of the Cryptic: Test Maze')).toEqual([
       { name: 'Delver of the Cryptic: Test Maze', section: 'limited', start: '2030-03-25T12:00:00-05:00', end: patch.end, reward: '600 Oroberyl', series: 'Delver of the Cryptic' },
@@ -115,6 +121,30 @@ describe('endfieldNotes', () => {
     expect(read.names).not.toContain('Not An Event')
     expect(read.problems).toHaveLength(3)
     expect(read.problems.join()).toMatch(/Odd One: new kind of event, "Mystery Event".*Shattered Protocol/)
+  })
+})
+
+describe("Echoes of War's cycles", () => {
+  const stages = warStages('{{EoW season|Season of Tests|cycle1=One; Two: B; Three|cycle2=Four; Five; Six|cycle3=Seven; Eight; Nine}}\n{{EoW season|Season of Checks|cycle1=Ten; Two: B; One}}')
+  it("reads their stages from the wiki", () => {
+    expect(stages).toEqual({ 'Season of Tests': ['One, Two: B, Three', 'Four, Five, Six', 'Seven, Eight, Nine'], 'Season of Checks': ['Ten, Two: B, One', '', ''] })
+  })
+  it('splits a season that starts with the patch, and one that starts at noon', () => {
+    const cycles = splitSeasons([...get('Echoes of War: Season of Tests'), ...get('Echoes of War: Season of Checks')], stages, [])
+    expect(cycles.map((e) => [e.name, e.start, e.end, e.reward])).toEqual([
+      ['Echoes of War: Cycle of Tests I', patch.start, '2030-03-08T04:00:00-05:00', 'One, Two: B, Three'],
+      ['Echoes of War: Cycle of Tests II', '2030-03-08T04:00:00-05:00', '2030-03-15T04:00:00-05:00', 'Four, Five, Six'],
+      ['Echoes of War: Cycle of Tests III', '2030-03-15T04:00:00-05:00', '2030-03-20T11:59:00-05:00', 'Seven, Eight, Nine'],
+      ['Echoes of War: Cycle of Checks I', '2030-03-20T12:00:00-05:00', '2030-03-27T04:00:00-05:00', 'Ten, Two: B, One'],
+      ['Echoes of War: Cycle of Checks II', '2030-03-27T04:00:00-05:00', '2030-04-03T04:00:00-05:00', undefined],
+      ['Echoes of War: Cycle of Checks III', '2030-04-03T04:00:00-05:00', patch.end, undefined],
+    ])
+    expect(cycles.every((e) => e.section === 'endgame' && e.series === 'Echoes of War' && e.nextOnly)).toBe(true)
+  })
+  it("keeps the stages it knew when the wiki can't be read, and leaves other events alone", () => {
+    const season = get('Echoes of War: Season of Tests')
+    expect(splitSeasons(season, {}, splitSeasons(season, stages, []))[1].reward).toBe('Four, Five, Six')
+    expect(splitSeasons(get('New Place'), stages, [])).toEqual(get('New Place'))
   })
 })
 

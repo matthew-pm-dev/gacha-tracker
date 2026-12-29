@@ -228,7 +228,9 @@ export function endfieldNotes(lines: string[], patch: EndfieldPatch): Read {
         const season = /^○ ?\[(Season of [^\]]+)\]/.exec(line)?.[1]
         if (!season) return
         const next = body.slice(i + 1).findIndex((l) => l.startsWith('○'))
-        add(`Echoes of War: ${season}`, 'Echoes of War', body.slice(i + 1, next < 0 ? undefined : i + 1 + next))
+        const about = body.slice(i + 1, next < 0 ? undefined : i + 1 + next)
+        add(`Echoes of War: ${season}`, 'Echoes of War', about)
+        if (!/\b3 cycles\b/.test(about.join(' '))) result.problems.push(`Echoes of War: the notes don't say ${season} has 3 cycles, which is what its rotation dates are worked out from.`)
       })
     } else if (names[0] === 'Umbral Monument') {
       // The stages are permanent; the rewards that come with a new series aren't.
@@ -316,6 +318,46 @@ export function wikiOnly(rows: WikiEvent[], names: string[], patch: EndfieldPatc
     result.events.push(event)
   }
   return result
+}
+
+/** The stages of every cycle, by season, from the wiki's page about Echoes of War. */
+export function warStages(text: string): Record<string, string[]> {
+  const seasons = [...text.matchAll(/\{\{EoW season\|([^|}]+)\|([^}]*)\}\}/g)]
+  return Object.fromEntries(
+    seasons.map(([, season, rest]) => [
+      season.trim(),
+      [1, 2, 3].map((n) => {
+        const stages = new RegExp(`cycle${n}\\s*=([^|]*)`).exec(rest)?.[1] ?? ''
+        return stages.split(';').map((s) => s.trim()).filter(Boolean).join(', ')
+      }),
+    ]),
+  )
+}
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+/** On America's clock. */
+const serverIso = (ms: number) => `${new Date(ms - 5 * HOUR).toISOString().slice(0, 19)}-05:00`
+
+/**
+ * Echoes of War's seasons as their three cycles, each with its own stages. The second and third start 7 and 14 days
+ * after the season, at 04:00; the third lasts until the season ends. Worked out from the season's official
+ * start, as the wiki's dates for the cycles can be a day off.
+ */
+export function splitSeasons(events: GameEvent[], stages: Record<string, string[]>, old: GameEvent[]): GameEvent[] {
+  return events.flatMap((e) => {
+    const season = /^Echoes of War: (Season of (.+))$/.exec(e.name)
+    if (!season) return [e]
+    // Whichever 04:00 is nearest: a patch opens at 23:00 the evening before in America, mid-patch seasons start at 12:00.
+    const first = Math.round((Date.parse(e.start) - 9 * HOUR) / DAY) * DAY + 9 * HOUR
+    const starts = [e.start, serverIso(first + 7 * DAY), serverIso(first + 14 * DAY)].filter((s, i) => !i || !e.end || Date.parse(s) < Date.parse(e.end))
+    return starts.map((start, i): GameEvent => {
+      const name = `Echoes of War: Cycle of ${season[2]} ${'I'.repeat(i + 1)}`
+      const end = starts[i + 1] ?? e.end
+      const reward = stages[season[1]]?.[i] || old.find((o) => o.name === name)?.reward
+      return { name, section: e.section, start, ...(end && { end }), ...(reward && { reward }), series: e.series, nextOnly: true }
+    })
+  })
 }
 
 /**

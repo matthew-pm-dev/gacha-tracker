@@ -11,7 +11,7 @@ import type { GameEvent, MovedReset, TaskSeries } from '../../src/games/events/t
 import type { Round } from '../../src/games/events/rounds.ts'
 import { ZZZ_CYCLES } from '../../src/games/events/zzz-cycles.ts'
 import { gameEvents, keepWikiEvents, noticePeriod, sameEvent, wikiOnly as arknightsWikiOnly, wikiRows, type Activity, type GameData } from './arknights.ts'
-import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
+import { bulletinLines, endfieldNotes, endfieldPatch, eventNotice, keepOld, latestNotes, sortEventNotice, splitSeasons, warStages, wikiOnly, type Bulletin, type WikiEvent, type WikiVersion } from './endfield.ts'
 import { addHsrRewards, arbitrationTheme, hsrSeasons, mergeNotes, mergeRounds, noteLines, notesEvents, roundsInNotes, roundsOnHsrCalendar, sortHsrEvent, storyInNotes as hsrStory, type HsrCalendar } from './hsr.ts'
 import { hi3Notes, hi3Patch, htmlLines, keepUnread, latestPatchNotes, notesOnly, pageVersion, previewStarts, sortHi3Event, type NewsItem } from './hi3.ts'
 import { saysNothing } from '../../src/games/events/names.ts'
@@ -173,10 +173,11 @@ async function listEndfield(old: GameEvent[], problems: string[]): Promise<GameE
   const news = (await json<{ data: { list: Bulletin[] } }>(`${ENDFIELD_NEWS}?${ENDFIELD_LANG}&page=1&pageSize=20`)).data.list
   const notes = latestNotes(news)
   if (!notes) throw new Error("the patch notes aren't in the news feed")
-  const [lines, rows, versions] = await Promise.all([
+  const [lines, rows, versions, war] = await Promise.all([
     readBulletin(notes.cid),
     optional("The wiki's events", endfieldTable<WikiEvent>('Events', 'Event,Type,AmeuStartTime,AmeuEndTime', 'AmeuStartTime')),
     optional("The wiki's versions", endfieldTable<WikiVersion>('Versions', 'Version,NewsNumber,StartTime,EndTime', 'StartTime')),
+    optional("The wiki's Echoes of War page", json<Pages>(`https://endfield.wiki.gg/api.php?format=json&${REVISIONS}&titles=Echoes_of_War`)),
   ])
   const patch = endfieldPatch(lines, versions?.find((v) => v.NewsNumber === notes.cid || notes.title.startsWith(`[${v.Version}]`)))
   if (!patch) throw new Error("the patch's start wasn't found")
@@ -194,7 +195,9 @@ async function listEndfield(old: GameEvent[], problems: string[]): Promise<GameE
   }
   for (const l of [...listed.log, ...extra.log]) console.log(l)
   problems.push(...listed.problems, ...extra.problems)
-  return keepOld([...listed.events, ...extra.events, ...single], old, !!rows && !!versions, now).filter((e) => !isOver(e, now))
+  const stages = warStages(war ? (readPages(war)[0]?.text ?? '') : '')
+  if (war && !Object.keys(stages).length) problems.push("Echoes of War: no stages found on the wiki's page: has its layout changed?")
+  return keepOld(splitSeasons([...listed.events, ...extra.events, ...single], stages, old), old, !!rows && !!versions, now).filter((e) => !isOver(e, now))
 }
 
 const ARKNIGHTS_WIKI = 'https://arknights.wiki.gg/api.php?format=json&'
