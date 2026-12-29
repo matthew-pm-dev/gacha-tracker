@@ -28,7 +28,13 @@ export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacte
 /** For the colors of a character's element. */
 export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var(--el-${c.element.toLowerCase()})` } as CSSProperties) : undefined)
 
-export const pieceName = (game: GearGame, p: Pick<PieceFacts, 'set' | 'slot'>) => game.sets.find((s) => s.name === p.set)?.pieces[p.slot] ?? p.set
+/** A piece's set, for showing. The name of one the player deleted stays on the piece, but only equipping shows it: there it's needed for the game's filter. */
+export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (game.sets.some((s) => s.name === set) ? set : 'Unknown set')
+
+export function pieceName(game: Pick<GearGame, 'sets'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
+  const set = game.sets.find((s) => s.name === p.set)
+  return set ? (set.pieces[p.slot] ?? set.name) : 'Unknown artifact'
+}
 
 export interface GearMessage {
   title: string

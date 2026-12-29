@@ -69,7 +69,7 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
         }}
       >
         <div className="form-head">
-          <h2>{deleting ? `Delete “${deleting.name}”?` : !draft ? 'Custom sets' : found ? 'Add this artifact' : isNew ? 'New set' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : !draft ? 'Custom sets' : found ? 'Add this artifact' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
@@ -78,6 +78,7 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
         {!draft && !deleting && (
           <>
             <p className="hint">For artifact sets the app doesn't have yet. Sets that are in the game get added to the app by themselves. Yours stay in this browser and in your backups.</p>
+            {!sets.length && <p>None yet. When you add a build and click an artifact the app doesn't know, it offers to add its set.</p>}
             <ul className="set-list">
               {sets.map((s) => {
                 const n = uses?.(s.name).count ?? 0
@@ -107,9 +108,6 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
                 )
               })}
             </ul>
-            <button type="button" className="primary" onClick={() => setDraft(blank())}>
-              + New set
-            </button>
           </>
         )}
         {draft && (
@@ -178,7 +176,7 @@ function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; build
             {count === 1 ? '1 artifact' : `${count} artifacts`} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.join(', ')}.
           </p>
           <p className="hint">
-            <b>Keep them:</b> the builds stay as they are. The artifacts only lose their pictures and names.
+            <b>Keep them:</b> the builds stay as they are. The artifacts only become “Unknown set”, without their pictures.
             <br />
             <b>Remove them:</b> their slots in those builds become empty. A restore point is made first.
           </p>

@@ -9,7 +9,7 @@ import type { GearState, SeenPiece } from './gearReader'
 import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { AddUnknown, CustomSets } from './CustomSets'
-import { pieceName, pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
+import { pieceName, pieceRead, readingProblem, setName, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
 import { useUnknownPiece } from './useUnknownPiece'
 
@@ -70,7 +70,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const wanted = text.trim().toLowerCase()
   // By set, then main stat: a list to look something up in, not advice.
   const sorted = [...saved].sort((a, b) => a.set.localeCompare(b.set) || a.main.localeCompare(b.main))
-  const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
+  const shown = sorted.filter((p) => [p.set, setName(game, p.set), pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
       <GearStatus screen={screen} message={message} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>

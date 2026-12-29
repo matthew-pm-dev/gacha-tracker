@@ -7,7 +7,7 @@ import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
-import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
+import { elementStyle, setName, type GearGame, type RosterCharacter } from './gearText'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
@@ -177,7 +177,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                   <div>
                     <b>{b.name}</b>
                     <small>
-                      {setCounts(have).map(([set, n]) => `${n} ${set}`).join(' + ')}
+                      {setCounts(have.map((p) => ({ set: setName(game, p.set) }))).map(([set, n]) => `${n} ${set}`).join(' + ')}
                       {have.length < cfg.slots.length && ` (${have.length} of ${cfg.slots.length} slots)`}
                     </small>
                   </div>

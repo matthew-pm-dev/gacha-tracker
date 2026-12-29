@@ -4,7 +4,7 @@ import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
-import { pieceName, type GearGame } from './gearText'
+import { pieceName, setName, type GearGame } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -154,7 +154,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
             </li>
           ))}
         </ul>
-        <b className="set">{piece.set}</b>
+        <b className={game.sets.some((s) => s.name === piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
         {used && used.length > 0 && (
           <div className="used">
             <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
