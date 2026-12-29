@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { charactersOf, setsOf, versionsOf, withBuffs } from './parse.ts'
+import { charactersOf, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -32,4 +32,11 @@ it('reads the versions of one game', () => {
   const file = "export const VERSIONS = {\n  zzz: [\n    ['1.0', '2024-07-04'],\n  ],\n  genshin: [\n    ['1.0', '2020-09-28'], // ~\n    ['Luna I', '2025-09-10'],\n  ],\n}"
   expect(versionsOf(file, 'genshin')).toEqual([['1.0', '2020-09-28'], ['Luna I', '2025-09-10']])
   expect(() => versionsOf(file, 'hsr')).toThrow()
+})
+
+it('only adds characters to the released ones once their day has come', () => {
+  const c = (name: string, released?: string) => ({ name, weapon: 'Bow', stars: 4, ...(released && { released }) })
+  const list = [c('Out', '2030-01-01'), c('Early', '2030-02-12'), c('Undated'), c('Known')]
+  expect(outBy(list, '2030-01-02', ['Known']).map((x) => x.name)).toEqual(['Out', 'Known'])
+  expect(outBy(list, '2030-02-12', ['Known']).map((x) => x.name)).toEqual(['Out', 'Early', 'Known'])
 })

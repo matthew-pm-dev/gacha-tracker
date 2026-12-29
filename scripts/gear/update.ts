@@ -4,7 +4,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
-import { charactersOf, linesJson, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
+import type { GearCharacter } from '../../src/games/gear/types.ts'
+import { charactersOf, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
 
 const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&formatversion=2&'
 const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
@@ -41,7 +42,10 @@ function save(file: string, what: string, list: object[], least: number) {
 }
 
 const sets = setsOf(await pagesIn('Artifact Sets'))
-const characters = withBuffs(charactersOf(await pagesIn('Playable Characters')), await pagesIn('Additional Talents'), versionsOf(readFileSync(new URL('../versions.ts', LISTS), 'utf8'), 'genshin'))
+const today = new Date().toISOString().slice(0, 10)
+const versions = versionsOf(readFileSync(new URL('../versions.ts', LISTS), 'utf8'), 'genshin')
+const knownCharacters = (JSON.parse(readFileSync(new URL('genshin-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
+const characters = withBuffs(outBy(charactersOf(await pagesIn('Playable Characters')), today, knownCharacters), await pagesIn('Additional Talents'), versions)
 save('genshin-sets.json', 'artifact sets', sets, 50)
 save('genshin-characters.json', 'characters', characters, 100)
 

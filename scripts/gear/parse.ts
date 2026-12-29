@@ -77,5 +77,11 @@ export function charactersOf(pages: WikiPage[]): GearCharacter[] {
   return list.sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
+/**
+ * Without characters who aren't out: the wiki's editors mark who is playable by hand, which can be early or a mistake.
+ * New ones need a release date that has come. `known`: names already in the list, which stay.
+ */
+export const outBy = (list: GearCharacter[], today: string, known: string[]) => list.filter((c) => known.includes(c.name) || (!!c.released && c.released <= today))
+
 /** One entry per line, so changes are easy to see. */
 export const linesJson = (list: object[]) => `[\n${list.map((s) => `  ${JSON.stringify(s)}`).join(',\n')}\n]\n`
