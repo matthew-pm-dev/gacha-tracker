@@ -14,7 +14,7 @@ import { useGearScreen } from './useGearScreen'
 
 /** The Loadouts tab: the characters the player added, and one character's builds. `path`: its address. */
 export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId; cfg: GearConfig; path: string; character?: string }) {
-  const screen = useGearScreen(cfg)
+  const screen = useGearScreen(gameId, cfg)
   const navigate = useNavigate()
   const [lists, setLists] = useState<{ sets: GearSet[]; characters: GearCharacter[] } | null>(null)
   useEffect(() => {

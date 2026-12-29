@@ -5,7 +5,7 @@ import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
 import { pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
-import { EmptySlot, PieceBox } from './GearPieces'
+import { EmptySlot, FloatSlots, PieceBox } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import type { GearScreen } from './useGearScreen'
 
@@ -16,8 +16,8 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
   const [saving, setSaving] = useState<Saving>({ slots: {}, name: cfg.ownNames.includes(character) ? undefined : character, open: null, onScreen: false })
   const [name, setName] = useState(names.length ? `Build ${names.length + 1}` : 'Main')
   const [message, setMessage] = useState<GearMessage>({
-    title: `Start with the ${cfg.slots[0].label}`,
-    text: `In the game, open ${character}'s artifacts, then the screen for switching them. Go to the next slot at every beep.`,
+    title: 'Open any slot',
+    text: `In the game, open ${character}'s artifacts and click any of them. Go to another slot at every beep.`,
   })
   const nameBox = useRef<HTMLInputElement>(null)
   const label = (slot: string) => cfg.slots.find((s) => s.id === slot)?.label ?? slot
@@ -46,20 +46,23 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
     if (now.onScreen && p.recommended) void learnRecommended(game.gameId, character, p.recommended)
     const wearer = now.slots[piece.slot]!.wearer
     const note = wearer ? `${wearer} is wearing this one. ` : ''
-    const left = cfg.slots.find((s) => !now.slots[s.id])
-    if (left || complete) sounds.next()
+    const left = cfg.slots.filter((s) => !now.slots[s.id])
+    if (left.length || complete) sounds.next()
     else sounds.found()
-    setMessage({ title: `✓ ${label(piece.slot)}`, text: `${note}${left ? `Click another one to change it, or go on to the ${left.label}.` : 'All slots are filled. Click another one to change it, or save the build.'}`, look: 'match' })
+    setMessage({ title: `✓ ${label(piece.slot)}`, text: `${note}${left.length ? `Click another one to change it, or go on to ${left.length > 1 ? 'another slot' : `the ${left[0].label}`}.` : 'All slots are filled. Click another one to change it, or save the build.'}`, look: 'match', short: `${note}${left.length ? '' : 'All slots are filled. Save it on the page.'}` })
   })
   useEffect(() => work({ kind: 'keep' }, { onState: (s) => onState(s), onDetails: (p) => onDetails(p) }), [work])
   useEffect(() => {
     if (complete) nameBox.current?.select()
   }, [complete])
 
-  const next = cfg.slots.find((s) => !saving.slots[s.id])?.id
   return (
     <>
-      <GearStatus screen={screen} message={message} />
+      <GearStatus
+        screen={screen}
+        message={message}
+        slots={<FloatSlots game={game} slots={cfg.slots.map(({ id }) => ({ slot: id, piece: saving.slots[id]?.piece, look: id === saving.open ? 'open' : saving.slots[id] ? 'done' : undefined, mark: saving.slots[id] && 'added', substats: true }))} />}
+      />
       <div className="build">
         <div className="piece-row">
           {cfg.slots.map(({ id: slot, label }) => {
@@ -67,7 +70,7 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
             const open = slot === saving.open
             return (
               <div key={slot} className={open ? 'piece-slot open' : 'piece-slot'}>
-                <small className="slot-state">{open ? 'Open in the game' : pick ? '✓ Added' : slot === next ? 'Next' : ''}</small>
+                <small className="slot-state">{open ? 'Open in the game' : pick ? '✓ Added' : ''}</small>
                 {pick ? (
                   <PieceBox game={game} piece={pick.piece} />
                 ) : (

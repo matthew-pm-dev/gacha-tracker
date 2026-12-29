@@ -1038,6 +1038,58 @@ dialog.older-content { width: min(560px, calc(100vw - 2rem)); padding: 1.25rem; 
 .gear-status.match > b { color: var(--good); }
 .gear-status.miss { border-left-color: var(--accent); }
 .gear-status.warn { border-left-color: var(--warn); }
+/* The overlay: a small window on top of the game. Everything grows and shrinks with it, and the slots get what's left. */
+html:has(body.floating) { scrollbar-gutter: auto; }
+body.floating { min-width: 0; margin: 0; overflow: hidden; }
+.floating > div:empty::before { content: 'Pick a build to equip, or add one.'; display: block; padding: 1rem; color: var(--muted); }
+.float-status { display: flex; flex-direction: column; height: 100vh; padding: 1vmin 1.6vmin 0.8vmin; background: var(--surface); border-left: clamp(5px, 1.2vw, 12px) solid var(--border); }
+.float-status.match { border-color: var(--good); }
+.float-status.miss { border-color: var(--accent); }
+.float-status.warn { border-color: var(--warn); }
+/* Always equally high, so the slots don't move when the message changes. */
+.float-head { display: flex; flex: none; align-items: center; gap: 0.2rem 3vw; height: clamp(1.7rem, 17vh, 6rem); overflow: hidden; }
+.float-head > b { flex: none; max-width: 70%; font-size: clamp(0.95rem, min(12vh, 6.5vw), 4.2rem); line-height: 1.05; }
+.float-head:has(> p:empty) > b { max-width: 100%; }
+.float-head > p { display: -webkit-box; flex: 1; min-width: 0; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: clamp(0.7rem, min(5vh, 2.5vw), 1.6rem); line-height: 1.2; }
+.match .float-head > b { color: var(--good); }
+.warn .float-head > b, .float-head .wrong { color: var(--warn); }
+.float-status > small { flex: none; padding-top: 0.8vmin; color: var(--muted); font-size: clamp(0.62rem, min(3.6vh, 1.9vw), 1.1rem); line-height: 1.2; }
+.float-status > small.unseen { color: var(--warn); }
+.float-body { flex: 1; min-height: 0; container: slots / size; }
+.float-slots { --text: clamp(0.62rem, min(2.6cqw, 13cqh), 1.1rem); display: grid; grid-template: minmax(0, 27cqw) / repeat(5, minmax(0, 1fr)); align-content: center; gap: 1cqw; height: 100%; margin: 0; padding: 0; font-size: var(--text); line-height: 1.25; list-style: none; }
+.float-slots li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; overflow: hidden; text-align: center; border: 2px solid var(--border); border-radius: min(8px, 2cqw); }
+.float-slots li:only-child { grid-column: 3; }
+.float-slots li.open { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.float-slots li.done { border-color: var(--good); }
+.float-slots li.missed { border-color: var(--warn); }
+.float-slots li.done .brief, .float-slots .mark { color: var(--good); }
+.float-slots li:not(.done) .off, .float-slots small.off, .float-slots .missed :is(.brief, .mark) { color: var(--warn); }
+.float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 1.25 * var(--text) - 8px); flex: none; width: var(--size); height: var(--size); object-fit: contain; }
+.float-slots .slot-icon { padding: 14%; opacity: 0.5; }
+.float-slots .stat-icon { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
+.float-slots .corner { position: absolute; top: 2px; right: 3px; font-size: 1.05em; }
+.float-slots :is(.full, .subs) { display: none; }
+@container slots (max-height: 58px) {
+  .float-slots .brief { display: none; }
+  .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
+}
+/* Room for what the page shows: names, main stat and set. */
+@container slots (min-width: 560px) and (min-height: 185px) {
+  .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, 40cqw); }
+  .float-slots li { padding: 0 0.3em; }
+  .float-slots :is(.set-icon, .slot-icon) { --size: min(17cqw, 100cqh - 9.5 * var(--text)); }
+  .float-slots :is(.brief, .corner) { display: none; }
+  .float-slots .full { display: block; }
+  .float-slots .full > * { display: block; }
+  .float-slots small { font-size: 0.85em; }
+  .float-slots .full small:not(.mark, .off) { color: var(--muted); }
+}
+/* And the substats, while saving. The set makes room for them: its icon is there. */
+@container slots (min-width: 560px) and (min-height: 225px) {
+  .float-slots li:has(.subs) .full small:not(.mark) { display: none; }
+  .float-slots li:has(.subs) .set-icon { --size: min(14cqw, 100cqh - 12.5 * var(--text)); }
+  .float-slots .subs { display: grid; margin-top: 0.3em; text-align: left; font-variant-numeric: tabular-nums; }
+}
 .loadout-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; margin: 0 0 1rem; }
 .loadout-form label { flex: 0 1 20rem; }
 
@@ -1075,6 +1127,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head h2 { margin: 0; font-size: 1.5rem; color: var(--el); }
 .character-head.small { padding: 0.5rem 1rem; }
 .character-head.small .portrait { width: 52px; height: 52px; }
+.share-actions { align-items: center; }
 .character-head.small h2 { font-size: 1.2rem; }
 
 .build-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin-bottom: 0.9rem; }
@@ -1172,6 +1225,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .equip-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .equip-steps li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.6rem; font-size: 0.9rem; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .equip-steps li.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.equip-steps li.missed { border-color: var(--warn); }
 .equip-steps li.done { border-color: var(--good); }
 .equip-steps .set-icon { width: 56px; height: 56px; }
 .equip-steps small { display: block; color: var(--muted); }

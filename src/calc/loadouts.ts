@@ -43,6 +43,17 @@ export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slo
   return [...cfg.slots.map((s) => s.id).filter((s) => main.has(s)), ...off.map((o) => o.slot)]
 }
 
+/**
+ * The slots worth going to next, in any order: players start with whichever is in front in the game. Only the single
+ * pieces wait for the rest, because the filter has to change for them.
+ */
+export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], done: (slot: string) => boolean): string[] {
+  const { off } = filterPlan(cfg, pieces)
+  const left = equipOrder(cfg, pieces).filter((s) => !done(s))
+  const filtered = left.filter((s) => !off.some((o) => o.slot === s))
+  return filtered.length ? filtered : left
+}
+
 /** A character's builds as the player ordered them; ones added since come last. */
 export const sortBuilds = (builds: Loadout[]) => [...builds].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
 

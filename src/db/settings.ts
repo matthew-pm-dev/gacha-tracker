@@ -73,6 +73,8 @@ export interface GameSettings {
   recruitShow: { robots: boolean; threeStars: boolean }
   /** Order of the characters on the Loadouts tab. */
   rosterSort: RosterSort
+  /** Loadouts: opens the overlay on top of the game when sharing starts. */
+  useOverlay: boolean
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -102,6 +104,7 @@ export const GAME_DEFAULTS: GameSettings = {
   customEvents: [],
   recruitShow: { robots: true, threeStars: false },
   rosterSort: 'new',
+  useOverlay: false,
 }
 
 export interface GlobalSettings {

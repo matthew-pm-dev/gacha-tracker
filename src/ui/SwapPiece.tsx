@@ -6,7 +6,7 @@ import type { GearPiece, Loadout } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
-import { PieceBox, PieceCard } from './GearPieces'
+import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { pieceName, pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
@@ -58,7 +58,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
     if (p.details.own && similarNames(p.details.wornBy, character) && p.recommended) void learnRecommended(game.gameId, character, p.recommended)
     sounds.next()
     setChosen(read.piece)
-    setMessage({ title: '✓ Read', text: 'Use it below, or click another one.', look: 'match' })
+    setMessage({ title: '✓ Read', text: 'Press “Use this one” on the page, or click another one.', look: 'match' })
   })
   useEffect(() => work({ kind: 'keep' }, { onState: (s) => onState(s), onDetails: (p) => onDetails(p) }), [work])
 
@@ -68,7 +68,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [l.character, l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
-      <GearStatus screen={screen} message={message} />
+      <GearStatus screen={screen} message={message} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />} />
       <div className="swap" ref={compare}>
         <div>
           <h3>Now</h3>

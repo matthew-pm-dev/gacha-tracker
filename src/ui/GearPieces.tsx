@@ -57,6 +57,67 @@ export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot
   return <img className="set-icon" src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
 }
 
+export interface FloatSlot {
+  slot: string
+  /** Without one: the slot's own picture. */
+  piece?: PieceFacts
+  /** Its main stat, where that isn't always the same. Taken from the piece when its substats are shown. */
+  main?: string
+  /** `missed`: the player went on without putting it on. */
+  look?: 'done' | 'open' | 'missed'
+  /** How it's going, like "equipped". */
+  mark?: string
+  /** A single piece of another set. */
+  off?: boolean
+  /** Also shows the substats, when there's room. */
+  substats?: boolean
+}
+
+/** The slots in the overlay. How large and how detailed goes by the size of the window, all in the CSS (`.float-slots`). */
+export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[] }) {
+  return (
+    <ul className="float-slots">
+      {slots.map(({ slot, piece, main: mainId, look, mark, off, substats }) => {
+        const label = game.cfg.slots.find((s) => s.id === slot)?.label ?? slot
+        const main = game.cfg.mains.find((m) => m.id === (mainId ?? (substats ? piece?.main : undefined)))
+        return (
+          <li key={slot} className={look} aria-current={look === 'open' ? 'step' : undefined}>
+            {piece ? <SetIcon game={game} set={piece.set} slot={slot} /> : <img className="slot-icon" src={gearArt(game.gameId, 'icons', label)} alt="" />}
+            {main && (
+              <span className="corner">
+                <StatIcon game={game} id={main.id} label={main.label} />
+              </span>
+            )}
+            <b className={off ? 'brief off' : 'brief'}>
+              {mark && (look === 'missed' ? '! ' : look && '✓ ')}
+              {label.split(' ')[0]}
+            </b>
+            <span className="full">
+              <b>{label}</b>
+              {main && (
+                <span>
+                  <StatIcon game={game} id={main.id} label="" /> {main.label}
+                </span>
+              )}
+              {piece && <small className={off ? 'off' : undefined}>{piece.set}</small>}
+              {mark && <small className="mark">{look && look !== 'missed' ? `✓ ${mark}` : mark}</small>}
+            </span>
+            {substats && piece && (
+              <span className="subs">
+                {stats(game, piece).subs.map((s) => (
+                  <span key={s.id} className={s.look}>
+                    <StatIcon game={game} id={s.id} label={s.label} /> {s.value} {rolls(s.rolls)}
+                  </span>
+                ))}
+              </span>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 /** A piece like on the game's own card. `used`: the builds that have it. `here`: the build it's shown in. */
 export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string }) {
   const { main, subs } = stats(game, piece)

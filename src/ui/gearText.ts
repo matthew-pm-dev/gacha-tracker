@@ -26,6 +26,8 @@ export interface GearMessage {
   title: string
   text: string
   look?: 'match' | 'miss' | 'warn'
+  /** For the overlay, which has little room: only what the title and the slots don't say. Without it, `text` when it's a warning. */
+  short?: string
 }
 
 /** What to say about a piece that couldn't be read or can't be saved. Null when it's fine so far. */

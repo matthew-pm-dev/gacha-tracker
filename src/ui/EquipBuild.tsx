@@ -1,26 +1,14 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { equipOrder, filterPlan } from '../calc/loadouts'
+import { foundPiece, leftPiece, NEW_SEARCH, openSlot, wornPiece, type Search } from '../calc/equipping'
+import { equipOrder, filterPlan, slotsLeft } from '../calc/loadouts'
 import { learnRecommended } from '../db/loadouts'
 import type { GearPiece } from '../db/types'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
-import { SetIcon, StatIcon } from './GearPieces'
+import { FloatSlots, SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { readingProblem, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
-
-interface Search {
-  found: Record<string, 'found' | 'equipped' | 'already on' | undefined>
-  /** The slot open in the game, as far as known. */
-  slot: string | null
-  /** Wrong pieces seen in this slot, and the most stats one had in common. */
-  checked: number
-  alike: number
-  /** The slot where the player went past the match without putting it on. */
-  passed: string | null
-  /** The set of the last piece seen, when it isn't the one to look for. */
-  wrongSet: string | null
-}
 
 /** Helps find a build's pieces: says for every one the player clicks whether it's the right one. */
 export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDone }: { game: GearGame; character: string; pieces: GearPiece[]; screen: GearScreen; onSwap: (slot: string) => void; onDone: () => void }) {
@@ -29,26 +17,34 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
   // As they were at the start.
   const [{ pieces, order, plan }] = useState(() => ({ pieces: Object.fromEntries(list.map((p) => [p.slot, p])), order: equipOrder(cfg, list), plan: filterPlan(cfg, list) }))
   const label = (slot: string | null) => cfg.slots.find((s) => s.id === slot)?.label ?? 'slot'
-  const [work, setWork] = useState<Search>({ found: {}, slot: null, checked: 0, alike: 0, passed: null, wrongSet: null })
-  const [message, setMessage] = useState<GearMessage>({ title: `Go to the ${label(order[0])}`, text: 'Click the first artifact in the list, and the next one at every beep.' })
+  const [work, setWork] = useState<Search>(NEW_SEARCH)
+  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: 'Click the first artifact in its list, and the next one at every beep.' })
   const lastBack = useRef(-Infinity)
   /** The main stat, in slots where it can differ. Only information: the page doesn't advise filtering for it. */
   const mainOf = (slot: string) => ((cfg.slots.find((s) => s.id === slot)?.mains.length ?? 0) > 1 ? cfg.mains.find((m) => m.id === pieces[slot].main) : undefined)
   const isOff = (slot: string) => plan.off.some((o) => o.slot === slot)
 
   function whatNext(w: Search, equipFirst: boolean): string {
-    const slot = order.find((s) => !w.found[s])
-    if (!slot) return equipFirst ? 'Equip it. That was the last one!' : 'That was the last one!'
-    const how = isOff(slot) ? ` for a ${pieces[slot].set} piece, with the filter off or changed` : plan.sets.length > 1 ? ` for a ${pieces[slot].set} piece` : ''
-    return `${equipFirst ? 'Equip it, then go' : 'Go'} to the ${label(slot)}${how}.`
+    const left = slotsLeft(cfg, list, (s) => !!w.found[s])
+    if (!left.length) return equipFirst ? 'Equip it. That was the last one!' : 'That was the last one!'
+    const [slot] = left
+    const filter = isOff(slot) && plan.sets.length > 0 ? ', with the filter off or changed' : ''
+    const where = left.length > 1 ? `another slot${filter}` : `the ${label(slot)}${isOff(slot) || plan.sets.length > 1 ? ` for a ${pieces[slot].set} piece` : ''}${filter}`
+    return `${equipFirst ? 'Equip it, then go' : 'Go'} to ${where}.`
   }
 
-  function goBack(slot: string) {
-    setWork({ ...work, slot, found: { ...work.found, [slot]: undefined }, checked: 0, alike: 0, passed: slot, wrongSet: null })
+  /** What the overlay adds to a match: only what the slots don't show. */
+  function short(w: Search): string {
+    const [slot] = slotsLeft(cfg, list, (s) => !!w.found[s])
+    return !slot ? 'That was the last one!' : isOff(slot) && plan.sets.length > 0 ? 'Then turn the filter off for the rest.' : ''
+  }
+
+  function goBack(w: Search, slot: string) {
+    setWork({ ...w, slot, found: { ...w.found, [slot]: undefined }, checked: 0, alike: 0, passed: slot, wrongSet: null })
     // The piece after a match that went by quickly is read at almost the same time.
     if (performance.now() - lastBack.current > 400) sounds.back()
     lastBack.current = performance.now()
-    setMessage({ title: '← Go back!', text: `You went past the right ${label(slot)} without equipping it.`, look: 'warn' })
+    setMessage({ title: '← Go back!', text: `You went past the right ${label(slot)} without equipping it.`, look: 'warn', short: '' })
   }
 
   const onState = useEffectEvent((s: GearState) => {
@@ -62,24 +58,27 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
     }
     if (p.answer === 'match') {
       const slot = p.found!
-      if (s.late) return goBack(slot)
-      const now: Search = { slot, found: { ...work.found, [slot]: 'found' }, checked: 0, alike: 0, passed: null, wrongSet: null }
+      const w = openSlot(work, slot)
+      if (s.late) return goBack(w, slot)
+      const now = foundPiece(w, slot)
       setWork(now)
       sounds.found()
-      setMessage({ title: '✓ This one!', text: whatNext(now, true), look: 'match' })
+      setMessage({ title: '✓ This one!', text: whatNext(now, true), look: 'match', short: short(now) })
       return
     }
     const slot = p.slot ?? work.slot
+    const w = openSlot(work, slot)
+    if (w !== work) setWork(w)
     // Another piece in the same slot, and the right one was never seen being put on.
-    if (slot && (work.found[slot] === 'found' || work.passed === slot)) return goBack(slot)
-    if (slot && work.found[slot]) return
+    if (slot && (w.found[slot] === 'found' || w.passed === slot)) return goBack(w, slot)
+    if (slot && w.found[slot]) return
     if (slot && !pieces[slot]) {
       sounds.problem()
-      setMessage({ title: 'Not in this build', text: `The build has nothing for the ${label(slot)}. ${whatNext(work, false)}`, look: 'warn' })
+      setMessage({ title: 'Not in this build', text: `The build has nothing for the ${label(slot)}. ${whatNext(w, false)}`, look: 'warn', short: `It has nothing for the ${label(slot)}.` })
       return
     }
-    const same = slot === work.slot
-    setWork({ ...work, slot, passed: null, wrongSet: same ? work.wrongSet : null, checked: same ? work.checked + 1 : 1, alike: Math.max(same ? work.alike : 0, p.alike ?? 0) })
+    const same = slot === w.slot
+    setWork({ ...w, slot, passed: null, wrongSet: same ? w.wrongSet : null, checked: same ? w.checked + 1 : 1, alike: Math.max(same ? w.alike : 0, p.alike ?? 0) })
     sounds.next()
     setMessage({ title: 'Next', text: `Not this one. Looking for the ${label(slot)}.`, look: 'miss' })
   })
@@ -91,11 +90,15 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
       if (work.slot === slot && !work.found[slot] && work.passed !== slot && pieces[slot]) setWork({ ...work, wrongSet: set === pieces[slot].set ? null : set })
       return
     }
-    if (!p.found || work.found[p.found] !== 'found' || !p.own) return
+    const slot = p.found
+    if (!slot) return
+    if (!p.own) return setWork(leftPiece(work, slot))
     if (p.recommended) void learnRecommended(game.gameId, character, p.recommended)
-    const now: Search = { ...work, found: { ...work.found, [p.found]: p.putOn ? 'equipped' : 'already on' } }
+    if (work.found[slot] && work.found[slot] !== 'found') return
+    const now = wornPiece(work, slot, !!p.putOn)
     setWork(now)
-    setMessage({ title: p.putOn ? '✓ Equipped' : '✓ Already on', text: whatNext(now, false), look: 'match' })
+    // They may be in another slot by now, with its own message.
+    if (work.open === slot) setMessage({ title: p.putOn ? '✓ Equipped' : '✓ Already on', text: whatNext(now, false), look: 'match', short: short(now) })
   })
   useEffect(
     () =>
@@ -107,7 +110,8 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
   )
 
   const done = order.every((s) => work.found[s])
-  const now = work.slot && pieces[work.slot] && !work.found[work.slot] ? work.slot : order.find((s) => !work.found[s])
+  // Only the slot that's open: any other one can come next.
+  const now = work.slot && pieces[work.slot] && !work.found[work.slot] ? work.slot : null
   const slotNames = (slots: string[]) => slots.map((s) => label(s).split(' ')[0]).join(', ')
   return (
     <>
@@ -144,7 +148,20 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
           </div>
         )}
       </div>
-      <GearStatus screen={screen} message={message}>
+      <GearStatus
+        screen={screen}
+        message={message}
+        slots={<FloatSlots game={game} slots={cfg.slots.filter((s) => pieces[s.id]).map(({ id }) => ({ slot: id, piece: pieces[id], main: mainOf(id)?.id, off: isOff(id), look: work.found[id] ? 'done' : id === now ? 'open' : work.missed.includes(id) ? 'missed' : undefined, mark: work.found[id] ?? (work.missed.includes(id) ? 'not equipped' : undefined) }))} />}
+        note={
+          work.wrongSet && now && message.look === 'miss' ? (
+            <span className="wrong">
+              Wrong set. You need <b>{pieces[now].set}</b>.
+            </span>
+          ) : work.missed.length > 0 && message.look !== 'warn' ? (
+            <span className="wrong">Not equipped: {slotNames(work.missed)}</span>
+          ) : undefined
+        }
+      >
         {work.wrongSet && work.slot && message.look === 'miss' && (
           <p className="gear-wrong">
             Wrong set: this is {work.wrongSet}. You need <b className="unit">{pieces[work.slot].set}</b>.{!isOff(work.slot) && ' Check the set filter.'}
@@ -163,7 +180,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
         {order.map((slot) => {
           const main = mainOf(slot)
           return (
-            <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
+            <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : work.missed.includes(slot) ? 'missed' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
               <SetIcon game={game} set={pieces[slot].set} slot={slot} />
               <span>
                 <b>{label(slot)}</b>
@@ -174,6 +191,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
                 )}
                 <small className={isOff(slot) ? 'off' : undefined}>{pieces[slot].set}</small>
                 {work.found[slot] && <small className="mark">✓ {work.found[slot]}</small>}
+                {work.missed.includes(slot) && <small className="off">Not equipped</small>}
               </span>
             </li>
           )

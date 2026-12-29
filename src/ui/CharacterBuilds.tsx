@@ -7,7 +7,7 @@ import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
-import { ShareButton } from './GearStatus'
+import { OverlaySwitch, ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
 import { SortableCards } from './SortableCards'
@@ -65,7 +65,12 @@ export function CharacterBuilds({ game, character, builds, gear, screen, onBack 
           <h2>{open?.kind === 'save' ? `New build for ${character.name}` : opened ? `${open!.kind === 'equip' ? 'Equip' : 'Swap'}: ${opened.name}` : character.name}</h2>
           {!open && <span>{own.length === 1 ? '1 build' : `${own.length} builds`}</span>}
         </div>
-        {(open || screen.sharing) && <ShareButton screen={screen} />}
+        {(open || screen.sharing) && (
+          <div className="recruit-actions share-actions">
+            <OverlaySwitch screen={screen} />
+            <ShareButton screen={screen} />
+          </div>
+        )}
         {!open && canShareScreen() && (
           <button type="button" className="primary" onClick={() => start({ kind: 'save' }, true)}>
             + Add build

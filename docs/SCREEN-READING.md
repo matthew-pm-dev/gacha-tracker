@@ -40,7 +40,7 @@ The browser tab's icon has a blue dot (`public/favicon-sharing.svg`), for when a
 - It can't be closed without stopping, and pushes the page down instead of covering it. Anything `sticky` at the top needs
   `var(--sharing-bar)` added to its `top`.
 - Blue on purpose: red, orange and yellow mean that something is wrong.
-- A web page can't draw on the game or around it. Only an always-on-top window could ("Not tried yet").
+- A web page can't draw on the game or around it. Only an always-on-top window can: `src/lib/floating.ts`, used by the Loadouts tab ([LOADOUTS.md](LOADOUTS.md)).
 
 ## Speed
 
@@ -159,7 +159,6 @@ Tried on an affected Windows: the entire screen left Explorer's work per window 
 ## Not tried yet
 
 - **Comparing shapes instead of reading text**, for digits and fixed labels in a known font. Probably faster and steadier.
-- **Results on top of the game**, in a small always-on-top window.
 
 ## Before starting a new reader
 

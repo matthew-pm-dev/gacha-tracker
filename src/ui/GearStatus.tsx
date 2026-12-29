@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { canFloat } from '../lib/floating'
 import { canShareScreen } from '../lib/screen'
 import type { GearMessage } from './gearText'
 import { LeakNote } from './LeakNote'
@@ -30,8 +32,29 @@ export function ShareButton({ screen }: { screen: GearScreen }) {
   )
 }
 
-/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. */
-export function GearStatus({ screen, message, children }: { screen: GearScreen; message: GearMessage; children?: ReactNode }) {
+/**
+ * Whether the overlay, a small window that stays on top of the game, comes and goes with the sharing. It has its own X.
+ * After that, or when the browser didn't open it, there's a button to get it back.
+ */
+export function OverlaySwitch({ screen }: { screen: GearScreen }) {
+  if (!canShareScreen() || !canFloat()) return null
+  return (
+    <>
+      <button type="button" role="switch" aria-checked={screen.useOverlay} className="switch" title="Shows what to do in a small window on top of the game" onClick={() => screen.setUseOverlay(!screen.useOverlay)}>
+        Use overlay
+        <span className="track" aria-hidden="true" />
+      </button>
+      {screen.sharing && screen.useOverlay && screen.overlayGone && (
+        <button type="button" onClick={() => void screen.openOverlay()}>
+          Reopen overlay
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. `slots` and `note`: for the overlay, the slots and what's wrong with the piece that's open. */
+export function GearStatus({ screen, message, slots, note, children }: { screen: GearScreen; message: GearMessage; slots: ReactNode; note?: ReactNode; children?: ReactNode }) {
   const status = describe(screen, message)
   useEffect(() => {
     const before = document.title
@@ -48,6 +71,21 @@ export function GearStatus({ screen, message, children }: { screen: GearScreen; 
         <p>{status.text}</p>
         {status === message && children}
       </div>
+      {screen.floating &&
+        createPortal(
+          <div className={`float-status ${status.look ?? ''}`}>
+            <div className="float-head">
+              <b>{status.title}</b>
+              <p>{(status === message && note) || (status.short ?? (status.look === 'warn' && status.text))}</p>
+            </div>
+            <div className="float-body">{slots}</div>
+            <small className={screen.state.kind === 'nothing' ? 'unseen' : undefined}>
+              {screen.state.kind === 'nothing' ? "Can't see an artifact's stats. If one is open, move this window off them." : "Don't cover the artifact's stats or the Equip button, or the app can't read them."}
+            </small>
+          </div>,
+          screen.floating,
+        )}
+      {screen.useOverlay && <p className="hint">The overlay needs the game in borderless. In true fullscreen, the game may cover it.</p>}
       {!screen.sharing && <LeakNote />}
       {screen.sharing && (
         <p className="hint">

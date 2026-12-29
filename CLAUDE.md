@@ -65,7 +65,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `customevents.ts`: the user's own events, their repeats, duplicates of listed ones
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
-- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one
+- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one · `equipping.ts`: the ones found and put on
 - `heldart.ts`: when the art behind an Overview card is resized
 - `backupstatus.ts`: when the last backup is too old
 - `entries.ts`: merging a banner's several entries, and taking them apart again
@@ -73,7 +73,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
-**`src/lib/`**: money, dates, exchange rates, ids, reloading a page older than the site (`updates.ts`), looking at a shared window (`screen.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
+**`src/lib/`**: money, dates, exchange rates, ids, reloading a page older than the site (`updates.ts`), looking at a shared window (`screen.ts`), a small window on top of other apps (`floating.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `EventTip.tsx`: an event's row there, with its tooltip · `CardSizeButton.tsx`: how long its cards get · `CardArt.tsx`: the art behind a card, which holds still when the card gets shorter · `CardGraphics.tsx`: the switch and slider for the art behind the cards · `SortableCards.tsx`: cards that can be dragged into another order (also a character's builds) · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings

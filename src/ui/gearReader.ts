@@ -57,6 +57,8 @@ export interface SeenPiece {
   is?: { set: string; slot: string }
   /** For a match, watched while it's on screen: whether the character wears it. */
   own?: boolean
+  /** For a match: it went off the screen, and `own` is how it was at the very end. */
+  left?: boolean
   /** It was put on while the app watched. */
   putOn?: boolean
   /** Substats the game recommends for the character on screen (true) or not (false), as far as this piece shows. */
@@ -68,7 +70,10 @@ export interface SeenPiece {
 export type GearState =
   | { kind: 'idle'; note?: string }
   | { kind: 'starting' }
+  /** No artifact in view: another screen is open, or something covers it. */
   | { kind: 'nothing' }
+  /** One is in view again. */
+  | { kind: 'back' }
   | { kind: 'paused' }
   | { kind: 'error'; message: string }
   /** `late`: the player has already gone on to another piece. */
@@ -83,6 +88,8 @@ interface Current extends SeenPiece {
   reading: boolean
   detailsAt: number
   detailsTries: number
+  /** For a match that isn't worn yet: the newest picture of the button. */
+  button?: ImageData
 }
 
 type Readers = Awaited<ReturnType<typeof openReaders>>
@@ -114,7 +121,8 @@ export class GearReader {
     this.onDetails = onDetails
   }
 
-  async start(): Promise<boolean> {
+  /** `onShared`: straight after the player picked what to share, before the rest is ready. */
+  async start(onShared?: () => void): Promise<boolean> {
     if (this.asking) return false
     this.stop()
     const run = this.run
@@ -134,6 +142,7 @@ export class GearReader {
         return false
       }
       this.shared = shared
+      onShared?.()
       warnIfLeaking(shared)
       this.used = performance.now()
       this.onState({ kind: 'starting' })
@@ -209,11 +218,13 @@ export class GearReader {
     const stars = findStars(picture.data, picture.width, picture.height, scale)
     if (!stars) {
       if (++this.missing === GONE_AFTER) {
+        void this.lastLook(this.current)
         this.current = null
         this.onState({ kind: 'nothing' })
       }
       return
     }
+    if (this.missing >= GONE_AFTER) this.onState({ kind: 'back' })
     this.missing = 0
     const cur = this.current
     const { width, height } = picture
@@ -223,6 +234,7 @@ export class GearReader {
         n: 0, stars: stars.count, level: null, slot: null, lines: Array.from({ length: this.cfg.substatCount }, () => null), since: began, tries: 0,
         picture, starsY: stars.y, scale, blended: 1, odd: 0, reading: false, detailsAt: 0, detailsTries: 0,
       }
+      void this.lastLook(cur)
       this.current = next
       this.used = began
       void this.read(next)
@@ -233,6 +245,7 @@ export class GearReader {
       if (!cur.answer && !cur.reading) void this.read(cur)
       if (cur.answer === 'read' && !cur.details?.final && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS)
         void this.readDetails(cur)
+      if (cur.answer === 'match' && !cur.own) cur.button = this.shared.grabPart(WEAR_BUTTON)?.picture
       if (cur.answer === 'match' && !cur.own && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS) void this.checkWorn(cur)
       // Reading the name takes the readers' time, so while the filter seems right it waits until the player stops at a piece.
       if (cur.answer === 'miss' && !cur.is && !cur.reading && cur.detailsTries < SET_TRIES && began - cur.detailsAt > DETAILS_EVERY_MS && (cur.slot !== this.rightSetIn || began - cur.since > SET_AFTER_MS))
@@ -377,6 +390,21 @@ export class GearReader {
     } finally {
       p.reading = false
     }
+  }
+
+  /** A match went off the screen before it was seen being worn: how was its button at the very end? */
+  private async lastLook(p: Current | null) {
+    const { button } = p ?? {}
+    if (!p || !button || p.own) return
+    const { run, job } = this
+    p.button = undefined
+    const { width, height } = button
+    const own = matchOwn(this.cfg, await (await this.readers!).read(cutLine(button.data, width, height, { x: 0, y: 0, w: width, h: height }, true)))
+    if (run !== this.run || job !== this.job || own === null) return
+    p.putOn = own && p.own === false
+    p.own = own
+    p.left = true
+    this.onDetails(p)
   }
 
   /** The rest of the panel, and the substats a second time. Not needed to tell pieces apart, so it comes after the answer. */

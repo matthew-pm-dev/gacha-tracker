@@ -78,4 +78,4 @@ and the job fails: a wrong list would promise guarantees that aren't there.
 - **When updates stop**, it opens a GitHub issue (`staleProblems`): after 45 days without a change to the source's recruitment file, or 120 days without new operators. Closing it means "seen"; it closes by itself once updates come in.
 - Why those numbers, from the source's history since December 2023: its file changes about every 14 days, at most 36 apart. Operators are added about every 92 days, at most 105 apart, in mid January, April, July and October.
 
-**Later:** results on top of the game (a small always-on-top window), for people with one screen.
+**Later:** results on top of the game (a small always-on-top window, which the Loadouts tab has: `src/lib/floating.ts`), for people with one screen.

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { exportData, importData, parseBackup } from './backup'
 import { db } from './db'
@@ -104,6 +104,14 @@ describe('build details', () => {
     expect(filterPlan(cfg, two)).toEqual({ sets: [{ set: 'A', slots: ['flower', 'sands'] }, { set: 'B', slots: ['plume', 'circlet'] }], off: [{ set: 'C', slot: 'goblet' }] })
     expect(equipOrder(cfg, two)).toEqual(['flower', 'plume', 'sands', 'circlet', 'goblet'])
     expect(equipOrder(cfg, [piece('circlet', 'B'), piece('flower', 'A')])).toEqual(['flower', 'circlet'])
+  })
+  it('leaves the order of the slots to the player, but for single pieces', () => {
+    const left = (...done: string[]) => slotsLeft(cfg, four, (s) => done.includes(s))
+    expect(left()).toEqual(['plume', 'sands', 'goblet', 'circlet'])
+    expect(left('goblet', 'sands')).toEqual(['plume', 'circlet'])
+    expect(left('plume', 'sands', 'goblet', 'circlet')).toEqual(['flower'])
+    expect(left('plume', 'sands', 'goblet', 'circlet', 'flower')).toEqual([])
+    expect(slotsLeft(cfg, [piece('flower', 'A'), piece('sands', 'B')], () => false)).toEqual(['flower', 'sands'])
   })
   it('suggests a name for a duplicate', () => {
     expect(copyName('Main', ['Main'])).toBe('Main (1)')
