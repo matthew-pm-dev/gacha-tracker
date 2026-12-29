@@ -139,7 +139,7 @@ describe("Echoes of War's cycles", () => {
       ['Echoes of War: Cycle of Checks II', '2030-03-27T04:00:00-05:00', '2030-04-03T04:00:00-05:00', undefined],
       ['Echoes of War: Cycle of Checks III', '2030-04-03T04:00:00-05:00', patch.end, undefined],
     ])
-    expect(cycles.every((e) => e.section === 'endgame' && e.series === 'Echoes of War' && e.nextOnly)).toBe(true)
+    expect(cycles.every((e) => e.section === 'endgame' && e.series === 'Echoes of War' && e.hiddenEarly)).toBe(true)
   })
   it("keeps the stages it knew when the wiki can't be read, and leaves other events alone", () => {
     const season = get('Echoes of War: Season of Tests')

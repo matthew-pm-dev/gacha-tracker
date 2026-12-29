@@ -355,7 +355,7 @@ export function splitSeasons(events: GameEvent[], stages: Record<string, string[
       const name = `Echoes of War: Cycle of ${season[2]} ${'I'.repeat(i + 1)}`
       const end = starts[i + 1] ?? e.end
       const reward = stages[season[1]]?.[i] || old.find((o) => o.name === name)?.reward
-      return { name, section: e.section, start, ...(end && { end }), ...(reward && { reward }), series: e.series, nextOnly: true }
+      return { name, section: e.section, start, ...(end && { end }), ...(reward && { reward }), series: e.series, hiddenEarly: true }
     })
   })
 }

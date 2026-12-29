@@ -323,9 +323,10 @@ Untagged spending events should be caught by text too ("purchasing Monochromes",
 
 - **Echoes of War shows the cycle, not the season** (asked for by the user). A season (3 to 4 weeks, two per patch, back to back) has three cycles, each with three stages of its own, and stars start over with each. The last one ends with the season, so the season itself isn't listed.
   - Dates are worked out (`splitSeasons`): the second and third cycle start 7 and 14 days after the season, at 04:00; the third lasts until the season ends. The season's dates come from the notes, which don't give the cycles' own. The job reports it when they stop saying "3 cycles".
-  - **Don't use the wiki's dates for the cycles**: checked for all eight seasons on 2026-12-29, both of 1.7's were a day early. The dates in its list of stages are right, and match the rule in every season.
+  - **Don't use the wiki's dates for the cycles**: checked for all eight seasons on 2026-12-29, both of 1.7's were a day early. The dates in its list of stages are better, but only cover stages that are new.
+  - **The 7 days are an assumption** (accepted by the user 2026-12-29): no official source has the cycles' dates. New stages opened on the expected day in the second cycle of seven of the eight seasons (the other had none there), but in the third only in the first season. Wrong in game? Correct `splitSeasons`.
   - The stages, under the name, are from the wiki's `Echoes of War` page (`{{EoW season}}`). Without it a cycle is listed without them. The season's 300 Oroberyl isn't shown: it's only for new stages, spread over the cycles.
-  - Of the cycles to come, only the next one is listed (`nextOnly`).
+  - The next cycle is hidden until 2 days before it starts (`hiddenEarly`; asked for by the user), to keep the list short.
 - Hidden: banners and Combat Drills, Protocol Pass, permanent and beginner activities, Return, giveaways by mail, Discord and other community events.
 - Weekly chores left out as minor, mostly done along with the dailies: Stock Bill shops. Etchspace Salvage is a defunct legacy mode.
 - **Delver of the Cryptic**: the stages are permanent, but a limited event comes with each new set. The notes give its start and no end; it's taken to end with the patch (decided 2026-12-25). Esoteric Mycology (1.7) is the last set; a new version is promised for 2.X, and the same rule should apply.
