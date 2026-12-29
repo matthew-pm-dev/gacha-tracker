@@ -30,7 +30,7 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 
 ## Art behind the cards
 
-One picture per game, the same in every view: `src/assets/overview/<game>.webp`, with the part that stays in view in `src/games/cardart.ts`. `gameCard` (`src/ui/artBackground.ts`) puts it on a card; a new view uses that too. Shared snapshots stay plain.
+One picture per game, the same in every view: `src/assets/overview/<game>.webp`, with the part that stays in view in `src/games/cardart.ts`. `gameCard` (`src/ui/artBackground.ts`) puts it on a card, with a `CardArt` inside that draws it; a new view uses both. Shared snapshots stay plain.
 
 - **It's polish, and reading at a glance goes first.** The dimming (`--art-dim` in `index.css`) is the same on the whole card, because there's text everywhere; a fade to one side, as on the Pull tracker, doesn't work here.
 - **The user's choice** (2026-12-28, `CardGraphics.tsx`, setting `cardGraphics`, the same for all views): a Graphics switch above the cards, and a gear with a brightness slider. It starts full, and only goes down: full is the brightest that keeps text readable. The controls sit in the gap above the cards and take no space of their own.
@@ -38,6 +38,7 @@ One picture per game, the same in every view: `src/assets/overview/<game>.webp`,
 - **What makes a good picture:** one clear shape and calm areas around it. Groups of characters and small details slow down reading, even at good contrast. No titles or logos (crop them off).
 - Cards are cut from wide (Spending) to tall (Events, with a large card size), so check both: the subject has to work in each.
 - **Very tall cards:** the art grows with the card up to 850px and fades out over the last 150. Chosen by looking at 43 pictures at growing heights (2026-12-28): nearly all still work at 800, pairs and groups lose someone at the sides from about 900, and by 1000 to 1200 many lose half their subject.
+- **It holds still when a card gets shorter** (asked for by the user, 2026-12-28): ticking off an event only crops the art at the bottom, because rescaling it each time was jarring. It's fitted to the card again, at once, when the card size setting or the width changes, when the card outgrows it, and on the next visit. When the card is more than a quarter shorter it catches up smoothly. Rules in `src/calc/heldart.ts`.
 - Dimmed with the page's color rather than the card's: more of the art shows at the same contrast.
 
 ## Testing

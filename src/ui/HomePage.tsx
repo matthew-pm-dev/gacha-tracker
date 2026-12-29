@@ -20,6 +20,7 @@ import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
 import { gameCard } from './artBackground'
+import { CardArt } from './CardArt'
 import { CardGraphics } from './CardGraphics'
 import { CardSizeButton } from './CardSizeButton'
 import { useNow, useToday } from './hooks'
@@ -263,6 +264,7 @@ export function HomePage() {
             const hasPlayer = (pass && pass.expiresOn) || bp || pulls
             const card = (
               <Link to={`/game/${game.id}`} {...gameCard(game.id, graphics.on)}>
+                {graphics.on && <CardArt />}
                 <h2>{game.name}</h2>
                 {count ? (
                   <>
