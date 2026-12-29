@@ -3,7 +3,6 @@ import type { GearConfig } from '../games/gear/types'
 import { prepareOcr } from '../lib/ocr'
 import { allowSounds, closeSounds } from '../lib/sounds'
 import { GearReader, type GearJob, type GearState, type SeenPiece } from './gearReader'
-import { setNotice } from './notices'
 
 interface Listener {
   onState?: (s: GearState) => void
@@ -29,9 +28,7 @@ export function useGearScreen(cfg: GearConfig) {
       (p) => listener.current?.onDetails(p),
     )
     reader.current = r
-    return () => {
-      if (r.close()) setNotice('Screen sharing stopped, because you left the Loadouts tab.')
-    }
+    return () => r.close('because you left the Loadouts tab')
   }, [cfg])
 
   useEffect(() => {

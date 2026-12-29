@@ -9,6 +9,7 @@ pull autofill (4.6 in [PLAN.md](../PLAN.md)) and other utilities. How that helpe
 | Piece | Where | Notes |
 |---|---|---|
 | Sharing a window | `shareWindow` in `src/lib/screen.ts` | Knows nothing about any game. Calls back 5 times a second (or as often as asked), also while the app's tab is hidden |
+| Showing that it's on | `src/ui/SharingBar.tsx` | Nothing to do: `shareWindow` turns on the bar and the tab icon's dot. See below |
 | Reading text | `readLine` in `src/lib/ocr.ts` | One line at a time; `only` limits the characters |
 | The loop | `src/ui/recruitReader.ts` | Made for recruitment. `gearReader.ts` is the second one: quicker, with several text readers and combined pictures. The better start for text that changes fast |
 | Finding things in a picture | `src/calc/recruitscreen.ts` | Pure functions on pixels, so they can be tested |
@@ -26,6 +27,20 @@ pull autofill (4.6 in [PLAN.md](../PLAN.md)) and other utilities. How that helpe
 5. **Report** only changes, and always say what is and isn't being read.
 
 Report the quick things first. Picks felt laggy only because they waited for the timer's text.
+
+## The sharing bar
+
+While anything is shared, every page has a blue bar on top: what is shared (the entire screen, a window), what for, and a stop button.
+The browser tab's icon has a blue dot (`public/favicon-sharing.svg`), for when another tab is in front.
+
+- It follows `shareWindow`, so a new feature gets it by itself. Never call `getDisplayMedia` anywhere else. `usedFor` is the name in the bar.
+- Its button calls `onEnd(true)`: clean up as for any other end, but without a message that sharing was stopped in the browser.
+- **When sharing stops**, however that happens, the bar turns a bit darker, says so for 3 seconds and slides up. The seconds only count while the
+  page can be seen. When the app stops it by itself, give `stop` the reason ("because you left the Loadouts tab"): the bar shows it.
+- It can't be closed without stopping, and pushes the page down instead of covering it. Anything `sticky` at the top needs
+  `var(--sharing-bar)` added to its `top`.
+- Blue on purpose: red, orange and yellow mean that something is wrong.
+- A web page can't draw on the game or around it. Only an always-on-top window could ("Not tried yet").
 
 ## Speed
 

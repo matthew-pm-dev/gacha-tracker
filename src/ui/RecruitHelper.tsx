@@ -8,7 +8,6 @@ import type { GameId } from '../games/types'
 import { prepareOcr } from '../lib/ocr'
 import { canShareScreen } from '../lib/screen'
 import { LeakNote } from './LeakNote'
-import { setNotice } from './notices'
 import { ScreenshotButton } from './ScreenshotButton'
 import { RecruitReader, type ReaderState } from './recruitReader'
 
@@ -70,9 +69,7 @@ export function RecruitHelper({ gameId, cfg }: { gameId: GameId; cfg: RecruitCon
       (now) => setPicked((old) => (old.join() === now.join() ? old : now)),
     )
     reader.current = r
-    return () => {
-      if (r.close()) setNotice('Screen sharing stopped, because you left the Utilities tab.')
-    }
+    return () => r.close('because you left the Utilities tab')
   }, [cfg])
 
   const known = tagsOf(state)

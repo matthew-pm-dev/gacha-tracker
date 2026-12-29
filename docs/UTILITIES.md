@@ -62,8 +62,8 @@ Both tick boxes are remembered (`recruitShow` in the game's settings).
 - Not covered: the game sometimes drops a picked tag, less often with a longer timer, and the guarantee goes with it. The app says so.
 - Compared with the wiki's 4★ and 5★ lists on 2026-12-26: 82 of 91 entries the same. The other 9 differ only by operators the wiki's July 2025 lists leave out and the game's list has.
 
-**When sharing stops.** Leaving the Utilities tab stops it, and a bar on the next page says so (`setNotice` in
-`src/ui/notices.ts`, for any page). Closing the game ends it too. The last results stay on screen however it stops, until a new share or screenshot. After 10
+**When sharing stops.** The bar on top of the page has a stop button too ([SCREEN-READING.md](SCREEN-READING.md)). Leaving the Utilities tab stops it, and that bar says so
+before it slides away. Closing the game ends it too. The last results stay on screen however it stops, until a new share or screenshot. After 10
 minutes without new tags a popup asks whether to stop, and again after another 10; it goes away by itself when new tags come in.
 
 **Limits.** The window has to be picked again for each session (browsers don't remember it). The game can't be minimized. Phones can't share a window, but can read a screenshot.

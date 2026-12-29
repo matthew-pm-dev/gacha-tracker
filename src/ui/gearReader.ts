@@ -121,10 +121,11 @@ export class GearReader {
     try {
       this.asking = true
       const shared = await shareWindow(
+        'Loadouts',
         () => this.tick(),
-        () => {
+        (inApp) => {
           this.stop()
-          this.onState({ kind: 'idle', note: 'Sharing ended.' })
+          this.onState({ kind: 'idle', note: inApp ? undefined : 'Sharing ended.' })
         },
         PER_SECOND,
       ).finally(() => (this.asking = false))
@@ -153,9 +154,9 @@ export class GearReader {
     }
   }
 
-  stop() {
+  stop(why?: string) {
     this.run++
-    this.shared?.stop()
+    this.shared?.stop(why)
     this.shared = null
     this.current = this.last = null
     this.missing = 0
@@ -179,19 +180,18 @@ export class GearReader {
     return this.current ?? this.last
   }
 
-  close(): boolean {
-    const sharing = !!this.shared
-    this.stop()
+  /** For leaving the page. `why`: for the sharing bar. */
+  close(why?: string) {
+    this.stop(why)
     this.readers?.then((r) => r.close()).catch(() => {})
     this.readers = null
     this.ready = false
-    return sharing
   }
 
   private tick() {
     if (!this.shared || !this.ready) return
     if (performance.now() - this.used > FORGOTTEN_MS) {
-      this.stop()
+      this.stop('because nothing was read for 10 minutes')
       this.onState({ kind: 'idle', note: 'Sharing stopped by itself, because nothing was read for 10 minutes.' })
       return
     }

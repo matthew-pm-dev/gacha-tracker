@@ -123,10 +123,11 @@ export class RecruitReader {
     try {
       this.asking = true
       const shared = await shareWindow(
+        'Recruitment helper',
         () => void this.tick(),
-        () => {
+        (inApp) => {
           this.stop()
-          this.onState({ kind: 'idle', note: 'Sharing ended: the game was closed, or sharing was stopped in the browser.' })
+          this.onState({ kind: 'idle', note: inApp ? undefined : 'Sharing ended: the game was closed, or sharing was stopped in the browser.' })
         },
       ).finally(() => (this.asking = false))
       if (run !== this.run) {
@@ -153,20 +154,18 @@ export class RecruitReader {
     this.onForgotten(false)
   }
 
-  stop() {
+  stop(why?: string) {
     this.run++
     this.onForgotten(false)
-    this.shared?.stop()
+    this.shared?.stop(why)
     this.shared = null
     this.forget()
   }
 
-  /** For leaving the page. True when that stopped the sharing. */
-  close(): boolean {
-    const sharing = !!this.shared
-    this.stop()
+  /** For leaving the page. `why`: for the sharing bar. */
+  close(why?: string) {
+    this.stop(why)
     closeOcr()
-    return sharing
   }
 
   async readFile(file: Blob) {

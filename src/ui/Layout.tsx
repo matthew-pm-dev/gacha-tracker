@@ -11,6 +11,7 @@ import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '
 import { DuplicateNotice } from './DuplicateNotice'
 import { Notice } from './Notice'
 import { PassNotice } from './PassNotice'
+import { SharingBar } from './SharingBar'
 import { neighbour, useSwitchGames, type Direction } from './switchGames'
 import { TabIcon } from './TabIcon'
 
@@ -198,29 +199,32 @@ export function Layout() {
   }, [])
 
   return (
-    <div className="layout">
-      <nav className="sidebar">
-        <Link to={overviewPath(tab)} state={{ tab }} className="brand">
-          Gacha Tracker
-        </Link>
-        <GamePicker />
-        <OverviewLinks />
-        <GameLinks go={go} />
-        <div className="side-foot">
-          <BackupStatus />
-          <NavLink to="/settings">Backups &amp; settings</NavLink>
+    <>
+      <SharingBar />
+      <div className="layout">
+        <nav className="sidebar">
+          <Link to={overviewPath(tab)} state={{ tab }} className="brand">
+            Gacha Tracker
+          </Link>
+          <GamePicker />
+          <OverviewLinks />
+          <GameLinks go={go} />
+          <div className="side-foot">
+            <BackupStatus />
+            <NavLink to="/settings">Backups &amp; settings</NavLink>
+          </div>
+        </nav>
+        <main>
+          <div ref={page}>
+            <Outlet />
+          </div>
+        </main>
+        <div className="corner-notices">
+          <DuplicateNotice />
+          <PassNotice />
         </div>
-      </nav>
-      <main>
-        <div ref={page}>
-          <Outlet />
-        </div>
-      </main>
-      <div className="corner-notices">
-        <DuplicateNotice />
-        <PassNotice />
+        <Notice />
       </div>
-      <Notice />
-    </div>
+    </>
   )
 }

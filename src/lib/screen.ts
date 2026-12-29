@@ -44,33 +44,67 @@ export interface SharedWindow {
   paused: () => boolean
   /** Sharing this slows Windows down: see `windowSharingLeaks`. */
   leaks: boolean
-  stop: () => void
+  /** `why` is shown in the sharing bar, for when the user didn't stop it: "because …". */
+  stop: (why?: string) => void
 }
 
-let stopLast: (() => void) | null = null
+/** What's being shared now, for the bar on every page (SharingBar.tsx). */
+export interface Sharing {
+  /** The part of the app that reads it. */
+  usedFor: string
+  /** 'monitor', 'window' or 'browser' (a tab). Not every browser says. */
+  surface?: string
+  /** Stops it from anywhere in the app, and lets the part that reads it know. */
+  end: () => void
+}
+
+/** How the last one ended. A new object each time. */
+export interface SharingStopped {
+  usedFor: string
+  why?: string
+}
+
+let current: { sharing: Sharing; stop: () => void } | null = null
+let stoppedLast: SharingStopped | null = null
+const listeners = new Set<() => void>()
+function setCurrent(to: typeof current) {
+  current = to
+  listeners.forEach((tell) => tell())
+}
+
+export const getSharing = () => current?.sharing ?? null
+export const getSharingStopped = () => stoppedLast
+/** Tells when either of them changes. */
+export function onSharing(tell: () => void) {
+  listeners.add(tell)
+  return () => void listeners.delete(tell)
+}
+
+/** `inApp`: stopped with the bar's button. Otherwise in the browser, or what was shared is gone. */
+type OnEnd = (inApp: boolean) => void
 
 /**
  * Asks which window to share, then calls `onTick` `perSecond` times a second. Rejects with a NotAllowedError when
- * the user cancels. `onEnd` runs when the sharing is stopped from outside the app. Only one is shared at a time: a new
- * one ends the one before.
+ * the user cancels. `usedFor` is shown in the sharing bar. `onEnd` runs when the sharing is stopped by anything but
+ * `stop`. Only one is shared at a time: a new one ends the one before.
  */
-export async function shareWindow(onTick: () => void, onEnd: () => void, perSecond = 5): Promise<SharedWindow> {
+export async function shareWindow(usedFor: string, onTick: () => void, onEnd: OnEnd, perSecond = 5): Promise<SharedWindow> {
   const leaky = await leaksHere
   const stream = await navigator.mediaDevices.getDisplayMedia({
     // Where it leaks, the entire screen is offered first, and there are no more pictures than looks: every one counts.
     video: { displaySurface: leaky ? 'monitor' : 'window', frameRate: leaky ? perSecond : perSecond * 2 },
     audio: false,
   })
-  stopLast?.()
+  current?.stop()
   try {
-    return read(stream, onTick, onEnd, perSecond, leaky)
+    return read(stream, usedFor, onTick, onEnd, perSecond, leaky)
   } catch (e) {
     stream.getTracks().forEach((t) => t.stop())
     throw e
   }
 }
 
-function read(stream: MediaStream, onTick: () => void, onEnd: () => void, perSecond: number, leaky: boolean): SharedWindow {
+function read(stream: MediaStream, usedFor: string, onTick: () => void, onEnd: OnEnd, perSecond: number, leaky: boolean): SharedWindow {
   const track = stream.getVideoTracks()[0]
   let stopped = false
   let reader: ReadableStreamDefaultReader<VideoFrame> | null = null
@@ -114,10 +148,9 @@ setInterval(() => { if (!busy) { busy = true; postMessage(0) } }, ${1000 / perSe
     }
   }
 
-  function stop() {
+  function stop(why?: string) {
     if (stopped) return
     stopped = true
-    if (stopLast === stop) stopLast = null
     timer.terminate()
     URL.revokeObjectURL(script)
     stream.getTracks().forEach((t) => t.stop())
@@ -130,12 +163,19 @@ setInterval(() => { if (!busy) { busy = true; postMessage(0) } }, ${1000 / perSe
       video = null
     }
     part = null
+    if (current?.stop === stop) {
+      stoppedLast = { usedFor, why }
+      setCurrent(null)
+    }
   }
-  stopLast = stop
-  track.addEventListener('ended', () => {
+  function end(inApp: boolean) {
+    if (stopped) return
     stop()
-    onEnd()
-  })
+    onEnd(inApp)
+  }
+  track.addEventListener('ended', () => end(false))
+  const surface = track.getSettings().displaySurface
+  setCurrent({ sharing: { usedFor, surface, end: () => end(true) }, stop })
   return {
     grabPart: (at) => {
       const source = frame ?? video
@@ -156,7 +196,7 @@ setInterval(() => { if (!busy) { busy = true; postMessage(0) } }, ${1000 / perSe
       return toCanvas(source, Math.round(w * scale), Math.round(h * scale))
     },
     paused: () => track.muted,
-    leaks: leaky && track.getSettings().displaySurface === 'window',
+    leaks: leaky && surface === 'window',
     stop,
   }
 }

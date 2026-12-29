@@ -51,7 +51,7 @@ Check the terms of each game before adding it.
 - **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
 - **Names:** the character comes from the page, not from the screen. The name on screen is only compared, for the "Worn by …" note. The Traveler
   and the Wanderer have the player's own name (`ownNames`), so the first name read is taken. Builds saved under a name with a wrong letter are shown under the right one (`characterFor`).
-- **Sharing** goes on while moving between characters and builds, and stops when leaving the tab. Its button is in the header, for starting and stopping.
+- **Sharing** goes on while moving between characters and builds, and stops when leaving the tab. Its button is in the header, for starting and stopping; the bar on top of the page can stop it too ([SCREEN-READING.md](SCREEN-READING.md)).
 
 ## Files
 

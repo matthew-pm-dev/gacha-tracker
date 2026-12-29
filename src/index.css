@@ -1,6 +1,7 @@
 /* Design tokens. Per-game themes will override these variables later. */
 :root {
   --bottom-bar: 0px; /* height of the bar at the bottom of narrow windows */
+  --sharing-bar: 0px; /* height of the bar at the top while the screen is shared */
   --bg: #14161a;
   --surface: #1d2026;
   --surface-2: #252932;
@@ -43,6 +44,7 @@
 }
 
 html { overscroll-behavior-x: none; } /* sideways swipes switch games, not the browser's page */
+html { scroll-padding-top: var(--sharing-bar); } /* nothing scrolled to ends up under the bar */
 html { scrollbar-gutter: stable; } /* pages with and without a scrollbar are equally wide */
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -52,11 +54,26 @@ h3 { font-size: 1rem; margin: 1.75rem 0 0.6rem; color: var(--muted); text-transf
 a { color: var(--accent); }
 
 /* ---- Layout ---- */
-.layout { display: flex; min-height: 100vh; }
+.layout { display: flex; min-height: calc(100vh - var(--sharing-bar)); }
+/* On every page while the screen is shared. Blue, because red, orange and yellow mean that something is wrong. */
+:root:has(.sharing-bar) { --sharing-bar: 2.6rem; }
+/* A length, so it can be animated: everything placed below the bar then moves up with it. */
+@property --sharing-bar { syntax: '<length>'; inherits: true; initial-value: 0px; }
+:root:has(.sharing-bar.leaving) { --sharing-bar: 0px; transition: --sharing-bar 0.3s ease-in; } /* as long as LEAVE_MS in SharingBar.tsx */
+@media (prefers-reduced-motion: reduce) { :root:has(.sharing-bar.leaving) { transition: none; } }
+.sharing-bar { position: sticky; top: 0; z-index: 30; display: flex; flex-direction: column; justify-content: flex-end; height: var(--sharing-bar); overflow: hidden; color: var(--accent-text); background: var(--accent); }
+.sharing-bar > div { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 1rem; height: 2.6rem; padding: 0 1rem; } /* keeps its height, so it slides up */
+/* Only a bit darker: still clearly the same bar, until it slides away. */
+.sharing-bar.stopped { background: color-mix(in srgb, var(--accent) 75%, var(--bg)); transition: background-color 0.25s; }
+.sharing-bar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sharing-bar span::before { content: ''; display: inline-block; width: 0.65em; height: 0.65em; margin-right: 0.55em; border-radius: 50%; background: currentColor; }
+.sharing-bar.stopped span::before { background: none; border: 2px solid currentColor; }
+.sharing-bar button { flex-shrink: 0; padding: 0.25rem 0.8rem; color: var(--text); background: var(--accent-text); border-color: var(--accent-text); }
+.sharing-bar button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .sidebar {
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: var(--sharing-bar);
+  height: calc(100vh - var(--sharing-bar));
   width: 230px;
   flex-shrink: 0;
   padding: 1rem;
@@ -983,7 +1000,7 @@ dialog.older-content { width: min(560px, calc(100vw - 2rem)); padding: 1.25rem; 
 .timer-note.unread { border-left-color: var(--warn); }
 .timer-note.unread h4 { color: var(--warn); }
 /* The game's timer is wrong for these combos. Stays in view while scrolling, and pulses until it's fixed (urgent-pulse, above). */
-.timer-note.wrong { position: sticky; top: 0.5rem; z-index: 2; background: var(--bad); border-color: var(--bad); }
+.timer-note.wrong { position: sticky; top: calc(var(--sharing-bar) + 0.5rem); z-index: 2; background: var(--bad); border-color: var(--bad); }
 .timer-note.wrong, .timer-note.wrong p { color: var(--bg); }
 .recruit-combos { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.8rem; }
 /* --stars: the rarity's color, for a combo's guarantee and for each operator. */

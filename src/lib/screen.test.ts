@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { shareWindow, windowSharingLeaks } from './screen'
+import { getSharing, getSharingStopped, onSharing, shareWindow, windowSharingLeaks } from './screen'
 
 describe('windowSharingLeaks', () => {
   it('is only about Windows before 11 24H2', () => {
@@ -47,7 +47,7 @@ describe('shareWindow', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('lets go of everything when stopped', async () => {
-    const shared = await shareWindow(() => {}, () => {})
+    const shared = await shareWindow('Test', () => {}, () => {})
     await settle()
     shared.stop()
     shared.stop()
@@ -62,21 +62,46 @@ describe('shareWindow', () => {
 
   it('lets go when sharing is ended from the browser', async () => {
     const onEnd = vi.fn()
-    await shareWindow(() => {}, onEnd)
+    await shareWindow('Test', () => {}, onEnd)
     await settle()
     streams[0].end()
-    expect(onEnd).toHaveBeenCalledTimes(1)
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(false)
+    expect(getSharing()).toBeNull()
     expect(streams[0].video.stop).toHaveBeenCalled()
     expect(workers[0].terminate).toHaveBeenCalled()
   })
 
   it('never shares two at once', async () => {
-    await shareWindow(() => {}, () => {})
-    const second = await shareWindow(() => {}, () => {})
+    await shareWindow('Test', () => {}, () => {})
+    const second = await shareWindow('Test', () => {}, () => {})
     expect(streams[0].video.stop).toHaveBeenCalledTimes(1)
     expect(streams[1].video.stop).not.toHaveBeenCalled()
     second.stop()
     expect(streams[1].video.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('says what is shared, and can be ended from anywhere in the app', async () => {
+    const changes: (string | null)[] = []
+    const forget = onSharing(() => changes.push(getSharing()?.usedFor ?? null))
+    const onEnd = vi.fn()
+    await shareWindow('One', () => {}, () => {})
+    const two = await shareWindow('Two', () => {}, onEnd)
+    expect(getSharing()).toMatchObject({ usedFor: 'Two', surface: 'window' })
+    const { end } = getSharing()!
+    end()
+    end()
+    streams[1].end()
+    two.stop()
+    expect(onEnd).toHaveBeenCalledExactlyOnceWith(true)
+    expect(streams[1].video.stop).toHaveBeenCalledTimes(1)
+    expect(workers[1].terminate).toHaveBeenCalledTimes(1)
+    forget()
+    expect(getSharingStopped()).toEqual({ usedFor: 'Two', why: undefined })
+    const three = await shareWindow('Three', () => {}, () => {})
+    three.stop('because of a test')
+    three.stop()
+    expect(getSharingStopped()).toEqual({ usedFor: 'Three', why: 'because of a test' })
+    expect(changes).toEqual(['One', null, 'Two', null])
   })
 
   it.each([
@@ -87,7 +112,7 @@ describe('shareWindow', () => {
     vi.stubGlobal('navigator', { userAgentData: { platform: 'Windows', getHighEntropyValues: async () => ({ platformVersion }) }, mediaDevices: { getDisplayMedia } })
     vi.resetModules() // it looks at the Windows version once, when loaded
     const fresh = await import('./screen')
-    const shared = await fresh.shareWindow(() => {}, () => {}, 20)
+    const shared = await fresh.shareWindow('Test', () => {}, () => {}, 20)
     expect(getDisplayMedia).toHaveBeenCalledWith({ video, audio: false })
     expect(shared.leaks).toBe(leaks)
     shared.stop()
@@ -95,7 +120,8 @@ describe('shareWindow', () => {
 
   it('stops the stream when setting up fails', async () => {
     vi.stubGlobal('Worker', class { constructor() { throw new Error('no workers') } })
-    await expect(shareWindow(() => {}, () => {})).rejects.toThrow('no workers')
+    await expect(shareWindow('Test', () => {}, () => {})).rejects.toThrow('no workers')
+    expect(getSharing()).toBeNull()
     expect(streams[0].video.stop).toHaveBeenCalledTimes(1)
   })
 })
