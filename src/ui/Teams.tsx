@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { orderTeams, putTeam, restoreTeam, toggleMember, type Team } from '../calc/teams'
 import { addToRoster } from '../db/loadouts'
@@ -115,16 +115,12 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
     // On a phone, the keyboard would cover the list.
     if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus()
   }, [])
-  // The player's own first. Anyone else can be picked too, and is added to them.
+  // Anyone can be picked: who isn't one of the player's own yet is added to them.
   // Without any of their own, the switch isn't there: it would leave nobody.
   const onlyOwn = addedOnly && roster.length > 0
   const others = onlyOwn ? [] : game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => find(c.name))
   const list: (RosterCharacter & Partial<Listed>)[] = [...roster, ...others]
-  const groups = [
-    { title: 'Your characters', shown: roster as typeof list },
-    { title: 'Not added yet', shown: others as typeof list },
-  ].map((g) => ({ ...g, shown: sortRoster(filterCharacters(g.shown, filter), sort, game.cfg) }))
-  const shown = groups.flatMap((g) => g.shown)
+  const shown = sortRoster(filterCharacters(list, filter), sort, game.cfg)
   const pick = (c: RosterCharacter) => {
     setMembers(toggleMember(members, c.name, size))
     // Who can change theirs gets the one they're shown with. Another one is picked on their page, from the team.
@@ -182,22 +178,16 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
           <SortPicker gameId={game.gameId} />
           {roster.length > 0 && (
             <button type="button" role="switch" aria-checked={addedOnly} className="switch" onClick={() => void setGameSetting(game.gameId, 'addedOnly', !addedOnly)}>
-              <span className="track" />
               Show only added characters
+              <span className="track" aria-hidden="true" />
             </button>
           )}
         </CharacterFilters>
         <div className="character-tiles">
-          {groups.map((g) => (
-            <Fragment key={g.title}>
-              {/* Each group is sorted by itself, which looks wrong without saying where one ends. */}
-              {groups.every((x) => x.shown.length) && <h3>{g.title}</h3>}
-              {g.shown.map((c) => {
-                const on = members.includes(c.name)
-                return <CharacterTile key={c.name} game={game} character={on ? find(c.name, elements[c.name]) : c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c)} />
-              })}
-            </Fragment>
-          ))}
+          {shown.map((c) => {
+            const on = members.includes(c.name)
+            return <CharacterTile key={c.name} game={game} character={on ? find(c.name, elements[c.name]) : c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c)} />
+          })}
           {!shown.length && <p className="hint">{onlyOwn ? 'None of your characters match.' : 'Nobody matches.'}</p>}
         </div>
         <div className="recruit-actions">

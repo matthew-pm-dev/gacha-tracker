@@ -68,7 +68,7 @@ Check the terms of each game before adding it.
   character's builds are on their page. Someone can be in several teams.
   - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
     (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page shows no team.
-  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists the player's characters first, then everyone else, who are added when the team is saved. Each group is sorted by itself and has a title, or the order looks wrong. A switch hides everyone who isn't added (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
+  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists everyone in that order; those who aren't added yet are added when the team is saved. A switch hides them (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
     so a team can be typed; not explained in the app.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
     A click takes them out.
