@@ -28,8 +28,12 @@ export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacte
 /** For the colors of a character's element. */
 export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var(--el-${c.element.toLowerCase()})` } as CSSProperties) : undefined)
 
-/** A piece's set, for showing. The name of one the player deleted stays on the piece, but only equipping shows it: there it's needed for the game's filter. */
-export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (game.sets.some((s) => s.name === set) ? set : 'Unknown set')
+/**
+ * Whether there's such a set. The player can delete one of their own and keep its artifacts: those can't be equipped or
+ * used for other builds until they're moved to a set. They keep the old name only to find that set later.
+ */
+export const isKnown = (game: Pick<GearGame, 'sets'>, set: string) => game.sets.some((s) => s.name === set)
+export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (isKnown(game, set) ? set : 'Unknown set')
 
 export function pieceName(game: Pick<GearGame, 'sets'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
   const set = game.sets.find((s) => s.name === p.set)

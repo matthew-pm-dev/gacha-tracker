@@ -105,7 +105,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
-- `CustomSets.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`: sets the player adds
+- `CustomSets.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
@@ -138,9 +138,13 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 - **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
 - **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
 - Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
+- **Managing them:** a section in the "Custom sets" window, only there when there are any, by old name. Pick some (Shift+click takes a range, not explained in the app), then delete them or move them to a set, the game's or the player's own. Only sets that have the slots are offered.
+- **Moving a whole set:** "Move to…" on one of the player's sets puts everything in another one and deletes it. A set that looks like it, by its name or half of its pieces' names, is suggested (`suggestSet`). A moved artifact that's already saved there becomes the same one (`movePieces`).
+- **Once the game's list has a set** with the same name (not counting signs and capitals), the player's set goes, and its artifacts and unknown ones with that name move over by themselves, when the tab is opened (`adoptReleased`). A message says so.
+- There's a restore point before all of these.
 - **Trying it** without a set that isn't out: put `VITE_HIDE_SET="Name of a Set"` in `.env.local` (git-ignored), and the dev server doesn't know that one. Take it out again, and the set "comes out". Only the dev server looks at it (`HIDDEN` in `genshin.ts`).
-- **Deleting** a set whose artifacts are in builds asks what to do with them, and names the builds. *Keep:* the pieces show as "Unknown set" with a gray
-  placeholder (`setName`). They do keep the old name as text: the equipping screen shows it, because that's what to filter for in the game (`filterPlan`), and they belong to the set again when one with that name is added. *Remove:* their slots become empty, after a restore point; builds stay, also with nothing left in them.
+- **Unknown artifacts:** deleting a set whose artifacts are in builds asks what to do with them, and names the builds. *Keep:* they show as "Unknown set" with a gray placeholder, and are of no use until they're put in a set again: not equipped, not offered when swapping, not in the good substats (`isKnown`).
+  They can only be replaced. The old name stays on them as text, only to find their set later; the window for managing them is the only place that shows it. *Remove:* their slots become empty, after a restore point; builds stay, also with nothing left in them.
 
 ## Reading
 

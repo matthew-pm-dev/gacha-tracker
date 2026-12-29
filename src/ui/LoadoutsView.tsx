@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { db } from '../db/db'
+import { adoptReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
 import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import { newTeamName, setMemberElement, type Team } from '../calc/teams'
@@ -13,6 +14,7 @@ import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import { CustomSets } from './CustomSets'
 import type { GearGame, RosterCharacter } from './gearText'
+import { setNotice } from './notices'
 import { Members, TeamLinks, Teams } from './Teams'
 import { useGearScreen } from './useGearScreen'
 
@@ -26,21 +28,25 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   const [lists, setLists] = useState<{ sets: GearSet[]; characters: GearCharacter[] } | null>(null)
   useEffect(() => {
     let gone = false
-    void Promise.all([cfg.sets(), cfg.characters()]).then(([sets, characters]) => !gone && setLists({ sets, characters }))
+    void Promise.all([cfg.sets(), cfg.characters()]).then(async ([sets, characters]) => {
+      // Sets the player added that the game's list has by now.
+      const out = await adoptReleased(gameId, sets).catch(() => [])
+      if (out.length) setNotice(`${out.map((s) => `“${s}”`).join(' and ')} ${out.length === 1 ? 'is' : 'are'} in the app now, and your artifacts were moved there.`)
+      if (!gone) setLists({ sets, characters })
+    })
     return () => {
       gone = true
     }
-  }, [cfg])
+  }, [cfg, gameId])
   const data = useLiveQuery(async () => {
     const of = { gameId }
-    const [builds, gear, roster, teams, view] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView')])
-    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view }
+    const [builds, gear, roster, teams, view, customSets] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets')])
+    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view, customSets }
   }, [gameId])
-  const { customSets } = useGameSettings(gameId)
   const advanced = useGlobalSetting('advanced')
   const [editSets, setEditSets] = useState(false)
-  // The game's own come first: once it has a set the player added, that one counts.
-  const game = useMemo<GearGame | null>(() => lists && { gameId, cfg, characters: lists.characters, sets: [...lists.sets, ...customSets] }, [lists, gameId, cfg, customSets])
+  const customSets = data?.customSets
+  const game = useMemo<GearGame | null>(() => lists && customSets ? { gameId, cfg, characters: lists.characters, sets: [...lists.sets, ...customSets] } : null, [lists, gameId, cfg, customSets])
   if (!game || !data) return null
 
   // Under the name in the game's list, also when it was read with a wrong letter.

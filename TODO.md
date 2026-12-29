@@ -27,12 +27,9 @@ Not tried with the real game yet: equipping a whole team one after the other, to
 
 ## Open
 
-- **Custom artifact sets: moving artifacts to another set, own pictures, and later custom weapons** *(added 2026-12-29)*. Adding and deleting sets is done (behind "Advanced features").
-  - Asked for: a section in the "Custom sets" window with all artifacts of an unknown set (left over from a deleted one) and who has them. Select one or several, then delete them or move them into another set, real or custom.
-  - Asked for: their own pictures, kept only in their browser. The app itself has no beta content.
-  - Notes on moving: a piece has its set's name as text, so moving is changing that, then joining pieces that became the same (`pieceKey`); make a restore point first. The same thing merges a custom set into the real one: move all of its artifacts, then delete it. Under the same name, that happens by itself already.
-    Not every set has every slot (some 4★ ones only have a circlet), so only offer sets that have the slots.
-  - Notes on pictures: new stored data, so Dexie version, zod schema and `BACKUP_FORMAT`. Shrink them before saving, with a limit, since backups and restore points have them too.
+- **Custom artifact sets: own pictures, and later custom weapons** *(added 2026-12-29)*. Everything else is done (behind "Advanced features").
+  - Asked for: the player's own pictures, kept only in their browser. The app itself has no beta content.
+  - Notes: new stored data, so Dexie version, zod schema and `BACKUP_FORMAT`. Shrink them before saving, with a limit, since backups and restore points have them too.
 - **Arknights' shop** *(added 2026-12-24, as part of the Arknights tracker)*. Its pull tracker and banner list are built; the shop still only has the Monthly Card.
   - Notes: needs the items and prices the game shows. Once it's filled in, take off the WIP tag (`wip` in `src/games/arknights.ts`).
 - **Split up `PurchaseForm.tsx` when next working on it** *(added 2026-12-19)*. 883 lines, nearly one function. (`PullHistoryView.tsx` is done.)

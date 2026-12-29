@@ -42,6 +42,18 @@ export const tidySet = (s: CustomSet): CustomSet => ({
   pieces: Object.fromEntries(Object.entries(s.pieces).flatMap(([slot, name]) => (tidy(name) ? [[slot, tidy(name)]] : []))),
 })
 
+/** The same name but for spaces, signs and capitals. */
+export const sameName = (a: string, b: string) => !!letters(a) && letters(a) === letters(b)
+
+/** Sets that have a piece for each of these slots. For the player's own, it may just not be known yet. */
+export const setsWith = (sets: GearSet[], slots: string[]) => sets.filter((s) => s.style || slots.every((slot) => s.pieces[slot]))
+
+/** The set another one probably is by now: with nearly the same name, or with half of its pieces' names. */
+export function suggestSet(sets: GearSet[], { name, pieces = {} }: { name: string; pieces?: Record<string, string> }): GearSet | undefined {
+  const names = Object.entries(pieces)
+  return matchSet(sets, name) ?? sets.find((s) => names.length && names.filter(([slot, n]) => sameName(s.pieces[slot] ?? '', n)).length >= names.length / 2)
+}
+
 const same = (a: string, b: string) => tidy(a).toLowerCase() === tidy(b).toLowerCase()
 
 /**

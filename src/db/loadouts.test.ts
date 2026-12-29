@@ -2,11 +2,13 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
+import type { GearSet } from '../games/gear/types'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
 import type { CustomSet } from '../calc/customsets'
-import { addToRoster, applyShared, deleteCustomSet, deleteLoadout, duplicateLoadout, fillCustomSet, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveCustomSet, saveLoadout, setElement, setLook, setPinned } from './loadouts'
+import { adoptReleased, deleteCustomSet, fillCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from './customsets'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -314,6 +316,41 @@ describe('custom sets', () => {
     await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
     await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
     expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
+  })
+
+  const setOf = async () => Object.fromEntries(await Promise.all((await builds()).map(async (l) => [l.name, Object.fromEntries(await Promise.all(Object.entries(l.pieces).map(async ([slot, id]) => [slot, (await db.gear.get(id))!.set])))])))
+  const idsOf = async (set: string) => (await db.gear.toArray()).filter((g) => g.set === set).map((g) => g.id)
+
+  it('moves artifacts to another set, and joins one that is there already', async () => {
+    await save('Amber', 'One', [piece('flower', 'Gone'), piece('plume', 'Gone', 10.5)])
+    await save('Lisa', 'Two', [piece('flower', 'Real')])
+    await movePieces('genshin', await idsOf('Gone'), 'Real')
+    expect(await setOf()).toEqual({ One: { flower: 'Real', plume: 'Real' }, Two: { flower: 'Real' } })
+    expect(await db.gear.count()).toBe(2)
+    await removePieces('genshin', [(await builds())[0].pieces.flower])
+    expect(Object.values(await setOf()).flatMap((p) => Object.keys(p as object))).toEqual(['plume'])
+  })
+
+  it('merges a set into another one', async () => {
+    await saveCustomSet('genshin', mine)
+    await saveCustomSet('genshin', { id: 's2', name: 'Second', pieces: { flower: 'Its own', plume: 'Only here' }, style: 'dusk' })
+    await save('Amber', 'One', [piece('flower', 'Second')])
+    await mergeCustomSet('genshin', (await sets())[1], 'Mine')
+    expect(await setOf()).toEqual({ One: { flower: 'Mine' } })
+    expect(await sets()).toEqual([{ ...mine, pieces: { flower: 'Madeup Blossom', plume: 'Only here' } }])
+  })
+
+  it('goes over to the real set once that is out, after a restore point', async () => {
+    const real: GearSet[] = [{ name: "Maker's Set", pieces: { flower: 'Madeup Blossom' } }, { name: 'Other', pieces: {} }]
+    await saveCustomSet('genshin', { ...mine, name: 'Makers set' })
+    await save('Amber', 'One', [piece('flower', 'Makers set'), piece('plume', 'Other'), piece('sands', 'Gone')])
+    expect(await adoptReleased('genshin', [])).toEqual([])
+    expect(await db.snapshots.count()).toBe(0)
+    const both = await Promise.all([adoptReleased('genshin', real), adoptReleased('genshin', real)])
+    expect(both).toEqual([["Maker's Set"], []])
+    expect(await setOf()).toEqual({ One: { flower: "Maker's Set", plume: 'Other', sands: 'Gone' } })
+    expect(await sets()).toEqual([])
+    expect(await db.snapshots.count()).toBe(1)
   })
 
   it('are in backups, and come along when adding a file', async () => {

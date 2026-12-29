@@ -1199,6 +1199,22 @@ dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
 .set-list li > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
 .set-list small { display: block; }
 .set-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
+.piece-box.unknown { opacity: 0.6; }
+.stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
+.stat-line b { flex-basis: 100%; }
+.unknown-artifacts h3 { margin: 0.6rem 0 0.3rem; }
+.unknown-artifacts fieldset { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0.7rem 0 0; padding: 0.5rem 0.7rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.unknown-artifacts legend { max-width: 100%; }
+.unknown-artifacts legend span { min-width: 0; overflow-wrap: anywhere; }
+label.unknown-artifact { flex-direction: row; align-items: center; gap: 0.6rem; cursor: pointer; }
+.unknown-artifact > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.unknown-artifact .set-icon { flex: none; width: 40px; height: 40px; }
+.unknown-artifacts .recruit-actions { position: sticky; bottom: 0; margin-bottom: 0; padding: 0.6rem 0; background: var(--surface); }
+.pick-set { display: flex; flex-direction: column; gap: 0.3rem; height: 50vh; overflow-y: auto; }
+.pick-set button { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; text-align: left; }
+.pick-set span { min-width: 0; overflow-wrap: anywhere; }
+.pick-set small { display: block; }
+.pick-set .set-icon { flex: none; width: 40px; height: 40px; }
 .custom-sets .why { align-self: center; }
 .set-list .set-icon, .set-styles .set-icon { flex: none; width: 48px; height: 48px; }
 .set-styles { display: flex; flex-wrap: wrap; gap: 0.6rem; }

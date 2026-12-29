@@ -1,13 +1,11 @@
 import { pieceKey, sharedChanges, type PieceFacts, type SharedChange } from '../calc/loadouts'
-import { putSet, type CustomSet } from '../calc/customsets'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
 import { db } from './db'
-import { updateGameSetting } from './settings'
 import type { GearPiece, Loadout, RosterEntry } from './types'
 
 /** Removes pieces no build has any more. */
-async function dropUnused(gameId: GameId) {
+export async function dropUnused(gameId: GameId) {
   const used = new Set((await db.loadouts.where('gameId').equals(gameId).toArray()).flatMap((l) => Object.values(l.pieces)))
   await db.gear.where('gameId').equals(gameId).filter((p) => !used.has(p.id)).delete()
 }
@@ -116,33 +114,3 @@ export async function removeFromRoster(gameId: GameId, character: string, builds
     await dropUnused(gameId)
   })
 }
-
-/** Saves a set of the player's own. Pieces have their set's name, so a new name goes to them too. */
-export async function saveCustomSet(gameId: GameId, set: CustomSet) {
-  await db.transaction('rw', db.settings, db.gear, async () => {
-    let before: string | undefined
-    await updateGameSetting(gameId, 'customSets', (all) => {
-      before = all.find((s) => s.id === set.id)?.name
-      return putSet(all, set)
-    })
-    if (before && before !== set.name) await db.gear.where('gameId').equals(gameId).filter((p) => p.set === before).modify({ set: set.name })
-  })
-}
-
-/** Deletes a set of the player's own. `withPieces`: also takes its artifacts out of all builds. Otherwise they keep its name. */
-export async function deleteCustomSet(gameId: GameId, set: Pick<CustomSet, 'id' | 'name'>, withPieces = false) {
-  await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
-    await updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => s.id !== set.id))
-    if (!withPieces) return
-    const gone = new Set((await db.gear.where('gameId').equals(gameId).filter((p) => p.set === set.name).toArray()).map((p) => p.id))
-    for (const l of await db.loadouts.where('gameId').equals(gameId).toArray()) {
-      const pieces = Object.fromEntries(Object.entries(l.pieces).filter(([, id]) => !gone.has(id)))
-      if (Object.keys(pieces).length < Object.keys(l.pieces).length) await db.loadouts.put({ ...l, pieces, updatedAt: new Date().toISOString() })
-    }
-    await dropUnused(gameId)
-  })
-}
-
-/** Adds a piece to a set of the player's own, unless it has one for that slot by now. */
-export const fillCustomSet = (gameId: GameId, id: string, { slot, name }: { slot: string; name: string }) =>
-  updateGameSetting(gameId, 'customSets', (all) => all.map((s) => (s.id === id && !s.pieces[slot] ? { ...s, pieces: { ...s.pieces, [slot]: name } } : s)))

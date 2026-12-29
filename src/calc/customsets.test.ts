@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addSets, checkSet, placeFor, putSet, readName, readSetName, tidySet, type CustomSet } from './customsets'
+import type { GearSet } from '../games/gear/types'
+import { addSets, checkSet, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -68,4 +69,14 @@ describe('where a found piece goes', () => {
     expect(placeFor(all, { slot: 'flower', name: 'New' })).toMatchObject({ likely: { name: 'Older' } })
     expect(placeFor(others, { slot: 'plume', name: 'New' })).toEqual({ kind: 'ask', likely: undefined })
   })
+})
+
+it('suggests the set another one is by now', () => {
+  const real: GearSet[] = [{ name: 'Song of Made Things', pieces: { flower: 'Petal of A', plume: 'Feather of B' } }, { name: 'Only a Crown', pieces: { circlet: 'Crown of C' } }]
+  expect(suggestSet(real, { name: 'Song of Made Thing' })?.name).toBe('Song of Made Things')
+  expect(suggestSet(real, { name: 'Working Title', pieces: { flower: 'petal of a', plume: 'Another' } })?.name).toBe('Song of Made Things')
+  expect(suggestSet(real, { name: 'Working Title', pieces: { flower: 'Another' } })).toBeUndefined()
+  expect(suggestSet(real, { name: 'Working Title' })).toBeUndefined()
+  // Only sets that have the slots, except the player's own: those may just not have the name yet.
+  expect(setsWith([...real, set('Mine', {})], ['flower', 'plume']).map((s) => s.name)).toEqual(['Song of Made Things', 'Mine'])
 })

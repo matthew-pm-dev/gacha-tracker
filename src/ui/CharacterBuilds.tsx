@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
+import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
-import { elementStyle, setName, type GearGame, type RosterCharacter } from './gearText'
+import { elementStyle, isKnown, setName, type GearGame, type RosterCharacter } from './gearText'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
@@ -37,6 +38,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   onBack: () => void
 }) {
   const { gameId, cfg } = base
+  const advanced = useGlobalSetting('advanced')
   const [open, setOpen] = useState<Open | null>(null)
   const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
@@ -54,6 +56,9 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   const names = own.map((b) => b.name)
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
   const piecesOf = (b: Loadout) => Object.fromEntries(Object.entries(b.pieces).flatMap(([slot, id]) => (gear.has(id) ? [[slot, gear.get(id)!]] : []))) as Record<string, GearPiece | undefined>
+
+  /** Without those of a set that was deleted. */
+  const usable = (pieces: (GearPiece | undefined)[]) => pieces.filter((p) => p !== undefined && isKnown(game, p.set)) as GearPiece[]
 
   /** Opens something that reads the game, and asks for the window if it isn't shared yet. */
   const start = (o: Open, ask: boolean) => {
@@ -123,7 +128,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
       {open?.kind === 'equip' && opened && (
-        <EquipBuild key={opened.id} game={game} character={character.name} pieces={Object.values(piecesOf(opened)).filter((p) => p !== undefined)} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
+        <EquipBuild key={opened.id} game={game} character={character.name} pieces={usable(Object.values(piecesOf(opened)))} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
       )}
       {open?.kind === 'swap' && opened && (
         <SwapPiece
@@ -132,7 +137,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           character={character.name}
           slot={open.slot}
           old={piecesOf(opened)[open.slot]}
-          saved={[...gear.values()].filter((g) => g.slot === open.slot && g.id !== opened.pieces[open.slot])}
+          saved={usable([...gear.values()]).filter((g) => g.slot === open.slot && g.id !== opened.pieces[open.slot])}
           usedIn={usedIn}
           build={opened.id}
           screen={screen}
@@ -171,6 +176,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           cards={own.map((b) => {
             const pieces = piecesOf(b)
             const have = Object.values(pieces).filter((p) => p !== undefined)
+            const ready = usable(have)
             const card = (
               <article className="build">
                 <div className="build-head">
@@ -182,7 +188,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     </small>
                   </div>
                   <div className="build-buttons">
-                    {canShareScreen() && have.length > 0 && (
+                    {canShareScreen() && ready.length > 0 && (
                       <button type="button" className="primary" onClick={() => start({ kind: 'equip', id: b.id }, false)}>
                         Equip
                       </button>
@@ -211,7 +217,8 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     )
                   })}
                 </div>
-                <GoodSubstats game={game} pieces={have} />
+                <GoodSubstats game={game} pieces={ready} />
+                {ready.length < have.length && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it{advanced && ', or put them in a set under “Custom sets” on the first page'}.</p>}
               </article>
             )
             return { id: b.id, name: b.name || 'build', card }

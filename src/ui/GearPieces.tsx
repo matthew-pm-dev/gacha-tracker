@@ -4,7 +4,7 @@ import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
-import { pieceName, setName, type GearGame } from './gearText'
+import { isKnown, pieceName, setName, type GearGame } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -28,6 +28,23 @@ function stats({ cfg, recommended }: GearGame, p: PieceFacts) {
 }
 
 const rolls = (n?: number) => n && <small title={`${n} ${n === 1 ? 'roll' : 'rolls'}`}>({n})</small>
+
+/** A piece as text, for lists: its slot, main stat and substats. */
+export function StatLine({ game, piece }: { game: GearGame; piece: PieceFacts }) {
+  const { main, subs } = stats(game, piece)
+  return (
+    <span className="stat-line">
+      <b className="unit">
+        {game.cfg.slots.find((x) => x.id === piece.slot)?.label}: {main.label} {main.value}
+      </b>
+      {subs.map((s) => (
+        <span key={s.id} className="unit">
+          <StatIcon game={game} id={s.id} label={s.label} /> {s.value}
+        </span>
+      ))}
+    </span>
+  )
+}
 
 /** What the recommended substats of a build add up to. Nothing while it isn't known which those are. */
 export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFacts[] }) {
@@ -154,7 +171,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
             </li>
           ))}
         </ul>
-        <b className={game.sets.some((s) => s.name === piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
+        <b className={isKnown(game, piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
         {used && used.length > 0 && (
           <div className="used">
             <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
@@ -185,7 +202,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
   return (
     <button
       type="button"
-      className="piece-box"
+      className={isKnown(game, piece.set) ? 'piece-box' : 'piece-box unknown'}
       aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
       onClick={() => {
         setAt(null)

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { placeFor, type UnknownPiece } from '../calc/customsets'
-import { fillCustomSet } from '../db/loadouts'
+import { fillCustomSet } from '../db/customsets'
 import { useGlobalSetting } from '../db/settings'
 import { sounds } from '../lib/sounds'
 import type { SeenPiece } from './gearReader'

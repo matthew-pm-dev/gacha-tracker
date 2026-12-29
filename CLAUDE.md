@@ -71,7 +71,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `entries.ts`: merging a banner's several entries, and taking them apart again
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `shown.ts`: which banner types are listed together · `standing.ts`: pity cards · `odds.ts`: chance of a featured unit by number of pulls (Arknights)
 
-**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
+**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `customsets.ts` (the player's own sets, moving artifacts to another set), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
 **`src/lib/`**: money, dates, exchange rates, ids, reloading a page older than the site (`updates.ts`), looking at a shared window (`screen.ts`), a small window on top of other apps (`floating.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
