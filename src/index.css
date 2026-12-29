@@ -347,6 +347,27 @@ button.help {
   .popover.card-size { position-anchor: --card-size; right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 8px 0 0; }
 }
 
+/* In the space above the cards, so it takes none of its own (CardGraphics.tsx). */
+.card-area { position: relative; }
+.card-graphics { position: absolute; right: 0; bottom: calc(100% + 3px); display: flex; align-items: center; gap: 0.2rem; }
+/* Two cards in a row can be narrower than the page. */
+@container page (min-width: 496px) and (max-width: 789.9px) { .card-graphics { right: max(0px, 100% - 740px - 1rem); } }
+.card-graphics .switch { height: 1.5rem; padding: 0; gap: 0.4rem; font-size: 0.8rem; }
+.card-graphics .track { width: 1.6rem; height: 0.95rem; }
+.card-graphics .track::after { left: 0.1rem; width: 0.65rem; height: 0.65rem; }
+.card-graphics .switch[aria-checked='true'] .track::after { translate: 0.65rem -50%; }
+.graphics-gear { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: none; background: none; color: var(--muted); }
+.graphics-gear:hover:enabled { color: var(--text); }
+.graphics-gear svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.popover.graphics-settings:popover-open { display: flex; align-items: center; gap: 0.5rem; width: 14rem; padding: 0.6rem 0.75rem; }
+.graphics-settings input { flex: 1; padding: 0; accent-color: var(--accent); }
+.sun { flex: none; width: 1.2rem; height: 1.2rem; fill: var(--muted); stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.sun.bright { fill: var(--text); stroke: var(--text); }
+@supports (anchor-name: --a) {
+  .graphics-gear { anchor-name: --graphics-gear; }
+  .popover.graphics-settings { position-anchor: --graphics-gear; right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 4px 0 0; }
+}
+
 /* A short piece of text that stays together: without room it moves to the next line whole, and only breaks up when
    it's wider than the box. Use this in cards rather than nowrap, which sticks out of the box instead. */
 .unit, .game-card .card-stats :is(small, .value) { display: inline-block; max-width: 100%; }
@@ -371,6 +392,10 @@ button.help {
 /* Every view's text in the same grid cell; the ones not showing still take up their height. */
 .view-tops { display: grid; }
 .view-tops > * { grid-area: 1 / 1; min-width: 0; }
+.view-tops .overall { margin-bottom: 1.75rem; } /* room for the Graphics switch (.card-graphics) */
+.view-tops .overall > :first-child { margin-top: 0; }
+.perday-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.5rem; }
+.perday-line .start-choice { margin: 0 0 0.2rem; }
 .view-tops > [inert], .head-actions[inert] { visibility: hidden; }
 .urgent-line { display: flex; align-items: baseline; margin: 0 0 0.2rem; white-space: nowrap; }
 .urgent-line b { color: var(--accent); flex: none; min-width: 4.8rem; font-variant-numeric: tabular-nums; }
@@ -453,7 +478,7 @@ button.help {
    How dim is about reading at a glance: less than this, and the colored times drop below a contrast of 4.5
    (scripts/art/overview-art.py prints it). Muted text and lines are lighter than on a plain card for the same reason. */
 .game-card.art {
-  --art-dim: 76%;
+  --art-dim: var(--card-dim, 76%);
   --art-shade: color-mix(in srgb, var(--bg) var(--art-dim), transparent);
   --muted: #b9c0ca;
   --border: #4a5160;

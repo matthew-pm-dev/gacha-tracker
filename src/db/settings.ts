@@ -6,6 +6,7 @@ import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { getGame } from '../games'
+import { ART_DIM, type CardGraphicsSetting } from '../games/cardart'
 import type { GameId } from '../games/types'
 import type { CustomChannel } from '../calc/channels'
 import type { CurrencyCode } from '../lib/money'
@@ -124,6 +125,8 @@ export interface GlobalSettings {
   overviewOrder: string[]
   /** How long the Overview's event cards get. */
   eventCardSize: CardSize
+  /** The art behind the Overview's cards: on or off, and how dim. */
+  cardGraphics: CardGraphicsSetting
   /** The Pull tracker may ask whether to show a banner's several entries as one. */
   askToMerge: boolean
 }
@@ -140,6 +143,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   overallRateDays: 182,
   overviewOrder: [],
   eventCardSize: { rows: CARD_ROWS, fixed: false },
+  cardGraphics: { on: true, dim: ART_DIM.min },
   askToMerge: true,
 }
 

@@ -7,7 +7,7 @@ The Overview has views to switch between: Spending (the default) and Events. Wha
 Mostly in `src/ui/HomePage.tsx`, with the view's own parts in a file like `OverviewEvents.tsx` and its rules in `src/calc/`, with tests.
 
 1. Add it to `OVERVIEW_VIEWS` in `src/games/tabs.ts`, with the game tab it matches. The switcher and the sidebar's icons both come from that list (the icon is that tab's, from `TabIcon.tsx`). The open view is in the address (`/?view=events`), so going back from a game returns to it.
-2. Put its top text in `.view-tops`, `inert` while another view is open. All the texts share one spot, as tall as the tallest, so **the cards don't move when switching**. That's a must. A long text makes the gap bigger in every other view, on phones most of all, so keep it to about four lines.
+2. Put its top text in `.view-tops`, `inert` while another view is open. All the texts share one spot, as tall as the tallest, so **the cards don't move when switching**. That's a must. A long text makes the gap bigger in every other view, on phones most of all, so keep it to about four lines. On a wide page Spending's fits in three, about as tall as Events' title and three lines.
 3. Return its card for each game where the cards are made. Card order and dragging come with it: the order is shared by all views.
 4. Header buttons for one view only: hide them with `inert` too, so they keep their space.
 
@@ -33,6 +33,7 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 One picture per game, the same in every view: `src/assets/overview/<game>.webp`, with the part that stays in view in `src/games/cardart.ts`. `gameCard` (`src/ui/artBackground.ts`) puts it on a card; a new view uses that too. Shared snapshots stay plain.
 
 - **It's polish, and reading at a glance goes first.** The dimming (`--art-dim` in `index.css`) is the same on the whole card, because there's text everywhere; a fade to one side, as on the Pull tracker, doesn't work here.
+- **The user's choice** (2026-12-28, `CardGraphics.tsx`, setting `cardGraphics`, the same for all views): a Graphics switch above the cards, and a gear with a brightness slider. It starts full, and only goes down: full is the brightest that keeps text readable. The controls sit in the gap above the cards and take no space of their own.
 - To change a picture: edit `scripts/art/overview-art.py` and run it. It tones down bright pictures to one level and prints the contrast of the hardest text color with the picture's brightest parts: at least 4.5.
 - **What makes a good picture:** one clear shape and calm areas around it. Groups of characters and small details slow down reading, even at good contrast. No titles or logos (crop them off).
 - Cards are cut from wide (Spending) to tall (Events, with a large card size), so check both: the subject has to work in each.

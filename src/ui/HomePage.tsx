@@ -20,6 +20,7 @@ import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
 import { gameCard } from './artBackground'
+import { CardGraphics } from './CardGraphics'
 import { CardSizeButton } from './CardSizeButton'
 import { useNow, useToday } from './hooks'
 import { EndingSoon, EventCard, UrgentEvents } from './OverviewEvents'
@@ -43,6 +44,7 @@ export function HomePage() {
   const view = overviewView(params).id
   const order = useGlobalSetting('overviewOrder')
   const cardSize = useGlobalSetting('eventCardSize')
+  const graphics = useGlobalSetting('cardGraphics')
   /** The event just marked, for the undo bar. */
   const [marked, setMarked] = useState<{ gameId: GameId; event: ShownEvent; mark: 'done' | 'ignored' } | null>(null)
   const saveMark = async (gameId: GameId, event: ShownEvent, mark: 'done' | 'ignored' | null, undoes?: 'done' | 'ignored') => {
@@ -245,133 +247,135 @@ export function HomePage() {
           <UrgentEvents games={stats.map((s) => ({ game: s.game, rows: s.events }))} now={now} />
         </div>
       </div>
-      <SortableCards
-        onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
-        cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, seen, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
-          if (view === 'events') {
-            const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
-              void saveMark(game.id, event, mark)
-              setMarked({ gameId: game.id, event, mark })
+      <CardGraphics graphics={graphics}>
+        <SortableCards
+          onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
+          cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, seen, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
+            if (view === 'events') {
+              const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
+                void saveMark(game.id, event, mark)
+                setMarked({ gameId: game.id, event, mark })
+              }
+              return { id: game.id, name: game.name, card: <EventCard key={cardSize.rows} game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} art={graphics.on} onMark={onMark} seen={seen} onSeen={(event) => void updateGameSetting(game.id, 'eventsSeen', (all) => markSeen(all, event, Date.now()))} /> }
             }
-            return { id: game.id, name: game.name, card: <EventCard key={cardSize.rows} game={game} events={eventsCfg} marks={marks} now={now} size={cardSize} onMark={onMark} seen={seen} onSeen={(event) => void updateGameSetting(game.id, 'eventsSeen', (all) => markSeen(all, event, Date.now()))} /> }
-          }
-          const ending = endingRows(events, now)
-          const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
-          const hasPlayer = (pass && pass.expiresOn) || bp || pulls
-          const card = (
-            <Link to={`/game/${game.id}`} {...gameCard(game.id)}>
-              <h2>{game.name}</h2>
-              {count ? (
-                <>
-                  <div className="card-head">
-                    <b>{money(t.spent)}</b>
-                    <span className="muted">{formatPercent(total.spent ? t.spent / total.spent : 0)} of all spending</span>
-                  </div>
-                  <dl className="card-stats">
-                    <dt>Per day</dt>
-                    <dd>
-                      <span className="unit">{money(Math.round(t.spentPerDay))}</span> <small>· {num(t.daysActive)} days</small>
-                    </dd>
-                    <dt>{primary.name} bought</dt>
-                    <dd>
-                      <span className="unit">{num(t.currency)}</span> <small>· {num(t.pulls)} pulls</small>
-                    </dd>
-                  </dl>
-                </>
-              ) : (
-                <span className="muted">No purchases yet</span>
-              )}
-              {ending.length > 0 && <EndingSoon rows={ending} now={now} />}
-              {hasPlayer && (
-                <dl className="card-stats player">
-                  {pass && pass.expiresOn && (
-                    <>
-                      <dt>Monthly pass</dt>
-                      <dd className={`pass ${passLevel(pass.daysLeft)}`}>
-                        {pass.daysLeft > 0 ? daysLeftText(pass.daysLeft) : 'ran out'}
-                      </dd>
-                    </>
-                  )}
-                  {bp && (
-                    <>
-                      <dt>Battle pass</dt>
-                      {livePatch && bp.patch === livePatch ? (
-                        <dd>
-                          <span className="value ok">✓ bought for v{bp.patch}</span>
-                        </dd>
-                      ) : livePatch ? (
-                        <dd className="warn">
-                          <span className="value">not bought for v{livePatch}</span>
-                          <small>last bought: {bp.patch ? `v${bp.patch}` : formatDate(bp.date)}</small>
-                        </dd>
-                      ) : (
-                        <dd>last {bp.patch ? `v${bp.patch}` : formatDate(bp.date)}</dd>
-                      )}
-                    </>
-                  )}
-                  {pulls && (
-                    <>
-                      <dt>Pulls on hand</dt>
-                      {pulls.extraIsMain ? (
-                        // HI3: Crystals are the pulls; supply cards are the occasional extras.
-                        <dd>
-                          <span className="value">
-                            {num(pulls.extra)} {pulls.extraLabel}
-                          </span>
-                          <small>as of {formatDate(pulls.at)}</small>
-                        </dd>
-                      ) : (
+            const ending = endingRows(events, now)
+            const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
+            const hasPlayer = (pass && pass.expiresOn) || bp || pulls
+            const card = (
+              <Link to={`/game/${game.id}`} {...gameCard(game.id, graphics.on)}>
+                <h2>{game.name}</h2>
+                {count ? (
+                  <>
+                    <div className="card-head">
+                      <b>{money(t.spent)}</b>
+                      <span className="muted">{formatPercent(total.spent ? t.spent / total.spent : 0)} of all spending</span>
+                    </div>
+                    <dl className="card-stats">
+                      <dt>Per day</dt>
                       <dd>
-                        {/* One unbreakable piece per kind of pull, so a long line wraps between them. */}
-                        {pulls.groups.map((g, i) => (
-                          <span key={g.group.id}>
-                            {i > 0 && ' · '}
-                            <span className="value">
-                              {num(g.rawPulls + (pulls.planned[g.group.id] ?? 0))}
-                              {pulls.groups.length > 1 && ` ${shortName(g.group.name)}`}
-                            </span>
-                          </span>
-                        ))}
-                        {Object.values(pulls.planned).some((n) => n > 0) && (
-                          <small>incl. {num(Object.values(pulls.planned).reduce((x, y) => x + y, 0))} for the next banner</small>
-                        )}
-                        {pulls.extra > 0 && (
-                          <small>
-                            + up to {num(pulls.extra)} {pulls.extraLabel}
-                          </small>
-                        )}
-                        <small>as of {formatDate(pulls.at)}</small>
+                        <span className="unit">{money(Math.round(t.spentPerDay))}</span> <small>· {num(t.daysActive)} days</small>
                       </dd>
-                      )}
-                      {pulls.extraIsMain && (
-                        // Across the whole card: too long for the value column. Wraps between the kinds of card.
-                        <dd className="wide">
+                      <dt>{primary.name} bought</dt>
+                      <dd>
+                        <span className="unit">{num(t.currency)}</span> <small>· {num(t.pulls)} pulls</small>
+                      </dd>
+                    </dl>
+                  </>
+                ) : (
+                  <span className="muted">No purchases yet</span>
+                )}
+                {ending.length > 0 && <EndingSoon rows={ending} now={now} />}
+                {hasPlayer && (
+                  <dl className="card-stats player">
+                    {pass && pass.expiresOn && (
+                      <>
+                        <dt>Monthly pass</dt>
+                        <dd className={`pass ${passLevel(pass.daysLeft)}`}>
+                          {pass.daysLeft > 0 ? daysLeftText(pass.daysLeft) : 'ran out'}
+                        </dd>
+                      </>
+                    )}
+                    {bp && (
+                      <>
+                        <dt>Battle pass</dt>
+                        {livePatch && bp.patch === livePatch ? (
+                          <dd>
+                            <span className="value ok">✓ bought for v{bp.patch}</span>
+                          </dd>
+                        ) : livePatch ? (
+                          <dd className="warn">
+                            <span className="value">not bought for v{livePatch}</span>
+                            <small>last bought: {bp.patch ? `v${bp.patch}` : formatDate(bp.date)}</small>
+                          </dd>
+                        ) : (
+                          <dd>last {bp.patch ? `v${bp.patch}` : formatDate(bp.date)}</dd>
+                        )}
+                      </>
+                    )}
+                    {pulls && (
+                      <>
+                        <dt>Pulls on hand</dt>
+                        {pulls.extraIsMain ? (
+                          // HI3: Crystals are the pulls; supply cards are the occasional extras.
+                          <dd>
+                            <span className="value">
+                              {num(pulls.extra)} {pulls.extraLabel}
+                            </span>
+                            <small>as of {formatDate(pulls.at)}</small>
+                          </dd>
+                        ) : (
+                        <dd>
+                          {/* One unbreakable piece per kind of pull, so a long line wraps between them. */}
                           {pulls.groups.map((g, i) => (
                             <span key={g.group.id}>
-                              {i > 0 && ' '}
-                              <small>
-                                {i === 0 ? '+ ' : '· '}
-                                {num(g.rawPulls)} {shortName(g.group.name)}
-                                {i === pulls.groups.length - 1 && ' cards'}
-                              </small>
+                              {i > 0 && ' · '}
+                              <span className="value">
+                                {num(g.rawPulls + (pulls.planned[g.group.id] ?? 0))}
+                                {pulls.groups.length > 1 && ` ${shortName(g.group.name)}`}
+                              </span>
                             </span>
                           ))}
+                          {Object.values(pulls.planned).some((n) => n > 0) && (
+                            <small>incl. {num(Object.values(pulls.planned).reduce((x, y) => x + y, 0))} for the next banner</small>
+                          )}
+                          {pulls.extra > 0 && (
+                            <small>
+                              + up to {num(pulls.extra)} {pulls.extraLabel}
+                            </small>
+                          )}
+                          <small>as of {formatDate(pulls.at)}</small>
                         </dd>
-                      )}
-                    </>
-                  )}
-                </dl>
-              )}
-              {count > 0 && (
-                <span className="muted small">
-                  Playing since {t.startDate && formatDate(t.startDate)} · {count} purchases · last {last && formatDate(last)}
-                </span>
-              )}
-            </Link>
-          )
-          return { id: game.id, name: game.name, card }
-        })}
-      />
+                        )}
+                        {pulls.extraIsMain && (
+                          // Across the whole card: too long for the value column. Wraps between the kinds of card.
+                          <dd className="wide">
+                            {pulls.groups.map((g, i) => (
+                              <span key={g.group.id}>
+                                {i > 0 && ' '}
+                                <small>
+                                  {i === 0 ? '+ ' : '· '}
+                                  {num(g.rawPulls)} {shortName(g.group.name)}
+                                  {i === pulls.groups.length - 1 && ' cards'}
+                                </small>
+                              </span>
+                            ))}
+                          </dd>
+                        )}
+                      </>
+                    )}
+                  </dl>
+                )}
+                {count > 0 && (
+                  <span className="muted small">
+                    Playing since {t.startDate && formatDate(t.startDate)} · {count} purchases · last {last && formatDate(last)}
+                  </span>
+                )}
+              </Link>
+            )
+            return { id: game.id, name: game.name, card }
+          })}
+        />
+      </CardGraphics>
       {order.length > 0 && (
         <button type="button" className="link small reset-order" onClick={() => void setGlobalSetting('overviewOrder', [])}>
           Reset card order
@@ -435,55 +439,58 @@ function OverallPerDayLine({
   )
   return (
     <>
-      <p className="overall-perday">
-        <b>{money(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
-        {formatDate(overall.start)}
-      </p>
-      {children}
-      {!overall.started ? (
-        <p className="start-choice muted small">
-          Per day counts from your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}.{' '}
-          {editing ? (
-            <>Started playing gacha on {dateInput}</>
-          ) : (
-            <button type="button" className="link" onClick={() => setEditing(true)}>
-              Set when you started playing
-            </button>
-          )}
+      {/* On one line when there's room: every line here pushes the cards down in all views. */}
+      <div className="perday-line">
+        <p className="overall-perday">
+          <b>{money(Math.round(overall.perDay))} a day</b> across all games over {num(overall.days)} days, since{' '}
+          {formatDate(overall.start)}
         </p>
-      ) : (
-        <p className="start-choice muted small">
-          Per day counts from{' '}
-          <span className="toggle" role="group" aria-label="Per day counts from">
-            <button
-              type="button"
-              className={overall.usingStarted ? 'on' : ''}
-              title={overall.custom ? 'Your own date' : 'The earliest started-playing date of any game'}
-              onClick={() => void setGlobalSetting('overallUseStarted', true)}
-            >
-              when you started playing ({formatDate(overall.started)})
-            </button>
-            <button type="button" className={overall.usingStarted ? '' : 'on'} onClick={() => void setGlobalSetting('overallUseStarted', false)}>
-              your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}
-            </button>
-          </span>{' '}
-          {editing ? (
-            dateInput
-          ) : (
-            <button type="button" className="link" onClick={() => setEditing(true)}>
-              Change start date
-            </button>
-          )}
-          {overall.custom && (
-            <>
-              {' · '}
-              <button type="button" className="link" onClick={() => void setGlobalSetting('overallStartDate', null)}>
-                Use the games’ dates
+        {!overall.started ? (
+          <p className="start-choice muted small">
+            Per day counts from your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}.{' '}
+            {editing ? (
+              <>Started playing gacha on {dateInput}</>
+            ) : (
+              <button type="button" className="link" onClick={() => setEditing(true)}>
+                Set when you started playing
               </button>
-            </>
-          )}
-        </p>
-      )}
+            )}
+          </p>
+        ) : (
+          <p className="start-choice muted small">
+            Per day counts from{' '}
+            <span className="toggle" role="group" aria-label="Per day counts from">
+              <button
+                type="button"
+                className={overall.usingStarted ? 'on' : ''}
+                title={overall.custom ? 'Your own date' : 'The earliest started-playing date of any game'}
+                onClick={() => void setGlobalSetting('overallUseStarted', true)}
+              >
+                when you started playing ({formatDate(overall.started)})
+              </button>
+              <button type="button" className={overall.usingStarted ? '' : 'on'} onClick={() => void setGlobalSetting('overallUseStarted', false)}>
+                your first purchase{overall.firstPurchase && ` (${formatDate(overall.firstPurchase)})`}
+              </button>
+            </span>{' '}
+            {editing ? (
+              dateInput
+            ) : (
+              <button type="button" className="link" onClick={() => setEditing(true)}>
+                Change start date
+              </button>
+            )}
+            {overall.custom && (
+              <>
+                {' · '}
+                <button type="button" className="link" onClick={() => void setGlobalSetting('overallStartDate', null)}>
+                  Use the games’ dates
+                </button>
+              </>
+            )}
+          </p>
+        )}
+      </div>
+      {children}
     </>
   )
 }

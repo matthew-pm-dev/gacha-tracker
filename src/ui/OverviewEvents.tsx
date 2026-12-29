@@ -27,8 +27,6 @@ const timeTo = (iso: string, now: number) => {
 
 const opensIn = (e: ShownEvent, now: number) => (e.startUnknown ? 'date unknown' : `in ${timeTo(e.start, now)}`)
 
-const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
-
 /** Two of the user's own entries can have the same name. */
 const rowKey = (r: CardRow) => r.event?.custom?.id ?? `${r.full} ${r.event?.start}`
 
@@ -46,7 +44,7 @@ function tipOf(row: CardRow, sections: EventsConfig['sections']) {
 export type MarkEvent = (event: ShownEvent, mark: 'done' | 'ignored') => void
 
 /** One game's events on the Overview: what still needs doing. The whole card goes to the game's Events tab. Give it another `key` when `size` changes, so it folds for the new one. */
-export function EventCard({ game, events, marks, now, size, onMark, seen, onSeen }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent; seen: SeenRound[]; onSeen: (event: ShownEvent) => void }) {
+export function EventCard({ game, events, marks, now, size, onMark, seen, onSeen, art }: { game: GameConfig; events: EventsConfig | undefined; marks: EventMark[]; now: number; size: CardSize; onMark: MarkEvent; seen: SeenRound[]; onSeen: (event: ShownEvent) => void; art: boolean }) {
   const to = gamePath(game, 'events')
   const open = events ? groupRows(openRows(events, now, marks, VERSIONS[game.id]), now) : []
   // Only chosen when the card loads: ticking things off shouldn't turn a fold into rows, or rows into a fold.
@@ -57,7 +55,7 @@ export function EventCard({ game, events, marks, now, size, onMark, seen, onSeen
   const { rows: some, more, moreSoon } = cardRows(all, now, size)
   const rows = expanded ? all : some
   return (
-    <div {...gameCard(game.id)}>
+    <div {...gameCard(game.id, art)}>
       <h2>
         <Link to={to} className="card-link">
           {game.name}
@@ -216,17 +214,11 @@ export function EndingSoon({ rows, now }: { rows: CardRow[]; now: number }) {
 
 /** The text above the event cards: which limited events end next in any game. */
 export function UrgentEvents({ games, now }: { games: { game: GameConfig; rows: CardRow[] }[]; now: number }) {
-  const lines = urgentLines(games)
-  const within = (ms: number) => lines.filter((l) => Date.parse(l.end) - now <= ms).reduce((n, l) => n + l.rows.length, 0)
-  const today = within(LAST_MS)
-  const soon = within(LATE_MS)
+  const lines = urgentLines(games, 3)
   return (
     <div className="overall">
-      <p className="lead">
-        {today ? `${count(today, 'limited event')} ${today === 1 ? 'ends' : 'end'} within a day` : soon ? 'No limited events end within a day' : 'No limited events end in the next 3 days'}
-        {soon > today && `, ${soon - today}${today ? ' more' : ''} within 3 days`}.
-      </p>
-      {lines.slice(0, 3).map((l) => {
+      {lines.length > 0 && <p className="lead">Events ending next</p>}
+      {lines.map((l) => {
         const left = Date.parse(l.end) - now
         const names = l.rows.map((r) => r.full).join(', ')
         return (
