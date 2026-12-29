@@ -28,6 +28,17 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 - **Buttons on a row** show on hover, and always on touch screens. Anything that makes a row disappear needs `UndoBar`, which closes by itself.
 - **Text wraps rather than sticking out**: see "Conventions" in [CLAUDE.md](../CLAUDE.md), and run `scripts/ui/overflow-check.js`. It doesn't open dialogs.
 
+## Art behind the cards
+
+One picture per game, the same in every view: `src/assets/overview/<game>.webp`, with the part that stays in view in `src/games/cardart.ts`. `gameCard` (`src/ui/artBackground.ts`) puts it on a card; a new view uses that too. Shared snapshots stay plain.
+
+- **It's polish, and reading at a glance goes first.** The dimming (`--art-dim` in `index.css`) is the same on the whole card, because there's text everywhere; a fade to one side, as on the Pull tracker, doesn't work here.
+- To change a picture: edit `scripts/art/overview-art.py` and run it. It tones down bright pictures to one level and prints the contrast of the hardest text color with the picture's brightest parts: at least 4.5.
+- **What makes a good picture:** one clear shape and calm areas around it. Groups of characters and small details slow down reading, even at good contrast. No titles or logos (crop them off).
+- Cards are cut from wide (Spending) to tall (Events, with a large card size), so check both: the subject has to work in each.
+- **Very tall cards:** the art grows with the card up to 850px and fades out over the last 150. Chosen by looking at 43 pictures at growing heights (2026-12-28): nearly all still work at 800, pairs and groups lose someone at the sides from about 900, and by 1000 to 1200 many lose half their subject.
+- Dimmed with the page's color rather than the card's: more of the art shows at the same contrast.
+
 ## Testing
 
 - `eventcards.ts` takes the time as a number, so a test can look at any day. Patch ends are the busiest: many events end at once.

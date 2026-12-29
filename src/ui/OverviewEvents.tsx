@@ -8,6 +8,7 @@ import { gamePath } from '../games/tabs'
 import type { GameConfig } from '../games/types'
 import { VERSIONS } from '../games/versions'
 import { todayISO } from '../lib/dates'
+import { gameCard } from './artBackground'
 import { TipRow } from './EventTip'
 
 const DAY = 86_400_000
@@ -56,7 +57,7 @@ export function EventCard({ game, events, marks, now, size, onMark, seen, onSeen
   const { rows: some, more, moreSoon } = cardRows(all, now, size)
   const rows = expanded ? all : some
   return (
-    <div className="game-card">
+    <div {...gameCard(game.id)}>
       <h2>
         <Link to={to} className="card-link">
           {game.name}

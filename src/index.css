@@ -449,6 +449,32 @@ button.help {
 .card-ending li { min-height: 1.4rem; }
 .game-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.2rem; text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 0.3rem; }
 .game-card:hover { border-color: var(--accent); }
+/* The game's art behind the whole card (src/games/cardart.ts), equally dim everywhere because there's text everywhere.
+   How dim is about reading at a glance: less than this, and the colored times drop below a contrast of 4.5
+   (scripts/art/overview-art.py prints it). Muted text and lines are lighter than on a plain card for the same reason. */
+.game-card.art {
+  --art-dim: 76%;
+  --art-shade: color-mix(in srgb, var(--bg) var(--art-dim), transparent);
+  --muted: #b9c0ca;
+  --border: #4a5160;
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 0 3px var(--bg), 0 0 5px var(--bg);
+}
+/* The art grows with the card, but only to 850px: zoomed in further, the subject gets cut off at the sides. On a card
+   that tall (a huge number of events, opened) it fades into the plain card instead. Measured from the top, so
+   cards under 700px don't fade at all, and nothing jumps in between. */
+.game-card.art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  max-height: 850px;
+  border-radius: calc(var(--radius) - 1px);
+  background: linear-gradient(var(--art-shade), var(--art-shade)), var(--art) var(--art-focus) / cover no-repeat;
+  mask-image: linear-gradient(#000 700px, transparent 850px);
+}
+.game-card.art :is(.new-tag, .mark-buttons button) { text-shadow: none; }
 .game-card b { font-size: 1.4rem; }
 .game-card .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .game-card .card-stats { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.75rem; margin: 0.3rem 0; font-size: 0.9rem; }

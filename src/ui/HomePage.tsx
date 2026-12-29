@@ -19,6 +19,7 @@ import { VERSIONS } from '../games/versions'
 import { formatDate, todayISO } from '../lib/dates'
 import { getRate } from '../lib/fx'
 import { convert, CURRENCIES, type CurrencyCode, formatMoney, formatPercent, HOME_CURRENCY } from '../lib/money'
+import { gameCard } from './artBackground'
 import { CardSizeButton } from './CardSizeButton'
 import { useNow, useToday } from './hooks'
 import { EndingSoon, EventCard, UrgentEvents } from './OverviewEvents'
@@ -258,7 +259,7 @@ export function HomePage() {
           const primary = game.currencies.find((c) => c.id === game.primaryCurrency)!
           const hasPlayer = (pass && pass.expiresOn) || bp || pulls
           const card = (
-            <Link to={`/game/${game.id}`} className="game-card">
+            <Link to={`/game/${game.id}`} {...gameCard(game.id)}>
               <h2>{game.name}</h2>
               {count ? (
                 <>

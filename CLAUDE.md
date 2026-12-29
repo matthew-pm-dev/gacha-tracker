@@ -52,6 +52,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `pulldata/`: built-in banner and item lists, loaded on demand (large; don't read whole). The updaters write the JSON; hand fixes are fine, they're kept
 - `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 - `recruit/`: Arknights' recruitment rules and operator list; the updater writes the JSON
+- `cardart.ts`: the picture behind each game's card on the Overview, in `src/assets/overview/`
 - `gear/`: what artifacts can have, for saved builds; the updater writes the lists of sets and characters. `art.ts`: their pictures, in `src/assets/gear/`
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
@@ -83,7 +84,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `LoadoutsView.tsx`: the Loadouts tab · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
-- `PullSession.tsx`: banner picker and live logger · `artBackground.ts`: puts a banner's art behind a card or box · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `ShownPicker.tsx`: buttons that show one, several or all banner types · `FillerConfirm.tsx`: confirm-maxed dialog
+- `PullSession.tsx`: banner picker and live logger · `artBackground.ts`: puts a banner's art behind a card or box, and a game's behind its Overview card · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `ShownPicker.tsx`: buttons that show one, several or all banner types · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
 **`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ, Endfield and Arknights (`arknights.ts`), run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
@@ -98,7 +99,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/dev/busy.ts`**: checks whether a game or other demanding app is open; `npm test` then runs fewer tests at once. `FULL_TESTS=1` turns that off. Windows only, never on GitHub.
 
-**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card.
+**`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card. `overview-art.py` does the Overview's cards, by hand only.
 
 **`src/index.css`**: all styling. Colors are CSS variables in `:root`; don't hard-code them in components.
 

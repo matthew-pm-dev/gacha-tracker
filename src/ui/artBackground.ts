@@ -1,7 +1,16 @@
 import type { CSSProperties } from 'react'
+import { cardArt } from '../games/cardart'
+import type { GameId } from '../games/types'
 
 /** Class and style that put a banner's art behind an element (`.art` in index.css); without art, it stays plain. */
 export function withArt(className: string, art: string | undefined, weaponArt = false): { className: string; style?: CSSProperties } {
   if (!art) return { className }
   return { className: `${className} art${weaponArt ? ' weapon-art' : ''}`, style: { '--art': `url("${art}")` } as CSSProperties }
+}
+
+/** Class and style of a game's card on the Overview, with its art behind it (`.game-card.art` in index.css). */
+export function gameCard(gameId: GameId): { className: string; style?: CSSProperties } {
+  const art = cardArt(gameId)
+  const { className, style } = withArt('game-card', art?.url)
+  return { className, style: art && ({ ...style, '--art-focus': art.focus } as CSSProperties) }
 }

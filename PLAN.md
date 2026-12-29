@@ -10,6 +10,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Automatic updates:** events and banners (art included) for all games, and versions for all but Arknights, which has none, every day on GitHub.
 - **Main story:** each patch's story quest is on top of the Events tabs and the Overview's cards (built 2026-12-26).
 - **Overview event cards:** named sections, and sections only fold when a card is full (built 2026-12-26). "New" tag for a day on content that started over, if its rounds are longer than a week (built 2026-12-28).
+- **Overview card art:** one picture per game behind its card, the same in both views (built 2026-12-28).
 - **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
 - **Loadouts tab (Genshin):** artifact builds per character, saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Live since 2026-12-27, being tried out.
@@ -57,7 +58,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 | 4c | Delete data | ✅ |
 | 5 | Stats dashboard | Cost per pull / limited unit / copy, 50/50 win rate, pity vs. expected and a luck percentile, paid vs. free, charts of spend and savings over time |
 | 6 | Import old data | ✅ One-off scripts, not in the repo |
-| 7 | Game themes | Colors, fonts, layout touches, and official art, logos, icons and portraits (allowed since 2026-12-24). Started: banner art behind the cards of the banner picker and behind the live logger. The sidebar's quick-link icons are placeholders (`src/ui/TabIcon.tsx`), to be replaced with each game's own. Art sources: [docs/REFERENCES.md](docs/REFERENCES.md) |
+| 7 | Game themes | Colors, fonts, layout touches, and official art, logos, icons and portraits (allowed since 2026-12-24). Started: banner art behind the cards of the banner picker and behind the live logger, and one picture per game behind the Overview's cards. The sidebar's quick-link icons are placeholders (`src/ui/TabIcon.tsx`), to be replaced with each game's own. Art sources: [docs/REFERENCES.md](docs/REFERENCES.md) |
 | 8 | Optional | Cloud sync, budget alerts, public release |
 
 ## Later (agreed, not a priority)
