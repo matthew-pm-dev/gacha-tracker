@@ -20,7 +20,7 @@ type Open = { kind: 'save' } | { kind: 'equip'; id: string } | { kind: 'swap'; i
 
 /** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
  * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
-export function CharacterBuilds({ game: base, known, character, onElement, builds, gear, screen, team, backTo, onBack }: {
+export function CharacterBuilds({ game: base, known, character, onElement, builds, gear, screen, team, teamLinks, backTo, onBack }: {
   game: GearGame
   /** What's kept about them. */
   known?: RosterEntry
@@ -30,6 +30,8 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   gear: Map<string, GearPiece>
   screen: GearScreen
   team?: ReactNode
+  /** Without `team`: ways to the teams they're in. */
+  teamLinks?: ReactNode
   /** Where `onBack` goes. */
   backTo: string
   onBack: () => void
@@ -95,6 +97,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           </button>
         )}
       </header>
+      {!open && teamLinks}
       {!open && adaptive && !character.look && <LookPicker game={game} character={character} onPick={(look) => void setLook(gameId, character.name, look)} />}
       {!open && adaptive && (
         <ElementPicker

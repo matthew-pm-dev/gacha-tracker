@@ -79,6 +79,38 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
   )
 }
 
+/** More teams than this are behind a button, so they stay on one line or two. */
+const LINKS = 4
+
+/** On a page that wasn't opened from a team: the teams they're in, recognizable by the others in it. */
+export function TeamLinks({ game, teams, current, find, onOpen }: { game: GearGame; teams: Team[]; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (team: string) => void }) {
+  const [all, setAll] = useState(false)
+  const shown = all || teams.length <= LINKS ? teams : teams.slice(0, LINKS - 1)
+  return (
+    <nav className="team-links" aria-label="Teams">
+      <span className="muted small">Teams</span>
+      {shown.map((t) => (
+        <button key={t.id} type="button" title={`${t.name}: ${t.members.join(', ')}`} onClick={() => onOpen(t.id)}>
+          <span className="name">{t.name}</span>
+          {t.members.filter((m) => m !== current).map((m) => {
+            const c = find(m, t.elements?.[m])
+            return (
+              <span key={m} className="mate" style={elementStyle(c)}>
+                <Portrait game={game} character={c} />
+              </span>
+            )
+          })}
+        </button>
+      ))}
+      {shown.length < teams.length && (
+        <button type="button" className="link" onClick={() => setAll(true)}>
+          +{teams.length - shown.length} more
+        </button>
+      )}
+    </nav>
+  )
+}
+
 /** The team's members side by side. `current`: whose page is open. */
 export function Members({ game, members, current, onOpen }: { game: GearGame; members: RosterCharacter[]; current?: string; onOpen: (name: string) => void }) {
   return (

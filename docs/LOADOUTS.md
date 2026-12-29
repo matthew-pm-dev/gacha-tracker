@@ -67,7 +67,7 @@ Check the terms of each game before adding it.
   picks one or the other, not both at once. It opens on the one used last (`loadoutsView`), and "back" on a page goes to the one it was opened from. A team has no builds of its own: all of a
   character's builds are on their page. Someone can be in several teams.
   - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
-    (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page shows no team.
+    (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page has a button per team they're in, below its header (`TeamLinks`; not in it, where "Add build" beside them looked like it was for the team; from the fifth team on, behind "more"). It stays on their page and shows that team.
   - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists everyone in that order; those who aren't added yet are added when the team is saved. A switch hides them (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
     so a team can be typed; not explained in the app.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
