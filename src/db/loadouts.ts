@@ -130,3 +130,7 @@ export async function saveCustomSet(gameId: GameId, set: CustomSet) {
 }
 
 export const deleteCustomSet = (gameId: GameId, id: string) => updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => s.id !== id))
+
+/** Adds a piece to a set of the player's own, unless it has one for that slot by now. */
+export const fillCustomSet = (gameId: GameId, id: string, { slot, name }: { slot: string; name: string }) =>
+  updateGameSetting(gameId, 'customSets', (all) => all.map((s) => (s.id === id && !s.pieces[slot] ? { ...s, pieces: { ...s.pieces, [slot]: name } } : s)))

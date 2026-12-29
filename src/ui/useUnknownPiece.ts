@@ -1,0 +1,49 @@
+import { useState } from 'react'
+import { placeFor, type UnknownPiece } from '../calc/customsets'
+import { fillCustomSet } from '../db/loadouts'
+import { useGlobalSetting } from '../db/settings'
+import { sounds } from '../lib/sounds'
+import type { SeenPiece } from './gearReader'
+import { SET_SAVED, unknownMessage, unknownPiece, type GearGame, type GearMessage } from './gearText'
+
+/**
+ * For pieces the app doesn't know, while reading them to keep. One of a custom set gets its name added to that by itself,
+ * and is then read again. For others, the player can add it. `say`: shows a message.
+ */
+export function useUnknownPiece(game: GearGame, say: (m: GearMessage) => void) {
+  const advanced = useGlobalSetting('advanced')
+  /** The one open in the game, and the one being added. */
+  const [unknown, setUnknown] = useState<UnknownPiece | null>(null)
+  const [adding, setAdding] = useState<UnknownPiece | null>(null)
+  return {
+    unknown,
+    adding,
+    add: () => setAdding(unknown),
+    clear: () => setUnknown(null),
+    /** Call it with a piece that was read. True when it's one of these, and everything is said about it. */
+    take(p: SeenPiece): boolean {
+      setUnknown(null)
+      const found = advanced ? unknownPiece(p) : null
+      if (!found) return false
+      const place = placeFor(game.sets, found)
+      if (place.kind === 'known') return false
+      if (place.kind === 'fill') {
+        void fillCustomSet(game.gameId, place.set.id, found)
+        say({ title: `New in ${place.set.name}`, text: `Adding “${found.name}” to your set.` })
+        return true
+      }
+      setUnknown(found)
+      sounds.problem()
+      say(unknownMessage(found))
+      return true
+    },
+    close(saved: boolean) {
+      setAdding(null)
+      if (!saved) return
+      setUnknown(null)
+      say(SET_SAVED)
+    },
+  }
+}
+
+export type UnknownPieces = ReturnType<typeof useUnknownPiece>

@@ -1,9 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { similarNames } from '../calc/gear'
-import type { UnknownPiece } from '../calc/customsets'
 import { factsOf, ownerOf, pieceKey, type PieceFacts } from '../calc/loadouts'
 import { learnRecommended } from '../db/loadouts'
-import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { sounds } from '../lib/sounds'
@@ -11,8 +9,9 @@ import type { GearState, SeenPiece } from './gearReader'
 import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { AddUnknown, CustomSets } from './CustomSets'
-import { pieceName, pieceRead, readingProblem, SET_SAVED, unknownMessage, unknownPiece, type GearGame, type GearMessage } from './gearText'
+import { pieceName, pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
+import { useUnknownPiece } from './useUnknownPiece'
 
 /** Changes one piece of a build: for one read off the game, or one that's in another build already. */
 export function SwapPiece({ game, character, slot, old, saved, usedIn, build, screen, onUse, onCancel }: {
@@ -35,13 +34,9 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const compare = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState<GearMessage>({ title: `Click the new ${label(slot)}`, text: `In the game, open ${character}'s artifacts, then the screen for switching them.` })
 
-  const advanced = useGlobalSetting('advanced')
-  /** The one open in the game, when the app doesn't know it, and the one being added. */
-  const [unknown, setUnknown] = useState<UnknownPiece | null>(null)
-  const [adding, setAdding] = useState<UnknownPiece | null>(null)
-
+  const unknown = useUnknownPiece(game, setMessage)
   const onState = useEffectEvent((s: GearState) => {
-    if (s.kind === 'answered') setUnknown(null)
+    if (s.kind === 'answered') unknown.clear()
     const problem = readingProblem(s)
     if (!problem) return
     sounds.problem()
@@ -49,12 +44,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   })
   const onDetails = useEffectEvent((p: SeenPiece) => {
     if (!p.details?.final) return
-    const notKnown = advanced ? unknownPiece(p) : null
-    setUnknown(notKnown)
-    if (notKnown) {
-      sounds.problem()
-      return setMessage(unknownMessage(notKnown))
-    }
+    if (unknown.take(p)) return
     const read = pieceRead(p)
     const problem: GearMessage | null =
       'problem' in read
@@ -84,20 +74,9 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   return (
     <>
       <GearStatus screen={screen} message={message} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
-        {unknown && <AddUnknown onClick={() => setAdding(unknown)} />}
+        <AddUnknown pieces={unknown} />
       </GearStatus>
-      {adding && (
-        <CustomSets
-          game={game}
-          found={adding}
-          onClose={(saved) => {
-            setAdding(null)
-            if (!saved) return
-            setUnknown(null)
-            setMessage(SET_SAVED)
-          }}
-        />
-      )}
+      {unknown.adding && <CustomSets game={game} found={unknown.adding} onClose={unknown.close} />}
       <div className="swap" ref={compare}>
         <div>
           <h3>Now</h3>

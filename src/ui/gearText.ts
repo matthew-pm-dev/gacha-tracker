@@ -58,7 +58,7 @@ export function pieceRead(p: SeenPiece): { piece: PieceFacts } | { problem: Gear
 
 /** For adding it to a custom set: a piece that was read fine, only the app doesn't have its name. */
 export function unknownPiece({ details: d, slot }: SeenPiece): UnknownPiece | null {
-  return d?.unknown && d.checked && slot ? { slot, name: d.unknown } : null
+  return d?.unknown && d.checked && slot ? { slot, name: d.unknown.name, set: d.unknown.set ?? undefined, sure: d.unknown.sure } : null
 }
 
 export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({

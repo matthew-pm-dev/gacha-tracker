@@ -6,7 +6,7 @@ import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
 import type { CustomSet } from '../calc/customsets'
-import { addToRoster, applyShared, deleteCustomSet, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveCustomSet, saveLoadout, setElement, setLook, setPinned } from './loadouts'
+import { addToRoster, applyShared, deleteCustomSet, deleteLoadout, duplicateLoadout, fillCustomSet, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveCustomSet, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -295,6 +295,13 @@ describe('custom sets', () => {
     expect(await sets()).toEqual([{ ...mine, name: 'Renamed' }])
     await deleteCustomSet('genshin', 's1')
     expect(await sets()).toEqual([])
+  })
+
+  it('get a piece added, but never replaced, by themselves', async () => {
+    await saveCustomSet('genshin', mine)
+    await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
+    await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
+    expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
   })
 
   it('are in backups, and come along when adding a file', async () => {

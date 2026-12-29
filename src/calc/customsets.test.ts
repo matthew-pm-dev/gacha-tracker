@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addSets, checkSet, likelySet, putSet, readName, tidySet, type CustomSet } from './customsets'
+import { addSets, checkSet, placeFor, putSet, readName, readSetName, tidySet, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -40,9 +40,32 @@ it('adds the sets of a file without touching what is there', () => {
   expect(addSets(now, now)).toEqual(now)
 })
 
-it('suggests the newest set without that slot', () => {
-  const all = [set('A', {}), set('B', { flower: 'Has one' })]
-  expect(likelySet(all, { slot: 'flower', name: 'New' })?.name).toBe('A')
-  expect(likelySet(all, { slot: 'plume', name: 'New' })?.name).toBe('B')
-  expect(likelySet([], { slot: 'plume', name: 'New' })).toBeUndefined()
+it("finds the set's name in the lines under the substats", () => {
+  expect(readSetName(['Madeup Set of Testing:(4)', 'v2-Piece Set: Increases', 'ATK by 1%.'])).toBe('Madeup Set of Testing')
+  expect(readSetName(['Madeup Set With a Very Long Name', 'of Testing: (2) .', '2-Piece Set: HP'])).toBe('Madeup Set With a Very Long Name of Testing')
+  expect(readSetName(['Madeup Set of Testing (4)', ''])).toBe('Madeup Set of Testing')
+  expect(readSetName(['a lot of snow', ''])).toBeNull()
+})
+
+describe('where a found piece goes', () => {
+  const mine = set('Madeup Things', { flower: 'Has one' })
+  const all = [...others, set('Older', {}), mine]
+  const found = { slot: 'plume', name: 'Something New', set: 'Madeup Thlngs', sure: true }
+  it('into the set the game says, when nothing speaks against it', () => {
+    expect(placeFor(all, found)).toEqual({ kind: 'fill', set: mine })
+    expect(placeFor(all, { ...found, sure: false })).toEqual({ kind: 'ask', likely: mine })
+    expect(placeFor(all, { ...found, slot: 'flower' })).toEqual({ kind: 'ask', likely: mine })
+    expect(placeFor(all, { ...found, name: 'Feather of Tasting' })).toEqual({ kind: 'ask', likely: mine })
+  })
+  it('nowhere when the app has the set: its name was only read wrong', () => {
+    expect(placeFor(all, { ...found, set: 'Real Set' })).toEqual({ kind: 'known' })
+  })
+  it('into a new set when the game says another one', () => {
+    expect(placeFor(all, { ...found, set: 'Never Seen Before' })).toEqual({ kind: 'ask' })
+  })
+  it('without that, probably into the newest set without that slot', () => {
+    expect(placeFor(all, { slot: 'plume', name: 'New' })).toEqual({ kind: 'ask', likely: mine })
+    expect(placeFor(all, { slot: 'flower', name: 'New' })).toMatchObject({ likely: { name: 'Older' } })
+    expect(placeFor(others, { slot: 'plume', name: 'New' })).toEqual({ kind: 'ask', likely: undefined })
+  })
 })

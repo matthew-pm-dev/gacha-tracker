@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { checkSet, likelySet, SET_STYLES, tidySet, type CustomSet, type UnknownPiece } from '../calc/customsets'
+import { checkSet, placeFor, SET_STYLES, tidySet, type CustomSet, type UnknownPiece } from '../calc/customsets'
 import { db } from '../db/db'
 import { deleteCustomSet, saveCustomSet } from '../db/loadouts'
 import { newId } from '../lib/id'
 import { PlaceholderIcon } from './GearPieces'
 import type { GearGame } from './gearText'
+import type { UnknownPieces } from './useUnknownPiece'
 
 /**
  * The player's own artifact sets, for ones the app doesn't have yet. `found`: a piece the reader didn't know, to add to
@@ -18,8 +19,13 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
   const dialog = useRef<HTMLDialogElement>(null)
   const saved = useRef(false)
   const withFound = (s: CustomSet): CustomSet => (found ? { ...s, pieces: { ...s.pieces, [found.slot]: found.name } } : s)
-  const blank = (): CustomSet => withFound({ id: newId(), name: '', pieces: {}, style: SET_STYLES[sets.length % SET_STYLES.length] })
-  const [draft, setDraft] = useState<CustomSet | null>(() => (found ? withFound(likelySet(sets, found) ?? blank()) : null))
+  const blank = (): CustomSet => withFound({ id: newId(), name: found?.set ?? '', pieces: {}, style: SET_STYLES[sets.length % SET_STYLES.length] })
+  const [draft, setDraft] = useState<CustomSet | null>(() => {
+    if (!found) return null
+    const place = placeFor(game.sets, found)
+    return place.kind === 'ask' && place.likely ? withFound(place.likely) : blank()
+  })
+  /** How many saved artifacts are of each set. */
   const uses = useLiveQuery(async () => {
     const count: Record<string, number> = {}
     for (const p of await db.gear.where({ gameId }).toArray()) count[p.set] = (count[p.set] ?? 0) + 1
@@ -78,10 +84,9 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
                       <button
                         type="button"
                         className="danger"
-                        disabled={!uses || (n > 0 && !isOut)}
-                        title={n > 0 && !isOut ? 'Builds still have artifacts of this set' : undefined}
                         onClick={() => {
-                          if (confirm(`Delete your set “${s.name}”?`)) void deleteCustomSet(gameId, s.id)
+                          const kept = n > 0 && !isOut ? `\n\nBuilds keep their artifacts of it (${n}), but without pictures and piece names until you add a set with this name again.` : ''
+                          if (confirm(`Delete your set “${s.name}”?${kept}`)) void deleteCustomSet(gameId, s.id)
                         }}
                       >
                         Delete
@@ -124,7 +129,7 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
                 </label>
               ))}
             </div>
-            <p className="hint">{found ? 'Check that the name was read right.' : 'Type the names exactly as the game shows them: that is how the app recognizes a piece.'} You can fill in the others later.</p>
+            <p className="hint">{found ? `Check that ${found.set ? 'the names were' : 'the name was'} read right.` : 'Type the names exactly as the game shows them: that is how the app recognizes a piece.'} {found?.set ? 'The other pieces are added by themselves when you click them in the game.' : 'You can fill in the others later.'}</p>
             {cfg.slots.map(({ id }) => (
               <label key={id} className={found?.slot === id ? 'found' : undefined}>
                 {label(id)}
@@ -153,9 +158,10 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
 }
 
 /** Under the message about a piece the app doesn't know. */
-export function AddUnknown({ onClick }: { onClick: () => void }) {
+export function AddUnknown({ pieces }: { pieces: UnknownPieces }) {
+  if (!pieces.unknown) return null
   return (
-    <button type="button" className="primary add-unknown" onClick={onClick}>
+    <button type="button" className="primary add-unknown" onClick={pieces.add}>
       Add to a custom set
     </button>
   )

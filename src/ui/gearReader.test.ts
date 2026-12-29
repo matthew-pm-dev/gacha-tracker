@@ -75,8 +75,9 @@ it('says what a piece is called that is in no set, and knows it once the player 
   const panel = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
   const at = panelLines(300, 1)
   const lines = ['CRIT Rate+10.5%', 'CRIT DMG+21.0%', 'Elemental Mastery+42', 'DEF+5.1%']
-  vi.mocked(cutLine).mockImplementation(((data: unknown, _w: number, _h: number, box: { y: number }, dark?: boolean) => {
-    if (dark) return (data as { word: string }).word
+  vi.mocked(cutLine).mockImplementation(((data: unknown, _w: number, _h: number, box: { y: number }, look?: string) => {
+    if (look === 'dark') return (data as { word: string }).word
+    if (look === 'green') return box.y < 30 ? 'Madeup Set:(1)' : '2-Piece Set: HP'
     const i = at.substats.findIndex((b) => b.y === box.y)
     const texts: [number, string][] = [[at.level.y, '+20'], [at.slot.y, 'Flower of Life'], [at.mainName.y, 'HP'], [at.mainValue.y, '4,780'], [at.name.at(-1)!.y, 'Madeup Blossom Nobody Has']]
     return i >= 0 ? lines[i] : (texts.find(([y]) => y === box.y)?.[1] ?? '')
@@ -103,7 +104,7 @@ it('says what a piece is called that is in no set, and knows it once the player 
     }
   }
   await looks()
-  expect(last).toMatchObject({ piece: null, final: true, checked: true, unknown: 'Madeup Blossom Nobody Has' })
+  expect(last).toMatchObject({ piece: null, final: true, checked: true, unknown: { name: 'Madeup Blossom Nobody Has', set: 'Madeup Set', sure: true } })
   r.setCustom([{ name: 'Mine', pieces: { flower: 'Madeup Blossom Nobody Has' } }])
   await looks()
   expect(last).toMatchObject({ piece: { set: 'Mine', slot: 'flower' }, main: 'hp', final: true, unknown: null })

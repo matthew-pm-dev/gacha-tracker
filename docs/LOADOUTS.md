@@ -105,7 +105,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
-- `CustomSets.tsx`, `src/calc/customsets.ts`: sets the player adds
+- `CustomSets.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
@@ -129,14 +129,17 @@ Check the terms of each game before adding it.
 For artifacts the app doesn't have yet, like for players with early access. Everyone else never needs them: the updater adds every set that's out. So it's all behind **"Advanced features"** on the settings page
 (`advanced`, a global setting, off by default). Turned off, only the buttons go: sets that were added are still shown and read. **The app itself has no content that isn't out**; what's in a custom set is typed or read by the player and stays in their browser and backups.
 
-- **Two ways in:** "Custom sets" on the first page, or "Add to a custom set" while saving or swapping, when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`). That one has the name and slot filled in, and picks the
-  newest set that doesn't have the slot yet. Once saved, the piece on screen is read again, without clicking it again.
+- **Two ways in:** "Custom sets" on the first page, or "Add to a custom set" while saving or swapping, when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`). That one has the piece's name, its slot
+  and the set's name filled in. Once saved, the piece on screen is read again, without clicking it again.
+- **The other pieces add themselves:** the panel says which set a piece is of, in green under the substats (`setPart`, `readSetName`). If that's one of the player's sets and it has nothing for that slot yet, the piece's name is added to it without a question (`placeFor`), once
+  both names were read the same twice. So the set has to be called what the game calls it. If the set is one the app has, the piece's name was only read wrong, and nothing is offered. If the set's name can't be read, the form picks the newest set without that slot.
+  Read only for pieces that aren't in the list, so it costs nothing otherwise. Of 13 saved pictures, all came out right, also a name on two lines.
 - **The names are all the reader needs** (`matchPiece`); it never looks at the picture. A set can be saved with some pieces missing.
 - **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
 - **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
 - Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
 - **Trying it** without a set that isn't out: put `VITE_HIDE_SET="Name of a Set"` in `.env.local` (git-ignored), and the dev server doesn't know that one. Take it out again, and the set "comes out". Only the dev server looks at it (`HIDDEN` in `genshin.ts`).
-- A set can't be deleted while saved artifacts are of it. Once the app has a set of the same name, that one counts, and the player's can go.
+- **Deleting** a set leaves the builds alone: their pieces keep its name and stats, and get their pictures and names back when a set with that name is added again. Once the app has a set of the same name, that one counts, and the player's can go.
 
 ## Reading
 

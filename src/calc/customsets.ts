@@ -1,6 +1,6 @@
 // Artifact sets the player adds because the app doesn't have them yet.
 import type { GearSet } from '../games/gear/types'
-import { letters, matchPiece } from './gear'
+import { letters, matchPiece, matchSet } from './gear'
 
 /** Looks for the placeholder pictures. Their colors and patterns are in index.css (`.set-icon.custom`). */
 export const SET_STYLES = ['ember', 'tide', 'grove', 'storm', 'frost', 'dusk'] as const
@@ -12,10 +12,12 @@ export interface CustomSet extends GearSet {
   style: SetStyle
 }
 
-/** A piece the reader couldn't find in the list: its name as read, and its slot. */
+/** A piece the reader couldn't find in the list: its name as read, its slot, and its set's name if that could be read. `sure`: both names were read the same twice. */
 export interface UnknownPiece {
   slot: string
   name: string
+  set?: string
+  sure?: boolean
 }
 
 const MIN_LETTERS = 4
@@ -25,6 +27,12 @@ const tidy = (s: string) => s.replace(/\s+/g, ' ').trim()
 export function readName(text: string): string | null {
   const name = tidy(text).replace(/^[^\p{L}"“]+|[^\p{L}"”!?]+$/gu, '')
   return letters(name).length >= MIN_LETTERS ? name : null
+}
+
+/** The set's name from the lines under the substats: "Name of the Set:(4)", and then what the set does. */
+export function readSetName(lines: string[]): string | null {
+  const name = /^(.*?)\s*(?:[:;]|\(\d\))/.exec(tidy(lines.join(' ')))?.[1]
+  return name ? readName(name) : null
 }
 
 /** Without spaces at the ends and empty pieces. */
@@ -72,5 +80,19 @@ export function addSets(all: CustomSet[], more: CustomSet[]): CustomSet[] {
   }, all)
 }
 
-/** Where a found piece most likely goes: the newest set that doesn't have that slot yet. */
-export const likelySet = (all: CustomSet[], found: UnknownPiece) => all.findLast((s) => !s.pieces[found.slot])
+const isCustom = (s: GearSet): s is CustomSet => !!s.style
+
+/**
+ * What to do with a found piece, going by its set's name. `known`: the app has that set, so the piece's name was only read
+ * wrong. `fill`: one of the player's sets doesn't have this piece yet, and nothing speaks against adding it. `ask`: the
+ * player decides; `likely` is the set it probably belongs to, if there is one.
+ */
+export function placeFor(sets: GearSet[], found: UnknownPiece): { kind: 'known' } | { kind: 'fill'; set: CustomSet } | { kind: 'ask'; likely?: CustomSet } {
+  const set = found.set ? matchSet(sets, found.set) : null
+  // Without its set's name: the newest one that doesn't have that slot yet.
+  if (!found.set) return { kind: 'ask', likely: sets.filter(isCustom).findLast((s) => !s.pieces[found.slot]) }
+  if (!set) return { kind: 'ask' }
+  if (!isCustom(set)) return set.pieces[found.slot] ? { kind: 'known' } : { kind: 'ask' }
+  const { error, notes } = checkSet({ ...set, pieces: { ...set.pieces, [found.slot]: found.name } }, sets.filter((s) => s !== set))
+  return found.sure && !set.pieces[found.slot] && !error && !notes.length ? { kind: 'fill', set } : { kind: 'ask', likely: set }
+}

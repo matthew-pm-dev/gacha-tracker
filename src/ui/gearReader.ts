@@ -1,6 +1,6 @@
 import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, matchSlot, readSubstat, verdict, type Lines, type Substat } from '../calc/gear'
-import { readName } from '../calc/customsets'
-import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, recommendedLines, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
+import { readName, readSetName } from '../calc/customsets'
+import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, recommendedLines, setLines, setPart, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
 import type { Box } from '../calc/recruitscreen'
 import type { GearConfig, GearSet } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
@@ -21,8 +21,8 @@ const TRIES = 12 // readings of one piece before giving up on it
 export interface PieceDetails {
   /** From the game's lists, never as read. Null while it isn't clear. */
   piece: { set: string; slot: string; name: string } | null
-  /** Its name as read, when it's none of the list's. */
-  unknown: string | null
+  /** Its name as read, when it's none of the list's, and then also its set's. `sure`: both came out the same twice. */
+  unknown: { name: string; set: string | null; sure: boolean } | null
   main: string | null
   /** Whether the character on screen wears it. Null while it isn't clear. */
   own: boolean | null
@@ -352,7 +352,7 @@ export class GearReader {
   /** Reads one line outside the panel. */
   private async readPart(part: typeof WORN_BY, dark = false): Promise<string> {
     const got = this.shared?.grabPart(part)?.picture
-    return got ? (await this.readers!).read(cutLine(got.data, got.width, got.height, { x: 0, y: 0, w: got.width, h: got.height }, dark)) : ''
+    return got ? (await this.readers!).read(cutLine(got.data, got.width, got.height, { x: 0, y: 0, w: got.width, h: got.height }, dark ? 'dark' : 'white')) : ''
   }
 
   private readOwn = async () => matchOwn(this.cfg, await this.readPart(WEAR_BUTTON, true))
@@ -364,6 +364,14 @@ export class GearReader {
     const lines = panelLines(p.starsY, p.scale).name.filter((b) => b.y + b.h / 2 > 0)
     const text = (await Promise.all(lines.map((b) => readers.read(cutLine(data, width, height, b))))).join(' ')
     return { piece: matchPiece([...sets, ...this.custom], text), text }
+  }
+
+  /** The set's name as the panel shows it, for a piece that isn't in the list. */
+  private async readSetLine(p: Current) {
+    const got = this.shared?.grabPart(setPart(p.starsY, p.scale))?.picture
+    if (!got) return null
+    const readers = await this.readers!
+    return readSetName(await Promise.all(setLines(p.scale).map((b) => readers.read(cutLine(got.data, got.width, got.height, b, 'green')))))
   }
 
   /** Which set a wrong piece is of, in case the filter isn't set. */
@@ -413,7 +421,7 @@ export class GearReader {
     const { run, job } = this
     p.button = undefined
     const { width, height } = button
-    const own = matchOwn(this.cfg, await (await this.readers!).read(cutLine(button.data, width, height, { x: 0, y: 0, w: width, h: height }, true)))
+    const own = matchOwn(this.cfg, await (await this.readers!).read(cutLine(button.data, width, height, { x: 0, y: 0, w: width, h: height }, 'dark')))
     if (run !== this.run || job !== this.job || own === null) return
     p.putOn = own && p.own === false
     p.own = own
@@ -441,8 +449,11 @@ export class GearReader {
         old?.own ?? this.readOwn(),
         old?.wornBy || this.readWearer(),
       ])
-      if (run !== this.run || this.current !== p) return
       const { piece } = name
+      const unread = piece ? null : readName(name.text)
+      const set = unread && (await this.readSetLine(p))
+      if (run !== this.run || this.current !== p) return
+      const unknown = unread ? { name: unread, set, sure: !!set && old?.unknown?.name === unread && old.unknown.set === set } : null
       const main = old?.main ?? (piece && matchMain(cfg, label, value, piece.slot, p.stars))
       const { same } = compareLines(again, p.lines)
       const checked = same === cfg.substatCount && fitsTogether(cfg, p.lines as Substat[], p.stars, main ?? undefined)
@@ -451,7 +462,7 @@ export class GearReader {
       // Without a name, nobody wears it or it couldn't be read: one more look.
       const done = !!piece && !!main && checked && own !== null && (!!wornBy || (!own && p.detailsTries > 1))
       p.recommended = this.recommended(p)
-      p.details = { piece, unknown: piece ? null : readName(name.text), main, own, wornBy, checked, done, final: done || p.detailsTries >= DETAILS_TRIES }
+      p.details = { piece, unknown, main, own, wornBy, checked, done, final: done || (checked && !!unknown?.sure) || p.detailsTries >= DETAILS_TRIES }
       this.onDetails(p)
     } finally {
       p.reading = false
