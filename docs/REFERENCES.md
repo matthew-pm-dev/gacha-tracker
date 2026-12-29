@@ -186,6 +186,17 @@ each), so opening the site never fetches art from anywhere else.
 
 - Windows slow after sharing a window: [Microsoft's issue](https://github.com/microsoft/Windows.UI.Composition-Win32-Samples/issues/122) (fixed in 24H2, not in Windows 10) · [how the cause was found](https://marekfiser.com/blog/windows-10-slow-start-menu-after-screen-sharing/), with measurements per browser · Chromium's code: `CaptureFrame` and `SelectSource` in [wgc_capturer_win.cc](https://webrtc.googlesource.com/src/+/refs/heads/main/modules/desktop_capture/win/wgc_capturer_win.cc). Checked 2026-12-27.
 
+## Announcements of new characters, weapons and artifacts
+
+- **Characters** (official): posts by uid 1015537 on HoYoLAB with "◆ Name:" and "◆ Constellation:" lines (`userPost`, then `getPostFull`, as above; the list cuts the text off). The element's line has many labels: Vision, Gnosis, Moon Wheel,
+  Stellar Linchpin, "???". No weapon or rarity. Checked 2026-12-29: from 5.3 to 7.3 every new character had one, 2 to 9 days into the patch before theirs. Older ones look different.
+  Each has three pictures (`image_list`): 1200x675, a square one and a tall one. HoYoLAB crops and shrinks them itself: `?x-oss-process=image/crop,x_430,y_20,w_400,h_400/resize,w_160/format,webp`.
+- **Weapons and artifacts** (official, same account; 3.7 to 7.3, checked 2026-12-29), in days before the patch:
+  - "New Weapon Overview" (30 patches): 3 to 8, mostly 5; 7 or 8 in 2026. "New Artifact Overview" (10 patches, only when there are new sets): 3 to 8; 6 to 8 in 2026.
+  - They have the official pictures, on clean backgrounds, but as infographics: names, level 90 stats and the effect at refinement 1 are in the picture, not in text.
+  - Weapons of a patch's second half often get a "Part II" or "Phase II" post, about 2 weeks into the patch (4.1, 4.7, 5.0, Luna I, Luna IV, Luna VII).
+- **Don't use sites with the game's files** (Nanoka and the like) for anything that isn't out: they have pictures and stats before HoYoverse shows them.
+
 ## Character builds
 
 - Genshin, who was buffed and when: fandom `Category:Additional Talents`; each page has `character` and `{{Change History|<version>}}`. Checked 2026-12-27 against `gi.yatta.moe/api/v2/en/avatar` (`buff: true`): the same 14.

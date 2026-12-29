@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { orderTeams, putTeam, restoreTeam, toggleMember, type Team } from '../calc/teams'
 import { addToRoster } from '../db/loadouts'
 import { setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
@@ -136,7 +136,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
   onClose: () => void
 }) {
   const size = game.cfg.teamSize
-  const { rosterSort: sort, addedOnly } = useGameSettings(game.gameId)
+  const { rosterSort: sort, addedOnly, showUpcoming } = useGameSettings(game.gameId)
   const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(team.name)
   const [members, setMembers] = useState(team.members)
@@ -150,7 +150,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
   // Anyone can be picked: who isn't one of the player's own yet is added to them.
   // Without any of their own, the switch isn't there: it would leave nobody.
   const onlyOwn = addedOnly && roster.length > 0
-  const others = onlyOwn ? [] : game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => find(c.name))
+  const others = onlyOwn ? [] : offered(game.characters, showUpcoming).filter((c) => !roster.some((r) => r.name === c.name)).map((c) => find(c.name))
   const list: (RosterCharacter & Partial<Listed>)[] = [...roster, ...others]
   const shown = sortRoster(filterCharacters(list, filter), sort, game.cfg)
   const pick = (c: RosterCharacter) => {

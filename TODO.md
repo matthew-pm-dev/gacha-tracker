@@ -27,6 +27,11 @@ Not tried with the real game yet: equipping a whole team one after the other, to
 
 ## Open
 
+- **Custom artifact sets, and later weapons** *(added 2026-12-29)*. Players add a set the app doesn't have yet, use it in builds, and merge it into the real one with one click once that's in the app.
+  - Asked for: their own pictures, kept only in their browser, and a few styles of generic placeholder art to choose from. The app itself has no beta content.
+  - Notes: the reader only needs the names: pieces are recognized by their name as text (`matchPiece`), never by the picture. For a name it doesn't know, it could offer "Add as a new set" with the name and slot it read filled in.
+    Warn about names close to an existing piece's. Builds keep set names as text, so merging is a rename in the saved pieces, then joining pieces that became the same; make a restore point first. Offer it when the piece names match, else let the player pick the set.
+    New stored data: Dexie version, zod schema and `BACKUP_FORMAT`. Shrink pictures before saving, with a limit, since backups and restore points have them too.
 - **Arknights' shop** *(added 2026-12-24, as part of the Arknights tracker)*. Its pull tracker and banner list are built; the shop still only has the Monthly Card.
   - Notes: needs the items and prices the game shows. Once it's filled in, take off the WIP tag (`wip` in `src/games/arknights.ts`).
 - **Split up `PurchaseForm.tsx` when next working on it** *(added 2026-12-19)*. 883 lines, nearly one function. (`PullHistoryView.tsx` is done.)

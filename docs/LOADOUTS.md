@@ -51,6 +51,8 @@ Check the terms of each game before adding it.
 - **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the first day of that patch: those are the ones played
   most. On the same day the new character goes first, so a patch's own characters always come before the ones it buffed. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
   their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand.
+- **Upcoming characters** (next patch): "Show upcoming characters" under "Add character", off by default (`showUpcoming`), also decides whether the team editor offers them.
+  They have an "Upcoming" tag and sort as the newest. Ones the player added stay when it's off, and their builds carry over to the release. How they get in: [Upcoming characters](#upcoming-characters).
 - **The Traveler** (`adaptive` in `genshin.ts`, `AdaptiveCharacter.tsx`) can have any element, and wants another build for each. The game keeps one set of artifacts for all
   of them, so the element set in the game doesn't matter for saving or equipping: it's only how the app sorts their builds (`element` on a build).
   - Their page has a button per element. The last one picked is remembered (`element` on the roster entry). In a team, it's remembered for that team only (`elements` on the team).
@@ -106,8 +108,20 @@ Check the terms of each game before adding it.
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
-- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
+- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
 - `src/assets/gear/genshin/`: portraits, pieces and icons, by the same updater; `art.ts` finds them by name. About 5 MB, each loaded only when shown
+
+## Upcoming characters
+
+`scripts/gear/announced.ts`, part of the daily updater, writes `src/games/gear/genshin-announced.json`. **Only what HoYoverse has made public itself:** no beta data, leaks, roadmaps or sites that show the game's files.
+
+- **Who:** characters with an announcement on HoYoLAB ("drip marketing") since the current patch came out. The wiki's "Upcoming Characters" isn't used: it has Dainsleif, announced in 2020.
+- **Weapon and rarity** aren't in the announcement. They come from the wiki once it has them, usually around the livestream; until then the app says it doesn't know the rarity, and the weapon filter leaves them out.
+- **Portrait:** cut out of the announcement's picture (`FACE` in `update.ts`), in `src/assets/gear/genshin/upcoming/`. The crop is the same for everyone; if it misses the face, replace the file by hand and it's kept.
+- **Released:** when the wiki lists them as playable *and* their release date has come (`outBy`), since its editors set that by hand. Then the wiki's portrait is used.
+- **Names:** some are announced with a full name and released with a part of it (Kyryll Chudomirovich Flins, Columbina Hyposelenia). `isWho` and `characterFor` take them for the same.
+- **Something wrong:** the list stays as it was, and it goes in the GitHub issue "New characters need a look": the posts can't be read, nobody was announced 14 days into a patch, or someone isn't playable
+  3 days after their patch's second half started. It closes itself when solved; closing it by hand means "seen".
 
 ## Reading
 

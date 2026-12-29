@@ -1,11 +1,14 @@
 // Keeps Genshin's artifact sets, characters and their pictures current, for the Loadouts tab.
 // By hand: `node scripts/gear/update.ts`. If the wiki can't be read or something looks off, the lists stay and this fails.
 // Pictures are only fetched when they're missing: delete one to get it again.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+// Also the next patch's characters (announced.ts). If the announcements can't be read, the rest still goes on: problems go
+// in tmp/gear-problems.md, which gear.yml turns into a GitHub issue.
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
-import type { GearCharacter } from '../../src/games/gear/types.ts'
-import { charactersOf, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
+import type { AnnouncedCharacter, GearCharacter } from '../../src/games/gear/types.ts'
+import { ANNOUNCED_BY, introduced, nextAnnounced, type Announcement } from './announced.ts'
+import { announcedDetails, charactersOf, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
 
 const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&formatversion=2&'
 const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
@@ -85,3 +88,97 @@ for (const part of chunks(missing, 6))
     }),
   )
 console.log(`pictures: ${saved} new`)
+
+// The next patch's characters. Rules in announced.ts.
+const HOYOLAB = 'https://bbs-api-os.hoyolab.com/community/post/wapi/'
+const GENSHIN_OFFICIAL = '1015537'
+
+/** Tries a few times: one hiccup is no reason to report anything. */
+async function hoyolab<T>(path: string): Promise<T> {
+  for (let tries = 1; ; tries++) {
+    try {
+      const r = await fetch(HOYOLAB + path, { headers: { ...HEADERS, 'x-rpc-language': 'en-us' }, signal: AbortSignal.timeout(30_000) })
+      const { data } = (await r.json()) as { data: T | null }
+      if (!r.ok || !data) throw new Error(`${r.status}, no posts`)
+      return data
+    } catch (e) {
+      if (tries === 3) throw e
+      await new Promise((done) => setTimeout(done, tries * 3000))
+    }
+  }
+}
+
+/** The announcements since a patch came out. They're only looked for in its first weeks. */
+async function announcements(start: string): Promise<Announcement[]> {
+  type Post = { post_id: string; created_at: number; content?: string; structured_content?: string }
+  const day = (p: Post) => new Date(p.created_at * 1000).toISOString().slice(0, 10)
+  const end = new Date(Date.parse(start) + (ANNOUNCED_BY + 2) * 86_400_000).toISOString().slice(0, 10)
+  const posts: Post[] = []
+  for (let page = 0, offset = ''; page < 6; page++) {
+    const data = await hoyolab<{ list: { post: Post }[]; next_offset: string; is_last: boolean }>(`userPost?uid=${GENSHIN_OFFICIAL}&size=50${offset && `&offset=${offset}`}`)
+    posts.push(...data.list.map((p) => p.post))
+    if (data.is_last || !data.list.length || day(posts.at(-1)!) < start) break
+    offset = data.next_offset
+  }
+  const found: Announcement[] = []
+  // The list cuts texts off, so each is opened, a few at a time.
+  for (const part of chunks(posts.filter((p) => day(p) >= start && day(p) <= end), 4))
+    await Promise.all(
+      part.map(async ({ post_id }) => {
+        const { post } = await hoyolab<{ post: { post: Post; image_list?: { url: string }[] } }>(`getPostFull?post_id=${post_id}`)
+        // Some have their text only in here.
+        const pieces = JSON.parse(post.post.structured_content || '[]') as { insert: unknown }[]
+        const who = introduced(post.post.content ?? '') ?? introduced(pieces.map((p) => (typeof p.insert === 'string' ? p.insert : ' ')).join(''))
+        const art = post.image_list?.[0]?.url
+        if (who) found.push({ ...who, day: day(post.post), ...(art && { art }) })
+      }),
+    )
+  return found
+}
+
+const problems: string[] = []
+const [version, start] = versions.filter(([, day]) => day <= today).at(-1)!
+const announcedFile = new URL('genshin-announced.json', LISTS)
+const age = (Date.parse(today) - Date.parse(start)) / 86_400_000
+const posts = await (age > ANNOUNCED_BY + 2 ? Promise.resolve([]) : announcements(start)).catch((e: unknown) => {
+  problems.push(`HoYoverse's announcements can't be read (${e instanceof Error ? e.message : String(e)}). The upcoming characters stay as they were.`)
+  return null
+})
+const next = nextAnnounced({ before: JSON.parse(readFileSync(announcedFile, 'utf8')) as AnnouncedCharacter[], posts, released: characters, patch: { version, start }, today })
+problems.push(...next.problems)
+// Weapon and rarity aren't in the announcements. The wiki has them once HoYoverse has shown them, usually around the livestream.
+const announced = await Promise.all(
+  next.list.map(async (c) => {
+    const got = await wiki<{ query: { pages: WikiPage[] } }>({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: c.name })
+    return { ...c, ...announcedDetails(got.query.pages[0]) }
+  }),
+)
+writeFileSync(announcedFile, announced.length ? linesJson(announced) : '[]\n')
+console.log(`announced: ${announced.map((c) => c.name).join(', ') || 'nobody'}`)
+
+// Their portraits, cut out of the announcement until the wiki has the final one. The wide picture (1200x675) has the face
+// in about the same place every time: right on 10 of the 11 characters from Luna VIII to 7.4. If one looks bad, replace the
+// file by hand: it's kept until they're out. Who isn't upcoming anymore is cleared out.
+const FACE = 'x-oss-process=image/crop,x_430,y_20,w_400,h_400/resize,w_160/format,webp'
+const UPCOMING_ART = new URL('upcoming/', ART)
+mkdirSync(UPCOMING_ART, { recursive: true })
+const artFile = (name: string) => `${gearArtKey(name)}.webp`
+for (const file of readdirSync(UPCOMING_ART)) if (!announced.some((c) => artFile(c.name) === file)) rmSync(new URL(file, UPCOMING_ART))
+for (const { name, art } of announced) {
+  const file = new URL(artFile(name), UPCOMING_ART)
+  if (existsSync(file) || !art) continue
+  try {
+    if (!new URL(art).hostname.endsWith('.hoyolab.com')) throw new Error('not from HoYoLAB')
+    const r = await fetch(`${art}?${FACE}`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
+    const data = Buffer.from(await r.arrayBuffer())
+    if (!r.ok || data.toString('latin1', 8, 12) !== 'WEBP') throw new Error(`${r.status}, not a picture`)
+    writeFileSync(file, data)
+  } catch (e) {
+    console.log(`No picture yet: ${name} (${String(e)})`)
+  }
+}
+
+const TMP = new URL('../../tmp/', import.meta.url)
+mkdirSync(TMP, { recursive: true })
+writeFileSync(new URL('gear-problems.md', TMP), problems.map((p) => `- ${p}\n`).join(''))
+for (const p of problems) console.log(`! ${p}`)

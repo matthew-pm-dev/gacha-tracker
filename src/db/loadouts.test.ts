@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
@@ -184,6 +184,19 @@ it('sorts the new characters of a patch before the ones it buffed', () => {
     { name: 'Before', released: '2026-06-09' },
   ]
   expect(sortRoster(list, 'new', { elements: [], buffs: { 'By hand': '2026-07-01' } }).map((c) => c.name)).toEqual(['Second half', 'Star', 'Aged', 'By hand', 'Before'])
+})
+
+it('finds a character who was announced with a longer name', () => {
+  const list = [{ name: 'Flins' }, { name: 'Lisa' }]
+  expect(characterFor(list, 'Kyryll Chudomirovich Flins')?.name).toBe('Flins')
+  expect(characterFor([{ name: 'Kyryll Chudomirovich Flins' }, { name: 'Lisa' }], 'Flins')?.name).toBe('Kyryll Chudomirovich Flins')
+  expect(characterFor(list, 'Somebody Else')).toBeUndefined()
+})
+
+it('offers characters who are not out only when asked, as the newest', () => {
+  const list = [{ name: 'Star', released: '2026-07-01' }, { name: 'Soon', upcoming: true }]
+  expect(offered(list, false).map((c) => c.name)).toEqual(['Star'])
+  expect(sortRoster(offered(list, true), 'new', { elements: [], buffs: {} }).map((c) => c.name)).toEqual(['Soon', 'Star'])
 })
 
 it('keeps teams in backups, and adds missing ones from another device', async () => {

@@ -1108,6 +1108,9 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .portrait { display: block; }
 .portrait.letter { display: grid; place-items: center; font-size: 2.5rem; color: var(--muted); }
 .character-tile .element { position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px; padding: 3px; background: color-mix(in srgb, var(--bg) 80%, transparent); border-radius: 50%; }
+.upcoming-tag { padding: 0.1rem 0.4rem; border-radius: 999px; background: var(--warn); color: var(--accent-text); font-size: 0.7rem; font-weight: 600; }
+.upcoming-note { margin: 0.3rem 0 0; font-size: 0.85rem; }
+.character-tile .upcoming-tag { position: absolute; top: 5px; right: 5px; }
 .character-tile b { padding: 0.35rem 0.3rem 0; color: var(--el); line-height: 1.2; }
 .character-tile small { margin-top: auto; padding: 0.1rem 0.3rem 0.45rem; color: var(--muted); }
 .pin-tile { position: relative; display: grid; min-width: 0; }

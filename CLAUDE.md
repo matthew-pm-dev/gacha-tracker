@@ -53,7 +53,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `events/`: the Events tab's saved list per game, written by the events job; don't edit the JSON by hand. `zzz.ts` has rewards typed in by hand
 - `recruit/`: Arknights' recruitment rules and operator list; the updater writes the JSON
 - `cardart.ts`: the picture behind each game's card on the Overview, in `src/assets/overview/`
-- `gear/`: what artifacts can have, for saved builds; the updater writes the lists of sets and characters. `art.ts`: their pictures, in `src/assets/gear/`
+- `gear/`: what artifacts can have, for saved builds; the updater writes the lists of sets and characters, also those announced for the next patch. `art.ts`: their pictures, in `src/assets/gear/`
 
 **`src/calc/`**: pure calculations, no React or database, tests alongside (`*.test.ts`).
 - `purchase.ts`: amounts, splitting a payment · `summary.ts`: totals, pass expiry, first-time doubles
@@ -97,7 +97,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/recruit/`**: updater for the recruitment helper's operator list, run daily by GitHub (`recruit.yml`) or by hand: `node scripts/recruit/update.ts`. Rules in [docs/UTILITIES.md](docs/UTILITIES.md).
 
-**`scripts/gear/`**: updater for Genshin's artifact sets, characters and their pictures, run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`.
+**`scripts/gear/`**: updater for Genshin's artifact sets, characters and their pictures, and the next patch's announced characters (`announced.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`.
 
 **`scripts/dev/busy.ts`**: checks whether a game or other demanding app is open; `npm test` then runs fewer tests at once. `FULL_TESTS=1` turns that off. Windows only, never on GitHub.
 

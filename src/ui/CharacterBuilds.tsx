@@ -84,6 +84,11 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${open!.kind === 'equip' ? 'Equip' : 'Swap'}: ${opened.name}` : character.name}</h2>
           {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
+          {!open && character.upcoming && (
+            <p className="upcoming-note">
+              <span className="upcoming-tag">Upcoming</span> Announced for the next version.
+            </p>
+          )}
         </div>
         {(open || screen.sharing) && (
           <div className="recruit-actions share-actions">

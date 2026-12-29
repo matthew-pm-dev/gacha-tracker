@@ -82,6 +82,8 @@ export interface GameSettings {
   loadoutsView: 'characters' | 'teams'
   /** Loadouts: the team editor lists only the characters the player added. */
   addedOnly: boolean
+  /** Loadouts: offers characters who are announced but not out. Ones the player added stay either way. */
+  showUpcoming: boolean
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -115,6 +117,7 @@ export const GAME_DEFAULTS: GameSettings = {
   teams: [],
   loadoutsView: 'characters',
   addedOnly: false,
+  showUpcoming: false,
 }
 
 export interface GlobalSettings {

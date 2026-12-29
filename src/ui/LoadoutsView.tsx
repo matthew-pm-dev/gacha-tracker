@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { characterFor, filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { db } from '../db/db'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
 import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
@@ -152,12 +152,14 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
 function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: (RosterCharacter & GearCharacter)[]; onAdd: (name: string) => Promise<void>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
+  const { showUpcoming } = useGameSettings(game.gameId)
+  const choices = offered(list, showUpcoming)
   useEffect(() => {
     dialog.current?.showModal()
     // On a phone, the keyboard would cover the list.
     if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector('input')?.focus()
   }, [])
-  const shown = sortRoster(filterCharacters(list, filter), 'new', game.cfg)
+  const shown = sortRoster(filterCharacters(choices, filter), 'new', game.cfg)
   return (
     <dialog ref={dialog} className="add-character" onClose={onClose}>
       <form
@@ -174,10 +176,17 @@ function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: (R
             ✕
           </button>
         </div>
-        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder="Search all characters" weapons />
+        <CharacterFilters game={game} list={choices} filter={filter} onChange={setFilter} placeholder="Search all characters" weapons>
+          {list.some((c) => c.upcoming) && (
+            <button type="button" role="switch" aria-checked={showUpcoming} className="switch" title="Announced for the next version" onClick={() => void setGameSetting(game.gameId, 'showUpcoming', !showUpcoming)}>
+              Show upcoming characters
+              <span className="track" aria-hidden="true" />
+            </button>
+          )}
+        </CharacterFilters>
         <div className="character-tiles">
           {shown.map((c) => (
-            <CharacterTile key={c.name} game={game} character={c} note={'★'.repeat(c.stars)} onClick={() => void onAdd(c.name)} />
+            <CharacterTile key={c.name} game={game} character={c} note={c.stars ? '★'.repeat(c.stars) : 'Rarity not known yet'} onClick={() => void onAdd(c.name)} />
           ))}
           {!shown.length && <p className="hint">Nobody matches. Characters you already added aren't listed.</p>}
         </div>

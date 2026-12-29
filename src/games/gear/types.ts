@@ -62,10 +62,16 @@ export interface GearCharacter {
   name: string
   /** Missing when it can change. */
   element?: string
-  weapon: string
-  stars: number
+  /** This and the stars are missing on announced characters until they're known. */
+  weapon?: string
+  stars?: number
   /** When they came out. Missing when it isn't known yet. */
   released?: string
   /** When the game last improved them, if it has. */
   buffed?: string
+  /** Announced for the next patch, not out yet. */
+  upcoming?: boolean
 }
+
+/** `announced`: the day of HoYoverse's post about them. `art`: the picture on it. */
+export type AnnouncedCharacter = GearCharacter & { announced: string; art?: string }

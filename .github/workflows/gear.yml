@@ -1,7 +1,8 @@
 name: Update artifact sets and characters
 
 # Once a day: reads Genshin's artifact sets and characters from the wiki, with their pictures (scripts/gear/update.ts),
-# and if there's anything new, checks it, saves it to main and deploys.
+# and the next patch's characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
+# deploys. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue.
 on:
   schedule:
     - cron: '17 13 * * *'
@@ -10,6 +11,7 @@ on:
 permissions:
   contents: write
   actions: write # to start the deploy: a push from here doesn't start it by itself
+  issues: write
 
 concurrency:
   group: gear
@@ -20,6 +22,7 @@ jobs:
     timeout-minutes: 10
     env:
       GH_TOKEN: ${{ github.token }}
+      TITLE: New characters need a look
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,3 +44,15 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run deploy.yml --ref main
+      - name: List what needs a look
+        run: |
+          number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ ! -s tmp/gear-problems.md ]; then
+            if [ -n "$number" ]; then gh issue close "$number" --comment "All worked out now."; fi
+          elif [ -z "$number" ]; then
+            # Only when the list is new: closing the issue means "seen", so the same list isn't opened again.
+            last=$(gh issue list --state closed --search "in:title \"$TITLE\"" --limit 1 --json body --jq '.[0].body // ""')
+            if [ "$(echo "$last" | tr -d '\r')" != "$(cat tmp/gear-problems.md)" ]; then gh issue create --title "$TITLE" --body-file tmp/gear-problems.md; fi
+          else
+            gh issue edit "$number" --body-file tmp/gear-problems.md
+          fi

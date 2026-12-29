@@ -66,12 +66,15 @@ export function copyName(name: string, taken: string[]): string {
   for (let n = 1; ; n++) if (!taken.includes(`${base} (${n})`)) return `${base} (${n})`
 }
 
-/** The character a build is for. Names read off the screen can have a wrong letter. */
+/** The character a build is for. Names read off the screen can have a wrong letter, and some characters were announced with a longer name than they have in the game. */
 export function characterFor(list: GearCharacter[], name: string): GearCharacter | undefined {
   const same = list.find((c) => c.name === name)
   if (same) return same
   const close = list.filter((c) => similarNames(c.name, name))
-  return close.length === 1 ? close[0] : undefined
+  if (close.length) return close.length === 1 ? close[0] : undefined
+  const words = (s: string) => ` ${s} `
+  const part = list.filter((c) => c.name.length > 3 && name.length > 3 && (words(name).includes(words(c.name)) || words(c.name).includes(words(name))))
+  return part.length === 1 ? part[0] : undefined
 }
 
 export interface CharacterFilter {
@@ -94,13 +97,16 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
   return list.filter((c) => plain(c.name).includes(text) && any(f.elements, c.element) && any(f.weapons, c.weapon))
 }
 
+/** Everyone the player can choose from: characters who aren't out only when they want to see them. */
+export const offered = <T extends { upcoming?: boolean }>(all: T[], showUpcoming: boolean) => (showUpcoming ? all : all.filter((c) => !c.upcoming))
+
 export type RosterSort = 'new' | 'name' | 'element' | 'recent'
 
 /** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most.
- * A buff counts from the first day of its patch, so on the same day the new character goes first. Who can change their element is as new as the one shown. `last`: when their builds changed. */
+ * A buff counts from the first day of its patch, so on the same day the new character goes first. Who isn't out yet is newer than everyone. Who can change their element is as new as the one shown. `last`: when their builds changed. */
 export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string; adaptive?: Adaptive }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
   const released = (c: T) => c.adaptive?.released[c.element ?? ''] ?? c.released
-  const since = (c: T) => [released(c), c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
+  const since = (c: T) => c.upcoming ? '9999' : [released(c), c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
   const isNew = (c: T) => Number(!!released(c) && released(c) === since(c))
   const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
   const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) || isNew(b) - isNew(a) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)

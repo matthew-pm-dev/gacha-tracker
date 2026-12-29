@@ -1,4 +1,5 @@
-import type { GearCharacter, GearConfig, GearSet } from './types.ts'
+import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
+import { withUpcoming } from './upcoming.ts'
 
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 
@@ -45,7 +46,10 @@ export const genshinGear: GearConfig = {
   totalRolls: { 5: [8, 9], 4: [6, 7] },
   wearButton: { own: 'Remove', others: ['Switch', 'Equip'] },
   sets: () => import('./genshin-sets.json').then((m) => m.default as unknown as GearSet[]),
-  characters: () => import('./genshin-characters.json').then((m) => m.default as GearCharacter[]),
+  characters: async () => {
+    const [out, announced] = await Promise.all([import('./genshin-characters.json'), import('./genshin-announced.json')])
+    return withUpcoming<GearCharacter>(out.default as GearCharacter[], announced.default as AnnouncedCharacter[])
+  },
   elements: ['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'],
   weapons: ['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'],
   statIcons: {

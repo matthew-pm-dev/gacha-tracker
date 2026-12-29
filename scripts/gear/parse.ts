@@ -83,5 +83,12 @@ export function charactersOf(pages: WikiPage[]): GearCharacter[] {
  */
 export const outBy = (list: GearCharacter[], today: string, known: string[]) => list.filter((c) => known.includes(c.name) || (!!c.released && c.released <= today))
 
+/** What the wiki already knows about an announced character: weapon and rarity, when they're filled in. */
+export function announcedDetails(page: WikiPage | undefined): Pick<GearCharacter, 'weapon' | 'stars'> {
+  const text = (page?.revisions?.[0].slots.main.content ?? '').replace(/<!--[\s\S]*?-->/g, '')
+  const [weapon, stars] = [field(text, 'weapon'), Number(field(text, 'quality'))]
+  return { ...(WEAPONS.includes(weapon) && { weapon }), ...((stars === 4 || stars === 5) && { stars }) }
+}
+
 /** One entry per line, so changes are easy to see. */
 export const linesJson = (list: object[]) => `[\n${list.map((s) => `  ${JSON.stringify(s)}`).join(',\n')}\n]\n`
