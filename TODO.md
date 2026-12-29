@@ -120,5 +120,18 @@ Not tried with the real game yet: equipping a whole team one after the other, to
 - **Overview cards: let the user choose the art** *(added 2026-12-28)*. Several pictures per game to pick from, instead of the one fixed picture. First think through which kinds of options suit each game, rather than grabbing random art. Also consider letting users save and use their own images, as long as they're large enough to fill the card.
   - For HI3, the picture of Mei as Herrscher of Thunder becomes the Mei option.
   - Notes: over 40 candidates are saved in `private/overview-art/` (only on the user's PC), with sources in its `index.json`. One picture per game is in `src/games/cardart.ts`, made by `scripts/art/overview-art.py`, which tones down bright pictures so the text stays readable; the user's own images would need the same done in the browser, and a place in the database and backups (pictures make backups much larger). See "Art behind the cards" in [docs/OVERVIEW.md](docs/OVERVIEW.md).
+- **Dailies checklist for each game** *(added 2026-12-29)*. Part of the Events tab and the Overview, but less automated than the events there.
+  - Optional, turned on per game.
+  - The user curates the list: picks from suggestions, adds their own tasks, and puts them in the order they do their dailies. Tasks can be suggested from what the updaters find about the game, but they're never more than suggestions.
+  - When it's on, the checklist shows every day at the top of the Events tab and of the game's Overview card.
+  - Clicking it opens a hovering window with the tasks in the user's order, as a reminder while going through them.
+  - Each task can be marked done, and there's a "mark all as done". Expected typical use: open on a second monitor so nothing gets missed while flying through dailies in about 5 minutes, not ticking off each task. So "mark all as done" matters most.
+  - Once everything is done, it's hidden for the rest of the day.
+  - Notes: a bigger feature, so go through the design with the user first.
+  - Agreed (user, 2026-12-29): "day" means the game's own day, which starts over at 04:00 server time, not midnight. The resets in `src/games/events/` already count that way.
+  - Agreed (user, 2026-12-29): the hovering window is a small window of its own that stays on top of other apps, with a box on the page where the browser can't do that. `src/lib/floating.ts` does the first for loadouts; Chromium only, and one at a time.
+  - Notes: to decide: whether a task can be for certain days only (weekly tasks, or an event's dailies while it runs), and how to bring back a list marked done by mistake.
+  - Agreed (user, 2026-12-29): suggestions start from a short list per game, written by hand, since the updaters look for events, not dailies.
+  - Notes: the lists and the setting should be in backups.
 - **Loadouts: good substats for the Traveler's other elements** *(added 2026-12-29, ultra low priority: keep it at the bottom and don't bring it up)*. ATK and CRIT count as good for every element now, which is right for Cryo and Pyro. Check what the others want.
   - Notes: `goodSubstats` in `src/games/gear/genshin.ts`, one list for all elements today.
