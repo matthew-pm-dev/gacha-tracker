@@ -68,7 +68,7 @@ export function CharacterFilters({ game, list, filter, onChange, placeholder, we
   )
 }
 
-const SORTS: Record<RosterSort, string> = { new: 'Newest or buffed', name: 'Name', element: 'Element', recent: 'Last changed' }
+const SORTS: Record<RosterSort, string> = { new: 'Newest & buffed', name: 'Name', element: 'Element', recent: 'Last changed' }
 
 /** The order of the characters. One setting for the Characters view and the team editor. */
 export function SortPicker({ gameId }: { gameId: GameId }) {
