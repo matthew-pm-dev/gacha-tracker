@@ -1119,7 +1119,18 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 dialog.add-character { width: min(900px, calc(100vw - 2rem)); }
 .add-character .character-tiles { height: 60vh; overflow-y: auto; align-content: start; padding: 2px; }
 .edit-team .character-tiles { height: 44vh; }
+.edit-team .character-tiles h3 { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; color: var(--muted); }
+.edit-team .character-tiles h3:not(:first-child) { margin-top: 0.5rem; }
 .character-tile[aria-pressed='true'] { border-color: var(--el); box-shadow: inset 0 0 0 1px var(--el); background: color-mix(in srgb, var(--el) 22%, var(--surface)); }
+
+/* Who can change their element: a button for each, and the choice of who to be. */
+.element-picker { margin-bottom: 1rem; }
+.element-picker small { color: var(--muted); }
+.element-picker small:empty { display: none; }
+@container page (max-width: 640px) { .element-picker .name { display: none; } }
+.look-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; margin-bottom: 1rem; }
+.look-picker button { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.9rem 0 0; overflow: hidden; }
+.look-picker .portrait { width: 56px; height: 56px; background: var(--surface-2); }
 
 /* Teams: the members look the same on their card and on a member's page. */
 .teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
@@ -1235,7 +1246,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 
 .piece-box .subs small, .piece-card li small { color: var(--muted); font-size: 0.8em; }
 .good-stat { color: var(--gear-stars); }
-.remove-character { margin-top: 2.5rem; text-align: right; font-size: 0.85rem; }
+.remove-character { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem 1.5rem; margin-top: 2.5rem; font-size: 0.85rem; }
 .remove-character .link { color: var(--muted); }
 .piece-pop { position: fixed; z-index: 20; pointer-events: none; }
 .piece-card { max-width: 290px; overflow: hidden; border: 1px solid var(--gear-light); border-radius: 12px; background: var(--surface); }

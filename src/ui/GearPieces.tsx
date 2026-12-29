@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
-import type { PieceFacts } from '../calc/loadouts'
+import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
 import { pieceName, type GearGame } from './gearText'
@@ -152,7 +152,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
             <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
             {(only ? [] : used).map((l) => (
               <div key={l.id}>
-                {l.character}: {l.name}
+                {ownerOf(l)}: {l.name}
               </div>
             ))}
           </div>

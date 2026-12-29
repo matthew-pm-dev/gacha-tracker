@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { similarNames } from '../calc/gear'
-import { factsOf, pieceKey, type PieceFacts } from '../calc/loadouts'
+import { factsOf, ownerOf, pieceKey, type PieceFacts } from '../calc/loadouts'
 import { learnRecommended } from '../db/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
 import { canShareScreen } from '../lib/screen'
@@ -55,7 +55,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
     }
     if (!('piece' in read)) return
     // Only on their own piece it's sure whose screen is open.
-    if (p.details.own && similarNames(p.details.wornBy, character) && p.recommended) void learnRecommended(game.gameId, character, p.recommended)
+    if (p.details.own && similarNames(p.details.wornBy, character) && p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
     sounds.next()
     setChosen(read.piece)
     setMessage({ title: '✓ Read', text: 'Press “Use this one” on the page, or click another one.', look: 'match' })
@@ -65,7 +65,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const wanted = text.trim().toLowerCase()
   // By set, then main stat: a list to look something up in, not advice.
   const sorted = [...saved].sort((a, b) => a.set.localeCompare(b.set) || a.main.localeCompare(b.main))
-  const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [l.character, l.name])].some((t) => t.toLowerCase().includes(wanted)))
+  const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
       <GearStatus screen={screen} message={message} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />} />

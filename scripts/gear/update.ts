@@ -2,6 +2,7 @@
 // By hand: `node scripts/gear/update.ts`. If the wiki can't be read or something looks off, the lists stay and this fails.
 // Pictures are only fetched when they're missing: delete one to get it again.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import { charactersOf, linesJson, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
 
@@ -47,7 +48,7 @@ save('genshin-characters.json', 'characters', characters, 100)
 // Small copies, already scaled down by the wiki: twice as wide as they're shown, or nearly.
 const SMALL = 48
 const wanted: { file: string; title: string; width: number }[] = [
-  ...characters.map((c) => ({ file: `characters/${gearArtKey(c.name)}`, title: `${c.name} Icon.png`, width: 160 })),
+  ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `${name} Icon.png`, width: 160 })),
   ...sets.flatMap((s) => Object.values(s.pieces)).map((name) => ({ file: `pieces/${gearArtKey(name)}`, title: `Item ${name}.png`, width: 128 })),
   ...['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'].map((e) => ({ file: `icons/${gearArtKey(e)}`, title: `Element ${e}.png`, width: SMALL })),
   ...['Flower of Life', 'Plume of Death', 'Sands of Eon', 'Goblet of Eonothem', 'Circlet of Logos'].map((s) => ({ file: `icons/${gearArtKey(s)}`, title: `Icon ${s}.png`, width: 64 })),

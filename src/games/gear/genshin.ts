@@ -1,4 +1,4 @@
-import type { GearCharacter, GearConfig, GearSet } from './types'
+import type { GearCharacter, GearConfig, GearSet } from './types.ts'
 
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 
@@ -55,6 +55,14 @@ export const genshinGear: GearConfig = {
     def: { file: 'stat-defense' }, 'def%': { file: 'stat-defense' },
     em: { file: 'stat-elemental-mastery' }, er: { file: 'stat-energy-recharge' }, heal: { file: 'stat-healing' },
     cr: { file: 'stat-critical-hit' }, cd: { file: 'stat-critical-hit', ring: true },
+  },
+  // In the order they got them, the last one first. Which are any good changes; the newest usually is.
+  adaptive: {
+    Traveler: {
+      elements: ['Cryo', 'Pyro', 'Hydro', 'Dendro', 'Electro', 'Geo', 'Anemo'],
+      released: { Cryo: '2026-08-12', Pyro: '2025-01-01', Hydro: '2023-08-16', Dendro: '2022-08-24', Electro: '2021-07-21', Geo: '2020-09-28', Anemo: '2020-09-28' },
+      looks: ['Aether', 'Lumine'],
+    },
   },
   ownNames: ['Traveler', 'Wanderer'],
   buffs: {},

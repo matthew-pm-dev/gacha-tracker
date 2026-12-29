@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { PieceFacts } from '../calc/loadouts'
-import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
+import type { Adaptive, GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import type { GearState, SeenPiece } from './gearReader'
 
@@ -12,10 +12,17 @@ export interface GearGame {
   characters: GearCharacter[]
   /** On one character's page: the substats the game recommends for them. */
   recommended?: Record<string, boolean>
+  /** And the element whose builds are open, if they can change theirs. */
+  element?: string
 }
 
 /** Someone on the roster. A name the game's list doesn't have is just a name. */
-export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacter>
+export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacter> & {
+  /** They can change their element; `element` is the one to show them with. */
+  adaptive?: Adaptive
+  /** Who the player chose to be: the name of the picture. */
+  look?: string
+}
 
 /** For the colors of a character's element. */
 export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var(--el-${c.element.toLowerCase()})` } as CSSProperties) : undefined)

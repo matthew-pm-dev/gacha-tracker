@@ -81,5 +81,7 @@ export function migrateBackup(raw: unknown): unknown {
   if (b.format === 8) b.format = 9
   // v9 → v10: optional field added (loadout.order); nothing to change.
   if (b.format === 9) b.format = 10
+  // v10 → v11: optional fields added (loadout.element; roster.element, look, recommendedFor); nothing to change.
+  if (b.format === 10) b.format = 11
   return raw
 }

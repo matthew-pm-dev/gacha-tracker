@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setPinned } from './loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -43,7 +43,7 @@ describe('saving builds', () => {
     await save('Amber', 'One', [piece('flower', 'A'), piece('plume', 'A')])
     await duplicateLoadout((await builds())[0], 'One (1)')
     const copy = (await builds()).find((l) => l.name === 'One (1)')!
-    await renameLoadout(copy.id, 'Two')
+    await renameLoadout(copy!, 'Two')
     await save('Amber', 'Two', [piece('flower', 'A', 10.5), piece('plume', 'A')], copy.id)
     const [one, two] = ['One', 'Two'].map(async (n) => (await builds()).find((l) => l.name === n)!)
     expect((await one).pieces.plume).toBe((await two).pieces.plume)
@@ -200,4 +200,66 @@ it('keeps teams in backups, and adds missing ones from another device', async ()
   await setGameSetting('genshin', 'teams', [])
   await importData(file)
   expect(await getGameSetting('genshin', 'teams')).toEqual([mine])
+})
+
+describe('someone who can change their element', () => {
+  const adaptive = cfg.adaptive.Traveler
+  it('comes with any element, as the newest of the picked ones', () => {
+    const list = [{ name: 'Traveler', element: 'Geo', adaptive }, { name: 'Amber', element: 'Pyro', adaptive: undefined }]
+    const shown = (...elements: string[]) => filterCharacters(list, { text: '', elements }).map((c) => `${c.name} ${c.element}`)
+    expect(shown('Anemo')).toEqual(['Traveler Anemo'])
+    expect(shown('Hydro', 'Pyro')).toEqual(['Traveler Pyro', 'Amber Pyro'])
+    expect(shown('Pyro', 'Cryo')).toEqual(['Traveler Cryo', 'Amber Pyro'])
+    expect(shown()).toEqual(['Traveler Geo', 'Amber Pyro'])
+    expect([...adaptive.elements].sort()).toEqual([...cfg.elements].sort())
+  })
+
+  it('is as new as the element shown', () => {
+    const list = [
+      { name: 'Traveler', released: '2020-09-28', adaptive },
+      { name: 'Between', element: 'Dendro', released: '2024-01-01' },
+      { name: 'Later', element: 'Cryo', released: '2024-02-01' },
+    ]
+    const names = (element?: string) => sortRoster(list.map((c) => (c.adaptive ? { ...c, element } : c)), 'new', cfg).map((c) => c.name)
+    expect(names('Cryo')).toEqual(['Traveler', 'Later', 'Between'])
+    expect(names('Dendro')).toEqual(['Later', 'Between', 'Traveler'])
+    expect(names()).toEqual(['Later', 'Between', 'Traveler'])
+    expect(Object.keys(adaptive.released)).toEqual(adaptive.elements)
+    const dates = Object.values(adaptive.released)
+    expect(dates).toEqual([...dates].sort().reverse())
+  })
+
+  it('has builds and recommended substats for each', async () => {
+    await saveLoadout('genshin', { character: 'Traveler', name: 'Old' }, [piece('flower', 'A')])
+    await saveLoadout('genshin', { character: 'Traveler', element: 'Pyro', name: 'Main' }, [piece('flower', 'A')])
+    const [old, main] = ['Old', 'Main'].map((n) => builds().then((l) => l.find((b) => b.name === n)!))
+    expect([ownerOf(await old), ownerOf(await main)]).toEqual(['Traveler', 'Traveler (Pyro)'])
+    await orderLoadouts([(await main).id, (await old).id])
+    await renameLoadout(await old, 'Old', 'Cryo')
+    await renameLoadout(await main, 'Best')
+    await duplicateLoadout(await main, 'Main', 'Geo')
+    // Swapping a piece keeps the element.
+    await saveLoadout('genshin', { id: (await main).id, character: 'Traveler', name: 'Best' }, [piece('flower', 'B')])
+    expect((await builds()).map((b) => `${b.name} ${b.element} ${b.order}`).sort()).toEqual(['Best Pyro 0', 'Main Geo undefined', 'Old Cryo undefined'])
+    await learnRecommended('genshin', 'Traveler', { cr: true }, 'Pyro')
+    await learnRecommended('genshin', 'Traveler', { em: true }, 'Geo')
+    await learnRecommended('genshin', 'Traveler', { cd: true }, 'Pyro')
+    await setElement('genshin', 'Traveler', 'Geo')
+    await setLook('genshin', 'Traveler', 'Lumine')
+    const kept = { element: 'Geo', look: 'Lumine', recommendedFor: { Pyro: { cr: true, cd: true }, Geo: { em: true } } }
+    expect(await db.roster.get('genshin:Traveler')).toMatchObject(kept)
+    const file = await exportData()
+    await Promise.all([db.roster.clear(), db.loadouts.clear()])
+    await importData(file)
+    expect(await db.roster.get('genshin:Traveler')).toMatchObject(kept)
+    expect((await builds()).map((b) => b.element).sort()).toEqual(['Cryo', 'Geo', 'Pyro'])
+  })
+
+  it('still loads a backup from before', async () => {
+    await saveLoadout('genshin', { character: 'Traveler', name: 'Old' }, [piece('flower', 'A')])
+    const file = JSON.stringify({ ...JSON.parse(await exportData()), format: 10 })
+    await db.loadouts.clear()
+    await importData(file)
+    expect((await builds()).map((b) => [b.name, b.element])).toEqual([['Old', undefined]])
+  })
 })

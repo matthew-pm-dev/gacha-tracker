@@ -47,17 +47,28 @@ Check the terms of each game before adding it.
 - **Level of detail:** a general philosophy, not a rule. Stay near what the game itself shows; optimizers go far beyond that (how good each roll was, for example).
   Totals and a character's attributes are fine.
 - **Characters:** the ones the player added, plus everyone with builds. Search, filter by element (with counts; several at once, as in the game), sort. "Add character" lists all others, newest first,
-  and opens the page of the one picked. The Traveler is one entry, without an element.
+  and opens the page of the one picked. The Traveler is one entry.
 - **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the first day of that patch: those are the ones played
   most. On the same day the new character goes first, so a patch's own characters always come before the ones it buffed. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
   their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand.
+- **The Traveler** (`adaptive` in `genshin.ts`, `AdaptiveCharacter.tsx`) can have any element, and wants another build for each. The game keeps one set of artifacts for all
+  of them, so the element set in the game doesn't matter for saving or equipping: it's only how the app sorts their builds (`element` on a build).
+  - Their page has a button per element. The last one picked is remembered (`element` on the roster entry). In a team, it's remembered for that team only (`elements` on the team).
+  - Element filters: they come with every element, colored as that one. With several picked it's the one they got last (Cryo first, Anemo last): the newest is usually the one
+    played. A click opens them with the element shown, without changing the last one picked. Adding them to a team gives them the element shown.
+  - Sorted by newest, they count from the day the element shown came out (`released` in `adaptive`; add new elements there by hand).
+  - Builds from before there were elements are under "No element yet" until the player moves them with "Edit". That button is gone when there are none.
+  - "Duplicate" also asks for the element, to use a build for two.
+  - Aether or Lumine is asked once, on their page, and used everywhere. The link to change it is at the bottom: the game doesn't let players change it, so it's only for a wrong click. Until then it's the picture of both.
+  - Recommended substats are kept per element (`recommendedFor`). They're what the game shows, so they could be for the element set in the game at that moment
+    instead. Not looked at yet whether the game recommends other ones per element.
 - **Removing a character** with builds asks first, and makes a restore point. They stay in their teams, where a click still opens their page.
 - **Teams** (`Teams.tsx`, `src/calc/teams.ts`): only a shortcut to up to four characters (`teamSize`). The first page has two views, Characters and Teams: a player
   picks one or the other, not both at once. It opens on the one used last (`loadoutsView`), and "back" on a page goes to the one it was opened from. A team has no builds of its own: all of a
   character's builds are on their page. Someone can be in several teams.
   - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
     (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page shows no team.
-  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists the player's characters first, then everyone else, who are added when the team is saved. Enter in the search picks the only one left and clears it,
+  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists the player's characters first, then everyone else, who are added when the team is saved. Each group is sorted by itself and has a title, or the order looks wrong. A switch hides everyone who isn't added (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
     so a team can be typed; not explained in the app.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
     A click takes them out.
@@ -92,6 +103,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
+- `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
 - `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)

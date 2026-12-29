@@ -32,6 +32,8 @@ that game's panel. HSR looks like the easiest second game, ZZZ needs more change
 | Saving, sharing pieces, backups (`src/db/loadouts.ts`) | As it is: everything has a `gameId`. No new database version |
 | Checks, comparing, roll counts (`src/calc/gear.ts`) | Works from the settings, with the exceptions below |
 | Roster, builds, order, filter plan (`src/calc/loadouts.ts`, `savebuild.ts`) | As it is |
+| Teams (`src/calc/teams.ts`, `Teams.tsx`) | As it is: `teamSize` in the settings |
+| A main character with several forms (`adaptive`, `AdaptiveCharacter.tsx`) | Most of it; see "The Trailblazer" below |
 | The tab and its pages | Shows up once the game's settings have `gear`. A few Genshin words, below |
 | Sharing, text readers, sounds, combining pictures | As it is |
 | Finding lines (`src/calc/gearscreen.ts`) | **New for every game** |
@@ -77,6 +79,20 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 - 12 substats: Effect Hit Rate, Effect RES and Break Effect are new; there's no elemental mastery or energy recharge among them.
 - The fandom wiki (`honkai-star-rail`) has `Category:Relic Sets` (64), with `head`, `hand`, `body`, `feet`, `planarsphere` and `linkrope` in the infobox, and `Category:Playable Characters` (91) with `rarity`,
   `path` and `combatType`. The values are on `Relic/Stats`. How to find release dates and later buffs wasn't looked at.
+
+**The Trailblazer** (HSR), from what the Traveler taught us
+- **The big difference:** the Traveler has one set of artifacts for all elements, so what's set in the game doesn't matter. The Trailblazer's relics and light cone are saved
+  **per path** by the game. So the active path does matter: it has to be the build's path when saving and when equipping, or the pieces end up on the wrong one.
+  - Look for the path on the relic screen, to read it. If it isn't there, say which path to switch to, and don't take "Remove" (worn) as proof for the right one.
+  - "Worn by" probably names the Trailblazer for every path. A piece worn on another path isn't free: "already on" has to mean on this path. Check in the game what it shows.
+  - Because the game keeps them per path, switching builds is needed less there. Ask the user what they'd use it for before copying everything.
+- **Reuse:** a build's own form (`element` on a build), the last one picked on the roster entry, one per team (`elements`), "No element yet" for older builds, recommended substats per
+  form, the choice of look with two pictures, and showing up under every filter as the newest form.
+- **Change first:** all of it is called `element`. A path comes with its own combat type, so there the form is the path and the element follows from it. The path is also what the second
+  filter is about (`weapons` in the settings), so both filters have to know the character's forms. Rename it to something neutral with that, stored data included (needs a database version).
+- Order the forms newest first in the settings. The names of the two looks are also the names of their pictures on the wiki.
+- Check for others who have more than one path (March 7th, as far as known), and whether the game counts them as one character.
+- Light cones: the app saves no weapons so far. Decide that for HSR as a whole, not for the Trailblazer.
 
 **ZZZ**
 - The slot can't come from the name. Read it off the panel, or go by which slot is open.

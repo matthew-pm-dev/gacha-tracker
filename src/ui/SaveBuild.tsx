@@ -43,7 +43,7 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
     // The list's spelling, if it's someone in it.
     const now = addSeen(saving, { piece, wornBy: wornBy && (characterFor(game.characters, wornBy)?.name ?? wornBy), own: !!own })
     setSaving(now)
-    if (now.onScreen && p.recommended) void learnRecommended(game.gameId, character, p.recommended)
+    if (now.onScreen && p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
     const wearer = now.slots[piece.slot]!.wearer
     const note = wearer ? `${wearer} is wearing this one. ` : ''
     const left = cfg.slots.filter((s) => !now.slots[s.id])

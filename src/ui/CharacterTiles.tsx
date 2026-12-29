@@ -6,7 +6,7 @@ import type { GameId } from '../games/types'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
 export function Portrait({ game, character: c }: { game: GearGame; character: RosterCharacter }) {
-  const src = gearArt(game.gameId, 'characters', c.name)
+  const src = gearArt(game.gameId, 'characters', c.look ?? c.name)
   return src ? <img className="portrait" src={src} alt="" loading="lazy" /> : <span className="portrait letter">{c.name[0]}</span>
 }
 

@@ -93,7 +93,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
     const slot = p.found
     if (!slot) return
     if (!p.own) return setWork(leftPiece(work, slot))
-    if (p.recommended) void learnRecommended(game.gameId, character, p.recommended)
+    if (p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
     if (work.found[slot] && work.found[slot] !== 'found') return
     const now = wornPiece(work, slot, !!p.putOn)
     setWork(now)

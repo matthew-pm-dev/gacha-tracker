@@ -80,6 +80,8 @@ export interface GameSettings {
   teams: Team[]
   /** Loadouts: what the first page lists. */
   loadoutsView: 'characters' | 'teams'
+  /** Loadouts: the team editor lists only the characters the player added. */
+  addedOnly: boolean
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -112,6 +114,7 @@ export const GAME_DEFAULTS: GameSettings = {
   useOverlay: false,
   teams: [],
   loadoutsView: 'characters',
+  addedOnly: false,
 }
 
 export interface GlobalSettings {

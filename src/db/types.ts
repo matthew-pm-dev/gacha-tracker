@@ -172,6 +172,11 @@ export interface RosterEntry {
   pinned?: boolean
   /** Substats the game recommends for them (true) or doesn't (false), as far as seen on their screen. */
   recommended?: Record<string, boolean>
+  /** The same by element, for characters who can change theirs. */
+  recommendedFor?: Record<string, Record<string, boolean>>
+  /** For them too: the element the player had open last, and who they chose to be (one of the game's `looks`). */
+  element?: string
+  look?: string
 }
 
 /** A saved build: which piece a character wears in each slot. */
@@ -179,6 +184,8 @@ export interface Loadout {
   id: string
   gameId: GameId
   character: string
+  /** For characters who can change theirs. Missing on ones saved before the app asked. */
+  element?: string
   /** What it's for, like a team. Can be empty. */
   name: string
   /** Piece ids by slot. The same piece can be in several builds. */

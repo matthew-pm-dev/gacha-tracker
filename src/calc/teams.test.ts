@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { addTeams, newTeamName, orderTeams, putTeam, restoreTeam, toggleMember, type Team } from './teams'
+import { addTeams, newTeamName, orderTeams, putTeam, restoreTeam, setMemberElement, toggleMember, type Team } from './teams'
 
 const team = (id: string, name = id, members = ['Amber']): Team => ({ id, name, members })
 
@@ -24,6 +24,11 @@ it('keeps a team in its place when it changes, or is deleted and put back', () =
 
 it('puts teams in another order without losing any', () => {
   expect(orderTeams([team('a'), team('b'), team('c'), team('d')], ['c', 'a', 'gone', 'b']).map((t) => t.id)).toEqual(['c', 'a', 'b', 'd'])
+})
+
+it('sets an element for one team only', () => {
+  const teams = setMemberElement([{ ...team('a'), elements: { Traveler: 'Geo', Other: 'Pyro' } }, team('b')], 'a', 'Traveler', 'Cryo')
+  expect(teams.map((t) => t.elements)).toEqual([{ Traveler: 'Cryo', Other: 'Pyro' }, undefined])
 })
 
 it('adds only teams that are not there yet', () => {

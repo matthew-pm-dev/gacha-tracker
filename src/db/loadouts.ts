@@ -14,7 +14,7 @@ async function dropUnused(gameId: GameId) {
  * Saves a build, new or changed. A piece that's already known is used again instead of kept twice. Returns the
  * replaced pieces that other builds still have.
  */
-export async function saveLoadout(gameId: GameId, build: { id?: string; character: string; name: string }, pieces: PieceFacts[]): Promise<SharedChange[]> {
+export async function saveLoadout(gameId: GameId, build: { id?: string; character: string; element?: string; name: string }, pieces: PieceFacts[]): Promise<SharedChange[]> {
   return db.transaction('rw', db.loadouts, db.gear, async () => {
     const now = new Date().toISOString()
     const known = new Map((await db.gear.where('gameId').equals(gameId).toArray()).map((p) => [pieceKey(p), p.id]))
@@ -29,7 +29,7 @@ export async function saveLoadout(gameId: GameId, build: { id?: string; characte
       ids[p.slot] = id
     }
     const before = build.id ? await db.loadouts.get(build.id) : undefined
-    const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, name: build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now }
+    const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, element: build.element ?? before?.element, name: build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now }
     await db.loadouts.put(after)
     const shared = sharedChanges(before, after, await db.loadouts.where('gameId').equals(gameId).toArray())
     await dropUnused(gameId)
@@ -49,8 +49,9 @@ export async function applyShared(gameId: GameId, changes: SharedChange[]) {
   })
 }
 
-export async function renameLoadout(id: string, name: string) {
-  await db.loadouts.update(id, { name, updatedAt: new Date().toISOString() })
+/** `element`: for a character who can change theirs. A build that goes to another one comes last there. */
+export async function renameLoadout(l: Loadout, name: string, element = l.element) {
+  await db.loadouts.update(l.id, { name, element, ...(element !== l.element && { order: undefined }), updatedAt: new Date().toISOString() })
 }
 
 /** Puts a character's builds in this order. Not a change to the builds themselves, so `updatedAt` stays. */
@@ -61,9 +62,9 @@ export async function orderLoadouts(ids: string[]) {
 }
 
 /** Another build with the same pieces. It comes last, like any new one. */
-export async function duplicateLoadout(l: Loadout, name: string) {
+export async function duplicateLoadout(l: Loadout, name: string, element = l.element) {
   const now = new Date().toISOString()
-  await db.loadouts.add({ ...l, id: newId(), name, order: undefined, createdAt: now, updatedAt: now })
+  await db.loadouts.add({ ...l, id: newId(), name, element, order: undefined, createdAt: now, updatedAt: now })
 }
 
 export async function deleteLoadout(l: Loadout): Promise<{ loadout: Loadout; pieces: GearPiece[] }> {
@@ -97,9 +98,13 @@ export const addToRoster = (gameId: GameId, character: string) => updateRoster(g
 
 export const setPinned = (gameId: GameId, character: string, pinned: boolean) => updateRoster(gameId, character, () => ({ pinned }))
 
+/** For a character who can change their element: the one that's open, and who the player chose to be. */
+export const setElement = (gameId: GameId, character: string, element: string) => updateRoster(gameId, character, () => ({ element }))
+export const setLook = (gameId: GameId, character: string, look: string) => updateRoster(gameId, character, () => ({ look }))
+
 /** Remembers which substats the game recommends for a character. What was seen last counts: the game can change its mind. */
-export const learnRecommended = (gameId: GameId, character: string, seen: Record<string, boolean>) =>
-  updateRoster(gameId, character, (r) => ({ recommended: { ...r.recommended, ...seen } }))
+export const learnRecommended = (gameId: GameId, character: string, seen: Record<string, boolean>, element?: string) =>
+  updateRoster(gameId, character, (r) => (element ? { recommendedFor: { ...r.recommendedFor, [element]: { ...r.recommendedFor?.[element], ...seen } } } : { recommended: { ...r.recommended, ...seen } }))
 
 /** Takes a character off the roster, with these builds of theirs. */
 export async function removeFromRoster(gameId: GameId, character: string, builds: Loadout[] = []) {

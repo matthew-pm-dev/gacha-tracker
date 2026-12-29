@@ -3,9 +3,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { characterFor, filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { db } from '../db/db'
-import { addToRoster, setPinned } from '../db/loadouts'
-import { getGameSetting, setGameSetting, useGameSettings } from '../db/settings'
-import { newTeamName, type Team } from '../calc/teams'
+import { addToRoster, setElement, setPinned } from '../db/loadouts'
+import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
+import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
@@ -41,17 +41,34 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   // Under the name in the game's list, also when it was read with a wrong letter.
   const nameOf = (name: string) => characterFor(game.characters, name)?.name ?? name
   const builds = data.builds.map((b) => ({ ...b, character: nameOf(b.character) })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-  const open = (name?: string, team?: string) => {
+  /** `element`: which one of theirs to open, when it isn't the last one. */
+  const open = (name?: string, { team, element }: { team?: string; element?: string } = {}) => {
     const to = name ? `${path}/${encodeURIComponent(name)}` : path
     // From one member to the next, "back" still goes to all characters.
-    void navigate(team ? `${to}?team=${encodeURIComponent(team)}` : to, { replace: !!character && !!team })
+    const query = new URLSearchParams({ ...(team && { team }), ...(element && { element }) }).toString()
+    void navigate(query ? `${to}?${query}` : to, { replace: !!character && !!name })
   }
-  const find = (name: string): RosterCharacter => game.characters.find((c) => c.name === name) ?? { name }
-
   const rows = new Map(data.roster.map((r) => [nameOf(r.character), r]))
+  /** `element`: for who can change theirs, instead of the last one that was open. */
+  const find = (name: string, element?: string): RosterCharacter => {
+    const c = game.characters.find((x) => x.name === name) ?? { name }
+    const adaptive = cfg.adaptive[name]
+    return adaptive ? { ...c, adaptive, look: rows.get(name)?.look, element: element ?? rows.get(name)?.element } : c
+  }
+
   const teams = data.teams.map((t) => ({ ...t, members: t.members.map(nameOf) }))
   const team = teams.find((t) => t.id === params.get('team') && character && t.members.includes(character))
-  if (character) return <CharacterBuilds key={character} game={{ ...game, recommended: rows.get(character)?.recommended }} character={find(character)} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, team.id)} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+  if (character) {
+    const asked = params.get('element')
+    const who = find(character, team?.elements?.[character] ?? (asked && cfg.adaptive[character]?.elements.includes(asked) ? asked : undefined))
+    // In a team, it's only for that team.
+    const pickElement = async (element: string) => {
+      if (team) return updateGameSetting(gameId, 'teams', (all) => setMemberElement(all, team.id, character, element))
+      await setElement(gameId, character, element)
+      if (asked) open(character)
+    }
+    return <CharacterBuilds key={character} game={game} known={rows.get(character)} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+  }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {
     const own = builds.filter((b) => b.character === name)
@@ -78,22 +95,22 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
           )}
         </div>
       )}
-      {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={open} /> : <Roster game={game} roster={roster} onOpen={open} />}
+      {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={(name, id) => open(name, { team: id })} /> : <Roster game={game} roster={roster} onOpen={(name, element) => open(name, { element })} />}
     </section>
   )
 }
 
 /** On a character's page that was opened from a team: the others, one click away. */
-function TeamBar({ game, team, current, find, onOpen }: { game: GearGame; team: Team; current: string; find: (name: string) => RosterCharacter; onOpen: (name: string) => void }) {
+function TeamBar({ game, team, current, find, onOpen }: { game: GearGame; team: Team; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string) => void }) {
   return (
     <nav className="team-bar" aria-label={team.name}>
       <b>{team.name}</b>
-      <Members game={game} members={team.members.map(find)} current={current} onOpen={(name) => name !== current && onOpen(name)} />
+      <Members game={game} members={team.members.map((m) => find(m, team.elements?.[m]))} current={current} onOpen={(name) => name !== current && onOpen(name)} />
     </nav>
   )
 }
 
-function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterCharacter & { count: number; pinned: boolean; last: string })[]; onOpen: (name: string) => void }) {
+function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterCharacter & { count: number; pinned: boolean; last: string })[]; onOpen: (name: string, element?: string) => void }) {
   const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
   const [adding, setAdding] = useState(false)
   const { rosterSort: sort } = useGameSettings(game.gameId)
@@ -112,14 +129,14 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
           Add character
         </button>
         {shown.map((c) => (
-          <CharacterTile key={c.name} game={game} character={c} note={c.count ? `${c.count} ${c.count === 1 ? 'build' : 'builds'}` : 'No builds yet'} pinned={c.pinned} onPin={() => void setPinned(game.gameId, c.name, !c.pinned)} onClick={() => onOpen(c.name)} />
+          <CharacterTile key={c.name} game={game} character={c} note={c.count ? `${c.count} ${c.count === 1 ? 'build' : 'builds'}` : 'No builds yet'} pinned={c.pinned} onPin={() => void setPinned(game.gameId, c.name, !c.pinned)} onClick={() => onOpen(c.name, c.adaptive && filter.elements?.length ? c.element : undefined)} />
         ))}
       </div>
       {roster.length > 0 && !shown.length && <p className="hint">None of your characters match.</p>}
       {adding && (
         <AddCharacter
           game={game}
-          list={game.characters.filter((c) => !roster.some((r) => r.name === c.name))}
+          list={game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => ({ ...c, adaptive: game.cfg.adaptive[c.name] }))}
           onClose={() => setAdding(false)}
           onAdd={async (name) => {
             await addToRoster(game.gameId, name)
@@ -131,7 +148,7 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
   )
 }
 
-function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: GearCharacter[]; onAdd: (name: string) => Promise<void>; onClose: () => void }) {
+function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: (RosterCharacter & GearCharacter)[]; onAdd: (name: string) => Promise<void>; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
   useEffect(() => {

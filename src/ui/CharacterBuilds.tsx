@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { copyName, factsOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout } from '../db/loadouts'
-import type { GearPiece, Loadout } from '../db/types'
+import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
+import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
+import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
@@ -17,10 +18,14 @@ import type { GearScreen } from './useGearScreen'
 
 type Open = { kind: 'save' } | { kind: 'equip'; id: string } | { kind: 'swap'; id: string; slot: string }
 
-/** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others. */
-export function CharacterBuilds({ game, character, builds, gear, screen, team, backTo, onBack }: {
+/** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
+ * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
+export function CharacterBuilds({ game: base, known, character, onElement, builds, gear, screen, team, backTo, onBack }: {
   game: GearGame
+  /** What's kept about them. */
+  known?: RosterEntry
   character: RosterCharacter
+  onElement: (element: string) => Promise<void>
   builds: Loadout[]
   gear: Map<string, GearPiece>
   screen: GearScreen
@@ -29,12 +34,20 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
   backTo: string
   onBack: () => void
 }) {
-  const { gameId, cfg } = game
+  const { gameId, cfg } = base
   const [open, setOpen] = useState<Open | null>(null)
   const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
   const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[] } | null>(null)
-  const own = sortBuilds(builds.filter((b) => b.character === character.name))
+  const all = builds.filter((b) => b.character === character.name)
+  const { adaptive } = character
+  // Builds saved before the app asked for the element are kept apart until the player says which it is.
+  const [showLoose, setShowLoose] = useState(false)
+  const loose = adaptive ? all.filter((b) => !b.element) : []
+  const element = adaptive && !(showLoose && loose.length) ? character.element : undefined
+  const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all)
+  const title = ownerOf({ character: character.name, element })
+  const game: GearGame = { ...base, element, recommended: element ? known?.recommendedFor?.[element] : known?.recommended }
   const knowsGood = Object.values(game.recommended ?? {}).some((r) => r)
   const names = own.map((b) => b.name)
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
@@ -48,15 +61,16 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
   }
   const close = () => setOpen(null)
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
-    const changes = await saveLoadout(gameId, { ...build, character: character.name }, pieces)
+    const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces)
     await addToRoster(gameId, character.name)
     close()
     setShared(changes)
   }
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
+  const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
   return (
-    <section className="builds" style={elementStyle(character)}>
+    <section className="builds" style={elementStyle({ ...character, element: adaptive ? element : character.element })}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
           ← {open ? `${character.name}'s builds` : backTo}
@@ -66,8 +80,8 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
       <header className={open ? 'character-head small' : 'character-head'}>
         <Portrait game={game} character={character} />
         <div className="who">
-          <h2>{open?.kind === 'save' ? `New build for ${character.name}` : opened ? `${open!.kind === 'equip' ? 'Equip' : 'Swap'}: ${opened.name}` : character.name}</h2>
-          {!open && <span>{own.length === 1 ? '1 build' : `${own.length} builds`}</span>}
+          <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${open!.kind === 'equip' ? 'Equip' : 'Swap'}: ${opened.name}` : character.name}</h2>
+          {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
         </div>
         {(open || screen.sharing) && (
           <div className="recruit-actions share-actions">
@@ -75,12 +89,29 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
             <ShareButton screen={screen} />
           </div>
         )}
-        {!open && canShareScreen() && (
+        {!open && canShareScreen() && (!adaptive || element) && (
           <button type="button" className="primary" onClick={() => start({ kind: 'save' }, true)}>
             + Add build
           </button>
         )}
       </header>
+      {!open && adaptive && !character.look && <LookPicker game={game} character={character} onPick={(look) => void setLook(gameId, character.name, look)} />}
+      {!open && adaptive && (
+        <ElementPicker
+          game={game}
+          character={character}
+          builds={all}
+          current={element}
+          onPick={(e) => {
+            setShared([])
+            setShowLoose(!e)
+            if (e) void onElement(e)
+          }}
+        />
+      )}
+      {!open && adaptive && !element && (
+        <p>{loose.length ? `These were saved before builds had an element. “Edit” puts one under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
+      )}
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
       {open?.kind === 'equip' && opened && (
@@ -105,7 +136,7 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
       {!open && shared.length > 0 && (
         <div className="gear-status warn">
           <p>
-            {shared.length === 1 ? 'The artifact you replaced is' : `${shared.length} artifacts you replaced are`} also in {[...new Set(shared.flatMap((c) => c.in.map((l) => `${l.character}: ${l.name}`)))].join(', ')}. Use the new {shared.length === 1 ? 'one' : 'ones'} there too?
+            {shared.length === 1 ? 'The artifact you replaced is' : `${shared.length} artifacts you replaced are`} also in {[...new Set(shared.flatMap((c) => c.in.map((l) => `${ownerOf(l)}: ${l.name}`)))].join(', ')}. Use the new {shared.length === 1 ? 'one' : 'ones'} there too?
           </p>
           <div className="recruit-actions">
             <button
@@ -149,7 +180,7 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
                       </button>
                     )}
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: false })}>
-                      Rename
+                      {adaptive ? 'Edit' : 'Rename'}
                     </button>
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
                       Duplicate
@@ -192,22 +223,38 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
           )}
         </p>
       )}
-      {!open && !own.length && (
+      {!open && !own.length && (!adaptive || element) && (
         <>
-          <p>No builds yet. “Add build” reads what {character.name} is wearing off your screen: you share the game's window and click through the artifact slots. The picture never leaves your device. The game has to be in English.</p>
+          <p>No {element && `${element} `}builds yet. “Add build” reads what {character.name} is wearing off your screen: you share the game's window and click through the artifact slots. The picture never leaves your device. The game has to be in English.</p>
           {!canShareScreen() && <p className="hint">This browser can't share a window, so builds have to be made on a computer.</p>}
         </>
       )}
 
-      {!open && <RemoveCharacter gameId={gameId} character={character.name} builds={own} onRemoved={onBack} />}
+      {!open && (
+        <RemoveCharacter gameId={gameId} character={character.name} builds={all} onRemoved={onBack}>
+          {otherLook && (
+            <button type="button" className="link" onClick={() => void setLook(gameId, character.name, otherLook)}>
+              Switch to {otherLook}
+            </button>
+          )}
+        </RemoveCharacter>
+      )}
 
       {naming && (
         <NameBuild
-          title={naming.duplicate ? `Duplicate “${naming.build.name}”` : 'Rename build'}
-          button={naming.duplicate ? 'Duplicate' : 'Rename'}
-          name={naming.duplicate ? copyName(naming.build.name, names) : naming.build.name}
+          title={naming.duplicate ? `Duplicate “${naming.build.name}”` : adaptive ? 'Edit build' : 'Rename build'}
+          button={naming.duplicate ? 'Duplicate' : adaptive ? 'Save' : 'Rename'}
+          nameFor={(e) => {
+            const taken = all.filter((b) => b.element === e).map((b) => b.name)
+            return naming.duplicate && taken.includes(naming.build.name) ? copyName(naming.build.name, taken) : naming.build.name
+          }}
+          element={naming.build.element}
+          elements={adaptive?.elements}
           onClose={() => setNaming(null)}
-          onSave={(name) => (naming.duplicate ? duplicateLoadout(naming.build, name) : renameLoadout(naming.build.id, name))}
+          onSave={async (name, e) => {
+            await (naming.duplicate ? duplicateLoadout(naming.build, name, e) : renameLoadout(naming.build, name, e))
+            if (e && !character.element) await onElement(e)
+          }}
         />
       )}
       {deleted && (
@@ -231,11 +278,21 @@ export function CharacterBuilds({ game, character, builds, gear, screen, team, b
   )
 }
 
-/** Asks for a build's name, with one filled in and selected, to type over. */
-function NameBuild({ title, button, name: first, onSave, onClose }: { title: string; button: string; name: string; onSave: (name: string) => Promise<void>; onClose: () => void }) {
+/** Asks for a build's name, with one filled in and selected, to type over. `elements`: also which of these it's for, and `nameFor` then suggests a name for each. */
+function NameBuild({ title, button, nameFor, element: first, elements, onSave, onClose }: {
+  title: string
+  button: string
+  nameFor: (element?: string) => string
+  element?: string
+  elements?: string[]
+  onSave: (name: string, element?: string) => Promise<void>
+  onClose: () => void
+}) {
   const dialog = useRef<HTMLDialogElement>(null)
   const box = useRef<HTMLInputElement>(null)
-  const [name, setName] = useState(first)
+  const [typed, setTyped] = useState<string | null>(null)
+  const [element, setElement] = useState(first)
+  const name = typed ?? nameFor(element)
   useEffect(() => {
     dialog.current?.showModal()
     box.current?.select()
@@ -247,15 +304,26 @@ function NameBuild({ title, button, name: first, onSave, onClose }: { title: str
         onSubmit={async (e) => {
           e.preventDefault()
           if (!name.trim()) return
-          await onSave(name.trim())
+          await onSave(name.trim(), element)
           onClose()
         }}
       >
         <h2>{title}</h2>
         <label>
           Build name
-          <input ref={box} value={name} onChange={(e) => setName(e.target.value)} />
+          <input ref={box} value={name} onChange={(e) => setTyped(e.target.value)} />
         </label>
+        {elements && (
+          <label>
+            Element
+            <select value={element ?? ''} onChange={(e) => setElement(e.target.value || undefined)}>
+              {!first && <option value="">No element yet</option>}
+              {elements.map((e) => (
+                <option key={e}>{e}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="recruit-actions">
           <button className="primary" disabled={!name.trim()}>
             {button}

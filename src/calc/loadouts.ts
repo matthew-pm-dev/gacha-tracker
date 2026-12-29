@@ -1,6 +1,6 @@
 // Saved builds: which pieces a character wears for a team. Pieces are kept once and shared between builds.
 import type { GearPiece, Loadout } from '../db/types'
-import type { GearCharacter, GearConfig } from '../games/gear/types'
+import type { Adaptive, GearCharacter, GearConfig } from '../games/gear/types'
 import { similarNames } from './gear'
 
 /** What a piece is, without where it's kept. */
@@ -57,6 +57,9 @@ export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot
 /** A character's builds as the player ordered them; ones added since come last. */
 export const sortBuilds = (builds: Loadout[]) => [...builds].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
 
+/** Whose build it is: "Traveler (Pyro)" for characters who can change their element. */
+export const ownerOf = (l: Pick<Loadout, 'character' | 'element'>) => (l.element ? `${l.character} (${l.element})` : l.character)
+
 /** The name to suggest for a duplicate: "Main (1)", or the next number that's free. */
 export function copyName(name: string, taken: string[]): string {
   const base = name.replace(/ \(\d+\)$/, '')
@@ -78,8 +81,13 @@ export interface CharacterFilter {
   weapons?: string[]
 }
 
-/** Any part of the name, without accents or capitals. */
-export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter>>(list: T[], f: CharacterFilter): T[] {
+/**
+ * Any part of the name, without accents or capitals. Characters who can change their element come with any of theirs,
+ * and as that one: the newest, if several are picked.
+ */
+export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { adaptive?: Adaptive }>(all: T[], f: CharacterFilter): T[] {
+  const wanted = f.elements ?? []
+  const list = wanted.length ? all.map((c) => (c.adaptive ? { ...c, element: c.adaptive.elements.find((e) => wanted.includes(e)) } : c)) : all
   const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
   const text = plain(f.text.trim())
   const any = (wanted: string[] | undefined, is: string | undefined) => !wanted?.length || (!!is && wanted.includes(is))
@@ -89,10 +97,11 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
 export type RosterSort = 'new' | 'name' | 'element' | 'recent'
 
 /** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most.
- * A buff counts from the first day of its patch, so on the same day the new character goes first. `last`: when their builds changed. */
-export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
-  const since = (c: T) => [c.released, c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
-  const isNew = (c: T) => Number(!!c.released && c.released === since(c))
+ * A buff counts from the first day of its patch, so on the same day the new character goes first. Who can change their element is as new as the one shown. `last`: when their builds changed. */
+export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string; adaptive?: Adaptive }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
+  const released = (c: T) => c.adaptive?.released[c.element ?? ''] ?? c.released
+  const since = (c: T) => [released(c), c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
+  const isNew = (c: T) => Number(!!released(c) && released(c) === since(c))
   const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
   const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) || isNew(b) - isNew(a) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)
   return [...list].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || order(a, b) || a.name.localeCompare(b.name))

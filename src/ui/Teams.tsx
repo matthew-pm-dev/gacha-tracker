@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { filterCharacters, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { orderTeams, putTeam, restoreTeam, toggleMember, type Team } from '../calc/teams'
 import { addToRoster } from '../db/loadouts'
-import { updateGameSetting, useGameSettings } from '../db/settings'
+import { setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
 import { CharacterFilters, CharacterTile, Portrait, SortPicker } from './CharacterTiles'
 import { SortableCards } from './SortableCards'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
@@ -11,7 +11,7 @@ import { UndoBar } from './UndoBar'
 type Listed = RosterCharacter & { count: number; pinned: boolean; last: string }
 
 /** The player's teams. A click on anyone opens their builds, with the rest of the team one click away. `editing`: the team in the editor, which can be a new one. */
-export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }: { game: GearGame; teams: Team[]; editing: Team | null; setEditing: (team: Team | null) => void; roster: Listed[]; find: (name: string) => RosterCharacter; onOpen: (name: string, team: string) => void }) {
+export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }: { game: GearGame; teams: Team[]; editing: Team | null; setEditing: (team: Team | null) => void; roster: Listed[]; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string, team: string) => void }) {
   const [deleted, setDeleted] = useState<{ team: Team; at: number } | null>(null)
   const change = (to: (teams: Team[]) => Team[]) => updateGameSetting(game.gameId, 'teams', to)
   return (
@@ -33,7 +33,7 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
                   Edit
                 </button>
               </div>
-              <Members game={game} members={t.members.map(find)} onOpen={(name) => onOpen(name, t.id)} />
+              <Members game={game} members={t.members.map((m) => find(m, t.elements?.[m]))} onOpen={(name) => onOpen(name, t.id)} />
             </article>
           ),
         }))}
@@ -98,16 +98,17 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
   team: Team
   isNew: boolean
   roster: Listed[]
-  find: (name: string) => RosterCharacter
+  find: (name: string, element?: string) => RosterCharacter
   onSave: (team: Team) => Promise<void>
   onDelete: () => Promise<void>
   onClose: () => void
 }) {
   const size = game.cfg.teamSize
-  const { rosterSort: sort } = useGameSettings(game.gameId)
+  const { rosterSort: sort, addedOnly } = useGameSettings(game.gameId)
   const dialog = useRef<HTMLDialogElement>(null)
   const [name, setName] = useState(team.name)
   const [members, setMembers] = useState(team.members)
+  const [elements, setElements] = useState(team.elements ?? {})
   const [filter, setFilter] = useState<CharacterFilter>({ text: '' })
   useEffect(() => {
     dialog.current?.showModal()
@@ -115,10 +116,19 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
     if (matchMedia('(pointer: fine)').matches) dialog.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus()
   }, [])
   // The player's own first. Anyone else can be picked too, and is added to them.
-  const list: (RosterCharacter & Partial<Listed>)[] = [...sortRoster(roster, sort, game.cfg), ...sortRoster(game.characters.filter((c) => !roster.some((r) => r.name === c.name)), sort, game.cfg)]
-  const shown = filterCharacters(list, filter)
-  const pick = (who: string) => {
-    setMembers(toggleMember(members, who, size))
+  // Without any of their own, the switch isn't there: it would leave nobody.
+  const onlyOwn = addedOnly && roster.length > 0
+  const others = onlyOwn ? [] : game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => find(c.name))
+  const list: (RosterCharacter & Partial<Listed>)[] = [...roster, ...others]
+  const groups = [
+    { title: 'Your characters', shown: roster as typeof list },
+    { title: 'Not added yet', shown: others as typeof list },
+  ].map((g) => ({ ...g, shown: sortRoster(filterCharacters(g.shown, filter), sort, game.cfg) }))
+  const shown = groups.flatMap((g) => g.shown)
+  const pick = (c: RosterCharacter) => {
+    setMembers(toggleMember(members, c.name, size))
+    // Who can change theirs gets the one they're shown with. Another one is picked on their page, from the team.
+    if (c.adaptive && c.element && !members.includes(c.name)) setElements({ ...elements, [c.name]: c.element })
     if (filter.text) setFilter({ ...filter, text: '' })
   }
   const noteOf = (c: Partial<Listed>) => (c.count === undefined ? 'Not added yet' : c.count ? `${c.count} ${c.count === 1 ? 'build' : 'builds'}` : 'No builds yet')
@@ -128,13 +138,13 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
         className="purchase-form"
         onSubmit={(e) => {
           e.preventDefault()
-          if (members.length) void onSave({ ...team, name: name.trim() || team.name, members })
+          if (members.length) void onSave({ ...team, name: name.trim() || team.name, members, elements: Object.fromEntries(Object.entries(elements).filter(([m]) => members.includes(m))) })
         }}
         onKeyDown={(e) => {
           // Enter in the search picks the only one left, so a team can be typed without the mouse. Elsewhere it saves.
           if (e.key !== 'Enter' || (e.target as HTMLInputElement).type !== 'search') return
           e.preventDefault()
-          if (shown.length === 1) pick(shown[0].name)
+          if (shown.length === 1) pick(shown[0])
         }}
       >
         <div className="form-head">
@@ -153,7 +163,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
               noGrip
               className="picked-order"
               onReorder={setMembers}
-              cards={members.map(find).map((c) => ({
+              cards={members.map((m) => find(m, elements[m])).map((c) => ({
                 id: c.name,
                 name: c.name,
                 card: (
@@ -168,15 +178,27 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
             ))}
           </div>
         </div>
-        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder="Search all characters">
+        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder={onlyOwn ? 'Search your characters' : 'Search all characters'}>
           <SortPicker gameId={game.gameId} />
+          {roster.length > 0 && (
+            <button type="button" role="switch" aria-checked={addedOnly} className="switch" onClick={() => void setGameSetting(game.gameId, 'addedOnly', !addedOnly)}>
+              <span className="track" />
+              Show only added characters
+            </button>
+          )}
         </CharacterFilters>
         <div className="character-tiles">
-          {shown.map((c) => {
-            const on = members.includes(c.name)
-            return <CharacterTile key={c.name} game={game} character={c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c.name)} />
-          })}
-          {!shown.length && <p className="hint">Nobody matches.</p>}
+          {groups.map((g) => (
+            <Fragment key={g.title}>
+              {/* Each group is sorted by itself, which looks wrong without saying where one ends. */}
+              {groups.every((x) => x.shown.length) && <h3>{g.title}</h3>}
+              {g.shown.map((c) => {
+                const on = members.includes(c.name)
+                return <CharacterTile key={c.name} game={game} character={on ? find(c.name, elements[c.name]) : c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c)} />
+              })}
+            </Fragment>
+          ))}
+          {!shown.length && <p className="hint">{onlyOwn ? 'None of your characters match.' : 'Nobody matches.'}</p>}
         </div>
         <div className="recruit-actions">
           <button className="primary" disabled={!members.length}>

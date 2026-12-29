@@ -31,12 +31,23 @@ export interface GearConfig {
   /** In the order of the game's own filter. */
   elements: string[]
   weapons: string[]
+  /** Characters who can change their element, and have builds for each. */
+  adaptive: Record<string, Adaptive>
   /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
   ownNames: string[]
   /** How many characters play together. */
   teamSize: number
   /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */
   buffs: Record<string, string>
+}
+
+export interface Adaptive {
+  /** Newest first: with several to choose from, the first one counts. */
+  elements: string[]
+  /** The day each element came out, for sorting. */
+  released: Record<string, string>
+  /** Who the player can choose to be, each with a picture of their own. */
+  looks: string[]
 }
 
 /** A set, and what its pieces are called, by slot. */
