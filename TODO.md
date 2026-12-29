@@ -9,10 +9,21 @@ app, and the list gets worked through in a later work session.
 
 - When the user mentions something to add, log it here. **Adding an entry is not a request to build it**; build only when they ask.
 - Keep what the user asked for intact. Put your own findings and suggestions under a separate "Notes" line, so it stays clear which is which.
-- Newest entries go at the bottom of "Open", with the date added.
+- Newest entries go at the bottom of "Open", with the date added. Ones marked ultra low priority stay below them.
 - When an entry ships, delete it (git keeps the history) and update PLAN.md if it changes something described there.
 - Bigger features that need a design discussion go in [PLAN.md](PLAN.md); leave a one-line pointer here if useful.
 - This file is public like the rest of the repo: no personal data or spending figures (see "Privacy" in [CLAUDE.md](CLAUDE.md)). Personal notes go in `private/NOTES.md`.
+
+## Where to pick up: Genshin loadouts
+
+*(2026-12-29.)* Teams and the Traveler's builds per element are done. What's left, in the recommended order; the details are in the entries under "Open".
+
+1. **Warn when a build shares an artifact with one that was just equipped.** Moderate. Start here: teams make it more useful. Suggested rules are in its entry; go through them with the user before building.
+2. **Instructions page.** Moderate. Set aside for now; plan the contents with the user first.
+3. **The character's full stats with a build equipped.** Complex. Needs a source for base stats and weapons, and a way to pick each character's weapon.
+4. **Suggest saved artifacts that suit the character.** Complex. Needs a reliable list of the stats each character wants; none found so far.
+
+Not tried with the real game yet: equipping a whole team one after the other, to see that sharing and the overlay stay on from one member to the next.
 
 ## Open
 
@@ -87,6 +98,11 @@ app, and the list gets worked through in a later work session.
     - Warn before starting, when Equip is clicked: which artifacts, and which character would lose them. Small and blocking nothing, with a way to go on anyway: warnings must not get in the way ([docs/LOADOUTS.md](docs/LOADOUTS.md)).
     - When to forget: a few hours after the last equip is probably close to "one session"; also when that character gets another artifact in the slot, and maybe a "Clear" button. Decide whether it has to survive a page reload (probably yes), and whether it belongs in backups (probably not).
   - Notes: teams exist now (`src/calc/teams.ts`), so it can use them: inside a team, a shared artifact is always a problem, however long ago it was equipped.
+  - Notes, suggested rules (2026-12-29, not agreed yet):
+    - Shows when Equip is clicked: names the artifact and who would lose it, and lets the user go on anyway.
+    - Only for another character.
+    - Remembers what was equipped for a few hours, about one play session.
+    - Opened from a team: always warns about a teammate, however long ago. The app doesn't know which build a teammate uses in that team, so it goes by the last one equipped on them, and says nothing if none ever was.
 - **Import pull history from a file or the game's own records, for games that support it** *(added 2026-12-28, for later)*. So users can upload their history instead of logging every pull by hand. This is step 4.7 in [PLAN.md](PLAN.md); needs a design discussion first.
   - Notes: Arknights (global) has an official history since January 2026, through Yostar's Account Center. How to read it, what it returns and its limits: "Headhunting history" under Arknights in [docs/REFERENCES.md](docs/REFERENCES.md). The other games' sources aren't researched yet.
   - Notes: our site can't fetch it by itself (Yostar's server doesn't let other sites read it, and we have no server of our own). So the user saves the file from Yostar's page and gives it to the app. A relay server would do it in one click, as other trackers do, but it would handle people's sign-ins.
@@ -104,3 +120,5 @@ app, and the list gets worked through in a later work session.
 - **Overview cards: let the user choose the art** *(added 2026-12-28)*. Several pictures per game to pick from, instead of the one fixed picture. First think through which kinds of options suit each game, rather than grabbing random art. Also consider letting users save and use their own images, as long as they're large enough to fill the card.
   - For HI3, the picture of Mei as Herrscher of Thunder becomes the Mei option.
   - Notes: over 40 candidates are saved in `private/overview-art/` (only on the user's PC), with sources in its `index.json`. One picture per game is in `src/games/cardart.ts`, made by `scripts/art/overview-art.py`, which tones down bright pictures so the text stays readable; the user's own images would need the same done in the browser, and a place in the database and backups (pictures make backups much larger). See "Art behind the cards" in [docs/OVERVIEW.md](docs/OVERVIEW.md).
+- **Loadouts: good substats for the Traveler's other elements** *(added 2026-12-29, ultra low priority: keep it at the bottom and don't bring it up)*. ATK and CRIT count as good for every element now, which is right for Cryo and Pyro. Check what the others want.
+  - Notes: `goodSubstats` in `src/games/gear/genshin.ts`, one list for all elements today.

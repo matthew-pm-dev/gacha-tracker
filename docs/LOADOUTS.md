@@ -60,8 +60,8 @@ Check the terms of each game before adding it.
   - Builds from before there were elements are under "No element yet" until the player moves them with "Edit". That button is gone when there are none.
   - "Duplicate" also asks for the element, to use a build for two.
   - Aether or Lumine is asked once, on their page, and used everywhere. The link to change it is at the bottom: the game doesn't let players change it, so it's only for a wrong click. Until then it's the picture of both.
-  - Recommended substats are kept per element (`recommendedFor`). They're what the game shows, so they could be for the element set in the game at that moment
-    instead. Not looked at yet whether the game recommends other ones per element.
+  - Their good substats are set by hand, the same for every element: ATK%, CRIT Rate and CRIT DMG (`goodSubstats`). That suits Cryo and Pyro, the ones people play. What the
+    game recommends could be for the element they have in the game instead. It's still saved per element (`recommendedFor`), but not shown.
 - **Removing a character** with builds asks first, and makes a restore point. They stay in their teams, where a click still opens their page.
 - **Teams** (`Teams.tsx`, `src/calc/teams.ts`): only a shortcut to up to four characters (`teamSize`). The first page has two views, Characters and Teams: a player
   picks one or the other, not both at once. It opens on the one used last (`loadoutsView`), and "back" on a page goes to the one it was opened from. A team has no builds of its own: all of a

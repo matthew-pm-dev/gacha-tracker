@@ -214,6 +214,10 @@ describe('someone who can change their element', () => {
     expect([...adaptive.elements].sort()).toEqual([...cfg.elements].sort())
   })
 
+  it('has good substats that exist', () => {
+    expect(adaptive.goodSubstats.filter((id) => !cfg.substats.some((s) => s.id === id))).toEqual([])
+  })
+
   it('is as new as the element shown', () => {
     const list = [
       { name: 'Traveler', released: '2020-09-28', adaptive },

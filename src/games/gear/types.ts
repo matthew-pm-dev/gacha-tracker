@@ -46,6 +46,8 @@ export interface Adaptive {
   elements: string[]
   /** The day each element came out, for sorting. */
   released: Record<string, string>
+  /** Good substats, whichever element. Set by hand: what the game recommends could be for the element they have in the game. */
+  goodSubstats: string[]
   /** Who the player can choose to be, each with a picture of their own. */
   looks: string[]
 }

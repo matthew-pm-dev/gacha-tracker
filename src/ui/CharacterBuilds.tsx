@@ -49,7 +49,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   const element = adaptive && !(showLoose && loose.length) ? character.element : undefined
   const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all)
   const title = ownerOf({ character: character.name, element })
-  const game: GearGame = { ...base, element, recommended: element ? known?.recommendedFor?.[element] : known?.recommended }
+  const game: GearGame = { ...base, element, recommended: adaptive ? Object.fromEntries(adaptive.goodSubstats.map((id) => [id, true])) : known?.recommended }
   const knowsGood = Object.values(game.recommended ?? {}).some((r) => r)
   const names = own.map((b) => b.name)
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
@@ -219,7 +219,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           {knowsGood ? (
             <>
               {' '}
-              <span className="good-stat">Gold</span>: the game recommends it for {character.name}, and the line under a build adds those up.
+              <span className="good-stat">Gold</span>: {adaptive ? 'good for' : 'the game recommends it for'} {character.name}, and the line under a build adds those up.
             </>
           ) : (
             canShareScreen() && ` The next time you equip or swap something here, the app sees which substats the game recommends for ${character.name}, and adds those up under each build.`
