@@ -68,22 +68,28 @@ export interface Session {
   /** How many pulls the last batch added to the count (0 for free pulls), for undo. */
   added: number
   startedAt: string
+  /** How many times something was logged (a batch, a spark purchase), less what was undone. Missing in sessions from before this was kept. */
+  logged?: number
   /** Search offers every item in the game, not just what the banner can give. Off for each new session. */
   anyItem?: boolean
   /** Pull session over: show the check-your-tags reminder. */
   done?: boolean
 }
 
-/** The live session for a game, kept for the browser tab so switching pages doesn't lose it. */
+/** The kept session to go on with when the page opens. None if nothing was pulled in it: then it's back to picking a banner. */
+export function keptSession(saved: string | null): Session | null {
+  try {
+    const s = JSON.parse(saved ?? 'null') as Session | null
+    return s?.logged === 0 ? null : s
+  } catch {
+    return null
+  }
+}
+
+/** The live session for a game, kept for the browser tab so switching pages doesn't lose it once something is pulled. */
 export function useSession(gameId: GameId): [Session | null, (s: Session | null) => void] {
   const key = `pull-session:${gameId}`
-  const [s, setS] = useState<Session | null>(() => {
-    try {
-      return JSON.parse(sessionStorage.getItem(key) ?? 'null') as Session | null
-    } catch {
-      return null
-    }
-  })
+  const [s, setS] = useState<Session | null>(() => keptSession(sessionStorage.getItem(key)))
   const set = (next: Session | null) => {
     setS(next)
     if (next) sessionStorage.setItem(key, JSON.stringify(next))

@@ -215,7 +215,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   if (!runs || !pulls || data === undefined) return null
   const sessionRun = session ? (runs.find((r) => r.id === session.runId) ?? session.draft) : undefined
   const startSession = (run: Banner, isNew = false) => {
-    setSession({ runId: run.id, ...(isNew ? { draft: run } : {}), slots: [], added: 0, startedAt: new Date().toISOString() })
+    setSession({ runId: run.id, ...(isNew ? { draft: run } : {}), slots: [], added: 0, startedAt: new Date().toISOString(), logged: 0 })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
   // On a banner that's running, "Log pulls" means now, which can take a new entry. An older one is filled in.

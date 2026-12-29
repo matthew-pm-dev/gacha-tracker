@@ -277,14 +277,17 @@ export function PullSessionPanel({
 
   const lastFeatured = Math.max(0, ...bannerRows.filter((r) => r.outcome && r.outcome !== 'lost').map((r) => pullsBefore(cfg, runs, r.run) + r.pull.n))
 
+  // A session with nothing logged isn't kept when the page is left (see keptSession).
+  const logged = session.logged ?? 1
+
   async function add(count: number, free = false) {
     if (free) {
       const used = runPulls.filter((p) => p.n === run.pulls && p.free && p.spark == null).length
-      setSession({ ...session, slots: Array.from({ length: count }, (_, i) => ({ n: run.pulls, free: used + i })), added: 0, done: false })
+      setSession({ ...session, slots: Array.from({ length: count }, (_, i) => ({ n: run.pulls, free: used + i })), added: 0, logged: logged + 1, done: false })
     } else {
       const slots = openSlots(run, count).map((n) => ({ n }))
       await saveRun(run, { pulls: run.pulls + count })
-      setSession({ ...session, slots, added: count, done: false })
+      setSession({ ...session, slots, added: count, logged: logged + 1, done: false })
     }
     setActive(null)
     setSearch('')
@@ -309,20 +312,25 @@ export function PullSessionPanel({
     })
   }
 
+  function buy(item: ItemInfo, cost: number) {
+    setSession({ ...session, logged: logged + 1 })
+    void log(item, run.pulls, cost)
+  }
+
   async function takeClaim() {
     const at = t!.claim!
-    setSession({ ...session, slots: [{ n: at, free: runPulls.filter((p) => p.n === at && p.free && p.spark == null).length }], added: 0, done: false })
+    setSession({ ...session, slots: [{ n: at, free: runPulls.filter((p) => p.n === at && p.free && p.spark == null).length }], added: 0, logged: logged + 1, done: false })
     // The first featured unit is the one given; with none known, the slot stays open to pick from.
     if (run.featured[0]) await log({ name: run.featured[0], rarity: top, kind: t!.kind }, at)
   }
 
   async function undo() {
-    const logged = session.slots.map((s) => pullInSlot(runPulls, s)).filter((p): p is Pull => !!p)
-    if (logged.length && !confirm(`Undo the last ${session.slots.length > 1 ? `${session.slots.length}-pull` : 'pull'}? Its ${logged.length} logged result(s) are removed too.`)) return
-    await db.pulls.bulkDelete(logged.map((p) => p.id))
+    const results = session.slots.map((s) => pullInSlot(runPulls, s)).filter((p): p is Pull => !!p)
+    if (results.length && !confirm(`Undo the last ${session.slots.length > 1 ? `${session.slots.length}-pull` : 'pull'}? Its ${results.length} logged result(s) are removed too.`)) return
+    await db.pulls.bulkDelete(results.map((p) => p.id))
     if (session.added) await db.banners.update(run.id, { pulls: Math.max(0, run.pulls - session.added), updatedAt: new Date().toISOString() })
     if (session.draft) await dropEmptyRun(run.id)
-    setSession({ ...session, slots: [], added: 0 })
+    setSession({ ...session, slots: [], added: 0, logged: Math.max(0, logged - 1) })
   }
 
   async function fill(item: ItemInfo) {
@@ -546,7 +554,7 @@ export function PullSessionPanel({
       </div>
 
       {shopping && t?.shop && (
-        <SparkShop cfg={cfg} choices={sparkChoices(cfg, data, run)} left={sparkLeft(run, pulls)} bought={runPulls.filter((p) => p.spark != null)} onBuy={(item, cost) => void log(item, run.pulls, cost)} onClose={() => setShopping(false)} />
+        <SparkShop cfg={cfg} choices={sparkChoices(cfg, data, run)} left={sparkLeft(run, pulls)} bought={runPulls.filter((p) => p.spark != null)} onBuy={buy} onClose={() => setShopping(false)} />
       )}
 
       {session.slots.length > 0 && (
