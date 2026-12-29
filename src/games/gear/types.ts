@@ -56,6 +56,8 @@ export interface Adaptive {
 export interface GearSet {
   name: string
   pieces: Record<string, string>
+  /** Only on sets the player added: the look of its placeholder pictures. */
+  style?: string
 }
 
 export interface GearCharacter {

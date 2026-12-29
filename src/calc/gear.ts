@@ -138,7 +138,8 @@ function distance(a: string, b: string): number {
   return row.at(-1) ?? a.length
 }
 
-const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
+/** What names are compared by. */
+export const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
 /** One line like "CRIT Rate+7.4%". Null unless it's something the game can show. */
 export function readSubstat(cfg: GearConfig, text: string, rarity: number): Substat | null {

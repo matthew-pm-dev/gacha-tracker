@@ -3,6 +3,7 @@ import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
 import { sortRuns } from '../calc/pulls'
+import { addSets, type CustomSet } from '../calc/customsets'
 import { addTeams, type Team } from '../calc/teams'
 import { GAMES } from '../games'
 import { db } from './db'
@@ -274,10 +275,12 @@ export async function addData(json: string): Promise<AddResult> {
     await db.loadouts.bulkAdd(file.loadouts.filter((l) => !has.has(l.id)))
     const known = new Set(await db.roster.toCollection().primaryKeys()) // the same character has the same id
     await db.roster.bulkAdd(file.roster.filter((r) => !known.has(r.id)))
-    // Teams go with the characters. They're kept as a setting; other settings stay as they are here.
+    // Teams go with the characters, and custom sets with the artifacts. They're kept as settings; other settings stay as they are here.
     for (const { id } of GAMES) {
       const teams = file.settings.find((s) => s.key === `game.${id}.teams`)?.value
       if (Array.isArray(teams) && teams.length) await updateGameSetting(id, 'teams', (have) => addTeams(have, teams as Team[]))
+      const sets = file.settings.find((s) => s.key === `game.${id}.customSets`)?.value
+      if (Array.isArray(sets) && sets.length) await updateGameSetting(id, 'customSets', (have) => addSets(have, sets as CustomSet[]))
     }
   })
   await adoptOrphanItems()

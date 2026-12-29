@@ -4,13 +4,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { db } from '../db/db'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
-import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
+import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
+import { CustomSets } from './CustomSets'
 import type { GearGame, RosterCharacter } from './gearText'
 import { Members, TeamLinks, Teams } from './Teams'
 import { useGearScreen } from './useGearScreen'
@@ -35,7 +36,11 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     const [builds, gear, roster, teams, view] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView')])
     return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view }
   }, [gameId])
-  const game = useMemo<GearGame | null>(() => lists && { gameId, cfg, ...lists }, [lists, gameId, cfg])
+  const { customSets } = useGameSettings(gameId)
+  const advanced = useGlobalSetting('advanced')
+  const [editSets, setEditSets] = useState(false)
+  // The game's own come first: once it has a set the player added, that one counts.
+  const game = useMemo<GearGame | null>(() => lists && { gameId, cfg, characters: lists.characters, sets: [...lists.sets, ...customSets] }, [lists, gameId, cfg, customSets])
   if (!game || !data) return null
 
   // Under the name in the game's list, also when it was read with a wrong letter.
@@ -83,20 +88,28 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   )
   return (
     <section className="builds">
-      {(roster.length > 0 || teams.length > 0) && (
+      {(roster.length > 0 || teams.length > 0 || advanced) && (
         <div className="loadout-views">
-          <div className="seg" role="group" aria-label="Shown">
-            {view('characters', 'Characters', roster.length)}
-            {view('teams', 'Teams', teams.length)}
-          </div>
-          {data.view === 'teams' && (
+          {(roster.length > 0 || teams.length > 0) && (
+            <div className="seg" role="group" aria-label="Shown">
+              {view('characters', 'Characters', roster.length)}
+              {view('teams', 'Teams', teams.length)}
+            </div>
+          )}
+          {data.view === 'teams' && (roster.length > 0 || teams.length > 0) && (
             <button type="button" className="primary" onClick={() => setEditing({ id: newId(), name: newTeamName(teams), members: [] })}>
               + New team
+            </button>
+          )}
+          {advanced && (
+            <button type="button" className="end" onClick={() => setEditSets(true)}>
+              Custom sets
             </button>
           )}
         </div>
       )}
       {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={(name, id) => open(name, { team: id })} /> : <Roster game={game} roster={roster} onOpen={(name, element) => open(name, { element })} />}
+      {editSets && <CustomSets game={game} onClose={() => setEditSets(false)} />}
     </section>
   )
 }

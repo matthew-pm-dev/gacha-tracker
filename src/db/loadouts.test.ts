@@ -5,7 +5,8 @@ import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
+import type { CustomSet } from '../calc/customsets'
+import { addToRoster, applyShared, deleteCustomSet, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveCustomSet, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -278,5 +279,32 @@ describe('someone who can change their element', () => {
     await db.loadouts.clear()
     await importData(file)
     expect((await builds()).map((b) => [b.name, b.element])).toEqual([['Old', undefined]])
+  })
+})
+
+describe('custom sets', () => {
+  const mine: CustomSet = { id: 's1', name: 'Mine', pieces: { flower: 'Madeup Blossom' }, style: 'tide' }
+  beforeEach(() => setGameSetting('genshin', 'customSets', []))
+  const sets = () => getGameSetting('genshin', 'customSets')
+
+  it('takes the saved artifacts along when a set is renamed', async () => {
+    await saveCustomSet('genshin', mine)
+    await save('Amber', 'One', [piece('flower', 'Mine'), piece('plume', 'Other')])
+    await saveCustomSet('genshin', { ...mine, name: 'Renamed' })
+    expect((await db.gear.toArray()).map((g) => g.set).sort()).toEqual(['Other', 'Renamed'])
+    expect(await sets()).toEqual([{ ...mine, name: 'Renamed' }])
+    await deleteCustomSet('genshin', 's1')
+    expect(await sets()).toEqual([])
+  })
+
+  it('are in backups, and come along when adding a file', async () => {
+    await saveCustomSet('genshin', mine)
+    const file = await exportData()
+    await setGameSetting('genshin', 'customSets', [])
+    await addData(file)
+    expect(await sets()).toEqual([mine])
+    await setGameSetting('genshin', 'customSets', [])
+    await importData(file)
+    expect(await sets()).toEqual([mine])
   })
 })

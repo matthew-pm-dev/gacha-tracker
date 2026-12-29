@@ -4,7 +4,7 @@ import type { GearConfig } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
 import { shareWindow } from '../lib/screen'
 import { cutLine, findStars, panelLines, textReplaced } from '../calc/gearscreen'
-import { GearReader } from './gearReader'
+import { GearReader, type SeenPiece } from './gearReader'
 
 vi.mock('../calc/gearscreen', async (real) => ({ ...(await real<object>()), findStars: vi.fn(), cutLine: vi.fn(), textReplaced: vi.fn(() => false) }))
 vi.mock('../lib/ocr', () => ({ openReaders: vi.fn() }))
@@ -67,6 +67,47 @@ it('says when no artifact is in view, and when one is again', async () => {
   looks(60, false)
   looks(3, true)
   expect(said).toEqual(['nothing', 'back'])
+  r.close()
+})
+
+it('says what a piece is called that is in no set, and knows it once the player added one', async () => {
+  let look = () => {}
+  const panel = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
+  const at = panelLines(300, 1)
+  const lines = ['CRIT Rate+10.5%', 'CRIT DMG+21.0%', 'Elemental Mastery+42', 'DEF+5.1%']
+  vi.mocked(cutLine).mockImplementation(((data: unknown, _w: number, _h: number, box: { y: number }, dark?: boolean) => {
+    if (dark) return (data as { word: string }).word
+    const i = at.substats.findIndex((b) => b.y === box.y)
+    const texts: [number, string][] = [[at.level.y, '+20'], [at.slot.y, 'Flower of Life'], [at.mainName.y, 'HP'], [at.mainValue.y, '4,780'], [at.name.at(-1)!.y, 'Madeup Blossom Nobody Has']]
+    return i >= 0 ? lines[i] : (texts.find(([y]) => y === box.y)?.[1] ?? '')
+  }) as never)
+  vi.mocked(openReaders).mockImplementation(async () => ({ read: async (t: unknown) => t as string, close: () => {} }) as never)
+  vi.mocked(shareWindow).mockImplementation(async (_, onLook) => {
+    look = onLook as () => void
+    const grabPart = ({ h }: { h: number }) => ({ picture: h < 0.1 ? { data: { word: 'Remove' }, width: 195, height: 42 } : panel, windowWidth: 2560, windowHeight: 1440 })
+    return { stop: () => {}, paused: () => false, grabPart } as never
+  })
+  vi.mocked(findStars).mockReturnValue({ y: 300, count: 5 } as never)
+  const now = vi.spyOn(performance, 'now')
+  let time = 0
+  now.mockImplementation(() => time)
+  let last: SeenPiece['details']
+  const r = new GearReader(genshinGear, () => {}, (p) => (last = p.details))
+  await r.start()
+  r.do({ kind: 'keep' })
+  const looks = async () => {
+    for (let i = 0; i < 12; i++) {
+      time += 300
+      look()
+      await new Promise((done) => setTimeout(done, 5))
+    }
+  }
+  await looks()
+  expect(last).toMatchObject({ piece: null, final: true, checked: true, unknown: 'Madeup Blossom Nobody Has' })
+  r.setCustom([{ name: 'Mine', pieces: { flower: 'Madeup Blossom Nobody Has' } }])
+  await looks()
+  expect(last).toMatchObject({ piece: { set: 'Mine', slot: 'flower' }, main: 'hp', final: true, unknown: null })
+  now.mockRestore()
   r.close()
 })
 

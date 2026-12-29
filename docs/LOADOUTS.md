@@ -105,6 +105,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
+- `CustomSets.tsx`, `src/calc/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
@@ -122,6 +123,19 @@ Check the terms of each game before adding it.
 - **Names:** some are announced with a full name and released with a part of it (Kyryll Chudomirovich Flins, Columbina Hyposelenia). `isWho` and `characterFor` take them for the same.
 - **Something wrong:** the list stays as it was, and it goes in the GitHub issue "New characters need a look": the posts can't be read, nobody was announced 14 days into a patch, or someone isn't playable
   3 days after their patch's second half started. It closes itself when solved; closing it by hand means "seen".
+
+## Custom sets
+
+For artifacts the app doesn't have yet, like for players with early access. Everyone else never needs them: the updater adds every set that's out. So it's all behind **"Advanced features"** on the settings page
+(`advanced`, a global setting, off by default). Turned off, only the buttons go: sets that were added are still shown and read. **The app itself has no content that isn't out**; what's in a custom set is typed or read by the player and stays in their browser and backups.
+
+- **Two ways in:** "Custom sets" on the first page, or "Add to a custom set" while saving or swapping, when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`). That one has the name and slot filled in, and picks the
+  newest set that doesn't have the slot yet. Once saved, the piece on screen is read again, without clicking it again.
+- **The names are all the reader needs** (`matchPiece`); it never looks at the picture. A set can be saved with some pieces missing.
+- **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
+- **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
+- Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
+- A set can't be deleted while saved artifacts are of it. Once the app has a set of the same name, that one counts, and the player's can go.
 
 ## Reading
 

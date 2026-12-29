@@ -30,6 +30,13 @@
   --el-anemo: #66dcb4;
   --el-geo: #f0bb4a;
   --el-dendro: #a3d13f;
+  /* Placeholder pictures of custom artifact sets */
+  --set-ember: #b8452f;
+  --set-tide: #2c6fb3;
+  --set-grove: #3f8a4a;
+  --set-storm: #7a4bb8;
+  --set-frost: #4c9fb0;
+  --set-dusk: #b3863a;
   /* Behind artifacts, and the text on it. */
   --gear-dark: #5d4a3f;
   --gear-light: #d79a4b;
@@ -1144,6 +1151,7 @@ dialog.add-character { width: min(900px, calc(100vw - 2rem)); }
 .loadout-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; min-height: 2.4rem; margin-bottom: 1rem; }
 .loadout-views .seg { margin: 0; }
 .loadout-views button { padding-inline: 1.1rem; }
+.loadout-views .end { margin-left: auto; }
 .team { min-width: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 article.team { flex: 1; cursor: pointer; }
 .card-slot.dragged > .team { border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
@@ -1181,6 +1189,24 @@ article.team:hover { border-color: var(--muted); }
 .picked-order .card-slot:not(:only-child) button { cursor: grab; }
 .picked-order .dragged button { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 .team-picked .portrait { width: 100%; height: 100%; object-fit: cover; }
+.add-unknown { margin-top: 0.7rem; }
+dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
+.custom-sets .hint { margin: 0; }
+.custom-sets .hint.warn { color: var(--warn); }
+.custom-sets label.found input { border-color: var(--accent); }
+.set-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.set-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.set-list li > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.set-list small { display: block; }
+.set-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
+.custom-sets .why { align-self: center; }
+.set-list .set-icon, .set-styles .set-icon { flex: none; width: 48px; height: 48px; }
+.set-styles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.set-styles label { position: relative; flex: none; cursor: pointer; }
+.set-styles input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.set-styles .set-icon { display: block; outline: 2px solid transparent; outline-offset: 2px; }
+.set-styles input:checked + .set-icon { outline-color: var(--accent); }
+.set-styles input:focus-visible + .set-icon { outline-color: var(--text); }
 dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .name-build h2 { margin: 0; overflow-wrap: anywhere; }
 
@@ -1219,6 +1245,14 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box:is(button):hover, .piece-box:is(button):focus-visible { border-color: var(--accent); }
 .piece-box .art { position: relative; flex: 0 0 82px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .set-icon { object-fit: contain; }
+/* A set the player added: its slot's icon on a tile, with a color and a pattern per style. `.set-icon` twice, to win over the places that size it. */
+.set-icon.set-icon.custom { box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--pattern), var(--tile); }
+.set-icon.ember { --tile: var(--set-ember); --pattern: repeating-conic-gradient(from 0deg at 50% 100%, rgba(255, 255, 255, 0.14) 0 9deg, transparent 0 18deg); }
+.set-icon.tide { --tile: var(--set-tide); --pattern: repeating-radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.14) 0 5px, transparent 0 11px); }
+.set-icon.grove { --tile: var(--set-grove); --pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 0 10px); }
+.set-icon.storm { --tile: var(--set-storm); --pattern: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 0 9px); }
+.set-icon.frost { --tile: var(--set-frost); --pattern: repeating-conic-gradient(rgba(255, 255, 255, 0.16) 0 30deg, transparent 0 60deg); }
+.set-icon.dusk { --tile: var(--set-dusk); --pattern: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.16) 0 4px, transparent 0 10px); }
 .piece-box .set-icon { position: absolute; inset: 0 0 14px; width: 72px; height: 72px; margin: auto; }
 .main-stat { position: absolute; inset: auto 4px 4px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.78rem; line-height: 1.5; color: var(--gear-text); background: color-mix(in srgb, var(--bg) 72%, transparent); border-radius: 99px; }
 .piece-box .subs { display: grid; align-content: space-evenly; min-width: 0; padding: 0.25rem 0.45rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }

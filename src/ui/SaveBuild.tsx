@@ -1,10 +1,13 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import type { UnknownPiece } from '../calc/customsets'
 import { characterFor, type PieceFacts } from '../calc/loadouts'
 import { addSeen, type Saving } from '../calc/savebuild'
 import { learnRecommended } from '../db/loadouts'
+import { useGlobalSetting } from '../db/settings'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
-import { pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
+import { AddUnknown, CustomSets } from './CustomSets'
+import { pieceRead, readingProblem, SET_SAVED, unknownMessage, unknownPiece, type GearGame, type GearMessage } from './gearText'
 import { EmptySlot, FloatSlots, PieceBox } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import type { GearScreen } from './useGearScreen'
@@ -25,7 +28,13 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
   const count = picked(saving)
   const complete = count === cfg.slots.length
 
+  const advanced = useGlobalSetting('advanced')
+  /** The one open in the game, when the app doesn't know it, and the one being added. */
+  const [unknown, setUnknown] = useState<UnknownPiece | null>(null)
+  const [adding, setAdding] = useState<UnknownPiece | null>(null)
+
   const onState = useEffectEvent((s: GearState) => {
+    if (s.kind === 'answered') setUnknown(null)
     const problem = readingProblem(s)
     if (!problem) return
     sounds.problem()
@@ -33,6 +42,12 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
   })
   const onDetails = useEffectEvent((p: SeenPiece) => {
     if (!p.details?.final) return
+    const notKnown = advanced ? unknownPiece(p) : null
+    setUnknown(notKnown)
+    if (notKnown) {
+      sounds.problem()
+      return setMessage(unknownMessage(notKnown))
+    }
     const read = pieceRead(p)
     if ('problem' in read) {
       sounds.problem()
@@ -62,7 +77,21 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
         screen={screen}
         message={message}
         slots={<FloatSlots game={game} slots={cfg.slots.map(({ id }) => ({ slot: id, piece: saving.slots[id]?.piece, look: id === saving.open ? 'open' : saving.slots[id] ? 'done' : undefined, mark: saving.slots[id] && 'added', substats: true }))} />}
-      />
+      >
+        {unknown && <AddUnknown onClick={() => setAdding(unknown)} />}
+      </GearStatus>
+      {adding && (
+        <CustomSets
+          game={game}
+          found={adding}
+          onClose={(saved) => {
+            setAdding(null)
+            if (!saved) return
+            setUnknown(null)
+            setMessage(SET_SAVED)
+          }}
+        />
+      )}
       <div className="build">
         <div className="piece-row">
           {cfg.slots.map(({ id: slot, label }) => {

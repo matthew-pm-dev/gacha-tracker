@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import type { UnknownPiece } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
 import type { Adaptive, GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
@@ -54,3 +55,17 @@ export function pieceRead(p: SeenPiece): { piece: PieceFacts } | { problem: Gear
   const what = [!d.piece && 'its name', !d.main && 'its main stat', !d.checked && 'its substats'].filter(Boolean).join(' and ')
   return { problem: { title: 'Not certain', text: `Couldn't be sure of ${what}. Go to another one and back to try again.`, look: 'warn' } }
 }
+
+/** For adding it to a custom set: a piece that was read fine, only the app doesn't have its name. */
+export function unknownPiece({ details: d, slot }: SeenPiece): UnknownPiece | null {
+  return d?.unknown && d.checked && slot ? { slot, name: d.unknown } : null
+}
+
+export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({
+  title: 'Not in the app yet',
+  text: `The app doesn't know “${name}”. If it was read right, add it to a custom set.`,
+  look: 'warn',
+  short: "The app doesn't know this one. You can add it on the page.",
+})
+
+export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.' }
