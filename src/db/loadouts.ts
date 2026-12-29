@@ -129,7 +129,19 @@ export async function saveCustomSet(gameId: GameId, set: CustomSet) {
   })
 }
 
-export const deleteCustomSet = (gameId: GameId, id: string) => updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => s.id !== id))
+/** Deletes a set of the player's own. `withPieces`: also takes its artifacts out of all builds. Otherwise they keep its name. */
+export async function deleteCustomSet(gameId: GameId, set: Pick<CustomSet, 'id' | 'name'>, withPieces = false) {
+  await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
+    await updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => s.id !== set.id))
+    if (!withPieces) return
+    const gone = new Set((await db.gear.where('gameId').equals(gameId).filter((p) => p.set === set.name).toArray()).map((p) => p.id))
+    for (const l of await db.loadouts.where('gameId').equals(gameId).toArray()) {
+      const pieces = Object.fromEntries(Object.entries(l.pieces).filter(([, id]) => !gone.has(id)))
+      if (Object.keys(pieces).length < Object.keys(l.pieces).length) await db.loadouts.put({ ...l, pieces, updatedAt: new Date().toISOString() })
+    }
+    await dropUnused(gameId)
+  })
+}
 
 /** Adds a piece to a set of the player's own, unless it has one for that slot by now. */
 export const fillCustomSet = (gameId: GameId, id: string, { slot, name }: { slot: string; name: string }) =>

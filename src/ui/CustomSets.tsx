@@ -1,6 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { checkSet, placeFor, SET_STYLES, tidySet, type CustomSet, type UnknownPiece } from '../calc/customsets'
+import { ownerOf } from '../calc/loadouts'
+import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import { deleteCustomSet, saveCustomSet } from '../db/loadouts'
 import { newId } from '../lib/id'
@@ -15,6 +17,8 @@ import type { UnknownPieces } from './useUnknownPiece'
 export function CustomSets({ game, found, onClose }: { game: GearGame; found?: UnknownPiece; onClose: (saved: boolean) => void }) {
   const { gameId, cfg } = game
   const real = game.sets.filter((s) => !s.style)
+  /** The app has it too by now, so its artifacts belong to that one. */
+  const isOutNow = (s: CustomSet) => real.some((r) => r.name === s.name)
   const sets = game.sets.filter((s): s is CustomSet => !!s.style)
   const dialog = useRef<HTMLDialogElement>(null)
   const saved = useRef(false)
@@ -25,12 +29,21 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
     const place = placeFor(game.sets, found)
     return place.kind === 'ask' && place.likely ? withFound(place.likely) : blank()
   })
-  /** How many saved artifacts are of each set. */
+  /** By set: how many saved artifacts are of it, and which builds have them. */
   const uses = useLiveQuery(async () => {
-    const count: Record<string, number> = {}
-    for (const p of await db.gear.where({ gameId }).toArray()) count[p.set] = (count[p.set] ?? 0) + 1
-    return count
+    const [gear, builds] = await Promise.all([db.gear.where({ gameId }).toArray(), db.loadouts.where({ gameId }).toArray()])
+    return (set: string) => {
+      const ids = new Set(gear.filter((p) => p.set === set).map((p) => p.id))
+      return { count: ids.size, builds: builds.filter((l) => Object.values(l.pieces).some((id) => ids.has(id))).map((l) => `${ownerOf(l)}: ${l.name}`) }
+    }
   }, [gameId])
+  /** The set the player wants to delete, while asking about it. */
+  const [deleting, setDeleting] = useState<CustomSet | null>(null)
+  const remove = async (set: CustomSet, withPieces = false) => {
+    if (withPieces) await createSnapshot(`Before deleting the set ${set.name}`)
+    await deleteCustomSet(gameId, set, withPieces)
+    setDeleting(null)
+  }
   useEffect(() => {
     dialog.current?.showModal()
     // Adding a found piece to a new set: only the set's name is left to type.
@@ -56,18 +69,19 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
         }}
       >
         <div className="form-head">
-          <h2>{!draft ? 'Custom sets' : found ? 'Add this artifact' : isNew ? 'New set' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : !draft ? 'Custom sets' : found ? 'Add this artifact' : isNew ? 'New set' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
         </div>
-        {!draft && (
+        {deleting && uses && <DeleteSet {...(isOutNow(deleting) ? { count: 0, builds: [] } : uses(deleting.name))} onDelete={(withPieces) => void remove(deleting, withPieces)} onCancel={() => setDeleting(null)} />}
+        {!draft && !deleting && (
           <>
             <p className="hint">For artifact sets the app doesn't have yet. Sets that are in the game get added to the app by themselves. Yours stay in this browser and in your backups.</p>
             <ul className="set-list">
               {sets.map((s) => {
-                const n = uses?.[s.name] ?? 0
-                const isOut = real.some((r) => r.name === s.name)
+                const n = uses?.(s.name).count ?? 0
+                const isOut = isOutNow(s)
                 return (
                   <li key={s.id}>
                     <PlaceholderIcon game={game} style={s.style} slot={cfg.slots[0].id} />
@@ -84,10 +98,7 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
                       <button
                         type="button"
                         className="danger"
-                        onClick={() => {
-                          const kept = n > 0 && !isOut ? `\n\nBuilds keep their artifacts of it (${n}), but without pictures and piece names until you add a set with this name again.` : ''
-                          if (confirm(`Delete your set “${s.name}”?${kept}`)) void deleteCustomSet(gameId, s.id)
-                        }}
+                        onClick={() => setDeleting(s)}
                       >
                         Delete
                       </button>
@@ -154,6 +165,39 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
         )}
       </form>
     </dialog>
+  )
+}
+
+/** Asks before deleting a set, and what to do with its artifacts when builds have some. */
+function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; builds: string[]; onDelete: (withPieces: boolean) => void; onCancel: () => void }) {
+  return (
+    <>
+      {count > 0 && (
+        <>
+          <p>
+            {count === 1 ? '1 artifact' : `${count} artifacts`} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.join(', ')}.
+          </p>
+          <p className="hint">
+            <b>Keep them:</b> the builds stay as they are. The artifacts only lose their pictures and names.
+            <br />
+            <b>Remove them:</b> their slots in those builds become empty. A restore point is made first.
+          </p>
+        </>
+      )}
+      <div className="recruit-actions">
+        <button type="button" className={count ? 'primary' : 'danger'} onClick={() => onDelete(false)}>
+          {count ? 'Delete set, keep artifacts' : 'Delete'}
+        </button>
+        {count > 0 && (
+          <button type="button" className="danger" onClick={() => onDelete(true)}>
+            Delete set and artifacts
+          </button>
+        )}
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </>
   )
 }
 

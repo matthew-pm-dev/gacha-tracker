@@ -293,7 +293,19 @@ describe('custom sets', () => {
     await saveCustomSet('genshin', { ...mine, name: 'Renamed' })
     expect((await db.gear.toArray()).map((g) => g.set).sort()).toEqual(['Other', 'Renamed'])
     expect(await sets()).toEqual([{ ...mine, name: 'Renamed' }])
-    await deleteCustomSet('genshin', 's1')
+    await deleteCustomSet('genshin', { id: 's1', name: 'Renamed' })
+    expect(await sets()).toEqual([])
+    expect(await db.gear.count()).toBe(2)
+  })
+
+  it('can take their artifacts out of all builds when they are deleted', async () => {
+    await saveCustomSet('genshin', mine)
+    await save('Amber', 'One', [piece('flower', 'Mine'), piece('plume', 'Other')])
+    await save('Lisa', 'Two', [piece('flower', 'Mine')])
+    await save('Lisa', 'Three', [piece('flower', 'Other')])
+    await deleteCustomSet('genshin', mine, true)
+    expect(Object.fromEntries((await builds()).map((l) => [l.name, Object.keys(l.pieces)]))).toEqual({ One: ['plume'], Two: [], Three: ['flower'] })
+    expect((await db.gear.toArray()).map((g) => g.set)).toEqual(['Other', 'Other'])
     expect(await sets()).toEqual([])
   })
 

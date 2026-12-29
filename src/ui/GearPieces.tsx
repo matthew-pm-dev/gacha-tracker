@@ -50,15 +50,17 @@ export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFa
   )
 }
 
-/** For a set the player added: the slot's own icon on a colored tile. */
+/** For a set the player added: the slot's own icon on a colored tile. `plain`: without a color. */
 export function PlaceholderIcon({ game, style, slot }: { game: GearGame; style: string; slot: string }) {
   return <img className={`set-icon custom ${style}`} src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" loading="lazy" />
 }
 
 /** The icon of one of a set's pieces. Without `slot`, the one the game shows for the set. */
 export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot?: string }) {
-  const { pieces = {}, style } = game.sets.find((s) => s.name === set) ?? {}
-  if (style) return <PlaceholderIcon game={game} style={style} slot={slot ?? game.cfg.slots[0].id} />
+  const found = game.sets.find((s) => s.name === set)
+  // Not found: one the player deleted.
+  if (!found || found.style) return <PlaceholderIcon game={game} style={found?.style ?? 'plain'} slot={slot ?? game.cfg.slots[0].id} />
+  const { pieces } = found
   const name = slot ? pieces[slot] : game.cfg.slots.map((s) => pieces[s.id]).find((n) => n)
   return <img className="set-icon" src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
 }

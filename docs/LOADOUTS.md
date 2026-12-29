@@ -139,7 +139,8 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 - **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
 - Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
 - **Trying it** without a set that isn't out: put `VITE_HIDE_SET="Name of a Set"` in `.env.local` (git-ignored), and the dev server doesn't know that one. Take it out again, and the set "comes out". Only the dev server looks at it (`HIDDEN` in `genshin.ts`).
-- **Deleting** a set leaves the builds alone: their pieces keep its name and stats, and get their pictures and names back when a set with that name is added again. Once the app has a set of the same name, that one counts, and the player's can go.
+- **Deleting** a set whose artifacts are in builds asks what to do with them, and names the builds. *Keep:* the pieces stay with their stats and the set's name as text, because that's how the player finds them in the game (`filterPlan`); they get a gray placeholder, and their pictures
+  and names back if a set with that name is added again. *Remove:* their slots become empty, after a restore point; builds stay, also with nothing left in them.
 
 ## Reading
 

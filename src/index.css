@@ -1247,6 +1247,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .set-icon { object-fit: contain; }
 /* A set the player added: its slot's icon on a tile, with a color and a pattern per style. `.set-icon` twice, to win over the places that size it. */
 .set-icon.set-icon.custom { box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--pattern), var(--tile); }
+.set-icon.plain { --tile: var(--surface-2); --pattern: none; opacity: 0.85; }
 .set-icon.ember { --tile: var(--set-ember); --pattern: repeating-conic-gradient(from 0deg at 50% 100%, rgba(255, 255, 255, 0.14) 0 9deg, transparent 0 18deg); }
 .set-icon.tide { --tile: var(--set-tide); --pattern: repeating-radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.14) 0 5px, transparent 0 11px); }
 .set-icon.grove { --tile: var(--set-grove); --pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 0 10px); }
