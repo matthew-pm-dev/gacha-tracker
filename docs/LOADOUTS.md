@@ -135,6 +135,7 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 - **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
 - **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
 - Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
+- **Trying it** without a set that isn't out: put `VITE_HIDE_SET="Name of a Set"` in `.env.local` (git-ignored), and the dev server doesn't know that one. Take it out again, and the set "comes out". Only the dev server looks at it (`HIDDEN` in `genshin.ts`).
 - A set can't be deleted while saved artifacts are of it. Once the app has a set of the same name, that one counts, and the player's can go.
 
 ## Reading
