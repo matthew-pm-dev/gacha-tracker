@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { endingRows, inOrder, markSeen, openRows, type SeenRound } from '../calc/eventcards'
 import { withCustom, type CustomEvent } from '../calc/customevents'
@@ -37,6 +37,8 @@ const shortName = (groupName: string) => groupName.split(' (')[0].replace(/ pull
 
 /** How long the undo bar stays. */
 const TOAST_MS = 8000
+/** After marking an event, the cards' links don't work for this long: the rows just moved, and a click meant for the next ✓ can land on one. */
+const STRAY_CLICK_MS = 1500
 
 export function HomePage() {
   const today = useToday()
@@ -48,6 +50,11 @@ export function HomePage() {
   const graphics = useGlobalSetting('cardGraphics')
   /** The event just marked, for the undo bar. */
   const [marked, setMarked] = useState<{ gameId: GameId; event: ShownEvent; mark: 'done' | 'ignored' } | null>(null)
+  const markedAt = useRef(-Infinity)
+  /** Buttons keep working, so events can be ticked off quickly. So does Enter (`detail` 0), which can't miss its row. */
+  const stopStrayClick = (e: MouseEvent) => {
+    if (e.detail && performance.now() - markedAt.current < STRAY_CLICK_MS && (e.target as Element).closest('a')) e.preventDefault()
+  }
   const saveMark = async (gameId: GameId, event: ShownEvent, mark: 'done' | 'ignored' | null, undoes?: 'done' | 'ignored') => {
     // Hiding one of the user's own entries here takes it off the Overview; it isn't ignored on its tab.
     if (event.custom && (mark ?? undoes) === 'ignored') return updateCustomEvents(gameId, (all) => all.map((c) => (c.id === event.custom!.id ? { ...c, overview: mark ? false : event.custom!.overview } : c)))
@@ -248,12 +255,13 @@ export function HomePage() {
           <UrgentEvents games={stats.map((s) => ({ game: s.game, rows: s.events }))} now={now} />
         </div>
       </div>
-      <CardGraphics graphics={graphics}>
+      <CardGraphics graphics={graphics} onClickCapture={view === 'events' ? stopStrayClick : undefined}>
         <SortableCards
           onReorder={(ids) => void setGlobalSetting('overviewOrder', ids)}
           cards={inOrder(stats.map((s) => ({ ...s, id: s.game.id })), order).map(({ game, marks, seen, eventsCfg, events, count, t, last, pass, bp, livePatch, pulls }) => {
             if (view === 'events') {
               const onMark = (event: ShownEvent, mark: 'done' | 'ignored') => {
+                markedAt.current = performance.now()
                 void saveMark(game.id, event, mark)
                 setMarked({ gameId: game.id, event, mark })
               }

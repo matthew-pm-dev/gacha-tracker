@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type CSSProperties, type MouseEventHandler, type ReactNode } from 'react'
 import { setGlobalSetting } from '../db/settings'
 import { ART_DIM, clampDim, type CardGraphicsSetting } from '../games/cardart'
 
@@ -16,7 +16,7 @@ function Sun({ bright = false }: { bright?: boolean }) {
  * The Overview's cards with, right above them, the switch for the art behind them and a gear for its brightness. The
  * controls sit in the space that's there anyway, so they don't push the cards down.
  */
-export function CardGraphics({ graphics, children }: { graphics: CardGraphicsSetting; children: ReactNode }) {
+export function CardGraphics({ graphics, onClickCapture, children }: { graphics: CardGraphicsSetting; onClickCapture?: MouseEventHandler; children: ReactNode }) {
   // While the slider moves, only this changes. Saving every step would redo the whole page each time.
   const [draft, setDraft] = useState<number | null>(null)
   const dim = clampDim(draft ?? graphics.dim)
@@ -26,7 +26,7 @@ export function CardGraphics({ graphics, children }: { graphics: CardGraphicsSet
     if (dim !== graphics.dim) void setGlobalSetting('cardGraphics', { ...graphics, dim })
   }
   return (
-    <div className="card-area" style={{ '--card-dim': `${dim}%` } as CSSProperties}>
+    <div className="card-area" style={{ '--card-dim': `${dim}%` } as CSSProperties} onClickCapture={onClickCapture}>
       <div className="card-graphics">
         <button type="button" role="switch" aria-checked={graphics.on} className="switch" title="Pictures behind the cards" onClick={() => void setGlobalSetting('cardGraphics', { dim, on: !graphics.on })}>
           Graphics

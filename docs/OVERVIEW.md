@@ -26,6 +26,7 @@ The link, the app's name and the dropdown keep the open tab, like switching game
 - **Folds only when a card is full, and only from three items.** Folding while there was room hid things for nothing, and opening one to see a single thing is a wasted click. Choose folded or not when the cards load, never while the user is clicking.
 - **Time left:** blue is fine, vivid green ends within 7 days (so before the same time next week: what to do before a weekly reset), orange is soon, red is the last day, grey hasn't started. Grey for running events was confusing. The green is more vivid than the one for done (`--this-week`, `endsThisWeek`).
 - **Buttons on a row** show on hover, and always on touch screens. Anything that makes a row disappear needs `UndoBar`, which closes by itself.
+- **No stray clicks to the Events tab:** for 1.5 seconds after marking an event, the links on all cards do nothing (`stopStrayClick` in `HomePage.tsx`). The last entry under an event that's done takes that event's row with it, so the list moves further than expected and a click meant for the next ✓ hit a link. Ending up on another page is disruptive even though it's easy to go back. Buttons, the keyboard and tooltips aren't held up, and a stopped click doesn't restart the time.
 - **Text wraps rather than sticking out**: see "Conventions" in [CLAUDE.md](../CLAUDE.md), and run `scripts/ui/overflow-check.js`. It doesn't open dialogs.
 
 ## Art behind the cards
