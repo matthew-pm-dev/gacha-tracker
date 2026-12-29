@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { genshinGear as cfg } from '../games/gear/genshin'
-import { rollSplit } from './gear'
+import { rollSplit, substatTotals, totalRolls } from './gear'
 import { recommendedLines } from './gearscreen'
 
 it('works out how many rolls each substat got', () => {
@@ -10,6 +10,19 @@ it('works out how many rolls each substat got', () => {
   expect(split(5, ['cd', 15.5], ['hp', 299], ['atk', 19], ['er', 22.7])?.reduce((a, b) => a + b)).toBeLessThanOrEqual(9)
   expect(split(5, ['cr', 3.9], ['cd', 7.8], ['em', 23], ['er', 6.5])).toBeNull()
   expect(split(3, ['cr', 3.9])).toBeNull()
+})
+
+it('adds up substats over all pieces', () => {
+  const p = (...list: [string, number][]) => ({ stars: 5, substats: list.map(([id, value]) => ({ id, value })) })
+  const one = p(['cr', 10.5], ['cd', 21], ['em', 42], ['def%', 5.1])
+  const other = p(['em', 42], ['cr', 10.5], ['cd', 21], ['def%', 5.1])
+  const good = ['cd', 'cr', 'er']
+  expect(substatTotals(cfg, [one, other, one], good).sort((a, b) => a.id.localeCompare(b.id))).toEqual([{ id: 'cd', value: 63, rolls: 9 }, { id: 'cr', value: 31.5, rolls: 9 }])
+  expect(substatTotals(cfg, [one], [])).toEqual([])
+  expect(totalRolls(substatTotals(cfg, [one, other, one], good))).toBe(18)
+  // Rolls that can't be worked out are left out, not guessed.
+  expect(substatTotals(cfg, [one, p(['cr', 3.9], ['cd', 7.8], ['em', 23], ['er', 6.5])], ['cr'])).toEqual([{ id: 'cr', value: 14.4, rolls: undefined }])
+  expect(totalRolls([{ id: 'cd', value: 21, rolls: 3 }, { id: 'cr', value: 14.4, rolls: undefined }])).toBeNull()
 })
 
 it('sees which substats have the lighter bar behind them', () => {

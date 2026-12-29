@@ -99,6 +99,30 @@ export function rollSplit(cfg: GearConfig, substats: Substat[], rarity: number):
   return (best as { split: number[] } | null)?.split ?? null
 }
 
+export interface SubstatTotal extends Substat {
+  /** Missing when one of the pieces has values that don't add up. */
+  rolls?: number
+}
+
+/** What some substats add up to over all pieces, with their rolls. In the settings' order, without the ones no piece has. */
+export function substatTotals(cfg: GearConfig, pieces: { stars: number; substats: Substat[] }[], ids: string[]): SubstatTotal[] {
+  const totals = new Map<string, { tenths: number; rolls?: number }>()
+  for (const p of pieces) {
+    const split = rollSplit(cfg, p.substats, p.stars)
+    p.substats.forEach((s, i) => {
+      const sum = totals.get(s.id) ?? { tenths: 0, rolls: 0 }
+      totals.set(s.id, { tenths: sum.tenths + Math.round(s.value * 10), rolls: split && sum.rolls !== undefined ? sum.rolls + split[i] : undefined })
+    })
+  }
+  return cfg.substats.flatMap(({ id }) => {
+    const t = ids.includes(id) && totals.get(id)
+    return t ? [{ id, value: t.tenths / 10, rolls: t.rolls }] : []
+  })
+}
+
+/** All their rolls together: what players mean by a "34 substat" build. Null when some aren't known. */
+export const totalRolls = (totals: SubstatTotal[]) => totals.reduce<number | null>((sum, t) => (sum === null || t.rolls === undefined ? null : sum + t.rolls), 0)
+
 function distance(a: string, b: string): number {
   let row = [...b].map((_, i) => i + 1)
   for (let i = 0; i < a.length; i++) {

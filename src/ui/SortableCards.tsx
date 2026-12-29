@@ -4,6 +4,8 @@ import { cardsPerRow } from '../calc/eventcards'
 interface Props {
   cards: { id: string; name: string; card: ReactNode }[]
   onReorder: (ids: string[]) => void
+  /** How they're laid out: the Overview's grid, or one below the other. */
+  className?: string
 }
 
 /** Moved this far (pixels), a press is a drag and not a click. */
@@ -19,10 +21,10 @@ function moved(ids: string[], id: string, to: number): string[] {
 }
 
 /**
- * The Overview's cards, which can be dragged into another order: with the mouse from anywhere on the card, on touch
+ * The Overview's cards, or a character's builds, which can be dragged into another order: with the mouse from anywhere on the card, on touch
  * screens (where dragging the card scrolls the page) by its handle. The handle also takes the arrow keys.
  */
-export function SortableCards({ cards, onReorder }: Props) {
+export function SortableCards({ cards, onReorder, className = 'game-cards' }: Props) {
   const given = cards.map((c) => c.id)
   const givenKey = given.join()
   // The order while dragging, and after it until the saved order arrives.
@@ -68,7 +70,7 @@ export function SortableCards({ cards, onReorder }: Props) {
 
   function press(e: PointerEvent<HTMLElement>, id: string) {
     const onGrip = (e.target as Element).closest('.card-grip')
-    if (e.button !== 0 || stop.current || (!onGrip && (e.pointerType !== 'mouse' || (e.target as Element).closest('button')))) return
+    if (cards.length < 2 || e.button !== 0 || stop.current || (!onGrip && (e.pointerType !== 'mouse' || (e.target as Element).closest('button')))) return
     const el = slots.current.get(id)!
     const pointer = e.pointerId
     const from = { x: e.pageX, y: e.pageY, left: el.offsetLeft, top: el.offsetTop }
@@ -87,8 +89,12 @@ export function SortableCards({ cards, onReorder }: Props) {
       const box = grid.current!.getBoundingClientRect()
       const x = at.x - box.left + grid.current!.offsetLeft
       const y = at.y - box.top + grid.current!.offsetTop
+      const column = [...slots.current.values()].every((s) => s.offsetLeft === el.offsetLeft)
       for (const [other, slot] of slots.current) {
         if (other === id || x < slot.offsetLeft || x > slot.offsetLeft + slot.offsetWidth || y < slot.offsetTop || y > slot.offsetTop + slot.offsetHeight) continue
+        // Past a taller one only once the pointer would be on the dragged card's new place, or the two keep trading places.
+        const down = ids.indexOf(other) > ids.indexOf(id)
+        if (column && (down ? y < slot.offsetTop + slot.offsetHeight - el.offsetHeight : y > slot.offsetTop + el.offsetHeight)) break
         const next = moved(ids, id, ids.indexOf(other))
         if (next.join() !== ids.join()) setLocal({ ids: (ids = next), over: givenKey })
         break
@@ -160,7 +166,7 @@ export function SortableCards({ cards, onReorder }: Props) {
 
   return (
     // Which of the two applies depends on the page's width (index.css).
-    <div className="game-cards" ref={grid} style={{ '--of-2': cardsPerRow(cards.length, 2), '--of-3': cardsPerRow(cards.length, 3) } as CSSProperties}>
+    <div className={className} ref={grid} style={{ '--of-2': cardsPerRow(cards.length, 2), '--of-3': cardsPerRow(cards.length, 3) } as CSSProperties}>
       {/* Moved with CSS, so the page isn't rebuilt under the pointer; always in the given order otherwise. */}
       {cards.map(({ id, name, card }) => (
         <div
@@ -175,11 +181,13 @@ export function SortableCards({ cards, onReorder }: Props) {
           onDragStart={(e) => e.preventDefault()}
         >
           {card}
-          <button type="button" className="card-grip" aria-label={`Move ${name}`} title="Drag to move this card" onKeyDown={(e) => onGripKey(e, id)}>
-            <svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true">
-              {[3, 8, 13].flatMap((y) => [2.5, 7.5].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="1.4" />))}
-            </svg>
-          </button>
+          {cards.length > 1 && (
+            <button type="button" className="card-grip" aria-label={`Move ${name}`} title="Drag to move" onKeyDown={(e) => onGripKey(e, id)}>
+              <svg viewBox="0 0 10 16" width="10" height="16" fill="currentColor" aria-hidden="true">
+                {[3, 8, 13].flatMap((y) => [2.5, 7.5].map((x) => <circle key={`${x} ${y}`} cx={x} cy={y} r="1.4" />))}
+              </svg>
+            </button>
+          )}
         </div>
       ))}
     </div>

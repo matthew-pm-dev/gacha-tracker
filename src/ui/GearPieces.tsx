@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { rollSplit } from '../calc/gear'
+import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import type { PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
@@ -8,7 +8,7 @@ import { pieceName, type GearGame } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
-function StatIcon({ game, id, label }: { game: GearGame; id: string; label: string }) {
+export function StatIcon({ game, id, label }: { game: GearGame; id: string; label: string }) {
   const icon = game.cfg.statIcons[id]
   const src = icon && gearArt(game.gameId, 'icons', icon.file)
   return src ? <img className={icon.ring ? 'stat-icon ring' : 'stat-icon'} src={src} alt={label} /> : <small>{label}</small>
@@ -28,6 +28,27 @@ function stats({ cfg, recommended }: GearGame, p: PieceFacts) {
 }
 
 const rolls = (n?: number) => n && <small title={`${n} ${n === 1 ? 'roll' : 'rolls'}`}>({n})</small>
+
+/** What the recommended substats of a build add up to. Nothing while it isn't known which those are. */
+export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFacts[] }) {
+  const { cfg, recommended = {} } = game
+  const totals = substatTotals(cfg, pieces, Object.keys(recommended).filter((id) => recommended[id]))
+  if (!totals.length) return null
+  const count = totalRolls(totals)
+  return (
+    <div className="build-totals">
+      <span className="unit">{count === null ? 'Good substats' : <><strong>{count}</strong> good {count === 1 ? 'substat' : 'substats'}</>}</span>
+      {totals.map((t) => {
+        const stat = cfg.substats.find((s) => s.id === t.id)!
+        return (
+          <span key={t.id} className="unit">
+            <StatIcon game={game} id={t.id} label="" /> {stat.label} <b>{valueText(t.value, stat.percent)}</b> {rolls(t.rolls)}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 /** The icon of one of a set's pieces. Without `slot`, the one the game shows for the set. */
 export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot?: string }) {

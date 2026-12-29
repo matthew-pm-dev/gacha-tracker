@@ -183,6 +183,8 @@ export interface Loadout {
   name: string
   /** Piece ids by slot. The same piece can be in several builds. */
   pieces: Record<string, string>
+  /** Its place among the character's builds, once the player has moved one. Without it: after those, oldest first. */
+  order?: number
   createdAt: string
   updatedAt: string
 }

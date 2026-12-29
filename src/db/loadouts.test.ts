@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, pieceKey, setCounts, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { exportData, importData, parseBackup } from './backup'
 import { db } from './db'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setPinned } from './loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -57,6 +57,24 @@ describe('saving builds', () => {
     expect(await db.gear.count()).toBe(1)
     await restoreLoadout(gone)
     expect([await db.gear.count(), await db.loadouts.count()]).toEqual([2, 2])
+  })
+
+  it('keeps the order the player gave them, with new ones last', async () => {
+    for (const name of ['One', 'Two', 'Three']) await save('Amber', name, [piece('flower', 'A')])
+    const names = async () => sortBuilds(await builds()).map((l) => l.name)
+    const [one, two, three] = ['One', 'Two', 'Three'].map((n) => async () => (await builds()).find((l) => l.name === n)!)
+    // Saved in the same millisecond here, which never happens by hand.
+    for (const [i, get] of [one, two, three].entries()) await db.loadouts.update((await get()).id, { createdAt: `2026-01-0${i + 1}`, updatedAt: '2026-01-05' })
+    expect(await names()).toEqual(['One', 'Two', 'Three'])
+    await orderLoadouts([(await three()).id, (await one()).id, (await two()).id])
+    expect(await names()).toEqual(['Three', 'One', 'Two'])
+    expect((await one()).updatedAt).toBe('2026-01-05')
+    // Changing a build doesn't move it, and a duplicate comes last.
+    await save('Amber', 'Three', [piece('flower', 'B')], (await three()).id)
+    await duplicateLoadout(await three(), 'Three (1)')
+    expect(await names()).toEqual(['Three', 'One', 'Two', 'Three (1)'])
+    await importData(await exportData())
+    expect(await names()).toEqual(['Three', 'One', 'Two', 'Three (1)'])
   })
 
   it('is part of backups, and older backups still work', async () => {

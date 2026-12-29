@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { copyName, factsOf, setCounts, type PieceFacts, type SharedChange } from '../calc/loadouts'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, renameLoadout, restoreLoadout, saveLoadout } from '../db/loadouts'
+import { copyName, factsOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout } from '../db/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
-import { EmptySlot, PieceBox } from './GearPieces'
+import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 import { ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
+import { SortableCards } from './SortableCards'
 import { SwapPiece } from './SwapPiece'
 import { UndoBar } from './UndoBar'
 import type { GearScreen } from './useGearScreen'
@@ -30,7 +31,8 @@ export function CharacterBuilds({ game, character, builds, gear, screen, onBack 
   const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
   const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[] } | null>(null)
-  const own = builds.filter((b) => b.character === character.name)
+  const own = sortBuilds(builds.filter((b) => b.character === character.name))
+  const knowsGood = Object.values(game.recommended ?? {}).some((r) => r)
   const names = own.map((b) => b.name)
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
   const piecesOf = (b: Loadout) => Object.fromEntries(Object.entries(b.pieces).flatMap(([slot, id]) => (gear.has(id) ? [[slot, gear.get(id)!]] : []))) as Record<string, GearPiece | undefined>
@@ -114,61 +116,70 @@ export function CharacterBuilds({ game, character, builds, gear, screen, onBack 
         </div>
       )}
 
-      {!open &&
-        own.map((b) => {
-          const pieces = piecesOf(b)
-          const have = Object.values(pieces).filter((p) => p !== undefined)
-          return (
-            <article key={b.id} className="build">
-              <div className="build-head">
-                <div>
-                  <b>{b.name}</b>
-                  <small>
-                    {setCounts(have).map(([set, n]) => `${n} ${set}`).join(' + ')}
-                    {have.length < cfg.slots.length && ` (${have.length} of ${cfg.slots.length} slots)`}
-                  </small>
-                </div>
-                <div className="build-buttons">
-                  {canShareScreen() && have.length > 0 && (
-                    <button type="button" className="primary" onClick={() => start({ kind: 'equip', id: b.id }, false)}>
-                      Equip
+      {!open && (
+        <SortableCards
+          className="build-list"
+          onReorder={(ids) => void orderLoadouts(ids)}
+          cards={own.map((b) => {
+            const pieces = piecesOf(b)
+            const have = Object.values(pieces).filter((p) => p !== undefined)
+            const card = (
+              <article className="build">
+                <div className="build-head">
+                  <div>
+                    <b>{b.name}</b>
+                    <small>
+                      {setCounts(have).map(([set, n]) => `${n} ${set}`).join(' + ')}
+                      {have.length < cfg.slots.length && ` (${have.length} of ${cfg.slots.length} slots)`}
+                    </small>
+                  </div>
+                  <div className="build-buttons">
+                    {canShareScreen() && have.length > 0 && (
+                      <button type="button" className="primary" onClick={() => start({ kind: 'equip', id: b.id }, false)}>
+                        Equip
+                      </button>
+                    )}
+                    <button type="button" onClick={() => setNaming({ build: b, duplicate: false })}>
+                      Rename
                     </button>
-                  )}
-                  <button type="button" onClick={() => setNaming({ build: b, duplicate: false })}>
-                    Rename
-                  </button>
-                  <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
-                    Duplicate
-                  </button>
-                  <button type="button" className="danger" onClick={async () => setDeleted(await deleteLoadout(b))}>
-                    Delete
-                  </button>
+                    <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
+                      Duplicate
+                    </button>
+                    <button type="button" className="danger" onClick={async () => setDeleted(await deleteLoadout(b))}>
+                      Delete
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="piece-row">
-                {cfg.slots.map(({ id: slot, label }) => {
-                  const piece = pieces[slot]
-                  const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
-                  return piece ? (
-                    <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title="swap" swap onClick={swap} />
-                  ) : (
-                    <EmptySlot key={slot} game={game} slot={slot} onClick={swap}>
-                      Add {label}
-                    </EmptySlot>
-                  )
-                })}
-              </div>
-            </article>
-          )
-        })}
+                <div className="piece-row">
+                  {cfg.slots.map(({ id: slot, label }) => {
+                    const piece = pieces[slot]
+                    const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
+                    return piece ? (
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title="swap" swap onClick={swap} />
+                    ) : (
+                      <EmptySlot key={slot} game={game} slot={slot} onClick={swap}>
+                        Add {label}
+                      </EmptySlot>
+                    )
+                  })}
+                </div>
+                <GoodSubstats game={game} pieces={have} />
+              </article>
+            )
+            return { id: b.id, name: b.name || 'build', card }
+          })}
+        />
+      )}
       {!open && own.length > 0 && (
         <p className="hint">
           Click an artifact to swap it for another one. In brackets: how many rolls went into a substat.
-          {Object.values(game.recommended ?? {}).some((r) => r) && (
+          {knowsGood ? (
             <>
               {' '}
-              <span className="good-stat">Gold</span>: the game recommends it for {character.name}.
+              <span className="good-stat">Gold</span>: the game recommends it for {character.name}, and the line under a build adds those up.
             </>
+          ) : (
+            canShareScreen() && ` The next time you equip or swap something here, the app sees which substats the game recommends for ${character.name}, and adds those up under each build.`
           )}
         </p>
       )}

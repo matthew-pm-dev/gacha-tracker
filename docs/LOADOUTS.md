@@ -18,7 +18,8 @@ Check the terms of each game before adding it.
   sound means this one. The slot is read off the screen, so any order works.
   - 4+1: filter for the big set. 2+2: filter for both at once, and each slot says which set to look for. Changing the filter takes longer than a few more pieces.
   - Off pieces come last, with their own icon: turn the filter off and click only pieces that look like it (usually faster), or filter for the set.
-- A filter for the main stat isn't suggested: the game sorts good ones to the top.
+- A filter for the main stat isn't suggested: the game sorts good ones to the top. The list of slots does show the main stat of the sands, goblet and circlet,
+  for players who want to filter further anyway. Keep it there as information, away from "Start by filtering for".
 - **Whose piece it is:** the button under the panel says "Remove" only on what the character on screen wears ("Switch" on anything else, or
   "Equip" when the slot is empty). The name at the bottom is only whoever wears the piece: the game never shows whose screen it is.
 - **Never ask or refuse because of who wears a piece.** Collecting pieces for a second build without putting them on is normal. Whatever is clicked goes into its
@@ -45,6 +46,11 @@ Check the terms of each game before adding it.
   When equipping, the match being put on counts as that.
 - **Rolls** are the number in brackets, the first one included. Worked out from the values when shown, never saved (`rollSplit`): of made-up pieces, 99.3% came out right.
   A few values can come from two numbers of rolls; then it's the likelier one.
+- **Good substats:** a line under each build adds up the gold ones, with their rolls (`substatTotals`). It starts with all those rolls
+  together, because that's how players describe a build ("34 substats"). Main stats aren't in it. No line until the app has seen which ones are gold;
+  the hint at the bottom of the page says when that happens.
+- **Order of the builds:** dragged by the dots or any empty part of the box (`SortableCards`, as on the Overview); on touch screens only by the dots, which also take the arrow keys.
+  New and duplicated builds come last. Kept as `order` on the build, and it doesn't count as a change to it. Up and down buttons are the alternative if dragging doesn't feel right.
 - **Swapping:** clicking a piece (or an empty slot) changes only that one, for a piece read off the game or one from another build. Old and new are side by side
   before anything changes.
 - **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").

@@ -1077,6 +1077,13 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head.small .portrait { width: 52px; height: 52px; }
 .character-head.small h2 { font-size: 1.2rem; }
 
+.build-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin-bottom: 0.9rem; }
+.card-slot > .build { flex: 1; min-width: 0; margin-bottom: 0; }
+.card-slot.dragged > .build { border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+.build-list .card-grip { top: 0.75rem; right: auto; left: 0.3rem; opacity: 0.5; } /* always there: the pieces are buttons, so little else of the box can be dragged */
+.build-list .card-slot:hover .card-grip, .build-list .card-grip:focus-visible, .build-list .dragged .card-grip { opacity: 0.9; }
+.build-list .card-slot:not(:only-child) .build-head { padding-left: 1.1rem; }
+.dragging-card .piece-pop { display: none; }
 .build { margin-bottom: 0.9rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .build-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.7rem; }
 .build-head > div:first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
@@ -1103,6 +1110,12 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .slot-state, .slot-note { min-height: 1.5em; }
 .piece-slot.open .slot-state { color: var(--accent); font-weight: 600; }
 .piece-slot.open .piece-box { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.build-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; margin-top: 0.6rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.build-totals strong { font-size: 1.2em; }
+.build-totals b { color: var(--gear-stars); }
+.build-totals small { color: var(--muted); }
+.build-totals .stat-icon, .equip-steps .stat-icon { vertical-align: -3px; }
+.equip-steps .main { display: block; }
 .build > .hint { margin: 0.4rem 0 0; }
 .swap-mark { position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; color: var(--bg); background: var(--accent); border-radius: 6px; opacity: 0; }
 .swap-mark svg { width: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }

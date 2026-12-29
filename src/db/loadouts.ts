@@ -29,7 +29,7 @@ export async function saveLoadout(gameId: GameId, build: { id?: string; characte
       ids[p.slot] = id
     }
     const before = build.id ? await db.loadouts.get(build.id) : undefined
-    const after: Loadout = { id: before?.id ?? newId(), gameId, character: build.character, name: build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now }
+    const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, name: build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now }
     await db.loadouts.put(after)
     const shared = sharedChanges(before, after, await db.loadouts.where('gameId').equals(gameId).toArray())
     await dropUnused(gameId)
@@ -53,10 +53,17 @@ export async function renameLoadout(id: string, name: string) {
   await db.loadouts.update(id, { name, updatedAt: new Date().toISOString() })
 }
 
-/** Another build with the same pieces. */
+/** Puts a character's builds in this order. Not a change to the builds themselves, so `updatedAt` stays. */
+export async function orderLoadouts(ids: string[]) {
+  await db.transaction('rw', db.loadouts, async () => {
+    for (const [order, id] of ids.entries()) await db.loadouts.update(id, { order })
+  })
+}
+
+/** Another build with the same pieces. It comes last, like any new one. */
 export async function duplicateLoadout(l: Loadout, name: string) {
   const now = new Date().toISOString()
-  await db.loadouts.add({ ...l, id: newId(), name, createdAt: now, updatedAt: now })
+  await db.loadouts.add({ ...l, id: newId(), name, order: undefined, createdAt: now, updatedAt: now })
 }
 
 export async function deleteLoadout(l: Loadout): Promise<{ loadout: Loadout; pieces: GearPiece[] }> {

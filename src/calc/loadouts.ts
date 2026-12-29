@@ -43,6 +43,9 @@ export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slo
   return [...cfg.slots.map((s) => s.id).filter((s) => main.has(s)), ...off.map((o) => o.slot)]
 }
 
+/** A character's builds as the player ordered them; ones added since come last. */
+export const sortBuilds = (builds: Loadout[]) => [...builds].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
+
 /** The name to suggest for a duplicate: "Main (1)", or the next number that's free. */
 export function copyName(name: string, taken: string[]): string {
   const base = name.replace(/ \(\d+\)$/, '')

@@ -79,5 +79,7 @@ export function migrateBackup(raw: unknown): unknown {
   }
   // v8 → v9: optional fields added (banner.pulledFrom, banner.joined); nothing to change.
   if (b.format === 8) b.format = 9
+  // v9 → v10: optional field added (loadout.order); nothing to change.
+  if (b.format === 9) b.format = 10
   return raw
 }

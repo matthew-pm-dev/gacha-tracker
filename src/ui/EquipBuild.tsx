@@ -4,7 +4,7 @@ import { learnRecommended } from '../db/loadouts'
 import type { GearPiece } from '../db/types'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
-import { SetIcon } from './GearPieces'
+import { SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { readingProblem, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
@@ -32,6 +32,8 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
   const [work, setWork] = useState<Search>({ found: {}, slot: null, checked: 0, alike: 0, passed: null, wrongSet: null })
   const [message, setMessage] = useState<GearMessage>({ title: `Go to the ${label(order[0])}`, text: 'Click the first artifact in the list, and the next one at every beep.' })
   const lastBack = useRef(-Infinity)
+  /** The main stat, in slots where it can differ. Only information: the page doesn't advise filtering for it. */
+  const mainOf = (slot: string) => ((cfg.slots.find((s) => s.id === slot)?.mains.length ?? 0) > 1 ? cfg.mains.find((m) => m.id === pieces[slot].main) : undefined)
   const isOff = (slot: string) => plan.off.some((o) => o.slot === slot)
 
   function whatNext(w: Search, equipFirst: boolean): string {
@@ -158,16 +160,24 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
         )}
       </GearStatus>
       <ul className="equip-steps">
-        {order.map((slot) => (
-          <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
-            <SetIcon game={game} set={pieces[slot].set} slot={slot} />
-            <span>
-              <b>{label(slot)}</b>
-              <small className={isOff(slot) ? 'off' : undefined}>{pieces[slot].set}</small>
-              {work.found[slot] && <small className="mark">✓ {work.found[slot]}</small>}
-            </span>
-          </li>
-        ))}
+        {order.map((slot) => {
+          const main = mainOf(slot)
+          return (
+            <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
+              <SetIcon game={game} set={pieces[slot].set} slot={slot} />
+              <span>
+                <b>{label(slot)}</b>
+                {main && (
+                  <span className="main">
+                    <StatIcon game={game} id={main.id} label="" /> {main.label}
+                  </span>
+                )}
+                <small className={isOff(slot) ? 'off' : undefined}>{pieces[slot].set}</small>
+                {work.found[slot] && <small className="mark">✓ {work.found[slot]}</small>}
+              </span>
+            </li>
+          )
+        })}
       </ul>
       <button type="button" className={done ? 'primary' : undefined} onClick={onDone}>
         {done ? 'Done' : 'Cancel'}
