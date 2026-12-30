@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { charactersOf, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
+import { charactersOf, goneNames, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -12,6 +12,11 @@ it('knows how rare a set gets and when it came out', () => {
   const sets = (more: string) => setsOf([page('Some Set', box(more))], [['Luna I', '2025-09-10']])
   expect(sets('|source4.1 = [[A]]\n|source5.1 = [[A]]\n|source5.2 =')).toMatchObject([{ stars: 5, released: '2025-09-10' }])
   expect(sets('|source3.1 = [[A]]\n|source4.1 = [[A]]\n|source5.1 = ')).toMatchObject([{ stars: 4 }])
+})
+it('notices when a known set is gone or has another name', () => {
+  const list = (...names: string[]) => names.map((name) => ({ name }))
+  expect(goneNames(list('A', 'B'), list('A', 'B', 'C'))).toEqual([])
+  expect(goneNames(list('A', 'B'), list('A', 'Bee', 'C'))).toEqual(['B'])
 })
 it('stops when a name looks wrong', () => {
   expect(() => setsOf([page('Odd', '{{Artifact Set Infobox\n|flower = [[Link]]\n}}')])).toThrow('Odd')

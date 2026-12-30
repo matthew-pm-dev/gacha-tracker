@@ -110,7 +110,7 @@ Check the terms of each game before adding it.
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
-- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
+- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`). The game never renames or removes a set, so when a known name is gone from the wiki, the list of sets stays as it was and a GitHub issue says so (`goneNames`): saved artifacts have the old name
 - `src/assets/gear/genshin/`: portraits, pieces and icons, by the same updater; `art.ts` finds them by name. About 5 MB, each loaded only when shown
 
 ## Upcoming characters

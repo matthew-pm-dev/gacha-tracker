@@ -34,10 +34,13 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
             <b>Off:</b> anything beta is grayed out and can't be equipped or picked. It's all kept for when you turn this back on.
           </li>
           <li>
-            <b>Read again while off:</b> a beta artifact you add to a live build becomes a live one.
+            <b>Saved again while off:</b> a beta artifact you read from the game for another build becomes live.
           </li>
           <li>
-            <b>Manage beta:</b> change what's tagged, or delete everything beta at once.
+            <b>Changing tags:</b> use the switch on an artifact in a beta build, the button on a whole build, or “Manage beta” for many artifacts. Artifacts in a live build always stay live.
+          </li>
+          <li>
+            <b>When the beta is over:</b> “Manage beta” deletes everything beta at once.
           </li>
         </ul>
       </div>

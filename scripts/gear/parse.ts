@@ -34,6 +34,12 @@ export function setsOf(pages: WikiPage[], versions: [string, string][] = []): Ge
   return sets.sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
 
+/**
+ * The names of known sets that aren't in a new list. The game never renames or removes a set, so it's a mistake on the way
+ * or a corrected name, and saved artifacts have the old one: without it they'd be of an unknown set.
+ */
+export const goneNames = (before: Pick<GearSet, 'name'>[], after: Pick<GearSet, 'name'>[]) => before.map((s) => s.name).filter((name) => !after.some((s) => s.name === name))
+
 /** One field of an infobox, without notes. */
 const field = (text: string, name: string) => new RegExp(`^\\|\\s*${name}\\s*=(.*)$`, 'm').exec(text)?.[1].replace(/<ref.*$/, '').trim() ?? ''
 
