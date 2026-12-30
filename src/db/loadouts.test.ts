@@ -63,6 +63,20 @@ describe('saving builds', () => {
     expect([await db.gear.count(), await db.loadouts.count()]).toEqual([2, 2])
   })
 
+  it('removes a piece from one build only, and puts it back', async () => {
+    await save('Lisa', 'Main', [piece('flower', 'A'), piece('plume', 'A')])
+    await save('Amber', 'One', [piece('flower', 'A')])
+    const lisa = async () => (await builds()).find((l) => l.name === 'Main')!
+    const undo = await removePiece(await lisa(), 'flower')
+    await removePiece(await lisa(), 'plume')
+    expect((await lisa()).pieces).toEqual({})
+    expect((await builds()).find((l) => l.name === 'One')!.pieces).toHaveProperty('flower')
+    expect(await db.gear.count()).toBe(1)
+    await restoreLoadout(undo)
+    expect(Object.keys((await lisa()).pieces)).toEqual(['flower', 'plume'])
+    expect(await db.gear.count()).toBe(2)
+  })
+
   it('keeps the order the player gave them, with new ones last', async () => {
     for (const name of ['One', 'Two', 'Three']) await save('Amber', name, [piece('flower', 'A')])
     const names = async () => sortBuilds(await builds()).map((l) => l.name)
@@ -316,20 +330,6 @@ describe('custom sets', () => {
     await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
     await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
     expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
-  })
-
-  it('removes a piece from one build only, and puts it back', async () => {
-    await save('Lisa', 'Main', [piece('flower', 'A'), piece('plume', 'A')])
-    await save('Amber', 'One', [piece('flower', 'A')])
-    const lisa = async () => (await builds()).find((l) => l.name === 'Main')!
-    const undo = await removePiece(await lisa(), 'flower')
-    await removePiece(await lisa(), 'plume')
-    expect((await lisa()).pieces).toEqual({})
-    expect((await builds()).find((l) => l.name === 'One')!.pieces).toHaveProperty('flower')
-    expect(await db.gear.count()).toBe(1)
-    await restoreLoadout(undo)
-    expect(Object.keys((await lisa()).pieces)).toEqual(['flower', 'plume'])
-    expect(await db.gear.count()).toBe(2)
   })
 
   it('knows whose builds have an artifact, each character once', async () => {
