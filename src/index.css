@@ -1073,6 +1073,8 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots .brief { display: none; }
   .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
 }
+/* Next to the message. */
+.float-head > button { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
 /* Room for what the page shows: names, main stat and set. */
 @container slots (min-width: 560px) and (min-height: 185px) {
   .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, 40cqw); }
@@ -1090,6 +1092,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots li:has(.subs) .set-icon { --size: min(14cqw, 100cqh - 12.5 * var(--text)); }
   .float-slots .subs { display: grid; margin-top: 0.3em; text-align: left; font-variant-numeric: tabular-nums; }
 }
+.gear-status .recruit-actions { margin-top: 0.7rem; }
 .loadout-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; margin: 0 0 1rem; }
 .loadout-form label { flex: 0 1 20rem; }
 

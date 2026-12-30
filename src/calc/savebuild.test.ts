@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { addSeen, type PieceSeen, type Saving } from './savebuild'
+import { accept, addSeen, askAbout, type PieceSeen, type Saving } from './savebuild'
 
 const seen = (slot: string, cr: number, wornBy: string, own = false): PieceSeen => ({ piece: { slot, set: 'A', main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }] }, wornBy, own })
 const run = (name: string | undefined, ...list: PieceSeen[]) => list.reduce<Saving>(addSeen, { slots: {}, name, open: null, onScreen: false })
@@ -28,4 +28,18 @@ it("knows whether the character's own screen is open", () => {
   expect(screens(seen('flower', 3, 'Amber', true), seen('flower', 5, 'Lisa'))).toBe(true)
   expect(screens(seen('flower', 3, 'Amber', true), seen('flower', 5, 'Lisa', true))).toBe(false)
   expect(screens(seen('flower', 3, 'Amber'))).toBe(false)
+})
+
+it('only changes a build once the player confirms the piece', () => {
+  const before = run('Amber', seen('flower', 3, 'Amber', true))
+  const asked = askAbout(before, seen('flower', 5, 'Lisa'))
+  expect(asked.slots).toEqual(before.slots)
+  expect(asked).toMatchObject({ open: 'flower', asked: { slot: 'flower', pick: { wearer: 'Lisa' } } })
+  const now = accept(asked)
+  expect(now.slots.flower).toEqual({ piece: seen('flower', 5, '').piece, wearer: 'Lisa' })
+  expect(now.asked).toBeUndefined()
+  expect(accept(now)).toBe(now)
+  // An empty slot is asked about too, and another piece takes the place of the question.
+  expect(askAbout(asked, seen('plume', 3, '')).asked?.slot).toBe('plume')
+  expect(askAbout(asked, seen('flower', 3, 'Amber')).asked).toBeUndefined()
 })

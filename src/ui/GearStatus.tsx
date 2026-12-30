@@ -53,8 +53,8 @@ export function OverlaySwitch({ screen }: { screen: GearScreen }) {
   )
 }
 
-/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. `slots` and `note`: for the overlay, the slots and what's wrong with the piece that's open. */
-export function GearStatus({ screen, message, slots, note, children }: { screen: GearScreen; message: GearMessage; slots: ReactNode; note?: ReactNode; children?: ReactNode }) {
+/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. `slots`, `note` and `floatButton`: for the overlay, the slots, what's wrong with the piece that's open, and a button about the message. */
+export function GearStatus({ screen, message, slots, note, floatButton, children }: { screen: GearScreen; message: GearMessage; slots: ReactNode; note?: ReactNode; floatButton?: ReactNode; children?: ReactNode }) {
   const status = describe(screen, message)
   useEffect(() => {
     const before = document.title
@@ -77,6 +77,7 @@ export function GearStatus({ screen, message, slots, note, children }: { screen:
             <div className="float-head">
               <b>{status.title}</b>
               <p>{(status === message && note) || (status.short ?? (status.look === 'warn' && status.text))}</p>
+              {status === message && floatButton}
             </div>
             <div className="float-body">{slots}</div>
             <small className={screen.state.kind === 'nothing' ? 'unseen' : undefined}>

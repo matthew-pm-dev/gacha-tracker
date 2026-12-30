@@ -16,7 +16,7 @@ import { SwapPiece } from './SwapPiece'
 import { UndoBar } from './UndoBar'
 import type { GearScreen } from './useGearScreen'
 
-type Open = { kind: 'save' } | { kind: 'equip'; id: string } | { kind: 'swap'; id: string; slot: string }
+type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; id: string } | { kind: 'swap'; id: string; slot: string }
 
 /** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
  * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
@@ -82,7 +82,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
       <header className={open ? 'character-head small' : 'character-head'}>
         <Portrait game={game} character={character} />
         <div className="who">
-          <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${open!.kind === 'equip' ? 'Equip' : 'Swap'}: ${opened.name}` : character.name}</h2>
+          <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
           {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
           {!open && character.upcoming && (
             <p className="upcoming-note">
@@ -118,10 +118,22 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
         />
       )}
       {!open && adaptive && !element && (
-        <p>{loose.length ? `These were saved before builds had an element. “Edit” puts one under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
+        <p>{loose.length ? `These were saved before builds had an element. “Name & element” puts one under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
       )}
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
+      {open?.kind === 'edit' && opened && (
+        <SaveBuild
+          key={opened.id}
+          game={game}
+          character={character.name}
+          names={names}
+          edit={{ name: opened.name, pieces: Object.values(piecesOf(opened)).flatMap((p) => (p ? [factsOf(p)] : [])) }}
+          screen={screen}
+          onSave={(name, pieces) => store({ id: opened.id, name }, pieces)}
+          onCancel={close}
+        />
+      )}
       {open?.kind === 'equip' && opened && (
         <EquipBuild key={opened.id} game={game} character={character.name} pieces={Object.values(piecesOf(opened)).filter((p) => p !== undefined)} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
       )}
@@ -187,8 +199,13 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                         Equip
                       </button>
                     )}
+                    {canShareScreen() && (
+                      <button type="button" title="Change several artifacts by clicking them in the game" onClick={() => start({ kind: 'edit', id: b.id }, true)}>
+                        Edit
+                      </button>
+                    )}
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: false })}>
-                      {adaptive ? 'Edit' : 'Rename'}
+                      {adaptive ? 'Name & element' : 'Rename'}
                     </button>
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
                       Duplicate
@@ -250,7 +267,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
 
       {naming && (
         <NameBuild
-          title={naming.duplicate ? `Duplicate “${naming.build.name}”` : adaptive ? 'Edit build' : 'Rename build'}
+          title={naming.duplicate ? `Duplicate “${naming.build.name}”` : adaptive ? 'Name and element' : 'Rename build'}
           button={naming.duplicate ? 'Duplicate' : adaptive ? 'Save' : 'Rename'}
           nameFor={(e) => {
             const taken = all.filter((b) => b.element === e).map((b) => b.name)
