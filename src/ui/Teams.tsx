@@ -20,6 +20,7 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
       <SortableCards
         className="teams"
         byButtons
+        swap
         onReorder={(ids) => void change((all) => orderTeams(all, ids))}
         cards={teams.map((t) => ({
           id: t.id,

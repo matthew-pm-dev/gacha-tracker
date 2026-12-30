@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { cardsPerRow } from '../calc/eventcards'
+import { cardsPerRow, swapPlaces } from '../calc/eventcards'
 
 interface Props {
   cards: { id: string; name: string; card: ReactNode }[]
@@ -10,6 +10,8 @@ interface Props {
   noGrip?: boolean
   /** The mouse can also drag a card by the buttons in it, for cards that are mostly buttons. */
   byButtons?: boolean
+  /** A dragged card trades places with the one it's dropped on, instead of moving all those between. */
+  swap?: boolean
 }
 
 /** Moved this far (pixels), a press is a drag and not a click. */
@@ -28,7 +30,7 @@ function moved(ids: string[], id: string, to: number): string[] {
  * The Overview's cards, or a character's builds, which can be dragged into another order: with the mouse from anywhere on the card, on touch
  * screens (where dragging the card scrolls the page) by its handle. The handle also takes the arrow keys.
  */
-export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false }: Props) {
+export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false, swap = false }: Props) {
   const given = cards.map((c) => c.id)
   const givenKey = given.join()
   // The order while dragging, and after it until the saved order arrives.
@@ -99,7 +101,8 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
         // Past a taller one only once the pointer would be on the dragged card's new place, or the two keep trading places.
         const down = ids.indexOf(other) > ids.indexOf(id)
         if (column && (down ? y < slot.offsetTop + slot.offsetHeight - el.offsetHeight : y > slot.offsetTop + el.offsetHeight)) break
-        const next = moved(ids, id, ids.indexOf(other))
+        // Trading is from the order before the drag: cards only passed on the way go back to their own places.
+        const next = swap ? swapPlaces(order, id, ids.indexOf(other)) : moved(ids, id, ids.indexOf(other))
         if (next.join() !== ids.join()) setLocal({ ids: (ids = next), over: givenKey })
         break
       }

@@ -75,10 +75,10 @@ Check the terms of each game before adding it.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
     A click takes them out.
   - The boxes are dragged into order like the Overview's cards, with the mouse also by a portrait (`byButtons`); on touch screens by the dots, which also take the
-    arrow keys. New teams come first, being the likeliest to be played. "New team" is beside the views, so it's never below a long list.
+    arrow keys. The dragged team trades places with the one it's dropped on (`swap`), asked for by the user: in two columns, moving all those between looked random. New teams come first, being the likeliest to be played. "New team" is beside the views, so it's never below a long list.
   - Kept as a per-game setting (`teams`), like the user's own events, so backups have them. Adding data from a file adds the teams that aren't there yet.
 - **A character's page** has its own address. Each build is a box with its five pieces: icon, main stat, substats with stat icons. CRIT DMG has the CRIT
-  icon with a ring, because the game uses one icon for both. Buttons have words, not only icons.
+  icon with a ring, because the game uses one icon for both. Buttons have words, not only icons, except the small pencil after a build's name, which renames it (and changes the Traveler's element).
 - **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. On touch screens, tapping a piece opens the swap screen, which shows the same card.
 - **Recommended substats** are gold. The game's own choice: it puts a lighter bar behind them, for the character on screen. The app remembers it per character while
   saving, swapping or equipping (`recommendedLines`, `learnRecommended`), so it fills in with use. Only when it's sure whose screen is open: the last worn piece was theirs.
@@ -86,13 +86,13 @@ Check the terms of each game before adding it.
 - **Rolls** are the number in brackets, the first one included. Worked out from the values when shown, never saved (`rollSplit`): of made-up pieces, 99.3% came out right.
   A few values can come from two numbers of rolls; then it's the likelier one.
 - **Good substats:** a line under each build adds up the gold ones, with their rolls (`substatTotals`). It starts with all those rolls
-  together, because that's how players describe a build ("34 substats"). Main stats aren't in it. No line until the app has seen which ones are gold;
-  the hint at the bottom of the page says when that happens.
+  together, because that's how players describe a build ("34 substats"), so it says only "substats". It stays on one line down to phone widths, where the names go and the icons stay. Main stats aren't in it. No line until the app has seen which ones are gold.
+  Nothing on the page explains rolls, gold or swapping: players know the notation, and the pieces show a swap icon.
 - **Order of the builds:** dragged by the dots or any empty part of the box (`SortableCards`, as on the Overview); on touch screens only by the dots, which also take the arrow keys.
   New and duplicated builds come last. Kept as `order` on the build, and it doesn't count as a change to it. Up and down buttons are the alternative if dragging doesn't feel right.
 - **Swapping:** clicking a piece (or an empty slot) changes only that one, for a piece read off the game or one from another build. Old and new are side by side
   before anything changes. The ✕ on the old one only takes it out of this build, with an undo.
-- **Editing** (`SaveBuild` with `edit`): the page for adding a build, with this one in it, to change several pieces in one go. A piece clicked in the game only goes in after "Replace" or "Add", on the page or in the overlay (`askAbout`, `accept`): otherwise whatever is open in the inventory, or a click in the wrong slot, would replace something. The next piece clicked takes the place of the question. The name can be changed too; "Rename" is still there for only that.
+- **Editing** (`SaveBuild` with `edit`): the page for adding a build, with this one in it, to change several pieces in one go. A piece clicked in the game only goes in after "Replace" or "Add", on the page or in the overlay (`askAbout`, `accept`): otherwise whatever is open in the inventory, or a click in the wrong slot, would replace something. The next piece clicked takes the place of the question. The name can be changed too; the pencil is still there for only that.
 - **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").
 - **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
 - **Names:** the character comes from the page, not from the screen. The name on screen is only compared, for the "Worn by …" note. The Traveler

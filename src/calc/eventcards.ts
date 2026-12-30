@@ -339,3 +339,9 @@ export function cardsPerRow(count: number, fit: number): number {
   if (count < 1) return 1
   return Math.ceil(count / Math.ceil(count / fit))
 }
+
+/** The order after a card trades places with the one at `to`. */
+export function swapPlaces(ids: string[], id: string, to: number): string[] {
+  const other = ids[to]
+  return ids.map((x) => (x === id ? other : x === other ? id : x))
+}

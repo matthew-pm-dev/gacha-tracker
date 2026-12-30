@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventsConfig, EventSection, GameEvent } from '../games/events/types'
-import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, endsThisWeek, foldRows, foldsFor, groupRows, inOrder, isNew, markSeen, openRows, shortEventName, upcomingRows, urgentLines, type CardRow } from './eventcards'
+import { CARD_ROWS, cardsPerRow, cardParts, cardRows, endingRows, endsThisWeek, foldRows, foldsFor, groupRows, inOrder, isNew, markSeen, openRows, shortEventName, swapPlaces, upcomingRows, urgentLines, type CardRow } from './eventcards'
 import { withCustom, type CustomEvent } from './customevents'
 import { eventSections, markEvent, withPins, type EventMark } from './events'
 
@@ -351,5 +351,15 @@ describe('cardsPerRow', () => {
     expect([1, 2, 3, 4].map((n) => cardsPerRow(n, 2))).toEqual([1, 2, 2, 2])
     expect([5, 6, 9].map((n) => cardsPerRow(n, 4))).toEqual([3, 3, 3])
     expect(cardsPerRow(0, 3)).toBe(1)
+  })
+})
+
+describe('swapPlaces', () => {
+  it('trades two cards and leaves the rest', () => {
+    expect(swapPlaces(['1', '2', '3', '4'], '4', 1)).toEqual(['1', '4', '3', '2'])
+    expect(swapPlaces(['1', '2', '3', '4'], '1', 2)).toEqual(['3', '2', '1', '4'])
+  })
+  it('changes nothing on its own place', () => {
+    expect(swapPlaces(['1', '2', '3'], '2', 1)).toEqual(['1', '2', '3'])
   })
 })

@@ -58,7 +58,6 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all, base.beta)
   const title = ownerOf({ character: character.name, element })
   const game: GearGame = { ...base, element, recommended: adaptive ? Object.fromEntries(adaptive.goodSubstats.map((id) => [id, true])) : known?.recommended }
-  const knowsGood = Object.values(game.recommended ?? {}).some((r) => r)
   const names = own.map((b) => b.name)
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
   const piecesOf = (b: Loadout) => Object.fromEntries(Object.entries(b.pieces).flatMap(([slot, id]) => (gear.has(id) ? [[slot, gear.get(id)!]] : []))) as Record<string, GearPiece | undefined>
@@ -139,7 +138,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         />
       )}
       {!open && adaptive && !element && (
-        <p>{loose.length ? `These were saved before builds had an element. “Name & element” puts one under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
+        <p>{loose.length ? `These were saved before builds had an element. The pencil after a build's name puts it under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
       )}
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
@@ -218,7 +217,13 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
               <article className={`build${b.beta ? ' beta' : ''}${off ? ' off' : ''}`}>
                 <div className="build-head">
                   <div>
-                    <b>{b.name}</b> {b.beta && <span className="beta-tag">Beta</span>}
+                    <b>{b.name}</b>
+                    <button type="button" className="icon rename" aria-label={`${adaptive ? 'Change name or element of' : 'Rename'} ${b.name}`} title={adaptive ? 'Name and element' : 'Rename'} onClick={() => setNaming({ build: b, duplicate: false })}>
+                      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5" />
+                      </svg>
+                    </button>
+                    {b.beta && <span className="beta-tag">Beta</span>}
                     <small>
                       {setCounts(have.map((p) => ({ set: setName(game, p.set) }))).map(([set, n]) => `${n} ${set}`).join(' + ')}
                       {have.length < cfg.slots.length && ` (${have.length} of ${cfg.slots.length} slots)`}
@@ -235,9 +240,6 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                         Edit
                       </button>
                     )}
-                    <button type="button" onClick={() => setNaming({ build: b, duplicate: false })}>
-                      {adaptive ? 'Name & element' : 'Rename'}
-                    </button>
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
                       Duplicate
                     </button>
@@ -272,19 +274,6 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
             return { id: b.id, name: b.name || 'build', card }
           })}
         />
-      )}
-      {!open && own.length > 0 && (
-        <p className="hint">
-          Click an artifact to swap it for another one. In brackets: how many rolls went into a substat.
-          {knowsGood ? (
-            <>
-              {' '}
-              <span className="good-stat">Gold</span>: {adaptive ? 'good for' : 'the game recommends it for'} {character.name}, and the line under a build adds those up.
-            </>
-          ) : (
-            canShareScreen() && ` The next time you equip or swap something here, the app sees which substats the game recommends for ${character.name}, and adds those up under each build.`
-          )}
-        </p>
       )}
       {!open && !own.length && (!adaptive || element) && (
         <>
