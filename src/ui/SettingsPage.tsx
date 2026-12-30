@@ -283,8 +283,9 @@ export function SettingsPage() {
           Show advanced features
         </label>
         <p className="muted">
-          Tools most players don't need. For now: adding your own artifact sets on the Loadouts tab, for ones the app
-          doesn't have yet. What you made with them stays when you turn this off.
+          Tools most players don't need. For now, on the Loadouts tab: adding your own artifact sets, for ones the app
+          doesn't have yet, and beta mode, for a second account on the beta. Turning this off hides everything you made
+          with them. It's back when you turn this on again, except for hidden artifacts in builds you changed meanwhile.
         </p>
       </div>
 

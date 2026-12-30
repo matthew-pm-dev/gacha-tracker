@@ -3,7 +3,6 @@ import { betaName } from '../calc/beta'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
 import { tagBuild, tagPieces } from '../db/beta'
-import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { ElementPicker, LookPicker } from './AdaptiveCharacter'
@@ -42,7 +41,6 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   onBack: () => void
 }) {
   const { gameId, cfg } = base
-  const advanced = useGlobalSetting('advanced')
   const [open, setOpen] = useState<Open | null>(null)
   const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
@@ -77,11 +75,13 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
     if (live.length) setNotice(staysLive(pieceName(game, piece), live))
   }
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
+    const old = builds.find((b) => b.id === build.id)
     const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces, game.beta)
     await addToRoster(gameId, character.name, game.beta)
-    if (game.beta && builds.some((b) => b.id === build.id && !b.beta)) setNotice('Saved as a beta copy. The live build is unchanged.')
+    if (game.beta && old && !old.beta) setNotice('Saved as a beta copy. The live build is unchanged.')
     close()
-    setShared(changes)
+    // Without what the player didn't see: for them, that slot was empty.
+    setShared(changes.filter((c) => gear.has(c.from)))
   }
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
@@ -261,7 +261,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                 </div>
                 <GoodSubstats game={game} pieces={ready} />
                 {off ? <p className="hint">From the beta. Turn on beta mode to use it.</p> : have.some((p) => isKnown(game, p.set) && !canUse(game, p)) && <p className="hint">Artifacts from the beta can't be equipped while beta mode is off.</p>}
-                {have.some((p) => !isKnown(game, p.set)) && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it{advanced && ', or put them in a set under “Custom sets” on the first page'}.</p>}
+                {have.some((p) => !isKnown(game, p.set)) && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it, or put them in a set under “Custom sets” on the first page.</p>}
               </article>
             )
             return { id: b.id, name: b.name || 'build', card }

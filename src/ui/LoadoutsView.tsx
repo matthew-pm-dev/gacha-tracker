@@ -1,13 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { withoutAdvanced } from '../calc/advanced'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { releasedSets } from '../calc/customsets'
 import { deleteReleasedBeta } from '../db/beta'
 import { db } from '../db/db'
 import { mergeReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
-import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
+import { getGameSetting, getGlobalSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
 import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
@@ -39,24 +40,26 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       gone = true
     }
   }, [cfg])
-  const data = useLiveQuery(async () => {
+  const saved = useLiveQuery(async () => {
     const of = { gameId }
-    const [builds, gear, roster, teams, view, customSets, betaMode] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode')])
-    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view, customSets, betaMode }
+    const [builds, gear, roster, teams, view, customSets, betaMode, advanced] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode'), getGlobalSetting('advanced')])
+    return { builds, gear, roster, teams, view, customSets, betaMode, advanced }
   }, [gameId])
-  const advanced = useGlobalSetting('advanced')
+  const advanced = !!saved?.advanced
   const [editSets, setEditSets] = useState(false)
   const [editBeta, setEditBeta] = useState(false)
-  const customSets = data?.customSets
-  const beta = advanced && !!data?.betaMode
+  const customSets = saved?.customSets
+  const beta = advanced && !!saved?.betaMode
   const [, setLater] = useState(0)
   const game = useMemo<GearGame | null>(() => {
     if (!lists || !customSets) return null
-    // Until the player merged one that's out, theirs counts. Without advanced features they aren't asked, and the real one does.
-    const real = lists.sets.filter((s) => !advanced || !customSets.some((c) => c.name === s.name))
-    return { gameId, cfg, characters: lists.characters, sets: [...real, ...customSets], beta }
+    // Until the player merged one that's out, theirs counts. Without advanced features there are only the real ones.
+    const sets = advanced ? [...lists.sets.filter((s) => !customSets.some((c) => c.name === s.name)), ...customSets] : lists.sets
+    return { gameId, cfg, characters: lists.characters, sets, beta }
   }, [lists, gameId, cfg, customSets, advanced, beta])
-  if (!game || !data || !lists) return null
+  if (!game || !saved || !lists) return null
+  const shown = advanced ? saved : withoutAdvanced(saved, new Set(lists.sets.map((s) => s.name)))
+  const data = { ...shown, gear: new Map(shown.gear.map((g) => [g.id, g])) }
 
   // Under the name in the game's list, also when it was read with a wrong letter.
   const nameOf = (name: string) => characterFor(game.characters, name)?.name ?? name

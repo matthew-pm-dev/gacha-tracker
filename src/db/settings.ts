@@ -155,7 +155,7 @@ export interface GlobalSettings {
   cardGraphics: CardGraphicsSetting
   /** The Pull tracker may ask whether to show a banner's several entries as one. */
   askToMerge: boolean
-  /** Shows tools most players don't need, like custom artifact sets. What was made with them stays when it's off. */
+  /** Shows tools most players don't need, like custom artifact sets. What was made with them is hidden when it's off (calc/advanced.ts). */
   advanced: boolean
 }
 
