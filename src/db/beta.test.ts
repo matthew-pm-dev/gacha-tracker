@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import type { CustomSet } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
-import { deleteBeta, deleteReleasedBeta, setBetaMode, tagBuild } from './beta'
+import { deleteBeta, deleteReleasedBeta, setBetaMode, tagBuild, tagPieces } from './beta'
 import { exportData, importData } from './backup'
 import { movePieces } from './customsets'
 import { db } from './db'
@@ -63,6 +63,19 @@ it('tags a build with the artifacts no live build has', async () => {
   expect(await tags()).toEqual({ 'flower A': false, 'plume A': true })
   await tagBuild(await build('One'), false)
   expect(await tags()).toEqual({ 'flower A': false, 'plume A': false })
+})
+
+it('does not tag an artifact that a live build has, until that build is beta too', async () => {
+  await save('One', [piece('flower', 'A'), piece('plume', 'A')], false)
+  await save('Two', [piece('flower', 'A')], false)
+  await tagBuild(await build('One'), true)
+  const { flower } = (await build('Two')).pieces
+  expect((await tagPieces([flower], true)).map((l) => l.name)).toEqual(['Two'])
+  expect(await tags()).toEqual({ 'flower A': false, 'plume A': true })
+  await tagBuild(await build('Two'), true)
+  expect(await tags()).toEqual({ 'flower A': true, 'plume A': true })
+  expect(await tagPieces([flower], false)).toEqual([])
+  expect(await tags()).toEqual({ 'flower A': false, 'plume A': true })
 })
 
 it('keeps one live when a beta artifact becomes the same one', async () => {

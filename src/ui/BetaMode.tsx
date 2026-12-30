@@ -8,6 +8,7 @@ import { useGameSettings } from '../db/settings'
 import type { GameId } from '../games/types'
 import { formatDate, toISODate } from '../lib/dates'
 import { ArtifactRow } from './ArtifactRow'
+import { staysLive } from './betaText'
 import { pieceName, type GearGame } from './gearText'
 import { usePicking } from './usePicking'
 
@@ -62,6 +63,8 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
   const [rows, setRows] = useState(ROWS)
   const [deleting, setDeleting] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
+  /** Why some weren't tagged. */
+  const [refused, setRefused] = useState('')
   const { gear, builds, roster } = data ?? { gear: [], builds: [], roster: [] }
   const plan = betaPlan({ gear, builds, roster, sets })
   const wanted = text.trim().toLowerCase()
@@ -75,11 +78,14 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
   // Nothing that's out of sight stays selected.
   const list = (change: () => void) => {
     change()
+    setRefused('')
     setPicked([])
     setRows(ROWS)
   }
   const tag = async (beta: boolean) => {
-    await tagPieces(picked, beta)
+    const live = await tagPieces(picked, beta)
+    const kept = picked.filter((id) => live.some((l) => Object.values(l.pieces).includes(id)))
+    setRefused(kept.length ? staysLive(kept.length, live) : '')
     setPicked([])
   }
   const nothing = !plan.pieces.length && !plan.builds.length && !plan.sets.length && !plan.characters.length
@@ -168,6 +174,11 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
               <button type="button" className="danger" disabled={nothing} onClick={() => setDeleting(true)}>
                 Delete everything beta…
               </button>
+              {refused && (
+                <p className="hint warn" role="status">
+                  {refused}
+                </p>
+              )}
               <small className="muted why">{picked.length ? `${picked.length} selected` : 'Select some first'}</small>
             </div>
           </>

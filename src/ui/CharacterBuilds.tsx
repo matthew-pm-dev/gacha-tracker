@@ -10,6 +10,7 @@ import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
+import { staysLive } from './betaText'
 import { canUse, elementStyle, isKnown, setName, type GearGame, type RosterCharacter } from './gearText'
 import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
@@ -70,11 +71,10 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
     if (ask && !screen.sharing && canShareScreen()) void screen.share()
   }
   const close = () => setOpen(null)
-  /** Changes one artifact's tag. In live builds that have it too, it can't be used without beta mode then. */
+  /** Changes one artifact's tag, or says why not. */
   const tag = async (piece: GearPiece) => {
-    await tagPieces([piece.id], !piece.beta)
-    const live = piece.beta ? [] : usedIn(piece.id).filter((l) => !l.beta)
-    if (live.length) setNotice(`Tagged as beta. It's also in live builds, where it's grayed out while beta mode is off: ${live.map((l) => `${ownerOf(l)}: ${l.name}`).join(', ')}.`)
+    const live = await tagPieces([piece.id], !piece.beta)
+    setNotice(live.length ? staysLive(1, live) : null)
   }
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
     const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces, game.beta)

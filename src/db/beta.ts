@@ -16,10 +16,16 @@ export async function setBetaMode(gameId: GameId, on: boolean) {
   await setGameSetting(gameId, 'betaMode', on)
 }
 
-export async function tagPieces(ids: string[], beta: boolean) {
-  await db.gear.where('id').anyOf(ids).modify((p) => {
-    if (beta) p.beta = true
-    else delete p.beta
+/** Changes the tag of artifacts. One that a live build has stays live: it would only be missing there. Returns the live builds that were in the way. */
+export async function tagPieces(ids: string[], beta: boolean): Promise<Loadout[]> {
+  return db.transaction('rw', db.loadouts, db.gear, async () => {
+    const live = beta ? await db.loadouts.filter((l) => !l.beta && Object.values(l.pieces).some((id) => ids.includes(id))).toArray() : []
+    const kept = new Set(live.flatMap((l) => Object.values(l.pieces)))
+    await db.gear.where('id').anyOf(ids.filter((id) => !kept.has(id))).modify((p) => {
+      if (beta) p.beta = true
+      else delete p.beta
+    })
+    return live
   })
 }
 
@@ -27,8 +33,7 @@ export async function tagPieces(ids: string[], beta: boolean) {
 export async function tagBuild(l: Loadout, beta: boolean) {
   await db.transaction('rw', db.loadouts, db.gear, db.roster, async () => {
     await db.loadouts.update(l.id, tag(beta))
-    const live = new Set((await db.loadouts.where('gameId').equals(l.gameId).toArray()).filter((x) => !x.beta).flatMap((x) => Object.values(x.pieces)))
-    await tagPieces(Object.values(l.pieces).filter((id) => !beta || !live.has(id)), beta)
+    await tagPieces(Object.values(l.pieces), beta)
     if (!beta) await db.roster.where('gameId').equals(l.gameId).filter((r) => r.character === l.character).modify((r) => void delete r.beta)
   })
 }
