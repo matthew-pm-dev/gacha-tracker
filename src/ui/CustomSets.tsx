@@ -5,15 +5,15 @@ import { ownerOf } from '../calc/loadouts'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import { deleteCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from '../db/customsets'
+import type { GearSet } from '../games/gear/types'
 import { StylePicker } from './AddSet'
 import { PlaceholderIcon } from './GearPieces'
 import { isKnown, type GearGame } from './gearText'
 import { ConfirmMove, PickSet, UnknownArtifacts } from './UnknownArtifacts'
 
-/** Manages the player's own artifact sets, for ones the app doesn't have yet. They're added in AddSet.tsx. */
-export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => void }) {
+/** Manages the player's own artifact sets, for ones the app doesn't have yet. They're added in AddSet.tsx. `real`: all of the game's. */
+export function CustomSets({ game, real, onClose }: { game: GearGame; real: GearSet[]; onClose: () => void }) {
   const { gameId, cfg } = game
-  const real = game.sets.filter((s) => !s.style)
   const sets = game.sets.filter((s): s is CustomSet => !!s.style)
   const dialog = useRef<HTMLDialogElement>(null)
   const [draft, setDraft] = useState<CustomSet | null>(null)
@@ -36,13 +36,13 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
   /** What's being moved to another set: all of one of theirs, or the picked artifacts of an unknown one. */
   const [moving, setMoving] = useState<CustomSet | 'picked' | null>(null)
   /** The set they'd go to, while asking about it. */
-  const [target, setTarget] = useState<string | null>(null)
+  const [target, setTarget] = useState<GearSet | null>(null)
   const movingIds = moving === 'picked' ? picked : moving ? idsOf(moving) : []
   const movingPieces = gear.filter((p) => movingIds.includes(p.id))
-  const targets = setsWith(game.sets, movingPieces.map((p) => p.slot)).filter((s) => s !== moving)
+  const targets = setsWith([...real, ...sets], movingPieces.map((p) => p.slot)).filter((s) => s !== moving)
   const oldNames = [...new Set(movingPieces.map((p) => p.set))]
   const likely = moving === 'picked' ? (oldNames.length === 1 ? suggestSet(targets, { name: oldNames[0] }) : undefined) : moving ? suggestSet(targets, moving) : undefined
-  const move = async (to: string) => {
+  const move = async ({ name: to }: GearSet) => {
     if (!moving) return
     await createSnapshot(`Before moving artifacts to ${to}`)
     if (moving === 'picked') await movePieces(gameId, picked, to)
@@ -75,12 +75,12 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
         }}
       >
         <div className="form-head">
-          <h2>{deleting ? `Delete “${deleting.name}”?` : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`}${target ? '?' : ' to…'}` : !draft ? 'Custom sets' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : moving && target && !movingIds.length ? 'Merge this set?' : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`}${target ? '?' : ' to…'}` : !draft ? 'Custom sets' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
         </div>
-        {moving && target && <ConfirmMove game={game} count={movingIds.length} from={oldNames} to={target} gone={moving === 'picked' ? undefined : moving.name} onMove={() => void move(target)} onCancel={() => setTarget(null)} />}
+        {moving && target && <ConfirmMove game={game} count={movingIds.length} from={oldNames.length || moving === 'picked' ? oldNames : [moving.name]} to={target} gone={moving === 'picked' ? undefined : [moving.name]} onMove={() => void move(target)} onCancel={() => setTarget(null)} />}
         {moving && !target && (
           <>
             {moving !== 'picked' && <p className="hint">All artifacts of “{moving.name}” go to the set you pick, and “{moving.name}” is deleted.</p>}
@@ -90,7 +90,7 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
         {deleting && saves && <DeleteSet count={idsOf(deleting).length} builds={buildsWith(idsOf(deleting))} onDelete={(withPieces) => void remove(deleting, withPieces)} onCancel={() => setDeleting(null)} />}
         {!draft && !deleting && !moving && (
           <>
-            <p className="hint">For artifact sets the app doesn't have yet. Sets that are in the game get added to the app by themselves, and yours with the same name are then merged into them. Yours stay in this browser and in your backups.</p>
+            <p className="hint">For artifact sets the app doesn't have yet. Sets that are in the game get added to the app by themselves, and it then asks whether to merge yours into them. Yours stay in this browser and in your backups.</p>
             {!sets.length && <p>None yet. When you add a build and click an artifact the app doesn't know, it offers to add its set.</p>}
             <ul className="set-list">
               {sets.map((s) => {
@@ -102,13 +102,24 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
                     <span>
                       <b>{s.name}</b>
                       <small className="muted">{`${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · ${n ? `${n} saved ${n === 1 ? 'artifact' : 'artifacts'}` : 'not used yet'}`}</small>
-                      {now && <small className="muted">Looks like “{now.name}”, which is in the app now.</small>}
+                      {now && <small className="muted">{now.name === s.name ? 'The app has this set now.' : `Looks like “${now.name}”, which is in the app now.`}</small>}
                     </span>
                     <div className="set-buttons">
                       <button type="button" onClick={() => setDraft(s)}>
                         Edit
                       </button>
-                      {n > 0 && (
+                      {now && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMoving(s)
+                            setTarget(now)
+                          }}
+                        >
+                          Merge…
+                        </button>
+                      )}
+                      {n > 0 && !now && (
                         <button type="button" title="Moves its artifacts to another set" onClick={() => setMoving(s)}>
                           Move to…
                         </button>

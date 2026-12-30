@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { newestSets, suggestSet } from '../calc/customsets'
+import { newestSets, suggestSet, type Released } from '../calc/customsets'
 import { ownersOf } from '../calc/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
 import type { GearSet } from '../games/gear/types'
@@ -61,7 +61,7 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
   return (
     <section className="unknown-artifacts">
       <h3>Artifacts of an unknown set</h3>
-      <p className="hint">They're left over from sets you deleted, and can't be equipped. Click the ones to put in another set or delete. If a set with the old name gets added to the app, they go there by themselves.</p>
+      <p className="hint">They're left over from sets you deleted, and can't be equipped. Click the ones to put in another set or delete. If a set with the old name gets added to the app, they belong to that one.</p>
       {owner !== null && (
         <p className="only-owner">
           <span>
@@ -131,7 +131,7 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
 }
 
 /** Picks the set to move artifacts to. `likely` comes first, then the player's own, then the newest. */
-export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGame; sets: GearSet[]; likely?: GearSet; onPick: (set: string) => void; onCancel: () => void }) {
+export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGame; sets: GearSet[]; likely?: GearSet; onPick: (set: GearSet) => void; onCancel: () => void }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLInputElement>(null)
   useEffect(() => {
@@ -154,13 +154,13 @@ export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGa
           // Enter picks the only one left.
           if (e.key !== 'Enter') return
           e.preventDefault()
-          if (shown.length === 1) onPick(shown[0].name)
+          if (shown.length === 1) onPick(shown[0])
         }}
       />
       <div className="pick-set">
         {shown.map((s) => (
-          <button key={s.name} type="button" onClick={() => onPick(s.name)}>
-            <SetIcon game={game} set={s.name} />
+          <button key={`${s.style} ${s.name}`} type="button" onClick={() => onPick(s)}>
+            <SetIcon game={{ ...game, sets: [s] }} set={s.name} />
             <span>
               {s.name}
               {(s === likely || s.style) && <small className="muted">{[s === likely && 'Suggested', s.style && 'Your own'].filter(Boolean).join(' · ')}</small>}
@@ -178,8 +178,18 @@ export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGa
   )
 }
 
-/** Asks before moving artifacts: from which sets, and to which. `from`: the names they have now, or had. `gone`: a set of the player's that this deletes. */
-export function ConfirmMove({ game, count, from, to, gone, onMove, onCancel }: { game: GearGame; count: number; from: string[]; to: string; gone?: string; onMove: () => void; onCancel: () => void }) {
+/** Asks before moving artifacts: from which sets, and to which. `from`: the names they have now, or had. `gone`: sets of the player's that this deletes. */
+export function ConfirmMove({ game, count, from, to, gone = [], out, onMove, onCancel }: {
+  game: GearGame
+  count: number
+  from: string[]
+  to: GearSet
+  gone?: string[]
+  /** The app itself asks, because the set is out. */
+  out?: boolean
+  onMove: () => void
+  onCancel: () => void
+}) {
   return (
     <>
       <div className="confirm-move">
@@ -197,22 +207,45 @@ export function ConfirmMove({ game, count, from, to, gone, onMove, onCancel }: {
         <span aria-label="to">→</span>
         <div>
           <span>
-            <SetIcon game={game} set={to} />
-            <b>{to}</b>
+            {/* The player's own can have the same name. */}
+            <SetIcon game={{ ...game, sets: [to] }} set={to.name} />
+            <b>{to.name}</b>
           </span>
         </div>
       </div>
       <p className="hint">
-        {gone && `“${gone}” is deleted once its artifacts are moved. `}The builds with {count === 1 ? 'it' : 'them'} stay as they are. A restore point is made first.
+        {gone.length > 0 && `Your own ${gone.map((g) => `“${g}”`).join(' and ')} ${gone.length === 1 ? 'is' : 'are'} deleted afterwards. `}
+        {count > 0 && `The builds with ${count === 1 ? 'the artifact' : `the ${count} artifacts`} stay as they are. `}A restore point is made first.
       </p>
       <div className="recruit-actions">
-        <button type="button" className="primary" autoFocus onClick={onMove}>
-          Move {plural(count)}
+        <button type="button" className="primary" autoFocus={!out} onClick={onMove}>
+          {out || !count ? 'Merge' : `Move ${plural(count)}`}
         </button>
         <button type="button" onClick={onCancel}>
-          Pick another set
+          {out ? 'Not now' : 'Pick another set'}
         </button>
       </div>
     </>
+  )
+}
+
+/** Says that sets are out which the player has as their own, and asks whether to merge. One after the other. */
+export function MergeReleased({ game, released, count, onMerge, onLater }: { game: GearGame; released: Released; count: number; onMerge: () => Promise<void>; onLater: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => dialog.current?.showModal(), [])
+  const { to, own, from } = released
+  return (
+    <dialog ref={dialog} className="custom-sets" onCancel={onLater}>
+      <div className="purchase-form">
+        <div className="form-head">
+          <h2>“{to.name}” is out</h2>
+          <button type="button" className="icon" onClick={onLater} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <p>The app has this set now. {own.length ? 'Merge yours into it?' : 'Put your artifacts in it?'}</p>
+        <ConfirmMove game={game} count={count} from={from} to={to} gone={own.map((s) => s.name)} out onMove={() => void onMerge()} onCancel={onLater} />
+      </div>
+    </dialog>
   )
 }

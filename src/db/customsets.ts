@@ -1,12 +1,11 @@
 // The player's own artifact sets, and moving saved artifacts from one set to another. A piece has its set's name as text.
-import { putSet, sameName, type CustomSet } from '../calc/customsets'
+import { putSet, type CustomSet, type Released } from '../calc/customsets'
 import { pieceKey } from '../calc/loadouts'
-import type { GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { createSnapshot } from './backup'
 import { db } from './db'
 import { dropUnused } from './loadouts'
-import { getGameSetting, updateGameSetting } from './settings'
+import { updateGameSetting } from './settings'
 
 const gearOf = (gameId: GameId) => db.gear.where('gameId').equals(gameId)
 
@@ -78,34 +77,11 @@ export async function mergeCustomSet(gameId: GameId, set: CustomSet, to: string)
   })
 }
 
-let adopting: Promise<unknown> = Promise.resolve()
-
-/**
- * For sets the game's list has by now: a set of the player's own with the same name goes, and artifacts with that name
- * are of the real one. After a restore point, and only when there's something to do. Returns the sets' names.
- */
-export function adoptReleased(gameId: GameId, real: GearSet[]): Promise<string[]> {
-  const run = async () => {
-    const mine = await getGameSetting(gameId, 'customSets')
-    const names = new Set([...mine.map((s) => s.name), ...(await gearOf(gameId).toArray()).map((p) => p.set)])
-    const isReal = new Set(real.map((s) => s.name))
-    const found = [...names].flatMap((name) => {
-      const set = isReal.has(name) ? { name } : real.find((r) => sameName(r.name, name))
-      const own = mine.find((s) => s.name === name)
-      return set && (own || set.name !== name) ? [{ name, own, to: set.name }] : []
-    })
-    if (!found.length) return []
-    await createSnapshot('Before moving artifacts to a new set')
-    await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
-      for (const { name, own, to } of found) {
-        await movePieces(gameId, await idsOf(gameId, name), to)
-        if (own) await deleteCustomSet(gameId, own)
-      }
-    })
-    return [...new Set(found.map((f) => f.to))]
-  }
-  // One after the other: a second one started meanwhile then finds nothing left to do.
-  const mine = adopting.then(run)
-  adopting = mine.catch(() => {})
-  return mine
+/** Merges what's of a set that is out by now into the real one, after a restore point. The player's own set goes. */
+export async function mergeReleased(gameId: GameId, { to, own, from }: Released) {
+  await createSnapshot(`Before merging into ${to.name}`)
+  await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
+    for (const name of from) await movePieces(gameId, await idsOf(gameId, name), to.name)
+    for (const set of own) await deleteCustomSet(gameId, set)
+  })
 }

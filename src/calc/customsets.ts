@@ -54,6 +54,26 @@ export function suggestSet(sets: GearSet[], { name, pieces = {} }: { name: strin
   return matchSet(sets, name) ?? sets.find((s) => names.length && names.filter(([slot, n]) => sameName(s.pieces[slot] ?? '', n)).length >= names.length / 2)
 }
 
+/** A set the game's list has by now: which of the player's sets it probably is, and all names its artifacts are saved under, also of sets they deleted. */
+export interface Released {
+  to: GearSet
+  own: CustomSet[]
+  from: string[]
+}
+
+/** The sets that are out by now. `names`: the sets of all saved artifacts. Those that have the real set's name already need nothing. */
+export function releasedSets(real: GearSet[], mine: CustomSet[], names: string[]): Released[] {
+  const found = new Map<GearSet, Released>()
+  const add = (name: string, to?: GearSet, own?: CustomSet) => {
+    if (!to) return
+    const r = found.get(to) ?? { to, own: [], from: [] }
+    found.set(to, { to, own: own ? [...r.own, own] : r.own, from: [...r.from, name] })
+  }
+  for (const s of mine) add(s.name, suggestSet(real, s), s)
+  for (const name of new Set(names)) if (![...real, ...mine].some((s) => s.name === name)) add(name, suggestSet(real, { name }))
+  return [...found.values()]
+}
+
 /** To pick a set from: the player's own, then the game's with the newest first, and the less rare ones last. One without a day is too new for the updater to have it. */
 export const newestSets = (sets: GearSet[]) =>
   [...sets.filter((s) => s.style).reverse(), ...sets.filter((s) => !s.style).sort((a, b) => (b.stars ?? 5) - (a.stars ?? 5) || (b.released ?? '9').localeCompare(a.released ?? '9') || a.name.localeCompare(b.name, 'en'))]

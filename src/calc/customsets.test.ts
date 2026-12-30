@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearSet } from '../games/gear/types'
-import { addSets, checkSet, newestSets, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
+import { addSets, checkSet, newestSets, placeFor, putSet, readName, readSetName, releasedSets, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -94,4 +94,13 @@ it('lists the newest sets first, less rare ones last', () => {
   const real = (name: string, stars: number, released?: string): GearSet => ({ name, pieces: {}, stars, released })
   const list = [real('Weak but new', 4, '2030-05-01'), real('Old', 5, '2030-01-01'), real('B', 5, '2030-03-01'), real('A', 5, '2030-03-01'), real('Undated', 5), real('Weak', 4, '2030-01-01'), set('Mine', {}), set('Mine too', {})]
   expect(newestSets(list).map((s) => s.name)).toEqual(['Mine too', 'Mine', 'Undated', 'A', 'B', 'Old', 'Weak but new', 'Weak'])
+})
+
+it('finds the sets that are out by now', () => {
+  const real: GearSet[] = [{ name: "Maker's Set", pieces: { flower: 'Madeup Blossom' } }, { name: 'Other', pieces: {} }]
+  const same = set("Maker's Set", { flower: 'Madeup Blossom' })
+  const byPiece = set('Working Title', { flower: 'Madeup Blossom' })
+  expect(releasedSets(real, [same, byPiece, set('Not out', {})], ["Maker's Set", 'Other', 'Makers set', 'Makers set', 'Gone'])).toEqual([{ to: real[0], own: [same, byPiece], from: ["Maker's Set", 'Working Title', 'Makers set'] }])
+  // Nothing to do about artifacts that have the real name.
+  expect(releasedSets(real, [], ["Maker's Set", 'Other'])).toEqual([])
 })

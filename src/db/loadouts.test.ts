@@ -2,12 +2,11 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
-import type { GearSet } from '../games/gear/types'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
 import type { CustomSet } from '../calc/customsets'
-import { adoptReleased, deleteCustomSet, fillCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from './customsets'
+import { deleteCustomSet, fillCustomSet, mergeCustomSet, mergeReleased, movePieces, removePieces, saveCustomSet } from './customsets'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, removePiece, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
@@ -363,15 +362,12 @@ describe('custom sets', () => {
     expect(await sets()).toEqual([{ ...mine, pieces: { flower: 'Madeup Blossom', plume: 'Only here' } }])
   })
 
-  it('goes over to the real set once that is out, after a restore point', async () => {
-    const real: GearSet[] = [{ name: "Maker's Set", pieces: { flower: 'Madeup Blossom' } }, { name: 'Other', pieces: {} }]
-    await saveCustomSet('genshin', { ...mine, name: 'Makers set' })
-    await save('Amber', 'One', [piece('flower', 'Makers set'), piece('plume', 'Other'), piece('sands', 'Gone')])
-    expect(await adoptReleased('genshin', [])).toEqual([])
-    expect(await db.snapshots.count()).toBe(0)
-    const both = await Promise.all([adoptReleased('genshin', real), adoptReleased('genshin', real)])
-    expect(both).toEqual([["Maker's Set"], []])
-    expect(await setOf()).toEqual({ One: { flower: "Maker's Set", plume: 'Other', sands: 'Gone' } })
+  it('merges into the real set once that is out, after a restore point', async () => {
+    const own = { ...mine, name: 'Makers set' }
+    await saveCustomSet('genshin', own)
+    await save('Amber', 'One', [piece('flower', 'Makers set'), piece('plume', 'Other'), piece('sands', 'Gone'), piece('goblet', 'Maker Set')])
+    await mergeReleased('genshin', { to: { name: "Maker's Set", pieces: {} }, own: [own], from: ['Makers set', 'Maker Set'] })
+    expect(await setOf()).toEqual({ One: { flower: "Maker's Set", plume: 'Other', sands: 'Gone', goblet: "Maker's Set" } })
     expect(await sets()).toEqual([])
     expect(await db.snapshots.count()).toBe(1)
   })
