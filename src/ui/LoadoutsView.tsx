@@ -12,7 +12,7 @@ import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
-import { BetaData, BetaSwitch } from './BetaMode'
+import { ManageBeta, BetaSwitch } from './BetaMode'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import { CustomSets } from './CustomSets'
@@ -121,12 +121,13 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
           )}
           {advanced && (
             <div className="end beta-tools">
-              <BetaSwitch gameId={gameId} on={beta} />
+              {/* Left of the switch, so turning it on doesn't move the switch away. */}
               {(beta || hasBeta) && (
                 <button type="button" onClick={() => setEditBeta(true)}>
-                  Beta data
+                  Manage beta
                 </button>
               )}
+              <BetaSwitch gameId={gameId} on={beta} />
               <button type="button" onClick={() => setEditSets(true)}>
                 Custom sets
               </button>
@@ -136,7 +137,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       )}
       {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={(name, id) => open(name, { team: id })} /> : <Roster game={game} roster={roster} onOpen={(name, element) => open(name, { element })} />}
       {editSets && <CustomSets game={game} real={lists.sets} onClose={() => setEditSets(false)} />}
-      {editBeta && <BetaData game={game} onClose={() => setEditBeta(false)} />}
+      {editBeta && <ManageBeta game={game} onClose={() => setEditBeta(false)} />}
       {out && (
         <MergeReleased
           key={out.to.name}

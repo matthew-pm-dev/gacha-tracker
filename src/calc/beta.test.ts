@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
-import { betaName, betaPlan } from './beta'
+import { betaName, betaPlan, taggable } from './beta'
 import type { CustomSet } from './customsets'
 import { sortBuilds } from './loadouts'
 
@@ -18,6 +18,16 @@ it('lists beta builds first in beta mode, and last without it', () => {
   const builds = [build('1', 'A', []), build('2', 'A', [], true), { ...build('3', 'A', []), order: 0 }]
   expect(sortBuilds(builds, true).map((b) => b.id)).toEqual(['2', '3', '1'])
   expect(sortBuilds(builds).map((b) => b.id)).toEqual(['3', '1', '2'])
+})
+
+it('lists beta artifacts, and live ones only since beta mode was turned on', () => {
+  const at = (id: string, createdAt: string, beta?: boolean) => ({ ...piece(id, 'A', beta), createdAt })
+  const gear = [at('old', '1'), at('old beta', '2', true), at('new', '4'), at('new beta', '5', true)]
+  const ids = (show: 'beta' | 'live' | 'all', since: string | null = '3') => taggable(gear, show, since).map((p) => p.id)
+  expect(ids('beta')).toEqual(['new beta', 'old beta'])
+  expect(ids('live')).toEqual(['new'])
+  expect(ids('all')).toEqual(['new beta', 'new', 'old beta'])
+  expect(ids('live', null)).toEqual([])
 })
 
 describe('deleting beta data', () => {

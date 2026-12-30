@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { betaName } from '../calc/beta'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
-import { tagBuild } from '../db/beta'
+import { tagBuild, tagPieces } from '../db/beta'
 import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
@@ -70,6 +70,12 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
     if (ask && !screen.sharing && canShareScreen()) void screen.share()
   }
   const close = () => setOpen(null)
+  /** Changes one artifact's tag. In live builds that have it too, it can't be used without beta mode then. */
+  const tag = async (piece: GearPiece) => {
+    await tagPieces([piece.id], !piece.beta)
+    const live = piece.beta ? [] : usedIn(piece.id).filter((l) => !l.beta)
+    if (live.length) setNotice(`Tagged as beta. It's also in live builds, where it's grayed out while beta mode is off: ${live.map((l) => `${ownerOf(l)}: ${l.name}`).join(', ')}.`)
+  }
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
     const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces, game.beta)
     await addToRoster(gameId, character.name, game.beta)
@@ -245,7 +251,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     const piece = pieces[slot]
                     const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
                     return piece ? (
-                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} />
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} onTag={b.beta && !off ? () => void tag(piece) : undefined} />
                     ) : (
                       <EmptySlot key={slot} game={game} slot={slot} onClick={off ? undefined : swap}>
                         {off ? label : `Add ${label}`}

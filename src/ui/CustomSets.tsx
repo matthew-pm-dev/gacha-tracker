@@ -151,7 +151,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
             ))}
             <label className="small-check">
               <input type="checkbox" checked={!!draft.beta} onChange={(e) => setDraft({ ...draft, beta: e.target.checked || undefined })} />
-              Only for the beta: goes when you delete all beta data
+              Only for the beta: goes when you delete everything beta
             </label>
             {notes.map((n) => (
               <p key={n} className="hint warn">

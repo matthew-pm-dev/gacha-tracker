@@ -89,6 +89,8 @@ export interface GameSettings {
   customSets: CustomSet[]
   /** Loadouts: the player is on their beta account. Only counts with `advanced` on. */
   betaMode: boolean
+  /** When it was first turned on since the beta data was last deleted. */
+  betaSince: string | null
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -125,6 +127,7 @@ export const GAME_DEFAULTS: GameSettings = {
   showUpcoming: false,
   customSets: [],
   betaMode: false,
+  betaSince: null,
 }
 
 export interface GlobalSettings {

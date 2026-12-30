@@ -12,6 +12,13 @@ export function betaName(name: string, taken: string[]): string {
   }
 }
 
+/**
+ * The artifacts to list for tagging by hand, newest first. Live ones only from after beta mode was first turned on
+ * (`since`), because those may have been saved without it by accident. Older ones would be hundreds that don't matter here.
+ */
+export const taggable = <T extends Pick<GearPiece, 'beta' | 'createdAt'>>(gear: T[], show: 'beta' | 'live' | 'all', since: string | null): T[] =>
+  gear.filter((p) => (p.beta ? show !== 'live' : show !== 'beta' && !!since && p.createdAt >= since)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+
 export interface BetaData {
   gear: GearPiece[]
   builds: Loadout[]

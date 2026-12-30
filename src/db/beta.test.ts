@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import type { CustomSet } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
-import { deleteBeta, deleteReleasedBeta, tagBuild } from './beta'
+import { deleteBeta, deleteReleasedBeta, setBetaMode, tagBuild } from './beta'
 import { exportData, importData } from './backup'
 import { movePieces } from './customsets'
 import { db } from './db'
@@ -98,6 +98,18 @@ it('deletes the beta artifacts of a set that is out, and merges the live ones', 
   expect(await names()).toEqual(['Live', 'Some'])
   expect(await tags()).toEqual({ 'flower New': false, 'plume A': true })
   expect(await getGameSetting('genshin', 'customSets')).toEqual([])
+})
+
+it('remembers when beta mode was first turned on, until the beta data is deleted', async () => {
+  await setBetaMode('genshin', true)
+  const since = await getGameSetting('genshin', 'betaSince')
+  expect(since).toBeTruthy()
+  await new Promise((r) => setTimeout(r, 5))
+  await setBetaMode('genshin', false)
+  await setBetaMode('genshin', true)
+  expect(await getGameSetting('genshin', 'betaSince')).toBe(since)
+  await deleteBeta('genshin')
+  expect(await getGameSetting('genshin', 'betaSince')).toBeNull()
 })
 
 it('keeps the tags in backups', async () => {

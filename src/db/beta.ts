@@ -11,6 +11,11 @@ import type { Loadout } from './types'
 
 const tag = (beta: boolean) => ({ beta: beta || undefined })
 
+export async function setBetaMode(gameId: GameId, on: boolean) {
+  if (on) await updateGameSetting(gameId, 'betaSince', (since) => since ?? new Date().toISOString())
+  await setGameSetting(gameId, 'betaMode', on)
+}
+
 export async function tagPieces(ids: string[], beta: boolean) {
   await db.gear.where('id').anyOf(ids).modify((p) => {
     if (beta) p.beta = true
@@ -41,6 +46,7 @@ export async function deleteBeta(gameId: GameId) {
     const gone = new Set(plan.sets.map((s) => s.id))
     await updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => !gone.has(s.id)))
     await setGameSetting(gameId, 'betaMode', false)
+    await setGameSetting(gameId, 'betaSince', null)
   })
 }
 

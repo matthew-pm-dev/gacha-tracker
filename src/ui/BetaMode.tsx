@@ -1,10 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { betaPlan } from '../calc/beta'
+import { betaPlan, taggable } from '../calc/beta'
 import { ownerOf, ownersOf } from '../calc/loadouts'
-import { deleteBeta, tagPieces } from '../db/beta'
+import { deleteBeta, setBetaMode, tagPieces } from '../db/beta'
 import { db } from '../db/db'
-import { setGameSetting, useGameSettings } from '../db/settings'
+import { useGameSettings } from '../db/settings'
 import type { GameId } from '../games/types'
 import { formatDate, toISODate } from '../lib/dates'
 import { ArtifactRow } from './ArtifactRow'
@@ -15,7 +15,7 @@ import { usePicking } from './usePicking'
 export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
   return (
     <span className="beta-switch">
-      <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => void setGameSetting(gameId, 'betaMode', !on)}>
+      <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => void setBetaMode(gameId, !on)}>
         Beta mode
         <span className="track" aria-hidden="true" />
       </button>
@@ -36,7 +36,7 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
             <b>Read again while off:</b> a beta artifact you add to a live build becomes a live one.
           </li>
           <li>
-            <b>Beta data:</b> change tags by hand, or delete everything beta at once.
+            <b>Manage beta:</b> change what's tagged, or delete everything beta at once.
           </li>
         </ul>
       </div>
@@ -48,16 +48,16 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
 const ROWS = 60
 
 /** Tags artifacts by hand, and deletes everything that's tagged. */
-export function BetaData({ game, onClose }: { game: GearGame; onClose: () => void }) {
+export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => void }) {
   const { gameId } = game
-  const { customSets: sets } = useGameSettings(gameId)
+  const { customSets: sets, betaSince } = useGameSettings(gameId)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
   const data = useLiveQuery(async () => {
     const [gear, builds, roster] = await Promise.all([db.gear.where({ gameId }).toArray(), db.loadouts.where({ gameId }).toArray(), db.roster.where({ gameId }).toArray()])
     return { gear, builds, roster }
   }, [gameId])
-  const [show, setShow] = useState<'all' | 'beta' | 'live'>('all')
+  const [show, setShow] = useState<'beta' | 'live' | 'all'>('beta')
   const [text, setText] = useState('')
   const [rows, setRows] = useState(ROWS)
   const [deleting, setDeleting] = useState(false)
@@ -65,11 +65,10 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
   const { gear, builds, roster } = data ?? { gear: [], builds: [], roster: [] }
   const plan = betaPlan({ gear, builds, roster, sets })
   const wanted = text.trim().toLowerCase()
-  const found = gear
-    .filter((p) => show === 'all' || (show === 'beta') === !!p.beta)
+  const listed = taggable(gear, show, betaSince)
+  const found = listed
     .map((p) => ({ ...p, owners: ownersOf(builds, p.id) }))
     .filter((p) => !wanted || [p.set, pieceName(game, p), ...p.owners.flatMap((o) => [o.owner, ...o.builds])].some((t) => t.toLowerCase().includes(wanted)))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
   const shown = found.slice(0, rows)
   const days = [...new Set(shown.map((p) => toISODate(new Date(p.createdAt))))].map((day) => ({ day, pieces: shown.filter((p) => toISODate(new Date(p.createdAt)) === day) }))
   const picking = usePicking(shown.map((p) => p.id), picked, setPicked)
@@ -89,7 +88,7 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
     <dialog ref={dialog} className="custom-sets beta-data" onClose={onClose}>
       <div className="purchase-form">
         <div className="form-head">
-          <h2>{deleting ? 'Delete all beta data?' : 'Beta data'}</h2>
+          <h2>{deleting ? 'Delete everything beta?' : 'Manage beta'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
@@ -113,7 +112,7 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
                   close()
                 }}
               >
-                Delete all beta data
+                Delete everything beta
               </button>
               <button type="button" onClick={() => setDeleting(false)}>
                 Cancel
@@ -122,10 +121,10 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
           </>
         ) : (
           <>
-            <p className="hint">Click artifacts to change whether they're beta. A whole build is tagged with its own button, on the character's page.</p>
+            <p className="hint">Click artifacts to change whether they're beta. Live ones are only listed if they were saved after you first turned on beta mode. Whole builds, and single artifacts in beta builds, can also be changed on the character's page.</p>
             <div className="beta-filter">
               <div className="seg" role="group" aria-label="Shown">
-                {(['all', 'beta', 'live'] as const).map((id) => (
+                {(['beta', 'live', 'all'] as const).map((id) => (
                   <button key={id} type="button" aria-pressed={show === id} className={show === id ? 'active' : ''} onClick={() => list(() => setShow(id))}>
                     {{ all: 'All', beta: 'Beta', live: 'Live' }[id]}
                   </button>
@@ -153,7 +152,7 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
                 </div>
               )
             })}
-            {data && !found.length && <p>{gear.length ? 'No artifact matches.' : 'No artifacts saved yet.'}</p>}
+            {data && !found.length && <p>{listed.length ? 'No artifact matches.' : show === 'live' ? 'No live artifacts saved since you turned on beta mode.' : show === 'beta' ? 'No beta artifacts.' : 'Nothing to list yet.'}</p>}
             {found.length > shown.length && (
               <button type="button" onClick={() => setRows(rows + ROWS)}>
                 Show older ones ({found.length - shown.length})
@@ -167,7 +166,7 @@ export function BetaData({ game, onClose }: { game: GearGame; onClose: () => voi
                 Tag as live
               </button>
               <button type="button" className="danger" disabled={nothing} onClick={() => setDeleting(true)}>
-                Delete all beta data…
+                Delete everything beta…
               </button>
               <small className="muted why">{picked.length ? `${picked.length} selected` : 'Select some first'}</small>
             </div>

@@ -377,7 +377,7 @@ button.help {
 .float-status .beta-tag { font-size: inherit; }
 .who .beta-tag { margin-right: 0.5rem; }
 .beta-tag { flex: none; display: inline-block; padding: 0.1rem 0.4rem; border-radius: 999px; background: var(--beta); color: var(--accent-text); font-size: 0.7rem; font-weight: 600; line-height: 1.3; }
-.beta-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; }
+.beta-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.8rem; }
 .beta-switch { display: inline-flex; align-items: center; gap: 0.4rem; }
 .beta-switch .switch, .beta-switch .help { padding-inline: 0; }
 .beta-switch .switch[aria-checked='true'] .track { background: var(--beta); border-color: var(--beta); }
@@ -1230,7 +1230,13 @@ dialog.custom-sets .form-head { position: sticky; top: 0; z-index: 1; margin: -1
 .set-list small { display: block; }
 .set-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
 .piece-box.unknown { opacity: 0.6; }
-.piece-box .beta-tag { position: absolute; top: 4px; left: 4px; }
+.piece-box .beta-tag, .tagged-piece > .beta-tag { position: absolute; top: 4px; left: 4px; }
+.tagged-piece { position: relative; min-width: 0; }
+.tagged-piece > .piece-box { height: 100%; }
+.tagged-piece > .beta-tag { border: 1px solid var(--beta); }
+.tagged-piece > .beta-tag::after { content: ''; position: absolute; inset: -6px; } /* easier to hit */
+.tagged-piece > .beta-tag.live { color: var(--text); background: color-mix(in srgb, var(--bg) 80%, transparent); border-color: var(--muted); }
+.tagged-piece > .beta-tag:hover, .tagged-piece > .beta-tag:focus-visible { border-color: var(--text); }
 .stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
 .stat-line b { flex-basis: 100%; }
 .unknown-artifacts h3 { margin: 0.6rem 0 0.3rem; }
