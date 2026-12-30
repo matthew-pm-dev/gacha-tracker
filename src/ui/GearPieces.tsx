@@ -190,7 +190,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
 
 const CARD_WIDTH = 290
 
-/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: its beta tag is a button that changes it. */
+/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. */
 export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void; onTag?: () => void }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const { main, subs } = stats(game, piece)
@@ -251,7 +251,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
   return (
     <div className="tagged-piece">
       {box}
-      <button type="button" className={piece.beta ? 'beta-tag' : 'beta-tag live'} aria-label={`${pieceName(game, piece)}: ${piece.beta ? 'beta, make it live' : 'live, tag it as beta'}`} title={piece.beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'} onClick={onTag}>
+      <button type="button" role="switch" aria-checked={!!piece.beta} className="piece-switch" aria-label={`${pieceName(game, piece)}: beta`} title={piece.beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'} onClick={onTag}>
         {piece.beta ? 'Beta' : 'Live'}
       </button>
     </div>

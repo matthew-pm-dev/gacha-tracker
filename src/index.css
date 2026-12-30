@@ -1230,13 +1230,17 @@ dialog.custom-sets .form-head { position: sticky; top: 0; z-index: 1; margin: -1
 .set-list small { display: block; }
 .set-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
 .piece-box.unknown { opacity: 0.6; }
-.piece-box .beta-tag, .tagged-piece > .beta-tag { position: absolute; top: 4px; left: 4px; }
+.piece-box .beta-tag { position: absolute; top: 4px; left: 4px; }
 .tagged-piece { position: relative; min-width: 0; }
 .tagged-piece > .piece-box { height: 100%; }
-.tagged-piece > .beta-tag { border: 1px solid var(--beta); }
-.tagged-piece > .beta-tag::after { content: ''; position: absolute; inset: -6px; } /* easier to hit */
-.tagged-piece > .beta-tag.live { color: var(--text); background: color-mix(in srgb, var(--bg) 80%, transparent); border-color: var(--muted); }
-.tagged-piece > .beta-tag:hover, .tagged-piece > .beta-tag:focus-visible { border-color: var(--text); }
+/* The word is where the knob isn't. */
+.piece-switch { position: absolute; top: 4px; left: 4px; width: 3.1rem; height: 1.15rem; padding: 0 0.35rem 0 1.1rem; border: 1px solid var(--muted); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 0.7rem; font-weight: 600; line-height: 1; text-align: center; transition: background 0.15s; }
+.piece-switch::before { content: ''; position: absolute; top: 50%; left: 0.15rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--muted); translate: 0 -50%; transition: translate 0.15s, background 0.15s; }
+.piece-switch::after { content: ''; position: absolute; inset: -6px; } /* easier to hit */
+.piece-switch[aria-checked='true'] { padding: 0 1.1rem 0 0.35rem; background: var(--beta); border-color: var(--beta); color: var(--accent-text); }
+.piece-switch[aria-checked='true']::before { translate: calc(3.1rem - 1.1rem - 2px) -50%; background: var(--accent-text); }
+.piece-switch:hover, .piece-switch:focus-visible { border-color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .piece-switch, .piece-switch::before { transition: none; } }
 .stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
 .stat-line b { flex-basis: 100%; }
 .unknown-artifacts h3 { margin: 0.6rem 0 0.3rem; }
