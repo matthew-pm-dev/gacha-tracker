@@ -1293,7 +1293,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head .portrait { width: 84px; height: 84px; border-radius: 10px; background: color-mix(in srgb, var(--el) 30%, var(--surface)); }
 .character-head .who { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .character-head h2 { margin: 0; font-size: 1.5rem; color: var(--el); }
-/* Their namecard behind everything, darkening gently toward the right edge. The same on the pages inside a build, so nothing jumps. Without one, the box is smaller there (.small).
+/* Their namecard behind everything, in full color on the left and darkening toward the right edge, so the button there stands out. The same on the pages inside a build, so nothing jumps. Without one, the box is smaller there (.small).
    The page is kept narrower than others for it: the pictures are 840px wide, and stretched further than this they get soft. */
 .character-page { max-width: 960px; --accent: var(--card-color, var(--el)); } /* buttons, links and highlights go with the namecard; without one, with the element */
 /* On the art, a light edge and a shadow set the button apart: it has the same hue. */
@@ -1302,7 +1302,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head.art {
   min-height: 130px;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--surface) 18%, transparent) 20%, color-mix(in srgb, var(--surface) 30%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
+    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
     var(--art) center / cover no-repeat;
 }
 /* Their profile art: 1320px high originals, shown 223px high, with the eyes (--x, --y) 74px from the left and 63px from the top.
