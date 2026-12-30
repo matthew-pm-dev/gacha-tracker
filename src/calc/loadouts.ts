@@ -60,6 +60,13 @@ export const sortBuilds = (builds: Loadout[]) => [...builds].sort((a, b) => (a.o
 /** Whose build it is: "Traveler (Pyro)" for characters who can change their element. */
 export const ownerOf = (l: Pick<Loadout, 'character' | 'element'>) => (l.element ? `${l.character} (${l.element})` : l.character)
 
+/** Whose builds have an artifact, by name, and what those builds are called. */
+export function ownersOf(builds: Loadout[], id: string): { owner: string; builds: string[] }[] {
+  const by = new Map<string, string[]>()
+  for (const l of builds) if (Object.values(l.pieces).includes(id)) by.set(ownerOf(l), [...(by.get(ownerOf(l)) ?? []), l.name])
+  return [...by].map(([owner, names]) => ({ owner, builds: names })).sort((a, b) => a.owner.localeCompare(b.owner, 'en'))
+}
+
 /** The name to suggest for a duplicate: "Main (1)", or the next number that's free. */
 export function copyName(name: string, taken: string[]): string {
   const base = name.replace(/ \(\d+\)$/, '')

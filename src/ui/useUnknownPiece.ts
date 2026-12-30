@@ -8,17 +8,20 @@ import { SET_SAVED, unknownMessage, unknownPiece, type GearGame, type GearMessag
 
 /**
  * For pieces the app doesn't know, while reading them to keep. One of a custom set gets its name added to that by itself,
- * and is then read again. For others, the player can add it. `say`: shows a message.
+ * and is then read again. For others, the player can add it, on the page or in the overlay (`floating`). `say`: shows a
+ * message.
  */
-export function useUnknownPiece(game: GearGame, say: (m: GearMessage) => void) {
+export function useUnknownPiece(game: GearGame, floating: HTMLElement | null, say: (m: GearMessage) => void) {
   const advanced = useGlobalSetting('advanced')
   /** The one open in the game, and the one being added. */
   const [unknown, setUnknown] = useState<UnknownPiece | null>(null)
-  const [adding, setAdding] = useState<UnknownPiece | null>(null)
+  const [adding, setAdding] = useState<{ found: UnknownPiece; place: 'page' | 'overlay' } | null>(null)
+  // The overlay was closed with the form in it.
+  if (adding?.place === 'overlay' && !floating) setAdding(null)
   return {
     unknown,
     adding,
-    add: () => setAdding(unknown),
+    add: (place: 'page' | 'overlay') => setAdding(unknown && { found: unknown, place }),
     clear: () => setUnknown(null),
     /** Call it with a piece that was read. True when it's one of these, and everything is said about it. */
     take(p: SeenPiece): boolean {

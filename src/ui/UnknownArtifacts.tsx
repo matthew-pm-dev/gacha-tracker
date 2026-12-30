@@ -1,67 +1,120 @@
 import { useEffect, useRef, useState } from 'react'
 import { suggestSet } from '../calc/customsets'
-import type { GearPiece } from '../db/types'
+import { ownersOf } from '../calc/loadouts'
+import type { GearPiece, Loadout } from '../db/types'
 import type { GearSet } from '../games/gear/types'
 import { PlaceholderIcon, SetIcon, StatLine } from './GearPieces'
 import type { GearGame } from './gearText'
 
 const plural = (n: number) => (n === 1 ? '1 artifact' : `${n} artifacts`)
 
-/** The artifacts left over from sets the player deleted, to pick some and delete them or put them in a set. `usedBy`: the builds that have one. */
-export function UnknownArtifacts({ game, pieces, usedBy, picked, onPick, onMove, onDelete }: {
+const SHOWN = 3
+
+/** The characters whose builds have an artifact, each one a way to only see theirs. More than a few are folded up. */
+function Owners({ names, onOnly }: { names: string[]; onOnly: (name: string) => void }) {
+  const [all, setAll] = useState(false)
+  const folds = names.length > SHOWN + 1
+  return (
+    <>
+      {(all || !folds ? names : names.slice(0, SHOWN)).map((name) => (
+        <button key={name} type="button" className="link" title={`Only show ${name}'s`} onClick={() => onOnly(name)}>
+          {name}
+        </button>
+      ))}
+      {folds && (
+        <button type="button" className="link more" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `+${names.length - SHOWN} more`}
+        </button>
+      )}
+    </>
+  )
+}
+
+/** The artifacts left over from sets the player deleted, by the set they had, to pick some and delete them or put them in a set. */
+export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove, onDelete }: {
   game: GearGame
   pieces: GearPiece[]
-  usedBy: (id: string) => string[]
+  builds: Loadout[]
   picked: string[]
   onPick: (ids: string[]) => void
   onMove: () => void
   onDelete: () => void
 }) {
-  const at = (p: GearPiece) => game.cfg.slots.findIndex((s) => s.id === p.slot)
-  const groups = [...new Set(pieces.map((p) => p.set))].sort().map((set) => ({ set, pieces: pieces.filter((p) => p.set === set).sort((a, b) => at(a) - at(b)) }))
-  const order = groups.flatMap((g) => g.pieces.map((p) => p.id))
+  const [only, setOnly] = useState<string | null>(null)
   const last = useRef<string | null>(null)
+  const owners = new Map(pieces.map((p) => [p.id, ownersOf(builds, p.id)]))
+  const has = (p: GearPiece, name: string) => owners.get(p.id)!.some((o) => o.owner === name)
+  // Back to all once theirs are gone.
+  const owner = only !== null && pieces.some((p) => has(p, only)) ? only : null
+  const shown = owner === null ? pieces : pieces.filter((p) => has(p, owner))
+  const at = (p: GearPiece) => game.cfg.slots.findIndex((s) => s.id === p.slot)
+  const groups = [...new Set(shown.map((p) => p.set))].sort().map((set) => ({ set, pieces: shown.filter((p) => p.set === set).sort((a, b) => at(a) - at(b)) }))
+  const order = groups.flatMap((g) => g.pieces.map((p) => p.id))
   const on = new Set(picked)
   const change = (ids: string[], to: boolean) => onPick(order.filter((id) => (ids.includes(id) ? to : on.has(id))))
+  const filter = (name: string) => {
+    setOnly(name)
+    last.current = null
+    // Nothing that's out of sight stays picked: it would be moved or deleted too.
+    onPick(picked.filter((id) => pieces.some((p) => p.id === id && has(p, name))))
+  }
   return (
     <section className="unknown-artifacts">
       <h3>Artifacts of an unknown set</h3>
-      <p className="hint">They're left over from sets you deleted, and can't be equipped. Put them in another set to use them again. If a set with the old name gets added to the app, they go there by themselves.</p>
+      <p className="hint">They're left over from sets you deleted, and can't be equipped. Click the ones to put in another set or delete. If a set with the old name gets added to the app, they go there by themselves.</p>
+      {owner !== null && (
+        <p className="only-owner">
+          <span>
+            Only <b>{owner}</b>'s
+          </span>
+          <button type="button" onClick={() => setOnly(null)}>
+            Show all
+          </button>
+        </p>
+      )}
       {groups.map((g) => {
         const likely = suggestSet(game.sets, { name: g.set })
         const ids = g.pieces.map((p) => p.id)
         const all = ids.every((id) => on.has(id))
         return (
-          <fieldset key={g.set}>
-            <legend>
-              <label className="small-check">
-                <input type="checkbox" checked={all} onChange={() => change(ids, !all)} />
-                <span>
-                  Was “{g.set}”{likely && `, looks like “${likely.name}”`}
-                </span>
-              </label>
-            </legend>
-            {g.pieces.map((p) => (
-              <label key={p.id} className="unknown-artifact">
-                <input
-                  type="checkbox"
-                  checked={on.has(p.id)}
-                  onChange={(e) => {
-                    // Shift+click: everything from the last one clicked, as in other lists. Not explained in the app.
-                    const [a, b] = [order.indexOf(last.current ?? p.id), order.indexOf(p.id)]
-                    const range = (e.nativeEvent as MouseEvent).shiftKey && a >= 0
-                    change(range ? order.slice(Math.min(a, b), Math.max(a, b) + 1) : [p.id], e.target.checked)
-                    last.current = p.id
-                  }}
-                />
-                <PlaceholderIcon game={game} style="plain" slot={p.slot} />
-                <span>
-                  <StatLine game={game} piece={p} />
-                  <small className="muted">{usedBy(p.id).join(', ')}</small>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <div key={g.set} className="unknown-group" role="group" aria-label={g.set}>
+            <div className="group-head">
+              <span>
+                Was “{g.set}”{likely && `, looks like “${likely.name}”`}
+              </span>
+              <button type="button" className="link" onClick={() => change(ids, !all)}>
+                {all ? 'Select none' : 'Select all'}
+              </button>
+            </div>
+            {g.pieces.map((p) => {
+              const who = owners.get(p.id)!
+              const theirs = who.find((o) => o.owner === owner)
+              const others = who.filter((o) => o !== theirs).map((o) => o.owner)
+              return (
+                <div key={p.id} className="unknown-artifact">
+                  <button
+                    type="button"
+                    className="pick-artifact"
+                    aria-pressed={on.has(p.id)}
+                    onClick={(e) => {
+                      // Shift+click: everything from the last one clicked, as in other lists. Not explained in the app.
+                      const [a, b] = [order.indexOf(last.current ?? ''), order.indexOf(p.id)]
+                      change(e.shiftKey && a >= 0 ? order.slice(Math.min(a, b), Math.max(a, b) + 1) : [p.id], !on.has(p.id))
+                      last.current = p.id
+                    }}
+                  >
+                    <PlaceholderIcon game={game} style="plain" slot={p.slot} />
+                    <StatLine game={game} piece={p} />
+                  </button>
+                  <small className="owners">
+                    {theirs && <span>In {theirs.builds.join(', ')}</span>}
+                    {theirs && others.length > 0 && <span>Also:</span>}
+                    <Owners names={others} onOnly={filter} />
+                  </small>
+                </div>
+              )
+            })}
+          </div>
         )
       })}
       <div className="recruit-actions">

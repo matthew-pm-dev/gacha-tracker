@@ -4,7 +4,7 @@ import { addSeen, type Saving } from '../calc/savebuild'
 import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
-import { AddUnknown, CustomSets } from './CustomSets'
+import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
 import { pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
 import { EmptySlot, FloatSlots, PieceBox } from './GearPieces'
 import { GearStatus } from './GearStatus'
@@ -27,7 +27,7 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
   const count = picked(saving)
   const complete = count === cfg.slots.length
 
-  const unknown = useUnknownPiece(game, setMessage)
+  const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
     if (s.kind === 'answered') unknown.clear()
     const problem = readingProblem(s)
@@ -66,11 +66,13 @@ export function SaveBuild({ game, character, names, screen, onSave, onCancel }: 
       <GearStatus
         screen={screen}
         message={message}
+        floatButton={<AddUnknown pieces={unknown} place="overlay" />}
+        floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />}
         slots={<FloatSlots game={game} slots={cfg.slots.map(({ id }) => ({ slot: id, piece: saving.slots[id]?.piece, look: id === saving.open ? 'open' : saving.slots[id] ? 'done' : undefined, mark: saving.slots[id] && 'added', substats: true }))} />}
       >
-        <AddUnknown pieces={unknown} />
+        <AddUnknown pieces={unknown} place="page" />
       </GearStatus>
-      {unknown.adding && <CustomSets game={game} found={unknown.adding} onClose={unknown.close} />}
+      <AddSetDialog game={game} pieces={unknown} />
       <div className="build">
         <div className="piece-row">
           {cfg.slots.map(({ id: slot, label }) => {

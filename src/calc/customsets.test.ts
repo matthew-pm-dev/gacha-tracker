@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearSet } from '../games/gear/types'
-import { addSets, checkSet, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, type CustomSet } from './customsets'
+import { addSets, checkSet, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -25,6 +25,15 @@ describe('checking a set', () => {
     expect(checkSet(set('Mine', { flower: 'Blossom of Tasting' }), others)).toEqual({ notes: [expect.stringMatching('Blossom of Testing')] })
     expect(checkSet(set('Mine', { flower: 'Completely Different' }), others)).toEqual({ notes: [] })
   })
+})
+
+it('puts a found piece in the set with that name, or a new one', () => {
+  const mine = [set("Maker's Set", { flower: 'Has one', plume: 'Another' }, 'a')]
+  const found = { slot: 'flower', name: 'Found' }
+  expect(withFound(mine, found, { id: 'new', name: 'makers set' })).toEqual({ ...mine[0], pieces: { flower: 'Found', plume: 'Another' } })
+  expect(withFound(mine, found, { id: 'new', name: 'makers set', style: 'dusk' }).style).toBe('dusk')
+  expect(withFound(mine, found, { id: 'new', name: 'Other' })).toEqual({ id: 'new', name: 'Other', pieces: { flower: 'Found' }, style: 'tide' })
+  expect(withFound(mine, found, { id: 'new', name: '' }).id).toBe('new')
 })
 
 it('changes a set in its place, or adds it', () => {

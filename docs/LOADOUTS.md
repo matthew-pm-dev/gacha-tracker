@@ -105,7 +105,7 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
-- `CustomSets.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
+- `CustomSets.tsx`, `AddSet.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
@@ -129,7 +129,8 @@ Check the terms of each game before adding it.
 For artifacts the app doesn't have yet, like for players with early access. Everyone else never needs them: the updater adds every set that's out. So it's all behind **"Advanced features"** on the settings page
 (`advanced`, a global setting, off by default). Turned off, only the buttons go: sets that were added are still shown and read. **The app itself has no content that isn't out**; what's in a custom set is typed or read by the player and stays in their browser and backups.
 
-- **Adding one** happens while saving or swapping: when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`), there's "Add to a custom set", with the piece's name, its slot and the set's name filled in. Once saved, the piece on screen is read again, without clicking it again.
+- **Adding one** happens while saving or swapping (`AddSet.tsx`): when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`), there's "Add to a custom set", on the page and in the overlay. It only asks for the set's name, filled in if it could be read, and a picture. With the name of one the player has, the piece goes into that one (`withFound`). Once saved, the piece on screen is read again, without clicking it again.
+  In the overlay the form takes the place of everything else, because a browser only allows one such window. It's gone when the overlay is closed.
   "Custom sets" on the first page is only for managing them: editing (when something was read wrong) and deleting. It had "+ New set" until the pieces could add themselves; typing names in by hand isn't needed any more.
 - **The other pieces add themselves:** the panel says which set a piece is of, in green under the substats (`setPart`, `readSetName`). If that's one of the player's sets and it has nothing for that slot yet, the piece's name is added to it without a question (`placeFor`), once
   both names were read the same twice. So the set has to be called what the game calls it. If the set is one the app has, the piece's name was only read wrong, and nothing is offered. If the set's name can't be read, the form picks the newest set without that slot.
@@ -138,7 +139,8 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 - **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
 - **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
 - Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
-- **Managing them:** a section in the "Custom sets" window, only there when there are any, by old name. Pick some (Shift+click takes a range, not explained in the app), then delete them or move them to a set, the game's or the player's own. Only sets that have the slots are offered.
+- **Managing them** (`UnknownArtifacts.tsx`): a section in the "Custom sets" window, only there when there are any, by old name. Click some (Shift+click takes a range, not explained in the app), then delete them or move them to a set, the game's or the player's own. Only sets that have the slots are offered.
+  Under each are the characters whose builds have it. A click on one only shows theirs, with the names of the builds, until "Show all"; that needs no list of characters, however many there are. More than four are folded up. What's no longer shown is no longer selected, so nothing out of sight gets deleted.
 - **Moving a whole set:** "Move to…" on one of the player's sets puts everything in another one and deletes it. A set that looks like it, by its name or half of its pieces' names, is suggested (`suggestSet`). A moved artifact that's already saved there becomes the same one (`movePieces`).
 - **Once the game's list has a set** with the same name (not counting signs and capitals), the player's set goes, and its artifacts and unknown ones with that name move over by themselves, when the tab is opened (`adoptReleased`). A message says so.
 - There's a restore point before all of these.

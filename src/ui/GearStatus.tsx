@@ -53,8 +53,8 @@ export function OverlaySwitch({ screen }: { screen: GearScreen }) {
   )
 }
 
-/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. `slots` and `note`: for the overlay, the slots and what's wrong with the piece that's open. */
-export function GearStatus({ screen, message, slots, note, children }: { screen: GearScreen; message: GearMessage; slots: ReactNode; note?: ReactNode; children?: ReactNode }) {
+/** The big box to glance at while playing, also in the browser tab's title. `children`: more about the message, only shown with it. `slots`, `note` and `floatButton`: for the overlay, the slots, what's wrong with the piece that's open, and a button about the message. `floatForm`: takes the place of all that. */
+export function GearStatus({ screen, message, slots, note, floatButton, floatForm, children }: { screen: GearScreen; message: GearMessage; slots: ReactNode; note?: ReactNode; floatButton?: ReactNode; floatForm?: ReactNode; children?: ReactNode }) {
   const status = describe(screen, message)
   useEffect(() => {
     const before = document.title
@@ -73,16 +73,19 @@ export function GearStatus({ screen, message, slots, note, children }: { screen:
       </div>
       {screen.floating &&
         createPortal(
+          floatForm || (
           <div className={`float-status ${status.look ?? ''}`}>
             <div className="float-head">
               <b>{status.title}</b>
               <p>{(status === message && note) || (status.short ?? (status.look === 'warn' && status.text))}</p>
+              {status === message && floatButton}
             </div>
             <div className="float-body">{slots}</div>
             <small className={screen.state.kind === 'nothing' ? 'unseen' : undefined}>
               {screen.state.kind === 'nothing' ? "Can't see an artifact's stats. If one is open, move this window off them." : "Don't cover the artifact's stats or the Equip button, or the app can't read them."}
             </small>
-          </div>,
+          </div>
+          ),
           screen.floating,
         )}
       {screen.useOverlay && <p className="hint">The overlay needs the game in borderless. In true fullscreen, the game may cover it.</p>}

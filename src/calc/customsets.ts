@@ -80,6 +80,12 @@ export function checkSet(set: CustomSet, others: GearSet[]): { error?: string; n
   return { notes }
 }
 
+/** The set a found piece makes: the one of the player's with this name, with the piece added, or else a new one. Without a `style`, that one's or the next. */
+export function withFound(mine: CustomSet[], found: UnknownPiece, { id, name, style }: { id: string; name: string; style?: SetStyle }): CustomSet {
+  const set = mine.find((s) => sameName(s.name, name)) ?? { id, name, pieces: {}, style: SET_STYLES[mine.length % SET_STYLES.length] }
+  return { ...set, style: style ?? set.style, pieces: { ...set.pieces, [found.slot]: found.name } }
+}
+
 /** The list with a set changed, or added at the end. */
 export const putSet = (all: CustomSet[], set: CustomSet) => (all.some((s) => s.id === set.id) ? all.map((s) => (s.id === set.id ? set : s)) : [...all, set])
 

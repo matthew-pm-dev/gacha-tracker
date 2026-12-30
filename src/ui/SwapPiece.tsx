@@ -8,7 +8,7 @@ import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
 import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
-import { AddUnknown, CustomSets } from './CustomSets'
+import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
 import { pieceName, pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
 import { useUnknownPiece } from './useUnknownPiece'
@@ -34,7 +34,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const compare = useRef<HTMLDivElement>(null)
   const [message, setMessage] = useState<GearMessage>({ title: `Click the new ${label(slot)}`, text: `In the game, open ${character}'s artifacts, then the screen for switching them.` })
 
-  const unknown = useUnknownPiece(game, setMessage)
+  const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
     if (s.kind === 'answered') unknown.clear()
     const problem = readingProblem(s)
@@ -73,10 +73,10 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
-      <GearStatus screen={screen} message={message} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
-        <AddUnknown pieces={unknown} />
+      <GearStatus screen={screen} message={message} floatButton={<AddUnknown pieces={unknown} place="overlay" />} floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
+        <AddUnknown pieces={unknown} place="page" />
       </GearStatus>
-      {unknown.adding && <CustomSets game={game} found={unknown.adding} onClose={unknown.close} />}
+      <AddSetDialog game={game} pieces={unknown} />
       <div className="swap" ref={compare}>
         <div>
           <h3>Now</h3>

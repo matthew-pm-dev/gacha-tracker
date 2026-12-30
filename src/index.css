@@ -1080,6 +1080,12 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots .brief { display: none; }
   .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
 }
+/* Next to the message, and the form it opens, which scrolls when the window is small. */
+.float-head .add-unknown { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
+.float-add { height: 100vh; padding: 0.6rem 0.9rem; overflow-y: auto; background: var(--surface); }
+.float-add .purchase-form { gap: 0.5rem; padding: 0; }
+.float-add h2 { font-size: 1.05rem; }
+.float-add .set-styles .set-icon { width: 40px; height: 40px; }
 /* Room for what the page shows: names, main stat and set. */
 @container slots (min-width: 560px) and (min-height: 185px) {
   .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, 40cqw); }
@@ -1193,7 +1199,7 @@ article.team:hover { border-color: var(--muted); }
 dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
 .custom-sets .hint { margin: 0; }
 .custom-sets .hint.warn { color: var(--warn); }
-.custom-sets label.found input { border-color: var(--accent); }
+.found-piece { margin: 0; overflow-wrap: anywhere; }
 .set-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 .set-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .set-list li > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
@@ -1203,12 +1209,20 @@ dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
 .stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
 .stat-line b { flex-basis: 100%; }
 .unknown-artifacts h3 { margin: 0.6rem 0 0.3rem; }
-.unknown-artifacts fieldset { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; margin: 0.7rem 0 0; padding: 0.5rem 0.7rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
-.unknown-artifacts legend { max-width: 100%; }
-.unknown-artifacts legend span { min-width: 0; overflow-wrap: anywhere; }
-label.unknown-artifact { flex-direction: row; align-items: center; gap: 0.6rem; cursor: pointer; }
-.unknown-artifact > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.unknown-artifact .set-icon { flex: none; width: 40px; height: 40px; }
+.only-owner, .group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }
+.only-owner { margin: 0.7rem 0 0; }
+.only-owner span, .group-head span { min-width: 0; overflow-wrap: anywhere; }
+.unknown-group { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.7rem 0 0; padding: 0.6rem 0.7rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.group-head { font-size: 0.9rem; }
+.unknown-artifact { min-width: 0; }
+.pick-artifact { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.3rem 0.4rem; text-align: left; background: none; border-color: transparent; }
+.pick-artifact .stat-line { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick-artifact .set-icon { flex: none; width: 40px; height: 40px; outline: 2px solid transparent; outline-offset: 1px; }
+.pick-artifact[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.pick-artifact[aria-pressed='true'] .set-icon.custom.plain { background: var(--accent); outline-color: var(--accent); }
+.owners { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; padding: 0.15rem 0.4rem 0 calc(0.4rem + 40px + 0.6rem); color: var(--muted); }
+.owners > * { min-width: 0; overflow-wrap: anywhere; font-size: inherit; }
+.owners .more { color: var(--muted); }
 .unknown-artifacts .recruit-actions { position: sticky; bottom: 0; margin-bottom: 0; padding: 0.6rem 0; background: var(--surface); }
 .pick-set { display: flex; flex-direction: column; gap: 0.3rem; height: 50vh; overflow-y: auto; }
 .pick-set button { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; text-align: left; }

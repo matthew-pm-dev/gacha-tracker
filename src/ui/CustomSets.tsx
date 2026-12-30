@@ -1,33 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { checkSet, placeFor, SET_STYLES, setsWith, suggestSet, tidySet, type CustomSet, type UnknownPiece } from '../calc/customsets'
+import { checkSet, setsWith, suggestSet, tidySet, type CustomSet } from '../calc/customsets'
 import { ownerOf } from '../calc/loadouts'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import { deleteCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from '../db/customsets'
-import { newId } from '../lib/id'
+import { StylePicker } from './AddSet'
 import { PlaceholderIcon } from './GearPieces'
 import { isKnown, type GearGame } from './gearText'
 import { PickSet, UnknownArtifacts } from './UnknownArtifacts'
-import type { UnknownPieces } from './useUnknownPiece'
 
-/**
- * The player's own artifact sets, for ones the app doesn't have yet. `found`: a piece the reader didn't know, to add to
- * one of them or to a new one; it closes once that's saved.
- */
-export function CustomSets({ game, found, onClose }: { game: GearGame; found?: UnknownPiece; onClose: (saved: boolean) => void }) {
+/** Manages the player's own artifact sets, for ones the app doesn't have yet. They're added in AddSet.tsx. */
+export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => void }) {
   const { gameId, cfg } = game
   const real = game.sets.filter((s) => !s.style)
   const sets = game.sets.filter((s): s is CustomSet => !!s.style)
   const dialog = useRef<HTMLDialogElement>(null)
-  const saved = useRef(false)
-  const withFound = (s: CustomSet): CustomSet => (found ? { ...s, pieces: { ...s.pieces, [found.slot]: found.name } } : s)
-  const blank = (): CustomSet => withFound({ id: newId(), name: found?.set ?? '', pieces: {}, style: SET_STYLES[sets.length % SET_STYLES.length] })
-  const [draft, setDraft] = useState<CustomSet | null>(() => {
-    if (!found) return null
-    const place = placeFor(game.sets, found)
-    return place.kind === 'ask' && place.likely ? withFound(place.likely) : blank()
-  })
+  const [draft, setDraft] = useState<CustomSet | null>(null)
   const saves = useLiveQuery(async () => {
     const [gear, builds] = await Promise.all([db.gear.where({ gameId }).toArray(), db.loadouts.where({ gameId }).toArray()])
     return { gear, builds }
@@ -66,32 +55,24 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
     await removePieces(gameId, picked)
     setPicked([])
   }
-  useEffect(() => {
-    dialog.current?.showModal()
-    // Adding a found piece to a new set: only the set's name is left to type.
-    const name = dialog.current?.querySelector<HTMLInputElement>('.set-name input')
-    if (name && !name.value) name.focus()
-  }, [])
+  useEffect(() => dialog.current?.showModal(), [])
 
-  const isNew = !!draft && !sets.some((s) => s.id === draft.id)
   const { error, notes } = draft ? checkSet(draft, [...real, ...sets.filter((s) => s.id !== draft.id)]) : { notes: [] }
   const label = (slot: string) => cfg.slots.find((s) => s.id === slot)?.label ?? slot
   const close = () => dialog.current?.close()
   return (
-    <dialog ref={dialog} className="custom-sets" onClose={() => onClose(saved.current)}>
+    <dialog ref={dialog} className="custom-sets" onClose={onClose}>
       <form
         className="purchase-form"
         onSubmit={async (e) => {
           e.preventDefault()
           if (!draft || error) return
           await saveCustomSet(gameId, tidySet(draft))
-          saved.current = true
-          if (found) close()
-          else setDraft(null)
+          setDraft(null)
         }}
       >
         <div className="form-head">
-          <h2>{deleting ? `Delete “${deleting.name}”?` : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`} to…` : !draft ? 'Custom sets' : found ? 'Add this artifact' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`} to…` : !draft ? 'Custom sets' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
@@ -136,40 +117,19 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
                 )
               })}
             </ul>
-            {unknown.length > 0 && <UnknownArtifacts game={game} pieces={unknown} usedBy={(id) => buildsWith([id])} picked={picked} onPick={setPicked} onMove={() => setMoving('picked')} onDelete={() => void removePicked()} />}
+            {unknown.length > 0 && <UnknownArtifacts game={game} pieces={unknown} builds={saves?.builds ?? []} picked={picked} onPick={setPicked} onMove={() => setMoving('picked')} onDelete={() => void removePicked()} />}
           </>
         )}
         {draft && (
           <>
-            {found && sets.length > 0 && (
-              <label>
-                Add it to
-                <select value={isNew ? '' : draft.id} onChange={(e) => setDraft(withFound(sets.find((s) => s.id === e.target.value) ?? blank()))}>
-                  <option value="">A new set</option>
-                  {sets.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                      {s.pieces[found.slot] ? ` (instead of “${s.pieces[found.slot]}”)` : ''}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label className="set-name">
+            <label>
               Set name
               <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </label>
-            <div className="set-styles" role="radiogroup" aria-label="Placeholder picture">
-              {SET_STYLES.map((style) => (
-                <label key={style} title={style}>
-                  <input type="radio" name="style" checked={draft.style === style} aria-label={style} onChange={() => setDraft({ ...draft, style })} />
-                  <PlaceholderIcon game={game} style={style} slot={found?.slot ?? cfg.slots[0].id} />
-                </label>
-              ))}
-            </div>
-            <p className="hint">{found ? `Check that ${found.set ? 'the names were' : 'the name was'} read right.` : 'Type the names exactly as the game shows them: that is how the app recognizes a piece.'} {found?.set ? 'The other pieces are added by themselves when you click them in the game.' : 'You can fill in the others later.'}</p>
+            <StylePicker game={game} slot={cfg.slots[0].id} value={draft.style} onChange={(style) => setDraft({ ...draft, style })} />
+            <p className="hint">Type the names exactly as the game shows them: that is how the app recognizes a piece. Empty ones are added by themselves when you click them in the game.</p>
             {cfg.slots.map(({ id }) => (
-              <label key={id} className={found?.slot === id ? 'found' : undefined}>
+              <label key={id}>
                 {label(id)}
                 <input value={draft.pieces[id] ?? ''} onChange={(e) => setDraft({ ...draft, pieces: { ...draft.pieces, [id]: e.target.value } })} />
               </label>
@@ -183,7 +143,7 @@ export function CustomSets({ game, found, onClose }: { game: GearGame; found?: U
               <button className="primary" disabled={!!error}>
                 Save set
               </button>
-              <button type="button" onClick={() => (found ? close() : setDraft(null))}>
+              <button type="button" onClick={() => setDraft(null)}>
                 Cancel
               </button>
               {error && <small className="muted why">{error}</small>}
@@ -202,7 +162,7 @@ function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; build
       {count > 0 && (
         <>
           <p>
-            {count === 1 ? '1 artifact' : `${count} artifacts`} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.join(', ')}.
+            {count === 1 ? '1 artifact' : `${count} artifacts`} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.slice(0, 5).join(', ')}{builds.length > 5 && ` and ${builds.length - 5} more`}.
           </p>
           <p className="hint">
             <b>Keep them:</b> the builds stay as they are. The artifacts become “Unknown set” and can't be equipped until you put them in another set.
@@ -225,15 +185,5 @@ function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; build
         </button>
       </div>
     </>
-  )
-}
-
-/** Under the message about a piece the app doesn't know. */
-export function AddUnknown({ pieces }: { pieces: UnknownPieces }) {
-  if (!pieces.unknown) return null
-  return (
-    <button type="button" className="primary add-unknown" onClick={pieces.add}>
-      Add to a custom set
-    </button>
   )
 }

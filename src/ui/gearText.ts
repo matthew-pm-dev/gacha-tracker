@@ -75,7 +75,7 @@ export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({
   title: 'Not in the app yet',
   text: `The app doesn't know “${name}”. If it was read right, add it to a custom set.`,
   look: 'warn',
-  short: "The app doesn't know this one. You can add it on the page.",
+  short: "The app doesn't know this one.",
 })
 
-export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.' }
+export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.', short: 'Reading the artifact again.' }

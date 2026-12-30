@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import type { GearSet } from '../games/gear/types'
 import { addData, exportData, importData, parseBackup } from './backup'
@@ -316,6 +316,15 @@ describe('custom sets', () => {
     await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
     await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
     expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
+  })
+
+  it('knows whose builds have an artifact, each character once', async () => {
+    await save('Lisa', 'Main', [piece('flower', 'Gone')])
+    await save('Amber', 'One', [piece('flower', 'Gone')])
+    await save('Amber', 'Two', [piece('flower', 'Gone'), piece('plume', 'Gone')])
+    const all = await builds()
+    expect(ownersOf(all, all[0].pieces.flower)).toEqual([{ owner: 'Amber', builds: expect.arrayContaining(['One', 'Two']) }, { owner: 'Lisa', builds: ['Main'] }])
+    expect(ownersOf(all, 'nothing')).toEqual([])
   })
 
   const setOf = async () => Object.fromEntries(await Promise.all((await builds()).map(async (l) => [l.name, Object.fromEntries(await Promise.all(Object.entries(l.pieces).map(async ([slot, id]) => [slot, (await db.gear.get(id))!.set])))])))
