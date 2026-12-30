@@ -1315,6 +1315,8 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .swap > div { flex: 0 1 290px; min-width: 0; }
 .swap h3 { margin-top: 0; }
 .swap button { width: 100%; max-width: 290px; margin-top: 0.6rem; }
+.now-card { position: relative; max-width: 290px; }
+.now-card > button.icon { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; width: auto; margin: 0; background: var(--bg); }
 .swap-saved { margin-bottom: 1rem; }
 .swap-saved summary { width: fit-content; margin-bottom: 0.7rem; cursor: pointer; color: var(--accent); }
 .swap-search { width: min(22rem, 100%); margin-bottom: 0.7rem; }

@@ -91,7 +91,7 @@ Check the terms of each game before adding it.
 - **Order of the builds:** dragged by the dots or any empty part of the box (`SortableCards`, as on the Overview); on touch screens only by the dots, which also take the arrow keys.
   New and duplicated builds come last. Kept as `order` on the build, and it doesn't count as a change to it. Up and down buttons are the alternative if dragging doesn't feel right.
 - **Swapping:** clicking a piece (or an empty slot) changes only that one, for a piece read off the game or one from another build. Old and new are side by side
-  before anything changes.
+  before anything changes. The ✕ on the old one only takes it out of this build, with an undo.
 - **Editing** (`SaveBuild` with `edit`): the page for adding a build, with this one in it, to change several pieces in one go. A piece clicked in the game only goes in after "Replace" or "Add", on the page or in the overlay (`askAbout`, `accept`): otherwise whatever is open in the inventory, or a click in the wrong slot, would replace something. The next piece clicked takes the place of the question. The name can be changed too; "Rename" is still there for only that.
 - **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").
 - **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
