@@ -2,12 +2,12 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import type { CustomSet } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
-import { deleteBeta, deleteReleasedBeta, setBetaMode, tagBuild, tagPieces } from './beta'
+import { deleteBeta, deleteReleasedBeta, setAdvanced, setBetaMode, tagBuild, tagPieces } from './beta'
 import { exportData, importData } from './backup'
 import { movePieces } from './customsets'
 import { db } from './db'
 import { addToRoster, saveLoadout } from './loadouts'
-import { getGameSetting, setGameSetting } from './settings'
+import { getGameSetting, getGlobalSetting, setGameSetting } from './settings'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({ slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }] })
 const save = (name: string, pieces: PieceFacts[], beta: boolean, id?: string, character = 'Amber') => saveLoadout('genshin', { id, character, name }, pieces, beta)
@@ -123,6 +123,17 @@ it('remembers when beta mode was first turned on, until the beta data is deleted
   expect(await getGameSetting('genshin', 'betaSince')).toBe(since)
   await deleteBeta('genshin')
   expect(await getGameSetting('genshin', 'betaSince')).toBeNull()
+})
+
+it('ends beta mode with advanced features, and keeps the data', async () => {
+  await setAdvanced(true)
+  await setBetaMode('genshin', true)
+  await save('Test', [piece('flower', 'A')], true)
+  await setAdvanced(false)
+  await setAdvanced(true)
+  expect(await getGlobalSetting('advanced')).toBe(true)
+  expect(await getGameSetting('genshin', 'betaMode')).toBe(false)
+  expect(await tags()).toEqual({ 'flower A': true })
 })
 
 it('keeps the tags in backups', async () => {

@@ -1,12 +1,13 @@
 // Tagging what's only on the player's beta account, and deleting it. What the tag does is in calc/beta.ts.
 import { betaPlan } from '../calc/beta'
 import type { Released } from '../calc/customsets'
+import { GAMES } from '../games'
 import type { GameId } from '../games/types'
 import { createSnapshot } from './backup'
 import { mergeInto, removePieces } from './customsets'
 import { db } from './db'
 import { dropUnused } from './loadouts'
-import { getGameSetting, setGameSetting, updateGameSetting } from './settings'
+import { getGameSetting, setGameSetting, setGlobalSetting, updateGameSetting } from './settings'
 import type { Loadout } from './types'
 
 const tag = (beta: boolean) => ({ beta: beta || undefined })
@@ -14,6 +15,14 @@ const tag = (beta: boolean) => ({ beta: beta || undefined })
 export async function setBetaMode(gameId: GameId, on: boolean) {
   if (on) await updateGameSetting(gameId, 'betaSince', (since) => since ?? new Date().toISOString())
   await setGameSetting(gameId, 'betaMode', on)
+}
+
+/** Turns advanced features on or off. Off also ends beta mode in every game: coming back months later, nothing should be tagged by accident. */
+export async function setAdvanced(on: boolean) {
+  await db.transaction('rw', db.settings, async () => {
+    await setGlobalSetting('advanced', on)
+    if (!on) for (const { id } of GAMES) if (await getGameSetting(id, 'betaMode')) await setGameSetting(id, 'betaMode', false)
+  })
 }
 
 /** Changes the tag of artifacts. One that a live build has stays live: it would only be missing there. Returns the live builds that were in the way. */

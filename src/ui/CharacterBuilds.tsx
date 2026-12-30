@@ -24,10 +24,12 @@ type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; i
 
 /** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
  * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
-export function CharacterBuilds({ game: base, known, character, onElement, builds, gear, screen, team, teamLinks, backTo, onBack }: {
+export function CharacterBuilds({ game: base, known, hidden, character, onElement, builds, gear, screen, team, teamLinks, backTo, onBack }: {
   game: GearGame
   /** What's kept about them. */
   known?: RosterEntry
+  /** Their builds that aren't shown (calc/advanced.ts). They go when the character is removed. */
+  hidden: Loadout[]
   character: RosterCharacter
   onElement: (element: string) => Promise<void>
   builds: Loadout[]
@@ -289,7 +291,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
       )}
 
       {!open && (
-        <RemoveCharacter gameId={gameId} character={character.name} builds={all} onRemoved={onBack}>
+        <RemoveCharacter gameId={gameId} character={character.name} builds={all} hidden={hidden} onRemoved={onBack}>
           {otherLook && (
             <button type="button" className="link" onClick={() => void setLook(gameId, character.name, otherLook)}>
               Switch to {otherLook}

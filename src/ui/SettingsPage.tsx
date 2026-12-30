@@ -1,3 +1,4 @@
+import { setAdvanced } from '../db/beta'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -279,7 +280,7 @@ export function SettingsPage() {
       <div className="card">
         <h2>Advanced features</h2>
         <label className="small-check">
-          <input type="checkbox" checked={advanced} onChange={(e) => void setGlobalSetting('advanced', e.target.checked)} />
+          <input type="checkbox" checked={advanced} onChange={(e) => void setAdvanced(e.target.checked)} />
           Show advanced features
         </label>
         <p className="muted">

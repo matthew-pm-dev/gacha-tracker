@@ -90,8 +90,9 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       await setElement(gameId, character, element)
       if (asked) open(character)
     }
+    const hidden = saved.builds.filter((b) => nameOf(b.character) === character && !builds.some((l) => l.id === b.id))
     const theirs = team ? [] : teams.filter((t) => t.members.includes(character))
-    return <CharacterBuilds key={character} game={game} known={rows.get(character)} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {
