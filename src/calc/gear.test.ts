@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { genshinGear as cfg } from '../games/gear/genshin'
-import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, readSubstat, rollCounts, verdict, type Substat } from './gear'
+import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, readSubstat, rollCounts, substatTotals, verdict, type Substat } from './gear'
 import { cutLine, findStars, keepDarkest, panelLines, textReplaced } from './gearscreen'
 
 describe('readSubstat', () => {
@@ -117,5 +117,13 @@ describe('who wears a piece', () => {
   it('goes by the words on the button', () => {
     expect(['Remove', 'Rernove', 'Switch', 'Equip', '', 'Rem'].map((t) => matchOwn(cfg, t))).toEqual([true, null, false, false, null, null])
     expect([matchOwn(cfg, 'Remove.'), matchOwn(cfg, 'Swltch')]).toEqual([true, false])
+  })
+})
+
+describe('substatTotals', () => {
+  const piece = (...subs: [string, number][]) => ({ stars: 5, substats: subs.map(([id, value]) => ({ id, value })) })
+  it('adds up the good ones of all pieces, crit first and flat stats last', () => {
+    const pieces = [piece(['hp', 239], ['er', 5.2], ['em', 21], ['cd', 7.8]), piece(['hp%', 4.7], ['cr', 3.1], ['cd', 7], ['def', 19])]
+    expect(substatTotals(cfg, pieces, ['hp', 'hp%', 'em', 'er', 'cr', 'cd', 'atk%']).map((t) => [t.id, t.value])).toEqual([['cr', 3.1], ['cd', 14.8], ['hp%', 4.7], ['em', 21], ['er', 5.2], ['hp', 239]])
   })
 })

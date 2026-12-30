@@ -4,6 +4,8 @@ export interface GearStat {
   id: string
   /** As the game writes it. HP and HP% have the same label; `percent` tells them apart. */
   label: string
+  /** What players call it, where the full name takes too much room. */
+  short?: string
   percent: boolean
 }
 
@@ -12,6 +14,8 @@ export interface GearConfig {
   slots: { id: string; label: string; mains: string[] }[]
   /** `rolls`: what one roll can give, by the piece's rarity. */
   substats: (GearStat & { rolls: Record<number, number[]> })[]
+  /** The order of a build's totals, most looked at first. Ones that aren't listed come last. */
+  totalsOrder: string[]
   /** Substats on a maxed piece. */
   substatCount: number
   /** `max`: the value on a maxed piece, by rarity. */
@@ -35,6 +39,11 @@ export interface GearConfig {
   adaptive: Record<string, Adaptive>
   /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
   ownNames: string[]
+  /** Where the eyes are in a character's profile art, in pixels from the left and the top of the 1320px high original.
+      `usual` fits nearly everyone; the others are listed by name. */
+  faces: { usual: [number, number]; others: Record<string, [number, number]> }
+  /** Whose profile art is cut off flat at the top. Written by the updater. */
+  cutOff: string[]
   /** How many characters play together. */
   teamSize: number
   /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */

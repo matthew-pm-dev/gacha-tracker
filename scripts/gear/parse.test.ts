@@ -1,5 +1,6 @@
+import { deflateSync } from 'node:zlib'
 import { expect, it } from 'vitest'
-import { charactersOf, goneNames, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
+import { cardTitles, charactersOf, cutAtTop, goneNames, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -17,6 +18,21 @@ it('notices when a known set is gone or has another name', () => {
   const list = (...names: string[]) => names.map((name) => ({ name }))
   expect(goneNames(list('A', 'B'), list('A', 'B', 'C'))).toEqual([])
   expect(goneNames(list('A', 'B'), list('A', 'Bee', 'C'))).toEqual(['B'])
+})
+it('sees whether a picture is cut off flat at the top', () => {
+  const part = (type: string, data: Buffer) => Buffer.concat([Buffer.from([0, 0, 0, data.length]), Buffer.from(type), data, Buffer.alloc(4)])
+  /** One row of pixels that are solid or see-through, saved with one of the PNG's filters. */
+  const png = (solid: number[], filter: number, colors = 6) => {
+    const row = solid.flatMap((on) => [9, 9, 9, on ? 255 : 0])
+    const saved = row.map((v, i) => (v - (i < 4 ? 0 : filter === 1 || filter === 4 ? row[i - 4] : filter === 3 ? row[i - 4] >> 1 : 0)) & 255)
+    const head = Buffer.from([0, 0, 0, solid.length, 0, 0, 0, 1, 8, colors, 0, 0, 0])
+    return Buffer.concat([Buffer.from([137]), Buffer.from('PNG\r\n\x1a\n', 'latin1'), part('IHDR', head), part('IDAT', deflateSync(Buffer.from([filter, ...saved]))), part('IEND', Buffer.alloc(0))])
+  }
+  for (const filter of [0, 1, 2, 3, 4]) {
+    expect(cutAtTop(png([1, 0, 1, 1, 0], filter), 0, 3)).toBe(true)
+    expect(cutAtTop(png([1, 0, 1, 1, 0], filter), 1, 3)).toBe(false) // the first one is out of sight
+  }
+  expect(() => cutAtTop(png([1], 0, 2), 0, 1)).toThrow('RGBA')
 })
 it('stops when a name looks wrong', () => {
   expect(() => setsOf([page('Odd', '{{Artifact Set Infobox\n|flower = [[Link]]\n}}')])).toThrow('Odd')
@@ -39,6 +55,13 @@ it('knows when characters came out and were improved', () => {
   ])
 })
 
+it('finds the namecard of each character by name, or the one set by hand', () => {
+  const titles = ['Somebody: Some Card', 'Nick: Other Card']
+  const byHand = { Nicholas: 'Nick: Other Card', Hero: 'Achievement: Some Deed' }
+  expect([...cardTitles(['Somebody', 'Nicholas', 'Hero', 'Newcomer'], titles, byHand)]).toEqual([
+    ['Somebody', 'Somebody: Some Card'], ['Nicholas', 'Nick: Other Card'], ['Hero', 'Achievement: Some Deed'],
+  ])
+})
 it('reads the versions of one game', () => {
   const file = "export const VERSIONS = {\n  zzz: [\n    ['1.0', '2024-07-04'],\n  ],\n  genshin: [\n    ['1.0', '2020-09-28'], // ~\n    ['Luna I', '2025-09-10'],\n  ],\n}"
   expect(versionsOf(file, 'genshin')).toEqual([['1.0', '2020-09-28'], ['Luna I', '2025-09-10']])

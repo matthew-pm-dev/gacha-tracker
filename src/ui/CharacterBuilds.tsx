@@ -5,8 +5,10 @@ import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadout
 import { tagBuild, tagPieces } from '../db/beta'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
+import { gearArt } from '../games/gear/art'
 import { ElementPicker, LookPicker } from './AdaptiveCharacter'
-import { Portrait } from './CharacterTiles'
+import { withArt } from './artBackground'
+import { Portrait, ProfileArt } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { staysLive } from './betaText'
@@ -89,15 +91,15 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
   const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
   return (
-    <section className="builds" style={elementStyle({ ...character, element: adaptive ? element : character.element })}>
+    <section className="builds character-page" style={elementStyle({ ...character, element: adaptive ? element : character.element })}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
           ← {open ? `${character.name}'s builds` : backTo}
         </button>
       </p>
       {team}
-      <header className={open ? 'character-head small' : 'character-head'}>
-        <Portrait game={game} character={character} />
+      <header {...(open ? { className: 'character-head small' } : withArt('character-head', gearArt(gameId, 'cards', character.name)))}>
+        {!open && gearArt(gameId, 'cards', character.name) && gearArt(gameId, 'profiles', character.name) ? <ProfileArt game={game} name={character.name} /> : <Portrait game={game} character={character} />}
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
           {game.beta && <span className="beta-tag">Beta mode</span>}

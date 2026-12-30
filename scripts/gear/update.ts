@@ -8,7 +8,7 @@ import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { AnnouncedCharacter, GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { ANNOUNCED_BY, introduced, nextAnnounced, type Announcement } from './announced.ts'
-import { announcedDetails, charactersOf, goneNames, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
+import { announcedDetails, cardTitles, charactersOf, cutAtTop, goneNames, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
 
 const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&formatversion=2&'
 const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
@@ -23,10 +23,14 @@ async function wiki<T>(query: Record<string, string>): Promise<T> {
 
 const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))
 
-async function pagesIn(category: string): Promise<WikiPage[]> {
+async function titlesIn(category: string): Promise<string[]> {
   const list = await wiki<{ query: { categorymembers: { title: string }[] } }>({ action: 'query', list: 'categorymembers', cmtitle: `Category:${category}`, cmnamespace: '0', cmlimit: '500' })
+  return list.query.categorymembers.map((m) => m.title)
+}
+
+async function pagesIn(category: string): Promise<WikiPage[]> {
   const pages: WikiPage[] = []
-  for (const titles of chunks(list.query.categorymembers.map((m) => m.title), 40)) {
+  for (const titles of chunks(await titlesIn(category), 40)) {
     const got = await wiki<{ query: { pages: WikiPage[] } }>({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', titles: titles.join('|') })
     pages.push(...got.query.pages)
   }
@@ -60,10 +64,20 @@ const characters = withBuffs(outBy(charactersOf(await pagesIn('Playable Characte
 save('genshin-sets.json', 'artifact sets', sets, 50)
 save('genshin-characters.json', 'characters', characters, 100)
 
+// The namecards for friendship 10, behind the top of a character's page. Two go by another name there. The Traveler has no
+// friendship, so theirs is the achievement card with two stars, for the twins.
+const CARDS_BY_HAND = { Tartaglia: 'Childe: Foul Legacy', 'Arataki Itto': 'Itto: Oni Face', Traveler: 'Achievement: Orbits' }
+const cards = cardTitles(characters.map((c) => c.name), await titlesIn('Character Namecards'), CARDS_BY_HAND)
+for (const c of characters) if (!cards.has(c.name)) console.log(`No namecard yet: ${c.name}`)
+
 // Small copies, already scaled down by the wiki: twice as wide as they're shown, or nearly.
 const SMALL = 48
-const wanted: { file: string; title: string; width: number }[] = [
+const PROFILE = 446
+const wanted: { file: string; title: string; width?: number; profileOf?: string }[] = [
   ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `${name} Icon.png`, width: 160 })),
+  ...[...cards].map(([name, title]) => ({ file: `cards/${gearArtKey(name)}`, title: `Namecard Background ${title.replace(':', '')}.png`, width: 840 })),
+  // Everyone but the Traveler has one. By height: how wide they are differs.
+  ...characters.filter((c) => !(c.name in genshinGear.adaptive)).map(({ name }) => ({ file: `profiles/${gearArtKey(name)}`, title: `${name} Profile.png`, profileOf: name })),
   ...sets.flatMap((s) => Object.values(s.pieces)).map((name) => ({ file: `pieces/${gearArtKey(name)}`, title: `Item ${name}.png`, width: 128 })),
   ...['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'].map((e) => ({ file: `icons/${gearArtKey(e)}`, title: `Element ${e}.png`, width: SMALL })),
   ...['Flower of Life', 'Plume of Death', 'Sands of Eon', 'Goblet of Eonothem', 'Circlet of Logos'].map((s) => ({ file: `icons/${gearArtKey(s)}`, title: `Icon ${s}.png`, width: 64 })),
@@ -73,29 +87,50 @@ const wanted: { file: string; title: string; width: number }[] = [
   ...['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'].map((w) => ({ file: `icons/${gearArtKey(w)}`, title: `Icon ${w}.png`, width: SMALL })),
 ]
 const missing = wanted.filter((w) => !existsSync(new URL(`${w.file}.webp`, ART)))
-for (const folder of ['characters', 'pieces', 'icons']) mkdirSync(new URL(folder, ART), { recursive: true })
+for (const folder of ['characters', 'cards', 'profiles', 'pieces', 'icons']) mkdirSync(new URL(folder, ART), { recursive: true })
 const urls = new Map<string, string>()
 for (const part of chunks(missing, 40)) {
   const got = await wiki<{ query: { pages: { title: string; imageinfo?: { url: string }[] }[] } }>({ action: 'query', prop: 'imageinfo', iiprop: 'url', titles: part.map((w) => `File:${w.title}`).join('|') })
   for (const p of got.query.pages) if (p.imageinfo) urls.set(p.title.slice('File:'.length), p.imageinfo[0].url)
 }
 let saved = 0
+const cutOff = new Set(genshinGear.cutOff)
 for (const part of chunks(missing, 6))
   await Promise.all(
     part.map(async (w) => {
       const url = urls.get(w.title)
       if (!url) return console.log(`No picture yet: ${w.title}`)
-      const small = new URL(url)
-      small.pathname += `/scale-to-width-down/${w.width}`
-      small.searchParams.set('format', 'webp')
-      const r = await fetch(small, { headers: HEADERS, signal: AbortSignal.timeout(60_000) })
-      const data = Buffer.from(await r.arrayBuffer())
-      if (!r.ok || data.toString('latin1', 8, 12) !== 'WEBP') throw new Error(`${w.title}: ${r.status}, not a picture`)
+      const copy = async (format: 'webp' | 'png') => {
+        const small = new URL(url)
+        small.pathname += w.width ? `/scale-to-width-down/${w.width}` : `/scale-to-height-down/${PROFILE}`
+        small.searchParams.set('format', format)
+        const r = await fetch(small, { headers: HEADERS, signal: AbortSignal.timeout(60_000) })
+        if (!r.ok) throw new Error(`${w.title}: ${r.status}`)
+        return Buffer.from(await r.arrayBuffer())
+      }
+      const data = await copy('webp')
+      if (data.toString('latin1', 8, 12) !== 'WEBP') throw new Error(`${w.title}: not a picture`)
+      if (w.profileOf) {
+        // Only what's in sight counts: the box starts 435px left of the face. As a PNG, since Node can't read WebP.
+        const { usual, others } = genshinGear.faces
+        const scale = PROFILE / 1320
+        const [x] = others[w.profileOf] ?? usual
+        const png = await copy('png')
+        let cut = true // also when it can't be read: then it stays inside the box, which is never wrong
+        try {
+          cut = cutAtTop(png, Math.round((x - 435) * scale), Math.round(18 * scale))
+        } catch (e) {
+          console.log(`${w.title}: ${String(e)}`)
+        }
+        if (cut) cutOff.add(w.profileOf)
+        else cutOff.delete(w.profileOf)
+      }
       writeFileSync(new URL(`${w.file}.webp`, ART), data)
       saved++
     }),
   )
 console.log(`pictures: ${saved} new`)
+writeFileSync(new URL('genshin-cutoff.json', LISTS), `${JSON.stringify([...cutOff].sort(), null, 2)}\n`)
 
 // The next patch's characters. Rules in announced.ts.
 const HOYOLAB = 'https://bbs-api-os.hoyolab.com/community/post/wapi/'

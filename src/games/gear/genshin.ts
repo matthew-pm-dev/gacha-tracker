@@ -1,4 +1,5 @@
 import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
+import cutOff from './genshin-cutoff.json' with { type: 'json' }
 import { withUpcoming } from './upcoming.ts'
 
 /** For trying custom sets without one that isn't out: the dev server doesn't know the set named in `.env.local`. */
@@ -25,13 +26,17 @@ export const genshinGear: GearConfig = {
     { id: 'hp%', label: 'HP', percent: true, rolls: { 5: [4.08, 4.66, 5.25, 5.83], 4: [3.26, 3.73, 4.2, 4.66] } },
     { id: 'atk%', label: 'ATK', percent: true, rolls: { 5: [4.08, 4.66, 5.25, 5.83], 4: [3.26, 3.73, 4.2, 4.66] } },
     { id: 'def%', label: 'DEF', percent: true, rolls: { 5: [5.1, 5.83, 6.56, 7.29], 4: [4.08, 4.66, 5.25, 5.83] } },
-    { id: 'em', label: 'Elemental Mastery', percent: false, rolls: { 5: [16.32, 18.65, 20.98, 23.31], 4: [13.06, 14.92, 16.79, 18.65] } },
-    { id: 'er', label: 'Energy Recharge', percent: true, rolls: { 5: [4.53, 5.18, 5.83, 6.48], 4: [3.63, 4.14, 4.66, 5.18] } },
+    { id: 'em', label: 'Elemental Mastery', short: 'EM', percent: false, rolls: { 5: [16.32, 18.65, 20.98, 23.31], 4: [13.06, 14.92, 16.79, 18.65] } },
+    { id: 'er', label: 'Energy Recharge', short: 'ER', percent: true, rolls: { 5: [4.53, 5.18, 5.83, 6.48], 4: [3.63, 4.14, 4.66, 5.18] } },
     { id: 'cr', label: 'CRIT Rate', percent: true, rolls: { 5: [2.72, 3.11, 3.5, 3.89], 4: [2.18, 2.49, 2.8, 3.11] } },
     { id: 'cd', label: 'CRIT DMG', percent: true, rolls: { 5: [5.44, 6.22, 6.99, 7.77], 4: [4.35, 4.97, 5.6, 6.22] } },
   ],
+  totalsOrder: ['cr', 'cd', 'atk%', 'hp%', 'def%', 'em', 'er'],
   substatCount: 4,
   teamSize: 4,
+  // Moved by hand: Vodyanitsa floats upside down, the others stand further to one side.
+  faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1844, 614], 'Yae Miko': [1430, 431] } },
+  cutOff,
   mains: [
     { id: 'hp', label: 'HP', percent: false, max: { 5: 4780, 4: 3571 } },
     { id: 'atk', label: 'ATK', percent: false, max: { 5: 311, 4: 232 } },

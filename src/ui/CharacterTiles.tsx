@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { filterCharacters, type CharacterFilter, type RosterSort } from '../calc/loadouts'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { gearArt } from '../games/gear/art'
@@ -8,6 +8,17 @@ import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 export function Portrait({ game, character: c }: { game: GearGame; character: RosterCharacter }) {
   const src = gearArt(game.gameId, 'characters', c.look ?? c.name)
   return src ? <img className="portrait" src={src} alt="" loading="lazy" /> : <span className="portrait letter">{c.name[0]}</span>
+}
+
+/** The character's profile art, standing in the box at the top of their page with the face level with the name. Hats and hair may
+    stick out above the box, unless the picture itself is cut off there. */
+export function ProfileArt({ game, name }: { game: GearGame; name: string }) {
+  const [x, y] = game.cfg.faces.others[name] ?? game.cfg.faces.usual
+  return (
+    <span className={game.cfg.cutOff.includes(name) ? 'profile-art cut' : 'profile-art'}>
+      <img src={gearArt(game.gameId, 'profiles', name)} alt="" style={{ '--x': x, '--y': y } as CSSProperties} />
+    </span>
+  )
 }
 
 /** `onPin`: with a star that makes them a favorite. `picked`: for choosing several, whether this is one of them. */

@@ -104,7 +104,7 @@ export interface SubstatTotal extends Substat {
   rolls?: number
 }
 
-/** What some substats add up to over all pieces, with their rolls. In the settings' order, without the ones no piece has. */
+/** What some substats add up to over all pieces, with their rolls. In the settings' order for it (`totalsOrder`), without the ones no piece has. */
 export function substatTotals(cfg: GearConfig, pieces: { stars: number; substats: Substat[] }[], ids: string[]): SubstatTotal[] {
   const totals = new Map<string, { tenths: number; rolls?: number }>()
   for (const p of pieces) {
@@ -114,7 +114,8 @@ export function substatTotals(cfg: GearConfig, pieces: { stars: number; substats
       totals.set(s.id, { tenths: sum.tenths + Math.round(s.value * 10), rolls: split && sum.rolls !== undefined ? sum.rolls + split[i] : undefined })
     })
   }
-  return cfg.substats.flatMap(({ id }) => {
+  const order = new Set([...cfg.totalsOrder, ...cfg.substats.map((s) => s.id)])
+  return [...order].flatMap((id) => {
     const t = ids.includes(id) && totals.get(id)
     return t ? [{ id, value: t.tenths / 10, rolls: t.rolls }] : []
   })

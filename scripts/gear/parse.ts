@@ -1,3 +1,4 @@
+import { inflateSync } from 'node:zlib'
 import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 
 export interface WikiPage {
@@ -39,6 +40,30 @@ export function setsOf(pages: WikiPage[], versions: [string, string][] = []): Ge
  * or a corrected name, and saved artifacts have the old one: without it they'd be of an unknown set.
  */
 export const goneNames = (before: Pick<GearSet, 'name'>[], after: Pick<GearSet, 'name'>[]) => before.map((s) => s.name).filter((name) => !after.some((s) => s.name === name))
+
+/** Each character's namecard, by its wiki title ("Mualani: Sharky"). `byHand`: for those it can't find by name. */
+export function cardTitles(names: string[], titles: string[], byHand: Record<string, string>): Map<string, string> {
+  const byOwner = new Map(titles.map((t) => [t.split(':')[0], t]))
+  return new Map(names.flatMap((name) => {
+    const title = byHand[name] ?? byOwner.get(name)
+    return title ? [[name, title] as const] : []
+  }))
+}
+
+/** Whether a picture is cut off flat at its top edge: at least `least` solid pixels in the first row, from column `from` on.
+    Reads only the first row, so there's no row above it to undo the PNG's filters with. */
+export function cutAtTop(png: Buffer, from: number, least: number): boolean {
+  if (png.toString('latin1', 1, 4) !== 'PNG' || png[24] !== 8 || png[25] !== 6 || png[28] !== 0) throw new Error('Not a PNG with 8-bit RGBA')
+  const width = png.readUInt32BE(16)
+  const data: Buffer[] = []
+  for (let at = 8; at < png.length; at += 12 + png.readUInt32BE(at)) if (png.toString('latin1', at + 4, at + 8) === 'IDAT') data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)))
+  const [filter, ...row] = inflateSync(Buffer.concat(data)).subarray(0, 1 + width * 4)
+  // 1 and 4 add the pixel to the left, 3 adds half of it, 0 and 2 nothing.
+  for (let i = 4; i < row.length; i++) row[i] = (row[i] + (filter === 1 || filter === 4 ? row[i - 4] : filter === 3 ? row[i - 4] >> 1 : 0)) & 255
+  let solid = 0
+  for (let x = Math.max(0, from); x < width; x++) if (row[x * 4 + 3] > 60) solid++
+  return solid >= least
+}
 
 /** One field of an infobox, without notes. */
 const field = (text: string, name: string) => new RegExp(`^\\|\\s*${name}\\s*=(.*)$`, 'm').exec(text)?.[1].replace(/<ref.*$/, '').trim() ?? ''

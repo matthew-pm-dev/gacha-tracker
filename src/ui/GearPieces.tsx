@@ -52,17 +52,25 @@ export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFa
   const totals = substatTotals(cfg, pieces, Object.keys(recommended).filter((id) => recommended[id]))
   if (!totals.length) return null
   const count = totalRolls(totals)
+  // Two halves that wrap as a whole: 5 stats go from one line to 3 and 2, never 4 and 1.
+  const half = Math.ceil(totals.length / 2)
   return (
     <div className="build-totals">
       <span className="unit">{count === null ? 'Good substats' : <><strong>{count}</strong> good {count === 1 ? 'substat' : 'substats'}</>}</span>
-      {totals.map((t) => {
-        const stat = cfg.substats.find((s) => s.id === t.id)!
-        return (
-          <span key={t.id} className="unit">
-            <StatIcon game={game} id={t.id} label="" /> {stat.label} <b>{valueText(t.value, stat.percent)}</b> {rolls(t.rolls)}
-          </span>
-        )
-      })}
+      <div className="stats">
+        {[totals.slice(0, half), totals.slice(half)].map((part, i) => (
+          <div key={i}>
+            {part.map((t) => {
+              const stat = cfg.substats.find((s) => s.id === t.id)!
+              return (
+                <span key={t.id} className="unit">
+                  <StatIcon game={game} id={t.id} label="" /> {stat.short ? <span title={stat.label}>{stat.short}</span> : stat.label} <b>{valueText(t.value, stat.percent)}</b> {rolls(t.rolls)}
+                </span>
+              )
+            })}
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

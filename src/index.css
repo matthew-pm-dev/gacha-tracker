@@ -1293,6 +1293,32 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head .portrait { width: 84px; height: 84px; border-radius: 10px; background: color-mix(in srgb, var(--el) 30%, var(--surface)); }
 .character-head .who { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .character-head h2 { margin: 0; font-size: 1.5rem; color: var(--el); }
+/* Their namecard behind everything, darkening gently toward the right edge. Not while saving or equipping (.small): that needs a calm box.
+   The page is kept narrower than others for it: the pictures are 840px wide, and stretched further than this they get soft. */
+.character-page { max-width: 960px; }
+.character-head.art {
+  min-height: 130px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--surface) 18%, transparent) 20%, color-mix(in srgb, var(--surface) 30%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
+    var(--art) center / cover no-repeat;
+}
+/* Their profile art: 1320px high originals, shown 223px high, with the eyes (--x, --y) 74px from the left and 63px from the top.
+   It's placed from the top, so its upper edge stays out of sight when the box gets taller. Behind the text and the button. */
+.character-head.art { isolation: isolate; }
+.profile-art { position: absolute; z-index: -1; inset: -20px 0 0; overflow: hidden; border-radius: 0 0 11px 11px; pointer-events: none; }
+.profile-art.cut { clip-path: inset(20px 0 0 round 11px); }
+.profile-art img {
+  position: absolute; left: calc(74px - var(--x) * 223px / 1320); top: calc(83px - var(--y) * 223px / 1320); height: 223px; max-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); /* some are cut off at the right */
+}
+/* Without one: the portraits are cut off at the bottom, so they stand on the box's edge, whatever wraps beside them. With these sizes the face is level with the name. */
+.character-head.art { position: relative; padding-left: calc(120px + 1.75rem); }
+.character-head.art .portrait { position: absolute; left: 0.9rem; bottom: 0; width: 120px; height: 120px; border-radius: 0; background: none; }
+.character-head.art h2 { color: #fff; } /* the element's color is often the art's too */
+/* An outline: a sleeve or a weapon can be right behind the text. */
+.character-head.art .who { text-shadow: 1px 0 var(--bg), -1px 0 var(--bg), 0 1px var(--bg), 0 -1px var(--bg), 1px 1px var(--bg), -1px 1px var(--bg), 1px -1px var(--bg), -1px -1px var(--bg), 0 2px 4px #000, 0 0 8px var(--bg); }
+.character-head.art .who > span:not([class]) { color: var(--text); font-weight: 600; }
+.character-head.art .share-actions { padding: 0.4rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
 /* The teams they're in, below the header: beside "Add build" it looked like that was for the team. */
 .team-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 1rem; padding: 0.4rem 0.6rem 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .team-links > .muted { flex-basis: 100%; }
@@ -1351,7 +1377,18 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .slot-state, .slot-note { min-height: 1.5em; }
 .piece-slot.open .slot-state { color: var(--accent); font-weight: 600; }
 .piece-slot.open .piece-box { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.build-totals { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 1.1rem; margin-top: 0.6rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+/* The count on the left, the stats centered in the rest, in two halves (GoodSubstats) that go below each other when they don't fit. */
+.build-totals { --between: 0.2rem 1.1rem; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--between); margin-top: 0.6rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.build-totals .stats, .build-totals .stats > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: var(--between); }
+/* Smaller, so that three still fit beside the count, which stays on the left. */
+@container page (max-width: 640px) {
+  .build-totals { --between: 0.2rem 0.8rem; }
+  .build-totals .stats { font-size: 0.85rem; }
+  .build-totals > .unit { text-align: center; }
+  .build-totals strong { display: block; line-height: 1.1; }
+}
+/* Three don't fit: they flow on, as many in a line as there's room for. */
+@container page (max-width: 540px) { .build-totals .stats > div { display: contents; } }
 .build-totals strong { font-size: 1.2em; }
 .build-totals b { color: var(--gear-stars); }
 .build-totals small { color: var(--muted); }
@@ -1363,7 +1400,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box:hover .swap-mark, .piece-box:focus-visible .swap-mark { opacity: 1; }
 /* Without a mouse it's always there, but out of the way. */
 @media (hover: none) { .swap-mark { opacity: 0.6; width: 18px; height: 18px; } .swap-mark svg { width: 12px; } }
-/* Narrower: smaller pieces first, so all five stay in one row, then two or three in a row. */
+/* Narrower: smaller pieces first, then their picture above the stats, so all five stay in one row, then two or three in a row. */
 @container page (max-width: 920px) {
   .piece-box .art { flex-basis: 62px; }
   .piece-box .set-icon { width: 54px; height: 54px; }
@@ -1373,7 +1410,14 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
   .main-stat { inset-inline: 2px; font-size: 0.72rem; }
   .main-stat .stat-icon { width: 11px; height: 11px; }
 }
-@container page (max-width: 720px) { .piece-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+/* The sidebar moves to the top at a window of 810px, and the page goes from about 510 to 760px wide there. This range
+   covers both, so making the window narrower doesn't break the row and put it back together. */
+@container page (min-width: 500.1px) and (max-width: 800px) {
+  .piece-row .piece-box:not(.empty) { flex-direction: column; }
+  .piece-row .piece-box .art { flex: 0 0 76px; }
+  .piece-row .piece-box .subs { flex: 1; justify-content: center; padding: 0.35rem 0.2rem; }
+}
+@container page (max-width: 500px) { .piece-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 
 .piece-box .subs small, .piece-card li small { color: var(--muted); font-size: 0.8em; }
 .good-stat { color: var(--gear-stars); }
