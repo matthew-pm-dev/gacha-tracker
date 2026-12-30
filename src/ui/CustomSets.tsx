@@ -8,7 +8,7 @@ import { deleteCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSe
 import { StylePicker } from './AddSet'
 import { PlaceholderIcon } from './GearPieces'
 import { isKnown, type GearGame } from './gearText'
-import { PickSet, UnknownArtifacts } from './UnknownArtifacts'
+import { ConfirmMove, PickSet, UnknownArtifacts } from './UnknownArtifacts'
 
 /** Manages the player's own artifact sets, for ones the app doesn't have yet. They're added in AddSet.tsx. */
 export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => void }) {
@@ -35,6 +35,8 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
   const [picked, setPicked] = useState<string[]>([])
   /** What's being moved to another set: all of one of theirs, or the picked artifacts of an unknown one. */
   const [moving, setMoving] = useState<CustomSet | 'picked' | null>(null)
+  /** The set they'd go to, while asking about it. */
+  const [target, setTarget] = useState<string | null>(null)
   const movingIds = moving === 'picked' ? picked : moving ? idsOf(moving) : []
   const movingPieces = gear.filter((p) => movingIds.includes(p.id))
   const targets = setsWith(game.sets, movingPieces.map((p) => p.slot)).filter((s) => s !== moving)
@@ -47,6 +49,7 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
     else await mergeCustomSet(gameId, moving, to)
     setPicked([])
     setMoving(null)
+    setTarget(null)
   }
   const removePicked = async () => {
     const n = buildsWith(picked).length
@@ -72,15 +75,16 @@ export function CustomSets({ game, onClose }: { game: GearGame; onClose: () => v
         }}
       >
         <div className="form-head">
-          <h2>{deleting ? `Delete “${deleting.name}”?` : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`} to…` : !draft ? 'Custom sets' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`}${target ? '?' : ' to…'}` : !draft ? 'Custom sets' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
         </div>
-        {moving && (
+        {moving && target && <ConfirmMove game={game} count={movingIds.length} from={oldNames} to={target} gone={moving === 'picked' ? undefined : moving.name} onMove={() => void move(target)} onCancel={() => setTarget(null)} />}
+        {moving && !target && (
           <>
-            {moving !== 'picked' && <p className="hint">All artifacts of “{moving.name}” go to the set you pick, and “{moving.name}” is deleted. A restore point is made first.</p>}
-            <PickSet game={game} sets={targets} likely={likely} onPick={(to) => void move(to)} onCancel={() => setMoving(null)} />
+            {moving !== 'picked' && <p className="hint">All artifacts of “{moving.name}” go to the set you pick, and “{moving.name}” is deleted.</p>}
+            <PickSet game={game} sets={targets} likely={likely} onPick={setTarget} onCancel={() => setMoving(null)} />
           </>
         )}
         {deleting && saves && <DeleteSet count={idsOf(deleting).length} builds={buildsWith(idsOf(deleting))} onDelete={(withPieces) => void remove(deleting, withPieces)} onCancel={() => setDeleting(null)} />}

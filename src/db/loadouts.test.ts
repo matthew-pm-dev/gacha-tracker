@@ -8,7 +8,7 @@ import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
 import type { CustomSet } from '../calc/customsets'
 import { adoptReleased, deleteCustomSet, fillCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from './customsets'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, removePiece, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -316,6 +316,20 @@ describe('custom sets', () => {
     await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
     await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
     expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
+  })
+
+  it('removes a piece from one build only, and puts it back', async () => {
+    await save('Lisa', 'Main', [piece('flower', 'A'), piece('plume', 'A')])
+    await save('Amber', 'One', [piece('flower', 'A')])
+    const lisa = async () => (await builds()).find((l) => l.name === 'Main')!
+    const undo = await removePiece(await lisa(), 'flower')
+    await removePiece(await lisa(), 'plume')
+    expect((await lisa()).pieces).toEqual({})
+    expect((await builds()).find((l) => l.name === 'One')!.pieces).toHaveProperty('flower')
+    expect(await db.gear.count()).toBe(1)
+    await restoreLoadout(undo)
+    expect(Object.keys((await lisa()).pieces)).toEqual(['flower', 'plume'])
+    expect(await db.gear.count()).toBe(2)
   })
 
   it('knows whose builds have an artifact, each character once', async () => {

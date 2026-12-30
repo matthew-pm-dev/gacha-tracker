@@ -7,6 +7,12 @@ it('reads the names of a set, and passes over other pages', () => {
   const box = "{{Artifact Set Infobox\n|flower = Some Flower\n|plume=\n|circlet = Some&shy; Crown <!-- note -->\n|2pcBonus = x\n}}"
   expect(setsOf([page('Some Set', box), page('Artifact', 'text')])).toEqual([{ name: 'Some Set', pieces: { flower: 'Some Flower', circlet: 'Some Crown' } }])
 })
+it('knows how rare a set gets and when it came out', () => {
+  const box = (more: string) => `{{Artifact Set Infobox\n|circlet = Some Crown\n${more}\n}}\n==Change History==\n{{Change History|Luna I}}`
+  const sets = (more: string) => setsOf([page('Some Set', box(more))], [['Luna I', '2025-09-10']])
+  expect(sets('|source4.1 = [[A]]\n|source5.1 = [[A]]\n|source5.2 =')).toMatchObject([{ stars: 5, released: '2025-09-10' }])
+  expect(sets('|source3.1 = [[A]]\n|source4.1 = [[A]]\n|source5.1 = ')).toMatchObject([{ stars: 4 }])
+})
 it('stops when a name looks wrong', () => {
   expect(() => setsOf([page('Odd', '{{Artifact Set Infobox\n|flower = [[Link]]\n}}')])).toThrow('Odd')
 })

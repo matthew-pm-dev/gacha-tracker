@@ -14,7 +14,7 @@ import type { GearScreen } from './useGearScreen'
 import { useUnknownPiece } from './useUnknownPiece'
 
 /** Changes one piece of a build: for one read off the game, or one that's in another build already. */
-export function SwapPiece({ game, character, slot, old, saved, usedIn, build, screen, onUse, onCancel }: {
+export function SwapPiece({ game, character, slot, old, saved, usedIn, build, screen, onUse, onRemove, onCancel }: {
   game: GearGame
   character: string
   slot: string
@@ -25,6 +25,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   build: string
   screen: GearScreen
   onUse: (piece: PieceFacts) => Promise<void>
+  onRemove: () => Promise<void>
   onCancel: () => void
 }) {
   const { work } = screen
@@ -80,7 +81,16 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
       <div className="swap" ref={compare}>
         <div>
           <h3>Now</h3>
-          {old ? <PieceCard game={game} piece={old} used={usedIn(old.id)} here={build} /> : <p className="hint">Nothing in this slot yet.</p>}
+          {old ? (
+            <div className="now-card">
+              <PieceCard game={game} piece={old} used={usedIn(old.id)} here={build} />
+              <button type="button" className="icon" aria-label="Remove it from this build" title="Remove it from this build" onClick={() => void onRemove()}>
+                ✕
+              </button>
+            </div>
+          ) : (
+            <p className="hint">Nothing in this slot yet.</p>
+          )}
         </div>
         <div>
           <h3>New</h3>

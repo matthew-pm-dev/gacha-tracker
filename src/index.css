@@ -1198,6 +1198,8 @@ article.team:hover { border-color: var(--muted); }
 .team-picked .portrait { width: 100%; height: 100%; object-fit: cover; }
 .add-unknown { margin-top: 0.7rem; }
 dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
+/* Stays in sight while the rest scrolls, with the window's own padding around it. */
+dialog.custom-sets .form-head { position: sticky; top: 0; z-index: 1; margin: -1.25rem -1.5rem 0; padding: 1.25rem 1.5rem 0.6rem; background: var(--surface); }
 .custom-sets .hint { margin: 0; }
 .custom-sets .hint.warn { color: var(--warn); }
 .found-piece { margin: 0; overflow-wrap: anywhere; }
@@ -1230,6 +1232,16 @@ dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
 .pick-set span { min-width: 0; overflow-wrap: anywhere; }
 .pick-set small { display: block; }
 .pick-set .set-icon { flex: none; width: 40px; height: 40px; }
+.confirm-move { display: flex; align-items: center; gap: 0.8rem; }
+.confirm-move > div { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.confirm-move div > span { display: flex; align-items: center; gap: 0.6rem; overflow-wrap: anywhere; }
+.confirm-move div > span > :last-child { min-width: 0; }
+.confirm-move small { display: block; }
+.confirm-move .set-icon { flex: none; width: 48px; height: 48px; }
+@media (max-width: 480px) {
+  .confirm-move { flex-direction: column; align-items: stretch; }
+  .confirm-move > span { width: 48px; text-align: center; rotate: 90deg; }
+}
 .custom-sets .why { align-self: center; }
 .set-list .set-icon, .set-styles .set-icon { flex: none; width: 48px; height: 48px; }
 .set-styles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -1379,6 +1391,8 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .swap > div { flex: 0 1 290px; min-width: 0; }
 .swap h3 { margin-top: 0; }
 .swap button { width: 100%; max-width: 290px; margin-top: 0.6rem; }
+.now-card { position: relative; max-width: 290px; }
+.now-card > button.icon { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 1; width: auto; margin: 0; background: var(--bg); }
 .swap-saved { margin-bottom: 1rem; }
 .swap-saved summary { width: fit-content; margin-bottom: 0.7rem; cursor: pointer; color: var(--accent); }
 .swap-search { width: min(22rem, 100%); margin-bottom: 0.7rem; }

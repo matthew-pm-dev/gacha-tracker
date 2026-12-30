@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearSet } from '../games/gear/types'
-import { addSets, checkSet, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
+import { addSets, checkSet, newestSets, placeFor, putSet, readName, readSetName, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -88,4 +88,10 @@ it('suggests the set another one is by now', () => {
   expect(suggestSet(real, { name: 'Working Title' })).toBeUndefined()
   // Only sets that have the slots, except the player's own: those may just not have the name yet.
   expect(setsWith([...real, set('Mine', {})], ['flower', 'plume']).map((s) => s.name)).toEqual(['Song of Made Things', 'Mine'])
+})
+
+it('lists the newest sets first, less rare ones last', () => {
+  const real = (name: string, stars: number, released?: string): GearSet => ({ name, pieces: {}, stars, released })
+  const list = [real('Weak but new', 4, '2030-05-01'), real('Old', 5, '2030-01-01'), real('B', 5, '2030-03-01'), real('A', 5, '2030-03-01'), real('Undated', 5), real('Weak', 4, '2030-01-01'), set('Mine', {}), set('Mine too', {})]
+  expect(newestSets(list).map((s) => s.name)).toEqual(['Mine too', 'Mine', 'Undated', 'A', 'B', 'Old', 'Weak but new', 'Weak'])
 })

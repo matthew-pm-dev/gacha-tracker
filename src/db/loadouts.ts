@@ -76,6 +76,16 @@ export async function deleteLoadout(l: Loadout): Promise<{ loadout: Loadout; pie
   })
 }
 
+/** Empties one slot of a build. Returns what `restoreLoadout` needs to undo it. */
+export async function removePiece(l: Loadout, slot: string): Promise<{ loadout: Loadout; pieces: GearPiece[] }> {
+  return db.transaction('rw', db.loadouts, db.gear, async () => {
+    const pieces = (await db.gear.bulkGet(Object.values(l.pieces))).filter((p) => p !== undefined)
+    await db.loadouts.update(l.id, { pieces: Object.fromEntries(Object.entries(l.pieces).filter(([s]) => s !== slot)), updatedAt: new Date().toISOString() })
+    await dropUnused(l.gameId)
+    return { loadout: l, pieces }
+  })
+}
+
 export async function restoreLoadout({ loadout, pieces }: { loadout: Loadout; pieces: GearPiece[] }) {
   await db.transaction('rw', db.loadouts, db.gear, async () => {
     await db.gear.bulkPut(pieces)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
 import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
@@ -42,7 +42,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   const [open, setOpen] = useState<Open | null>(null)
   const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
-  const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[] } | null>(null)
+  const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[]; slot?: string } | null>(null)
   const all = builds.filter((b) => b.character === character.name)
   const { adaptive } = character
   // Builds saved before the app asked for the element are kept apart until the player says which it is.
@@ -154,6 +154,11 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           build={opened.id}
           screen={screen}
           onCancel={close}
+          onRemove={async () => {
+            const undo = await removePiece(opened, open.slot)
+            close()
+            setDeleted({ ...undo, slot: open.slot })
+          }}
           onUse={(piece) => store({ id: opened.id, name: opened.name }, [...Object.values(piecesOf(opened)).filter((p) => p !== undefined && p.slot !== open.slot).map((p) => factsOf(p!)), piece])}
         />
       )}
@@ -292,7 +297,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
       {deleted && (
         <UndoBar change={deleted} ms={10_000} onClose={() => setDeleted(null)}>
           <span>
-            Deleted: <b>{deleted.loadout.name}</b>
+            {deleted.slot ? `Removed the ${cfg.slots.find((s) => s.id === deleted.slot)?.label} from` : 'Deleted:'} <b>{deleted.loadout.name}</b>
           </span>
           <button
             type="button"

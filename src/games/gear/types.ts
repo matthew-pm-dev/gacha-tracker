@@ -56,6 +56,10 @@ export interface Adaptive {
 export interface GearSet {
   name: string
   pieces: Record<string, string>
+  /** The highest rarity its pieces have. */
+  stars?: number
+  /** The first day of the version it came with. */
+  released?: string
   /** Only on sets the player added: the look of its placeholder pictures. */
   style?: string
 }

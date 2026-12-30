@@ -7,8 +7,14 @@ export interface WikiPage {
 
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet']
 
-/** The sets, with their pieces' names by slot, from the box on each set's page. Some sets only have a circlet. */
-export function setsOf(pages: WikiPage[]): GearSet[] {
+/** The first day of the version a page says something was added in. */
+const firstDay = (text: string, versions: [string, string][]) => {
+  const version = /\{\{Change History\|\s*([^}|]*?)\s*[}|]/.exec(text)?.[1]
+  return versions.find(([v]) => v === version)?.[1]
+}
+
+/** The sets, with their pieces' names by slot, from the box on each set's page. Some sets only have a circlet. `versions`: for when they came out. */
+export function setsOf(pages: WikiPage[], versions: [string, string][] = []): GearSet[] {
   const sets = pages.flatMap((page) => {
     const text = page.revisions?.[0].slots.main.content ?? ''
     if (!/\{\{\s*Artifact Set Infobox/i.test(text)) return []
@@ -20,7 +26,10 @@ export function setsOf(pages: WikiPage[]): GearSet[] {
       pieces[slot] = name
     }
     if (!Object.keys(pieces).length) throw new Error(`No pieces found on ${page.title}`)
-    return [{ name: page.title, pieces }]
+    // Where its pieces come from is listed by rarity: "source5.1", "source4.1".
+    const stars = Math.max(0, ...[...text.matchAll(/^\|\s*source(\d)[.\d]*[ \t]*=[ \t]*\S/gm)].map((m) => Number(m[1])))
+    const day = firstDay(text, versions)
+    return [{ name: page.title, pieces, ...(stars && { stars }), ...(day && { released: day }) }]
   })
   return sets.sort((a, b) => a.name.localeCompare(b.name, 'en'))
 }
@@ -51,7 +60,7 @@ export function withBuffs(list: GearCharacter[], talents: WikiPage[], versions: 
   const buffs = new Map<string, string>()
   for (const page of talents) {
     const text = page.revisions?.[0].slots.main.content ?? ''
-    const start = versions.find(([v]) => v === /\{\{Change History\|\s*([^}|]*?)\s*[}|]/.exec(text)?.[1])?.[1]
+    const start = firstDay(text, versions)
     const name = field(text, 'character')
     if (start && name && start > (buffs.get(name) ?? '')) buffs.set(name, start)
   }

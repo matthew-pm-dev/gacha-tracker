@@ -54,6 +54,10 @@ export function suggestSet(sets: GearSet[], { name, pieces = {} }: { name: strin
   return matchSet(sets, name) ?? sets.find((s) => names.length && names.filter(([slot, n]) => sameName(s.pieces[slot] ?? '', n)).length >= names.length / 2)
 }
 
+/** To pick a set from: the player's own, then the game's with the newest first, and the less rare ones last. One without a day is too new for the updater to have it. */
+export const newestSets = (sets: GearSet[]) =>
+  [...sets.filter((s) => s.style).reverse(), ...sets.filter((s) => !s.style).sort((a, b) => (b.stars ?? 5) - (a.stars ?? 5) || (b.released ?? '9').localeCompare(a.released ?? '9') || a.name.localeCompare(b.name, 'en'))]
+
 const same = (a: string, b: string) => tidy(a).toLowerCase() === tidy(b).toLowerCase()
 
 /**

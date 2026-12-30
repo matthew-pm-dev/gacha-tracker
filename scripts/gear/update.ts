@@ -44,9 +44,9 @@ function save(file: string, what: string, list: object[], least: number) {
   console.log(`${what}: ${list.length}${text === before ? ', nothing new' : ', saved'}`)
 }
 
-const sets = setsOf(await pagesIn('Artifact Sets'))
 const today = new Date().toISOString().slice(0, 10)
 const versions = versionsOf(readFileSync(new URL('../versions.ts', LISTS), 'utf8'), 'genshin')
+const sets = setsOf(await pagesIn('Artifact Sets'), versions)
 const knownCharacters = (JSON.parse(readFileSync(new URL('genshin-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
 const characters = withBuffs(outBy(charactersOf(await pagesIn('Playable Characters')), today, knownCharacters), await pagesIn('Additional Talents'), versions)
 save('genshin-sets.json', 'artifact sets', sets, 50)

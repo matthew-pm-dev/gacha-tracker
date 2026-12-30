@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { suggestSet } from '../calc/customsets'
+import { newestSets, suggestSet } from '../calc/customsets'
 import { ownersOf } from '../calc/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
 import type { GearSet } from '../games/gear/types'
 import { PlaceholderIcon, SetIcon, StatLine } from './GearPieces'
-import type { GearGame } from './gearText'
+import { isKnown, setName, type GearGame } from './gearText'
 
 const plural = (n: number) => (n === 1 ? '1 artifact' : `${n} artifacts`)
 
@@ -130,7 +130,7 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
   )
 }
 
-/** Picks the set to move artifacts to. `likely` comes first, then the player's own. */
+/** Picks the set to move artifacts to. `likely` comes first, then the player's own, then the newest. */
 export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGame; sets: GearSet[]; likely?: GearSet; onPick: (set: string) => void; onCancel: () => void }) {
   const [text, setText] = useState('')
   const box = useRef<HTMLInputElement>(null)
@@ -138,9 +138,9 @@ export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGa
     // On a phone, the keyboard would cover the list.
     if (matchMedia('(pointer: fine)').matches) box.current?.focus()
   }, [])
-  const rank = (s: GearSet) => (s === likely ? 0 : s.style ? 1 : 2)
+  const sorted = [...(likely ? [likely] : []), ...newestSets(sets).filter((s) => s !== likely)]
   const wanted = text.trim().toLowerCase()
-  const shown = sets.filter((s) => [s.name, ...Object.values(s.pieces)].some((n) => n.toLowerCase().includes(wanted))).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, 'en'))
+  const shown = sorted.filter((s) => [s.name, ...Object.values(s.pieces)].some((n) => n.toLowerCase().includes(wanted)))
   return (
     <>
       <input
@@ -172,6 +172,45 @@ export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGa
       <div className="recruit-actions">
         <button type="button" onClick={onCancel}>
           Cancel
+        </button>
+      </div>
+    </>
+  )
+}
+
+/** Asks before moving artifacts: from which sets, and to which. `from`: the names they have now, or had. `gone`: a set of the player's that this deletes. */
+export function ConfirmMove({ game, count, from, to, gone, onMove, onCancel }: { game: GearGame; count: number; from: string[]; to: string; gone?: string; onMove: () => void; onCancel: () => void }) {
+  return (
+    <>
+      <div className="confirm-move">
+        <div>
+          {from.map((set) => (
+            <span key={set}>
+              <SetIcon game={game} set={set} />
+              <span>
+                <b>{setName(game, set)}</b>
+                {!isKnown(game, set) && <small className="muted">was “{set}”</small>}
+              </span>
+            </span>
+          ))}
+        </div>
+        <span aria-label="to">→</span>
+        <div>
+          <span>
+            <SetIcon game={game} set={to} />
+            <b>{to}</b>
+          </span>
+        </div>
+      </div>
+      <p className="hint">
+        {gone && `“${gone}” is deleted once its artifacts are moved. `}The builds with {count === 1 ? 'it' : 'them'} stay as they are. A restore point is made first.
+      </p>
+      <div className="recruit-actions">
+        <button type="button" className="primary" autoFocus onClick={onMove}>
+          Move {plural(count)}
+        </button>
+        <button type="button" onClick={onCancel}>
+          Pick another set
         </button>
       </div>
     </>
