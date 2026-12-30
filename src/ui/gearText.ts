@@ -83,3 +83,6 @@ export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({
 })
 
 export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.', short: 'Reading the artifact again.' }
+
+/** Beta teams only open in beta mode. */
+export const canOpen = (game: GearGame, t: { beta?: boolean }) => !!game.beta || !t.beta

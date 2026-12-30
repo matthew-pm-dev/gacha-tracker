@@ -14,6 +14,8 @@ interface Props {
   byButtons?: boolean
   /** The cards' ids by column, for columns that have nothing to do with each other: a card stays in its own. On narrow screens they can be below each other. */
   columns?: string[][]
+  /** Ids of cards that always come after the others in their column, or before them (`first`). They can't be dragged past those. */
+  group?: { ids: string[]; first: boolean }
 }
 
 /** Moved this far (pixels), a press is a drag and not a click. */
@@ -32,7 +34,7 @@ function moved(ids: string[], id: string, to: number): string[] {
  * The Overview's cards, or a character's builds, which can be dragged into another order: with the mouse from anywhere on the card, on touch
  * screens (where dragging the card scrolls the page) by its handle. The handle also takes the arrow keys.
  */
-export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false, columns }: Props) {
+export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false, columns, group }: Props) {
   const given = columns ?? [cards.map((c) => c.id)]
   const givenKey = JSON.stringify(given)
   // The order while dragging, and after it until the saved order arrives.
@@ -80,6 +82,8 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
   /** With columns: whether they're next to each other. Not seen from the cards, which can all be in one. */
   const sideBySide = () => !!columns && getComputedStyle(grid.current!).gridTemplateColumns.split(' ').length > 1
 
+  const grouped = (next: string[][]) => (group ? next.map((c) => [...c].sort((a, b) => (Number(group.ids.includes(a)) - Number(group.ids.includes(b))) * (group.first ? -1 : 1))) : next)
+
   function press(e: PointerEvent<HTMLElement>, id: string) {
     if ((e.target as Element).closest('input, select')) return // selecting text in a card isn't dragging it
     const onGrip = (e.target as Element).closest('.card-grip')
@@ -89,7 +93,8 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
     const from = { x: e.pageX, y: e.pageY, left: el.offsetLeft, top: el.offsetTop }
     let at = { x: e.clientX, y: e.clientY }
     let now = placed
-    const show = (next: string[][]) => {
+    const show = (to: string[][]) => {
+      const next = grouped(to)
       if (JSON.stringify(next) !== JSON.stringify(now)) setLocal({ columns: (now = next), over: givenKey })
     }
     let started = false
@@ -202,6 +207,8 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
       if (to < 0 || to >= order.length) return
       next = columns ? moveInStack(placed, id, placed.findIndex((c) => c.includes(order[to])), to) : [moved(order, id, to)]
     }
+    next = grouped(next)
+    if (JSON.stringify(next) === orderKey) return
     setLocal({ columns: next, over: givenKey })
     onReorder(next.flat(), next)
   }

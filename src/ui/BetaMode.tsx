@@ -28,7 +28,7 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
         <p>For a beta account that's a copy of your live one.</p>
         <ul>
           <li>
-            <b>On:</b> new artifacts, builds, sets and characters are tagged as beta. Changing a live build saves a beta copy, and the live one stays as it is.
+            <b>On:</b> new artifacts, builds, teams, sets and characters are tagged as beta. Changing a live build or team saves a beta copy, and the live one stays as it is.
           </li>
           <li>
             <b>Off:</b> anything beta is grayed out and can't be equipped or picked. It's all kept for when you turn this back on.
@@ -37,7 +37,7 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
             <b>Saved again while off:</b> a beta artifact you read from the game for another build becomes live.
           </li>
           <li>
-            <b>Changing tags:</b> use the switch on an artifact in a beta build, the button on a whole build, or “Manage beta” for many artifacts. Artifacts in a live build always stay live.
+            <b>Changing tags:</b> use the switch on an artifact in a beta build, the button on a whole build or team, or “Manage beta” for many artifacts. Artifacts in a live build always stay live.
           </li>
           <li>
             <b>When the beta is over:</b> “Manage beta” deletes everything beta at once.
@@ -54,7 +54,7 @@ const ROWS = 60
 /** Tags artifacts by hand, and deletes everything that's tagged. */
 export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => void }) {
   const { gameId } = game
-  const { customSets: sets, betaSince } = useGameSettings(gameId)
+  const { customSets: sets, betaSince, teams } = useGameSettings(gameId)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
   const data = useLiveQuery(async () => {
@@ -69,7 +69,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
   /** Why some weren't tagged. */
   const [refused, setRefused] = useState('')
   const { gear, builds, roster } = data ?? { gear: [], builds: [], roster: [] }
-  const plan = betaPlan({ gear, builds, roster, sets })
+  const plan = betaPlan({ gear, builds, roster, sets, teams })
   const wanted = text.trim().toLowerCase()
   const listed = taggable(gear, show, betaSince)
   const found = listed
@@ -91,7 +91,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
     setRefused(kept.length ? staysLive(kept.length, live) : '')
     setPicked([])
   }
-  const nothing = !plan.pieces.length && !plan.builds.length && !plan.sets.length && !plan.characters.length
+  const nothing = !plan.pieces.length && !plan.builds.length && !plan.sets.length && !plan.characters.length && !plan.teams.length
   const close = () => dialog.current?.close()
   return (
     <dialog ref={dialog} className="custom-sets beta-data" onClose={onClose}>
@@ -106,6 +106,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
           <>
             <ul className="beta-plan">
               {plan.builds.length > 0 && <Going count={plan.builds.length} one="build" names={plan.builds.map((l) => `${ownerOf(l)}: ${l.name}`)} />}
+              {plan.teams.length > 0 && <Going count={plan.teams.length} one="team" names={plan.teams.map((t) => t.name)} />}
               {plan.pieces.length > 0 && <Going count={plan.pieces.length} one="artifact" />}
               {plan.sets.length > 0 && <Going count={plan.sets.length} one="custom set" names={plan.sets.map((s) => s.name)} />}
               {plan.characters.length > 0 && <Going count={plan.characters.length} one="character" names={plan.characters.map((r) => r.character)} />}

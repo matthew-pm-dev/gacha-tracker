@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto'
 import { beforeEach, expect, it } from 'vitest'
 import type { CustomSet } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
-import { deleteBeta, deleteReleasedBeta, setAdvanced, setBetaMode, tagBuild, tagPieces } from './beta'
+import { deleteBeta, deleteReleasedBeta, saveTeam, setAdvanced, setBetaMode, tagBuild, tagPieces, tagTeam } from './beta'
 import { exportData, importData } from './backup'
 import { movePieces } from './customsets'
 import { db } from './db'
@@ -99,6 +99,30 @@ it('deletes all beta data and nothing else, after a restore point', async () => 
   expect((await getGameSetting('genshin', 'customSets')).map((s) => s.name)).toEqual(['C'])
   expect(await getGameSetting('genshin', 'betaMode')).toBe(false)
   expect(await db.snapshots.count()).toBe(1)
+})
+
+it('keeps a live team when it is changed in beta mode, and deletes only beta teams', async () => {
+  const teams = () => getGameSetting('genshin', 'teams')
+  const live = { id: 't', name: 'Main', members: ['Amber'] }
+  expect(await saveTeam('genshin', live, ['Amber'], false)).toBe(false)
+  expect(await saveTeam('genshin', { ...live, members: ['Amber', 'Lisa'] }, ['Lisa'], true)).toBe(true)
+  expect(await saveTeam('genshin', { id: 'n', name: 'New', members: ['Lisa'] }, [], true)).toBe(false)
+  expect((await teams()).map((t) => [t.name, t.members.length, !!t.beta, t.column])).toEqual([['New', 1, true, 0], ['Main', 1, false, 0], ['Main (beta)', 2, true, 1]])
+  await deleteBeta('genshin')
+  expect(await teams()).toEqual([{ ...live, column: 0 }])
+  expect((await db.roster.toArray()).map((r) => r.character)).toEqual(['Amber'])
+})
+
+it('makes the characters of a team live with it', async () => {
+  const team = { id: 't', name: 'Test', members: ['Lisa'] }
+  const lisa = async () => (await db.roster.toArray())[0].beta
+  await saveTeam('genshin', team, ['Lisa'], true)
+  expect(await lisa()).toBe(true)
+  await tagTeam('genshin', team, false)
+  expect(await lisa()).toBeUndefined()
+  expect((await getGameSetting('genshin', 'teams'))[0].beta).toBeUndefined()
+  await tagTeam('genshin', team, true)
+  expect((await getGameSetting('genshin', 'teams'))[0].beta).toBe(true)
 })
 
 it('deletes the beta artifacts of a set that is out, and merges the live ones', async () => {

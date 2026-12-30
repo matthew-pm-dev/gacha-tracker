@@ -9,7 +9,7 @@ import { db } from '../db/db'
 import { mergeReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
 import { getGameSetting, getGlobalSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
-import { inColumns, newTeamName, setMemberElement, type Team } from '../calc/teams'
+import { betaOnTop, inColumns, newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
@@ -17,7 +17,7 @@ import { ManageBeta, BetaSwitch } from './BetaMode'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import { CustomSets } from './CustomSets'
-import type { GearGame, RosterCharacter } from './gearText'
+import { canOpen, type GearGame, type RosterCharacter } from './gearText'
 import { Members, TeamLinks, Teams } from './Teams'
 import { MergeReleased } from './UnknownArtifacts'
 import { useGearScreen } from './useGearScreen'
@@ -79,8 +79,8 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     return adaptive ? { ...c, adaptive, look: rows.get(name)?.look, element: element ?? rows.get(name)?.element } : c
   }
 
-  const teams = data.teams.map((t) => ({ ...t, members: t.members.map(nameOf) }))
-  const team = teams.find((t) => t.id === params.get('team') && character && t.members.includes(character))
+  const teams = (beta ? betaOnTop(data.teams) : data.teams).map((t) => ({ ...t, members: t.members.map(nameOf) }))
+  const team = teams.find((t) => t.id === params.get('team') && canOpen(game, t) && character && t.members.includes(character))
   if (character) {
     const asked = params.get('element')
     const who = find(character, team?.elements?.[character] ?? (asked && cfg.adaptive[character]?.elements.includes(asked) ? asked : undefined))
@@ -91,7 +91,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       if (asked) open(character)
     }
     const hidden = saved.builds.filter((b) => nameOf(b.character) === character && !builds.some((l) => l.id === b.id))
-    const theirs = team ? [] : teams.filter((t) => t.members.includes(character))
+    const theirs = team ? [] : teams.filter((t) => canOpen(game, t) && t.members.includes(character))
     return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
@@ -100,7 +100,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     return { ...find(name), count: own.length, pinned: !!rows.get(name)?.pinned, last: [rows.get(name)?.createdAt ?? '', ...own.map((b) => b.updatedAt)].sort().at(-1)! }
   })
   const pieces = [...data.gear.values()]
-  const hasBeta = [pieces, data.builds, data.roster, data.customSets].some((list) => list.some((x) => x.beta))
+  const hasBeta = [pieces, data.builds, data.roster, data.customSets, data.teams].some((list) => list.some((x) => x.beta))
   const out = advanced && !editSets && !editBeta ? releasedSets(lists.sets, data.customSets, pieces.map((p) => p.set)).find((r) => !later.has(`${gameId} ${r.to.name}`)) : undefined
   // Kept from last time, so the page opens on whichever the player uses.
   const view = (id: typeof data.view, label: string, count: number) => (
@@ -109,7 +109,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     </button>
   )
   return (
-    <section className="builds">
+    <section className={beta ? 'builds beta-mode' : 'builds'}>
       {(roster.length > 0 || teams.length > 0 || advanced) && (
         <div className="loadout-views">
           {(roster.length > 0 || teams.length > 0) && (
@@ -165,7 +165,9 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
 function TeamBar({ game, team, current, find, onOpen }: { game: GearGame; team: Team; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string) => void }) {
   return (
     <nav className="team-bar" aria-label={team.name}>
-      <b>{team.name}</b>
+      <b>
+        {team.name} {team.beta && <span className="beta-tag">Beta</span>}
+      </b>
       <Members game={game} members={team.members.map((m) => find(m, team.elements?.[m]))} current={current} onOpen={(name) => name !== current && onOpen(name)} />
     </nav>
   )

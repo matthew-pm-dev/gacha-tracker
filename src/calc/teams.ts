@@ -1,6 +1,8 @@
 // Teams on the Loadouts tab: characters played together, to go from one to the next while equipping. Only a shortcut to
 // their pages: a team has no builds of its own.
 
+import { betaName } from './beta'
+
 export interface Team {
   id: string
   name: string
@@ -10,6 +12,8 @@ export interface Team {
   elements?: Record<string, string>
   /** Which of the two columns it's in (from 0). Missing on teams saved before columns were separate. */
   column?: number
+  /** Only on the player's beta account (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** The name to suggest: "Team 1", or the next number that's free. */
@@ -46,6 +50,41 @@ export const putTeam = (teams: Team[], team: Team): Team[] => (teams.some((t) =>
 
 /** Sets the element someone has in one team. */
 export const setMemberElement = (teams: Team[], id: string, name: string, element: string): Team[] => teams.map((t) => (t.id === id ? { ...t, elements: { ...t.elements, [name]: element } } : t))
+
+/** For beta mode: beta teams on top of their columns. Only for showing; what's saved is their place without it. For teams from `inColumns`. */
+export const betaOnTop = (teams: Team[]): Team[] => columnsOf(teams).flatMap((c) => [...c.filter((t) => t.beta), ...c.filter((t) => !t.beta)])
+
+/**
+ * Saves an order made while beta teams were on top (`columns`), without losing where they are among the live ones otherwise:
+ * below as many live teams as before. When they change places with each other, they take each other's. New in a column: on top.
+ */
+export function arrangeOnTop(teams: Team[], columns: string[][]): Team[] {
+  const before = columnsOf(inColumns(teams))
+  return arrangeTeams(
+    teams,
+    columnsOf(arrangeTeams(teams, columns)).map((column, c) => {
+      const betas = column.filter((t) => t.beta)
+      const live = column.filter((t) => !t.beta)
+      const stayed = betas.filter((t) => before[c].some((b) => b.id === t.id))
+      const places = [...betas.slice(stayed.length).map(() => 0), ...before[c].flatMap((b, i) => (stayed.some((t) => t.id === b.id) ? [before[c].slice(0, i).filter((t) => !t.beta).length] : []))]
+      const at = (n: number) => betas.filter((_, i) => Math.min(places[i], live.length) === n)
+      return [...live.flatMap((t, n) => [...at(n), t]), ...at(live.length)].map((t) => t.id)
+    }),
+  )
+}
+
+/**
+ * What saving a team stores. In beta mode a new one gets the tag, and changing who's in a live one makes a tagged copy
+ * (`id`), so the live one stays whole. Only renaming a live one doesn't, like with builds.
+ */
+export function teamToSave(teams: Team[], team: Team, beta: boolean, id: string): Team {
+  const old = teams.find((t) => t.id === team.id)
+  if (!beta) return team
+  if (!old) return { ...team, beta }
+  const same = old.members.length === team.members.length && old.members.every((m, i) => m === team.members[i] && old.elements?.[m] === team.elements?.[m])
+  if (old.beta || same) return team
+  return { ...team, id, name: betaName(team.name, teams.map((t) => t.name)), column: undefined, beta }
+}
 
 /** Puts the teams in these columns, in this order. Ones they don't name come last in their own. */
 export function arrangeTeams(teams: Team[], columns: string[][]): Team[] {

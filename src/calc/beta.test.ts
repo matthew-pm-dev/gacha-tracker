@@ -37,11 +37,18 @@ describe('deleting beta data', () => {
       builds: [build('live', 'Ann', ['a', 'b']), build('beta', 'Bob', ['c'], true)],
       roster: [who('Ann', true), who('Bob', true), who('Cid')],
       sets: [set('Used', true), set('Unused', true), set('Other')],
+      teams: [],
     })
     expect(plan.pieces.map((p) => p.id)).toEqual(['a', 'c'])
     expect(plan.builds.map((l) => l.id)).toEqual(['beta'])
     expect(plan.emptied.map((l) => l.id)).toEqual(['live'])
     expect(plan.characters.map((r) => r.character)).toEqual(['Bob'])
     expect(plan.sets.map((s) => s.name)).toEqual(['Unused'])
+  })
+  it('takes beta teams, and keeps characters who are in a live one', () => {
+    const team = (id: string, members: string[], beta?: boolean) => ({ id, name: id, members, beta })
+    const plan = betaPlan({ gear: [], builds: [], roster: [who('Ann', true), who('Bob', true)], sets: [], teams: [team('live', ['Ann']), team('beta', ['Ann', 'Bob'], true)] })
+    expect(plan.teams.map((t) => t.id)).toEqual(['beta'])
+    expect(plan.characters.map((r) => r.character)).toEqual(['Bob'])
   })
 })

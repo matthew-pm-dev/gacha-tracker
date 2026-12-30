@@ -1,12 +1,14 @@
 // Tagging what's only on the player's beta account, and deleting it. What the tag does is in calc/beta.ts.
 import { betaPlan } from '../calc/beta'
 import type { Released } from '../calc/customsets'
+import { inColumns, putTeam, shorterColumn, teamToSave, type Team } from '../calc/teams'
 import { GAMES } from '../games'
 import type { GameId } from '../games/types'
+import { newId } from '../lib/id'
 import { createSnapshot } from './backup'
 import { mergeInto, removePieces } from './customsets'
 import { db } from './db'
-import { dropUnused } from './loadouts'
+import { addToRoster, dropUnused } from './loadouts'
 import { getGameSetting, setGameSetting, setGlobalSetting, updateGameSetting } from './settings'
 import type { Loadout } from './types'
 
@@ -47,18 +49,47 @@ export async function tagBuild(l: Loadout, beta: boolean) {
   })
 }
 
+/** Characters in a live team are wanted on the live account too, so they lose the tag. */
+const makeLive = (gameId: GameId, characters: string[]) => db.roster.where({ gameId }).filter((r) => !!r.beta && characters.includes(r.character)).modify((r) => void delete r.beta)
+
+/** Tags a team, or makes it a live one. */
+export async function tagTeam(gameId: GameId, team: Team, beta: boolean) {
+  await db.transaction('rw', db.settings, db.roster, async () => {
+    await updateGameSetting(gameId, 'teams', (all) => inColumns(all).map((t) => (t.id === team.id ? { ...t, ...tag(beta) } : t)))
+    if (!beta) await makeLive(gameId, team.members)
+  })
+}
+
+/** Saves a team, a new one on top of the shorter column. `add`: members who aren't on the tab yet. Returns whether a live one was left alone for a beta copy. */
+export async function saveTeam(gameId: GameId, team: Team, add: string[], beta: boolean): Promise<boolean> {
+  return db.transaction('rw', db.settings, db.roster, async () => {
+    for (const name of add) await addToRoster(gameId, name, beta)
+    let copied = false
+    await updateGameSetting(gameId, 'teams', (saved) => {
+      const all = inColumns(saved)
+      const next = teamToSave(all, team, beta, newId())
+      copied = next.id !== team.id
+      return putTeam(all, { ...next, column: next.column ?? shorterColumn(all) })
+    })
+    if (!beta) await makeLive(gameId, team.members)
+    return copied
+  })
+}
+
 /** Deletes everything with the tag, after a restore point, and turns beta mode off. */
 export async function deleteBeta(gameId: GameId) {
   await createSnapshot('Before deleting beta data')
   await db.transaction('rw', db.settings, db.loadouts, db.gear, db.roster, async () => {
     const of = { gameId }
-    const [gear, builds, roster, sets] = await Promise.all([db.gear.where(of).toArray(), db.loadouts.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'customSets')])
-    const plan = betaPlan({ gear, builds, roster, sets })
+    const [gear, builds, roster, sets, teams] = await Promise.all([db.gear.where(of).toArray(), db.loadouts.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'teams')])
+    const plan = betaPlan({ gear, builds, roster, sets, teams })
     await db.loadouts.bulkDelete(plan.builds.map((l) => l.id))
     await removePieces(gameId, plan.pieces.map((p) => p.id))
     await db.roster.bulkDelete(plan.characters.map((r) => r.id))
     const gone = new Set(plan.sets.map((s) => s.id))
     await updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => !gone.has(s.id)))
+    // By column first: without one yet, a team's place depends on the others.
+    await updateGameSetting(gameId, 'teams', (all) => inColumns(all).filter((t) => !t.beta))
     await setGameSetting(gameId, 'betaMode', false)
     await setGameSetting(gameId, 'betaSince', null)
   })

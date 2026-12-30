@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addTeams, arrangeTeams, columnsOf, inColumns, moveInStack, moveToColumn, newTeamName, putTeam, restoreTeam, setMemberElement, shorterColumn, toggleMember, type Team } from './teams'
+import { addTeams, arrangeOnTop, arrangeTeams, betaOnTop, columnsOf, inColumns, moveInStack, moveToColumn, newTeamName, putTeam, restoreTeam, setMemberElement, shorterColumn, teamToSave, toggleMember, type Team } from './teams'
 
 const team = (id: string, name = id, members = ['Amber']): Team => ({ id, name, members })
 
@@ -71,6 +71,46 @@ describe('moving a team', () => {
     expect(stack('1', 1, 2)).toEqual(['2', '314'])
     expect(stack('4', 0, 0)).toEqual(['412', '3'])
     expect(stack('2', 1, 3)).toEqual(['1', '342'])
+  })
+})
+
+describe('beta teams on top', () => {
+  // Live 1 2 3 and beta a b in the first column, live 4 and beta c in the second.
+  const at = (id: string, column: number) => ({ ...team(id), column, ...(/[a-z]/.test(id) && { beta: true }) })
+  const saved = [...[...'1a23b'].map((id) => at(id, 0)), ...[...'4c'].map((id) => at(id, 1))]
+  const ids = (teams: Team[]) => columnsOf(teams).map((c) => c.map((t) => t.id).join(''))
+  const arrange = (...columns: string[]) => ids(arrangeOnTop(saved, columns.map((c) => [...c])))
+  it('shows them first in their own column', () => {
+    expect(ids(betaOnTop(saved))).toEqual(['ab123', 'c4'])
+  })
+  it('keeps their places when live teams move', () => {
+    expect(arrange('ab123', 'c4')).toEqual(['1a23b', '4c'])
+    expect(arrange('ab312', 'c4')).toEqual(['3a12b', '4c'])
+    expect(arrange('ab13', 'c24')).toEqual(['1a3b', '2c4'])
+  })
+  it('trades their places when they move among each other', () => {
+    expect(arrange('ba123', 'c4')).toEqual(['1b23a', '4c'])
+  })
+  it('puts one that changes columns on top', () => {
+    expect(arrange('b123', 'ac4')).toEqual(['123b', 'a4c'])
+    expect(arrange('b123', 'ca4')).toEqual(['123b', 'c4a'])
+  })
+})
+
+describe('saving in beta mode', () => {
+  const live = { ...team('a', 'Main', ['Amber', 'Lisa']), column: 1 }
+  const save = (t: Team, beta = true) => teamToSave([live, { ...team('b', 'Test'), beta: true }], t, beta, 'new')
+  it('tags new teams only then', () => {
+    expect(save(team('c')).beta).toBe(true)
+    expect(save(team('c'), false).beta).toBeUndefined()
+  })
+  it('makes a copy when who is in a live one changes', () => {
+    expect(save({ ...live, members: ['Amber'] })).toEqual({ id: 'new', name: 'Main (beta)', members: ['Amber'], column: undefined, beta: true })
+    expect(save({ ...live, members: ['Amber'] }, false)).toEqual({ ...live, members: ['Amber'] })
+  })
+  it('renames a live one, and changes a beta one, without a copy', () => {
+    expect(save({ ...live, name: 'New' })).toEqual({ ...live, name: 'New' })
+    expect(save({ ...team('b', 'Test', ['Lisa']), beta: true }).id).toBe('b')
   })
 })
 

@@ -13,7 +13,7 @@ it('leaves out what advanced features made', () => {
       gear: [piece('real', 'Real'), piece('own', 'Own'), piece('beta', 'Real', true)],
       builds: [mixed, build('beta', 'Bob', { flower: 'real' }, true), build('only own', 'Ann', { flower: 'own' }), build('empty', 'Ann', {})],
       roster: [who('Ann', true), who('Bob', true), who('Cid')],
-      teams: [{ id: '1', name: 'Both', members: ['Bob', 'Cid', 'Not added'] }, { id: '2', name: 'Beta', members: ['Bob'] }],
+      teams: [{ id: '1', name: 'Both', members: ['Bob', 'Cid', 'Not added'] }, { id: '2', name: 'Beta', members: ['Bob'] }, { id: '3', name: 'Tagged', members: ['Cid'], beta: true }],
     },
     new Set(['Real']),
   )

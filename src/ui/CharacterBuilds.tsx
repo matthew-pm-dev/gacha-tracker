@@ -15,6 +15,7 @@ import { staysLive } from './betaText'
 import { canUse, elementStyle, isKnown, pieceName, setName, type GearGame, type RosterCharacter } from './gearText'
 import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
+import { refuse } from './refuse'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
 import { SortableCards } from './SortableCards'
@@ -91,7 +92,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const card = gearArt(gameId, 'cards', character.name)
   const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
   return (
-    <section className="builds character-page" style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name] } as CSSProperties}>
+    <section className={`builds character-page${game.beta ? ' beta-mode' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name] } as CSSProperties}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
           ← {open ? `${character.name}'s builds` : backTo}
@@ -102,7 +103,6 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         {card && gearArt(gameId, 'profiles', character.name) ? <ProfileArt game={game} name={character.name} /> : <Portrait game={game} character={character} />}
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
-          {game.beta && <span className="beta-tag">Beta mode</span>}
           {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
           {!open && character.upcoming && (
             <p className="upcoming-note">
@@ -207,6 +207,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         <SortableCards
           className="build-list"
           onReorder={(ids) => void orderLoadouts(ids)}
+          group={{ ids: own.filter((b) => b.beta).map((b) => b.id), first: !!game.beta }}
           cards={own.map((b) => {
             const pieces = piecesOf(b)
             const have = Object.values(pieces).filter((p) => p !== undefined)
@@ -258,11 +259,11 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                 <div className="piece-row">
                   {cfg.slots.map(({ id: slot, label }) => {
                     const piece = pieces[slot]
-                    const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
+                    const click = (el: HTMLElement) => (off ? refuse(el, 'Turn on beta mode to change beta builds.') : start({ kind: 'swap', id: b.id, slot }, false))
                     return piece ? (
-                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} onTag={b.beta && !off ? () => tag(piece) : undefined} />
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={click} onTag={b.beta && !off ? () => tag(piece) : undefined} />
                     ) : (
-                      <EmptySlot key={slot} game={game} slot={slot} onClick={off ? undefined : swap}>
+                      <EmptySlot key={slot} game={game} slot={slot} onClick={click}>
                         {off ? label : `Add ${label}`}
                       </EmptySlot>
                     )

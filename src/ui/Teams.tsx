@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
-import { arrangeTeams, columnsOf, inColumns, putTeam, restoreTeam, shorterColumn, toggleMember, type Team } from '../calc/teams'
-import { addToRoster } from '../db/loadouts'
+import { arrangeOnTop, arrangeTeams, columnsOf, inColumns, restoreTeam, toggleMember, type Team } from '../calc/teams'
+import { saveTeam, tagTeam } from '../db/beta'
 import { setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
 import { CharacterFilters, CharacterTile, Portrait, SortPicker } from './CharacterTiles'
 import { SortableCards } from './SortableCards'
-import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
+import { canOpen, elementStyle, type GearGame, type RosterCharacter } from './gearText'
+import { setNotice } from './notices'
+import { refuse } from './refuse'
 import { UndoBar } from './UndoBar'
 
 type Listed = RosterCharacter & { count: number; pinned: boolean; last: string }
@@ -22,25 +24,41 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
         className="teams"
         byButtons
         columns={columnsOf(teams).map((c) => c.map((t) => t.id))}
-        onReorder={(_, columns) => void change((all) => arrangeTeams(all, columns))}
+        onReorder={(_, columns) => void change((all) => (game.beta ? arrangeOnTop : arrangeTeams)(all, columns))}
+        group={game.beta ? { ids: teams.filter((t) => t.beta).map((t) => t.id), first: true } : undefined}
         cards={teams.map((t) => ({
           id: t.id,
           name: t.name,
           card: (
             // Anywhere but on a button opens the first member. With the keyboard, that's their own button.
-            <article className="team" onClick={(e) => !(e.target as Element).closest('button') && t.members[0] && onOpen(t.members[0], t.id)}>
+            <article className={teamClass(game, t)} onClick={(e) => {
+                if ((e.target as Element).closest('button:not([aria-disabled])')) return
+                // With the dots, which are beside the box.
+                if (!canOpen(game, t)) refuse(e.currentTarget.closest<HTMLElement>('.card-slot')!, 'Turn on beta mode to open beta teams.')
+                else if (t.members[0]) onOpen(t.members[0], t.id)
+              }}>
               <div className="team-head">
-                <b>{t.name}</b>
+                <div className="team-name">
+                  <b>{t.name}</b> {t.beta && <span className="beta-tag" title={game.beta ? undefined : 'Turn on beta mode to change it'}>Beta</span>}
+                </div>
                 <div className="team-buttons">
-                  <button type="button" className="link" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
-                    Edit
-                  </button>
+                  {(game.beta || t.beta) && (
+                    <button type="button" className="link" aria-label={t.beta ? `Make ${t.name} live` : `Tag ${t.name} as beta`} onClick={() => void tagTeam(game.gameId, t, !t.beta)}>
+                      {t.beta ? 'Make live' : 'Tag as beta'}
+                    </button>
+                  )}
+                  {/* While beta mode is off, a beta team can only be moved, made live or deleted. */}
+                  {(game.beta || !t.beta) && (
+                    <button type="button" className="link" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
+                      Edit
+                    </button>
+                  )}
                   <button type="button" className="link danger" aria-label={`Delete ${t.name}`} onClick={() => setDeleting(t)}>
                     Delete
                   </button>
                 </div>
               </div>
-              <Members game={game} members={t.members.map((m) => find(m, t.elements?.[m]))} onOpen={(name) => onOpen(name, t.id)} />
+              <Members game={game} members={t.members.map((m) => find(m, t.elements?.[m]))} onOpen={canOpen(game, t) ? (name) => onOpen(name, t.id) : undefined} />
             </article>
           ),
         }))}
@@ -54,8 +72,8 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
           find={find}
           onClose={() => setEditing(null)}
           onSave={async (team) => {
-            for (const name of team.members) if (!roster.some((r) => r.name === name)) await addToRoster(game.gameId, name, game.beta)
-            await change((all) => putTeam(all, { column: shorterColumn(teams), ...team }))
+            const copied = await saveTeam(game.gameId, team, team.members.filter((name) => !roster.some((r) => r.name === name)), !!game.beta)
+            if (copied) setNotice('Saved as a beta copy. The live team is unchanged.')
             setEditing(null)
           }}
           onDelete={() => setDeleting(editing)}
@@ -98,6 +116,9 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
   )
 }
 
+/** Like builds: beta ones have a tint, and are gray while beta mode is off. */
+const teamClass = (game: GearGame, t: Team) => `team${t.beta ? ' beta' : ''}${canOpen(game, t) ? '' : ' off'}`
+
 /** More teams than this are behind a button, so they stay on one line or two. */
 const LINKS = 4
 
@@ -109,7 +130,7 @@ export function TeamLinks({ game, teams, current, find, onOpen }: { game: GearGa
     <nav className="team-links" aria-label="Teams">
       <span className="muted small">Teams</span>
       {shown.map((t) => (
-        <button key={t.id} type="button" title={`${t.name}: ${t.members.join(', ')}`} onClick={() => onOpen(t.id)}>
+        <button key={t.id} type="button" className={t.beta ? 'beta' : undefined} title={`${t.name}${t.beta ? ' (beta)' : ''}: ${t.members.join(', ')}`} onClick={() => onOpen(t.id)}>
           <span className="name">{t.name}</span>
           {t.members.filter((m) => m !== current).map((m) => {
             const c = find(m, t.elements?.[m])
@@ -130,12 +151,12 @@ export function TeamLinks({ game, teams, current, find, onOpen }: { game: GearGa
   )
 }
 
-/** The team's members side by side. `current`: whose page is open. */
-export function Members({ game, members, current, onOpen }: { game: GearGame; members: RosterCharacter[]; current?: string; onOpen: (name: string) => void }) {
+/** The team's members side by side. `current`: whose page is open. Without `onOpen`, they can't be opened. */
+export function Members({ game, members, current, onOpen }: { game: GearGame; members: RosterCharacter[]; current?: string; onOpen?: (name: string) => void }) {
   return (
     <div className="members" style={{ gridTemplateColumns: `repeat(${game.cfg.teamSize}, minmax(0, 1fr))` }}>
       {members.map((c) => (
-        <button key={c.name} type="button" style={elementStyle(c)} aria-current={c.name === current ? 'true' : undefined} onClick={() => onOpen(c.name)}>
+        <button key={c.name} type="button" style={elementStyle(c)} aria-current={c.name === current ? 'true' : undefined} aria-disabled={!onOpen || undefined} onClick={() => onOpen?.(c.name)}>
           <Portrait game={game} character={c} />
           <span>{c.name}</span>
         </button>

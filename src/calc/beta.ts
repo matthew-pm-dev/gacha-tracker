@@ -2,6 +2,7 @@
 // and goes all at once when the beta is over.
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import type { CustomSet } from './customsets'
+import type { Team } from './teams'
 
 /** The name of a live build's copy for the beta. */
 export function betaName(name: string, taken: string[]): string {
@@ -24,13 +25,14 @@ export interface BetaData {
   builds: Loadout[]
   roster: RosterEntry[]
   sets: CustomSet[]
+  teams: Team[]
 }
 
 /**
  * What deleting the beta data takes away. `emptied`: live builds that lose artifacts, because the player tagged those by
- * hand. A tagged set stays while a live build has artifacts of it that aren't tagged, and a character while they have a live build.
+ * hand. A tagged set stays while a live build has artifacts of it that aren't tagged, and a character while they have a live build or are in a live team.
  */
-export function betaPlan({ gear, builds, roster, sets }: BetaData) {
+export function betaPlan({ gear, builds, roster, sets, teams }: BetaData) {
   const pieces = gear.filter((p) => p.beta)
   const gone = new Set(pieces.map((p) => p.id))
   const live = builds.filter((l) => !l.beta)
@@ -39,7 +41,8 @@ export function betaPlan({ gear, builds, roster, sets }: BetaData) {
     pieces,
     builds: builds.filter((l) => l.beta),
     sets: sets.filter((s) => s.beta && !gear.some((p) => p.set === s.name && !p.beta && kept.has(p.id))),
-    characters: roster.filter((r) => r.beta && !live.some((l) => l.character === r.character)),
+    characters: roster.filter((r) => r.beta && !live.some((l) => l.character === r.character) && !teams.some((t) => !t.beta && t.members.includes(r.character))),
+    teams: teams.filter((t) => t.beta),
     emptied: live.filter((l) => Object.values(l.pieces).some((id) => gone.has(id))),
   }
 }

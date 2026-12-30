@@ -226,7 +226,7 @@ function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; o
 }
 
 /** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. */
-export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void; onTag?: () => Promise<void> }) {
+export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: (el: HTMLElement) => void; onTag?: () => Promise<void> }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const { main, subs } = stats(game, piece)
   const open = (el: HTMLElement) => {
@@ -240,9 +240,9 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
       type="button"
       className={canUse(game, piece) ? 'piece-box' : 'piece-box unknown'}
       aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
-      onClick={() => {
+      onClick={(e) => {
         setAt(null)
-        onClick?.()
+        onClick?.(e.currentTarget)
       }}
       onPointerEnter={(e) => e.pointerType === 'mouse' && open(e.currentTarget)}
       onPointerLeave={() => setAt(null)}
@@ -292,7 +292,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
 }
 
 /** A slot without a piece. */
-export function EmptySlot({ game, slot, children, onClick }: { game: GearGame; slot: string; children: ReactNode; onClick?: () => void }) {
+export function EmptySlot({ game, slot, children, onClick }: { game: GearGame; slot: string; children: ReactNode; onClick?: (el: HTMLElement) => void }) {
   const inside = (
     <>
       <img src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" />
@@ -301,7 +301,7 @@ export function EmptySlot({ game, slot, children, onClick }: { game: GearGame; s
   )
   const look = 'piece-box empty'
   return onClick ? (
-    <button type="button" className={look} onClick={onClick}>
+    <button type="button" className={look} onClick={(e) => onClick(e.currentTarget)}>
       {inside}
     </button>
   ) : (
