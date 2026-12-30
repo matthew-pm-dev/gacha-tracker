@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
-import { orderTeams, putTeam, restoreTeam, toggleMember, type Team } from '../calc/teams'
+import { arrangeTeams, columnsOf, inColumns, putTeam, restoreTeam, shorterColumn, toggleMember, type Team } from '../calc/teams'
 import { addToRoster } from '../db/loadouts'
 import { setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
 import { CharacterFilters, CharacterTile, Portrait, SortPicker } from './CharacterTiles'
@@ -13,15 +13,16 @@ type Listed = RosterCharacter & { count: number; pinned: boolean; last: string }
 /** The player's teams. A click on anyone opens their builds, with the rest of the team one click away. `editing`: the team in the editor, which can be a new one. */
 export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }: { game: GearGame; teams: Team[]; editing: Team | null; setEditing: (team: Team | null) => void; roster: Listed[]; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string, team: string) => void }) {
   const [deleted, setDeleted] = useState<{ team: Team; at: number } | null>(null)
-  const change = (to: (teams: Team[]) => Team[]) => updateGameSetting(game.gameId, 'teams', to)
+  const [deleting, setDeleting] = useState<Team | null>(null)
+  const change = (to: (teams: Team[]) => Team[]) => updateGameSetting(game.gameId, 'teams', (all) => to(inColumns(all)))
   return (
     <>
       {!teams.length && <p>Group the characters you play together. Opening one of them then keeps the others one click away, to equip the whole team in a row.</p>}
       <SortableCards
         className="teams"
         byButtons
-        swap
-        onReorder={(ids) => void change((all) => orderTeams(all, ids))}
+        columns={columnsOf(teams).map((c) => c.map((t) => t.id))}
+        onReorder={(_, columns) => void change((all) => arrangeTeams(all, columns))}
         cards={teams.map((t) => ({
           id: t.id,
           name: t.name,
@@ -30,9 +31,14 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
             <article className="team" onClick={(e) => !(e.target as Element).closest('button') && t.members[0] && onOpen(t.members[0], t.id)}>
               <div className="team-head">
                 <b>{t.name}</b>
-                <button type="button" className="link" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
-                  Edit
-                </button>
+                <div className="team-buttons">
+                  <button type="button" className="link" aria-label={`Edit ${t.name}`} onClick={() => setEditing(t)}>
+                    Edit
+                  </button>
+                  <button type="button" className="link danger" aria-label={`Delete ${t.name}`} onClick={() => setDeleting(t)}>
+                    Delete
+                  </button>
+                </div>
               </div>
               <Members game={game} members={t.members.map((m) => find(m, t.elements?.[m]))} onOpen={(name) => onOpen(name, t.id)} />
             </article>
@@ -49,12 +55,24 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
           onClose={() => setEditing(null)}
           onSave={async (team) => {
             for (const name of team.members) if (!roster.some((r) => r.name === name)) await addToRoster(game.gameId, name, game.beta)
-            await change((all) => putTeam(all, team))
+            await change((all) => putTeam(all, { column: shorterColumn(teams), ...team }))
             setEditing(null)
           }}
+          onDelete={() => setDeleting(editing)}
+        />
+      )}
+      {deleting && (
+        <DeleteTeam
+          team={deleting}
+          onClose={() => setDeleting(null)}
           onDelete={async () => {
-            await change((all) => all.filter((t) => t.id !== editing.id))
-            setDeleted({ team: editing, at: teams.findIndex((t) => t.id === editing.id) })
+            let at = 0
+            await change((all) => {
+              at = all.findIndex((t) => t.id === deleting.id)
+              return all.filter((t) => t.id !== deleting.id)
+            })
+            setDeleted({ team: deleting, at })
+            setDeleting(null)
             setEditing(null)
           }}
         />
@@ -126,6 +144,33 @@ export function Members({ game, members, current, onOpen }: { game: GearGame; me
   )
 }
 
+/** Asks before deleting a team, from its box or the editor. */
+function DeleteTeam({ team, onDelete, onClose }: { team: Team; onDelete: () => Promise<void>; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  // Opening the dialog focuses its first button, which would be the one that deletes.
+  const cancel = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+    cancel.current?.focus()
+  }, [])
+  return (
+    <dialog ref={dialog} className="name-build" onClose={onClose}>
+      <div className="purchase-form">
+        <h2>Delete {team.name}?</h2>
+        <p>Only the team goes: {team.members.join(', ')} and their builds stay.</p>
+        <div className="recruit-actions">
+          <button type="button" className="danger" onClick={() => void onDelete()}>
+            Delete
+          </button>
+          <button ref={cancel} type="button" onClick={() => dialog.current?.close()}>
+            Cancel
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
 function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }: {
   game: GearGame
   team: Team
@@ -133,7 +178,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
   roster: Listed[]
   find: (name: string, element?: string) => RosterCharacter
   onSave: (team: Team) => Promise<void>
-  onDelete: () => Promise<void>
+  onDelete: () => void
   onClose: () => void
 }) {
   const size = game.cfg.teamSize
@@ -231,8 +276,8 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
             Cancel
           </button>
           {!isNew && (
-            <button type="button" className="danger" onClick={() => void onDelete()}>
-              Delete team
+            <button type="button" className="danger" onClick={onDelete}>
+              Delete team…
             </button>
           )}
         </div>

@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { cardsPerRow, swapPlaces } from '../calc/eventcards'
+import { cardsPerRow } from '../calc/eventcards'
+import { moveInStack, moveToColumn } from '../calc/teams'
 
 interface Props {
   cards: { id: string; name: string; card: ReactNode }[]
-  onReorder: (ids: string[]) => void
+  /** `columns`: the same by column, for cards that have those. */
+  onReorder: (ids: string[], columns: string[][]) => void
   /** How they're laid out: the Overview's grid, or one below the other. */
   className?: string
   /** Small cards that are only a button: dragged from anywhere, also on touch screens, and moved with the arrow keys on the button itself. */
   noGrip?: boolean
   /** The mouse can also drag a card by the buttons in it, for cards that are mostly buttons. */
   byButtons?: boolean
-  /** A dragged card trades places with the one it's dropped on, instead of moving all those between. */
-  swap?: boolean
+  /** The cards' ids by column, for columns that have nothing to do with each other: a card stays in its own. On narrow screens they can be below each other. */
+  columns?: string[][]
 }
 
 /** Moved this far (pixels), a press is a drag and not a click. */
@@ -30,16 +32,17 @@ function moved(ids: string[], id: string, to: number): string[] {
  * The Overview's cards, or a character's builds, which can be dragged into another order: with the mouse from anywhere on the card, on touch
  * screens (where dragging the card scrolls the page) by its handle. The handle also takes the arrow keys.
  */
-export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false, swap = false }: Props) {
-  const given = cards.map((c) => c.id)
-  const givenKey = given.join()
+export function SortableCards({ cards, onReorder, className = 'game-cards', noGrip = false, byButtons = false, columns }: Props) {
+  const given = columns ?? [cards.map((c) => c.id)]
+  const givenKey = JSON.stringify(given)
   // The order while dragging, and after it until the saved order arrives.
-  const [local, setLocal] = useState<{ ids: string[]; over: string } | null>(null)
+  const [local, setLocal] = useState<{ columns: string[][]; over: string } | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   // The saved order changed: done with ours, or a later reset to the order before the drag would bring it back.
   if (local && local.over !== givenKey) setLocal(null)
-  const order = local?.over === givenKey ? local.ids : given
-  const orderKey = order.join()
+  const placed = local?.over === givenKey ? local.columns : given
+  const order = placed.flat()
+  const orderKey = JSON.stringify(placed)
 
   const grid = useRef<HTMLDivElement>(null)
   const slots = useRef(new Map<string, HTMLElement>())
@@ -74,14 +77,21 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
     follow.current?.place()
   })
 
+  /** With columns: whether they're next to each other. Not seen from the cards, which can all be in one. */
+  const sideBySide = () => !!columns && getComputedStyle(grid.current!).gridTemplateColumns.split(' ').length > 1
+
   function press(e: PointerEvent<HTMLElement>, id: string) {
+    if ((e.target as Element).closest('input, select')) return // selecting text in a card isn't dragging it
     const onGrip = (e.target as Element).closest('.card-grip')
     if (cards.length < 2 || e.button !== 0 || stop.current || (!onGrip && !noGrip && (e.pointerType !== 'mouse' || (!byButtons && (e.target as Element).closest('button'))))) return
     const el = slots.current.get(id)!
     const pointer = e.pointerId
     const from = { x: e.pageX, y: e.pageY, left: el.offsetLeft, top: el.offsetTop }
     let at = { x: e.clientX, y: e.clientY }
-    let ids = order
+    let now = placed
+    const show = (next: string[][]) => {
+      if (JSON.stringify(next) !== JSON.stringify(now)) setLocal({ columns: (now = next), over: givenKey })
+    }
     let started = false
     let frame = 0
 
@@ -95,15 +105,24 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
       const box = grid.current!.getBoundingClientRect()
       const x = at.x - box.left + grid.current!.offsetLeft
       const y = at.y - box.top + grid.current!.offsetTop
+      if (sideBySide()) {
+        const c = Math.max(0, Math.min(now.length - 1, Math.floor(((at.x - box.left) / box.width) * now.length)))
+        const bottom = (s: HTMLElement) => s.offsetTop + s.offsetHeight
+        const over = now[c].findIndex((o) => y >= slots.current.get(o)!.offsetTop && y <= bottom(slots.current.get(o)!))
+        const last = now[c].at(-1)
+        const below = last === undefined || y > bottom(slots.current.get(last)!)
+        // From the places before the drag: what it only passed on the way goes back to its own.
+        if (over >= 0 ? now[c][over] !== id : below && last !== id) show(moveToColumn(placed, id, c, over >= 0 ? over : now[c].length - (now[c].includes(id) ? 1 : 0)))
+        return
+      }
+      const ids = now.flat()
       const column = [...slots.current.values()].every((s) => s.offsetLeft === el.offsetLeft)
       for (const [other, slot] of slots.current) {
         if (other === id || x < slot.offsetLeft || x > slot.offsetLeft + slot.offsetWidth || y < slot.offsetTop || y > slot.offsetTop + slot.offsetHeight) continue
         // Past a taller one only once the pointer would be on the dragged card's new place, or the two keep trading places.
         const down = ids.indexOf(other) > ids.indexOf(id)
         if (column && (down ? y < slot.offsetTop + slot.offsetHeight - el.offsetHeight : y > slot.offsetTop + el.offsetHeight)) break
-        // Trading is from the order before the drag: cards only passed on the way go back to their own places.
-        const next = swap ? swapPlaces(order, id, ids.indexOf(other)) : moved(ids, id, ids.indexOf(other))
-        if (next.join() !== ids.join()) setLocal({ ids: (ids = next), over: givenKey })
+        show(columns ? moveInStack(placed, id, now.findIndex((c) => c.includes(other)), ids.indexOf(other)) : [moved(ids, id, ids.indexOf(other))])
         break
       }
     }
@@ -141,7 +160,7 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
       el.style.transform = ''
       if (!still()) el.animate([{ transform: lifted }, { transform: 'none' }], { duration: 160, easing: 'ease-out' })
       setDragging(null)
-      if (save && ids.join() !== givenKey) onReorder(ids)
+      if (save && JSON.stringify(now) !== givenKey) onReorder(now.flat(), now)
       else setLocal(null)
       // Letting go of a card isn't a click on it.
       const noClick = (c: MouseEvent) => {
@@ -168,13 +187,29 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
 
   function onGripKey(e: KeyboardEvent, id: string) {
     const by = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0
-    const to = order.indexOf(id) + by
     if (!by || dragging) return
     e.preventDefault()
-    if (to < 0 || to >= order.length) return
-    const ids = moved(order, id, to)
-    setLocal({ ids, over: givenKey })
-    onReorder(ids)
+    let next: string[][]
+    if (sideBySide()) {
+      const column = placed.findIndex((c) => c.includes(id))
+      const row = placed[column].indexOf(id)
+      const sideways = e.key === 'ArrowLeft' || e.key === 'ArrowRight'
+      const to = placed[column + (sideways ? by : 0)]
+      if (!to || (!sideways && !to[row + by])) return
+      next = moveToColumn(placed, id, placed.indexOf(to), sideways ? Math.min(row, to.length) : row + by)
+    } else {
+      const to = order.indexOf(id) + by
+      if (to < 0 || to >= order.length) return
+      next = columns ? moveInStack(placed, id, placed.findIndex((c) => c.includes(order[to])), to) : [moved(order, id, to)]
+    }
+    setLocal({ columns: next, over: givenKey })
+    onReorder(next.flat(), next)
+  }
+
+  /** Its place among the columns. Which applies, this or the order, is in index.css. */
+  const placeOf = (id: string) => {
+    const column = placed.findIndex((c) => c.includes(id))
+    return { '--column': column + 1, '--row': placed[column]?.indexOf(id) + 1 }
   }
 
   return (
@@ -189,7 +224,7 @@ export function SortableCards({ cards, onReorder, className = 'game-cards', noGr
             return () => void slots.current.delete(id)
           }}
           className={`card-slot${dragging === id ? ' dragged' : ''}`}
-          style={{ order: order.indexOf(id) }}
+          style={{ order: order.indexOf(id), ...(columns && placeOf(id)) } as CSSProperties}
           onPointerDown={(e) => press(e, id)}
           onDragStart={(e) => e.preventDefault()}
           onKeyDown={noGrip ? (e) => onGripKey(e, id) : undefined}

@@ -46,7 +46,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
 }) {
   const { gameId, cfg } = base
   const [open, setOpen] = useState<Open | null>(null)
-  const [naming, setNaming] = useState<{ build: Loadout; duplicate: boolean } | null>(null)
+  const [naming, setNaming] = useState<Loadout | null>(null)
   const [shared, setShared] = useState<SharedChange[]>([])
   const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[]; slot?: string } | null>(null)
   const all = builds.filter((b) => b.character === character.name)
@@ -217,12 +217,14 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
               <article className={`build${b.beta ? ' beta' : ''}${off ? ' off' : ''}`}>
                 <div className="build-head">
                   <div>
-                    <b>{b.name}</b>
-                    <button type="button" className="icon rename" aria-label={`${adaptive ? 'Change name or element of' : 'Rename'} ${b.name}`} title={adaptive ? 'Name and element' : 'Rename'} onClick={() => setNaming({ build: b, duplicate: false })}>
-                      <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5" />
-                      </svg>
-                    </button>
+                    <BuildName
+                      build={b}
+                      elements={adaptive?.elements}
+                      onSave={async (name, e) => {
+                        await renameLoadout(b, name, e)
+                        if (e && !character.element) await onElement(e)
+                      }}
+                    />
                     {b.beta && <span className="beta-tag">Beta</span>}
                     <small>
                       {setCounts(have.map((p) => ({ set: setName(game, p.set) }))).map(([set, n]) => `${n} ${set}`).join(' + ')}
@@ -240,7 +242,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                         Edit
                       </button>
                     )}
-                    <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
+                    <button type="button" onClick={() => setNaming(b)}>
                       Duplicate
                     </button>
                     {(game.beta || b.beta) && (
@@ -294,18 +296,17 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
 
       {naming && (
         <NameBuild
-          title={naming.duplicate ? `Duplicate “${naming.build.name}”` : adaptive ? 'Name and element' : 'Rename build'}
-          button={naming.duplicate ? 'Duplicate' : adaptive ? 'Save' : 'Rename'}
+          title={`Duplicate “${naming.name}”`}
           nameFor={(e) => {
             const taken = all.filter((b) => b.element === e).map((b) => b.name)
-            if (naming.duplicate && game.beta && !naming.build.beta) return betaName(naming.build.name, taken)
-            return naming.duplicate && taken.includes(naming.build.name) ? copyName(naming.build.name, taken) : naming.build.name
+            if (game.beta && !naming.beta) return betaName(naming.name, taken)
+            return taken.includes(naming.name) ? copyName(naming.name, taken) : naming.name
           }}
-          element={naming.build.element}
+          element={naming.element}
           elements={adaptive?.elements}
           onClose={() => setNaming(null)}
           onSave={async (name, e) => {
-            await (naming.duplicate ? duplicateLoadout(naming.build, name, e, game.beta) : renameLoadout(naming.build, name, e))
+            await duplicateLoadout(naming, name, e, game.beta)
             if (e && !character.element) await onElement(e)
           }}
         />
@@ -331,10 +332,69 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   )
 }
 
-/** Asks for a build's name, with one filled in and selected, to type over. `elements`: also which of these it's for, and `nameFor` then suggests a name for each. */
-function NameBuild({ title, button, nameFor, element: first, elements, onSave, onClose }: {
+/** A build's name, with a pencil that turns it into a text field on the spot. Enter, the checkmark or leaving the field saves, Escape doesn't.
+ * `elements`: also which of these it's for. */
+function BuildName({ build, elements, onSave }: { build: Loadout; elements?: string[]; onSave: (name: string, element?: string) => Promise<void> }) {
+  const [draft, setDraft] = useState<{ name: string; element?: string } | null>(null)
+  const box = useRef<HTMLInputElement>(null)
+  const pencil = useRef<HTMLButtonElement>(null)
+  const editing = draft !== null
+  useEffect(() => {
+    if (editing) box.current?.select()
+  }, [editing])
+  /** `keyboard`: back to the pencil, or the focus would be lost with the field. */
+  const finish = async (save: boolean, keyboard: boolean) => {
+    if (!draft) return
+    const name = draft.name.trim() || build.name
+    if (save && (name !== build.name || draft.element !== build.element)) await onSave(name, draft.element)
+    setDraft(null)
+    if (keyboard) requestAnimationFrame(() => pencil.current?.focus())
+  }
+  if (!draft) {
+    return (
+      <>
+        <b>{build.name}</b>
+        <button ref={pencil} type="button" className="icon rename" aria-label={`${elements ? 'Change name or element of' : 'Rename'} ${build.name}`} title={elements ? 'Name and element' : 'Rename'} onClick={() => setDraft({ name: build.name, element: build.element })}>
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19zM14.5 6l3.5 3.5" />
+          </svg>
+        </button>
+      </>
+    )
+  }
+  return (
+    <span
+      className="name-edit"
+      // Going to another window, like the game, keeps the field open: it's still the active element then.
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && document.activeElement !== e.target && void finish(true, false)}
+      onKeyDown={(e) => {
+        // Enter also picks a word while typing Japanese or Chinese.
+        if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return
+        e.preventDefault()
+        void finish(e.key === 'Enter', true)
+      }}
+    >
+      <input ref={box} aria-label="Build name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
+      {elements && (
+        <select aria-label="Element" value={draft.element ?? ''} onChange={(e) => setDraft({ ...draft, element: e.target.value || undefined })}>
+          {!build.element && <option value="">No element yet</option>}
+          {elements.map((e) => (
+            <option key={e}>{e}</option>
+          ))}
+        </select>
+      )}
+      <button type="button" className="primary" aria-label="Save name" title="Save" onClick={() => void finish(true, true)}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7" />
+        </svg>
+      </button>
+    </span>
+  )
+}
+
+/** Asks for the name of a duplicate, with one filled in and selected, to type over. `elements`: also which of these it's for, and `nameFor` then suggests a name for each. */
+function NameBuild({ title, nameFor, element: first, elements, onSave, onClose }: {
   title: string
-  button: string
   nameFor: (element?: string) => string
   element?: string
   elements?: string[]
@@ -379,7 +439,7 @@ function NameBuild({ title, button, nameFor, element: first, elements, onSave, o
         )}
         <div className="recruit-actions">
           <button className="primary" disabled={!name.trim()}>
-            {button}
+            Duplicate
           </button>
           <button type="button" onClick={onClose}>
             Cancel

@@ -1177,8 +1177,9 @@ dialog.add-character { width: min(900px, calc(100vw - 2rem)); }
 .look-picker .portrait { width: 56px; height: 56px; background: var(--surface-2); }
 
 /* Teams: the members look the same on their card and on a member's page. */
-/* Rows of one height: otherwise trading places moves the rows under the pointer, and the two keep trading. */
+/* Two columns with their own cards (SortableCards), below each other on narrow screens. Rows of one height, or the cards under the pointer move while dragging. */
 .teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 0.8rem; }
+@container page (min-width: 680.1px) { .teams .card-slot { grid-area: var(--row) / var(--column); } }
 @container page (max-width: 680px) { .teams { grid-template-columns: minmax(0, 1fr); } }
 .loadout-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; min-height: 2.4rem; margin-bottom: 1rem; }
 .loadout-views .seg { margin: 0; }
@@ -1192,6 +1193,7 @@ article.team { flex: 1; cursor: pointer; }
 .teams .card-slot:hover .card-grip, .teams .card-grip:focus-visible, .teams .dragged .card-grip { opacity: 0.9; }
 article.team:hover { border-color: var(--muted); }
 .team-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.7rem; margin-bottom: 0.5rem; }
+.team-buttons { display: flex; flex: none; gap: 0.9rem; }
 .team-head b { font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }
 .team .members button { padding-bottom: 0.4rem; font-size: clamp(0.78rem, 1.7cqi, 0.95rem); }
 @container page (max-width: 400px) { .team .members button { font-size: 0.7rem; letter-spacing: -0.01em; } }
@@ -1353,6 +1355,11 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 /* "middle" is the middle of small letters, which looks too low beside a capital: up to the middle of those. */
 .build-head .rename { position: relative; top: -2px; margin: 0 0.2rem; padding: 0.3rem; line-height: 0; vertical-align: middle; }
 .build-head .rename:hover { color: var(--text); }
+.build-head .name-edit { display: flex; gap: 0.3rem; }
+/* As high as the name was, so nothing moves when it opens or closes. */
+.build-head .name-edit > * { height: 1.75rem; margin: 0 0 -0.04rem; padding: 0 0.4rem; }
+.build-head .name-edit input { field-sizing: content; flex: 0 1 auto; min-width: min(9rem, 40%); margin-left: calc(-0.4rem - 1px); font-size: 1.1rem; font-weight: 700; }
+.build-head .name-edit button { display: grid; flex: none; place-items: center; width: 1.9rem; padding: 0; }
 .build-head small { display: block; color: var(--muted); }
 .build-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .piece-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }

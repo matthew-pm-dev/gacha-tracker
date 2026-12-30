@@ -9,7 +9,7 @@ import { db } from '../db/db'
 import { mergeReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
 import { getGameSetting, getGlobalSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
-import { newTeamName, setMemberElement, type Team } from '../calc/teams'
+import { inColumns, newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
@@ -43,7 +43,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   const saved = useLiveQuery(async () => {
     const of = { gameId }
     const [builds, gear, roster, teams, view, customSets, betaMode, advanced] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode'), getGlobalSetting('advanced')])
-    return { builds, gear, roster, teams, view, customSets, betaMode, advanced }
+    return { builds, gear, roster, teams: inColumns(teams), view, customSets, betaMode, advanced }
   }, [gameId])
   const advanced = !!saved?.advanced
   const [editSets, setEditSets] = useState(false)

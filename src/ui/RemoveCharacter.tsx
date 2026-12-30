@@ -7,6 +7,12 @@ import type { GameId } from '../games/types'
 /** Takes a character off the tab with all their builds, after asking. `hidden`: builds that aren't shown, which go too without a mention. `children`: other rare things, beside its link. */
 export function RemoveCharacter({ gameId, character, builds, hidden, onRemoved, children }: { gameId: GameId; character: string; builds: Loadout[]; hidden: Loadout[]; onRemoved: () => void; children?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  // Opening the dialog focuses its first button, which would be the one that deletes.
+  const cancel = useRef<HTMLButtonElement>(null)
+  const ask = () => {
+    dialog.current?.showModal()
+    cancel.current?.focus()
+  }
   const remove = async () => {
     const all = [...builds, ...hidden]
     if (all.length) await createSnapshot(`Before removing ${character}`)
@@ -17,7 +23,7 @@ export function RemoveCharacter({ gameId, character, builds, hidden, onRemoved, 
     <>
       <p className="remove-character">
         {children}
-        <button type="button" className="link" onClick={() => (builds.length ? dialog.current?.showModal() : void remove())}>
+        <button type="button" className="link" onClick={() => (builds.length ? ask() : void remove())}>
           Remove {character}
           {builds.length > 0 && '…'}
         </button>
@@ -33,7 +39,7 @@ export function RemoveCharacter({ gameId, character, builds, hidden, onRemoved, 
             <button type="button" className="danger" onClick={() => void remove()}>
               Remove
             </button>
-            <button type="button" autoFocus onClick={() => dialog.current?.close()}>
+            <button ref={cancel} type="button" onClick={() => dialog.current?.close()}>
               Cancel
             </button>
           </div>

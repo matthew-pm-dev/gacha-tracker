@@ -75,10 +75,13 @@ Check the terms of each game before adding it.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
     A click takes them out.
   - The boxes are dragged into order like the Overview's cards, with the mouse also by a portrait (`byButtons`); on touch screens by the dots, which also take the
-    arrow keys. The dragged team trades places with the one it's dropped on (`swap`), asked for by the user: in two columns, moving all those between looked random. New teams come first, being the likeliest to be played. "New team" is beside the views, so it's never below a long list.
+    arrow keys. The two columns are separate (`column` on a team, `columnsOf`), so a team stays where the player put it when others come or go: that's how they find it.
+    A dragged team slides in where it's dropped and pushes down only what's below (`moveToColumn`). Teams never trade places, not even straight to the side: tried and dropped. Nothing evens the columns out: all in one is the player's choice.
+    A new team goes on top of the shorter column. On narrow screens the second column is below the first (`moveInStack`). Teams saved before this have no `column` and keep the place they had (`inColumns`). On the dots, up and down stay in the column, left and right change it.
+    "Delete" on a box (and in the editor) asks first, and leaves an undo. "New team" is beside the views, so it's never below a long list.
   - Kept as a per-game setting (`teams`), like the user's own events, so backups have them. Adding data from a file adds the teams that aren't there yet.
 - **A character's page** has its own address. Each build is a box with its five pieces: icon, main stat, substats with stat icons. CRIT DMG has the CRIT
-  icon with a ring, because the game uses one icon for both. Buttons have words, not only icons, except the small pencil after a build's name, which renames it (and changes the Traveler's element).
+  icon with a ring, because the game uses one icon for both. Buttons have words, not only icons, except the small pencil after a build's name, which turns the name into a text field on the spot (for the Traveler, with the element beside it). Enter, the checkmark or clicking elsewhere saves, going to another window keeps it open, Escape doesn't, and an empty name keeps the old one.
 - **Mouse over a piece** for a card like the game's, with the builds of all characters that use it. On touch screens, tapping a piece opens the swap screen, which shows the same card.
 - **Recommended substats** are gold. The game's own choice: it puts a lighter bar behind them, for the character on screen. The app remembers it per character while
   saving, swapping or equipping (`recommendedLines`, `learnRecommended`), so it fills in with use. Only when it's sure whose screen is open: the last worn piece was theirs.
