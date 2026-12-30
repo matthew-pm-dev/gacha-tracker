@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
@@ -190,17 +190,12 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
 
 const CARD_WIDTH = 290
 
-/** How long it shows "Beta" before it slides back, when the artifact has to stay live. */
-const FLIP_MS = 450
+/** As long as `.piece-switch.on` takes to slide over (index.css): when the artifact has to stay live, it bounces back the moment it gets there. */
+const FLIP_MS = 130
 
-/** Changes an artifact between beta and live. It flips at once, also when that turns out not to be possible: then it slides back, so the click is seen to have done something. */
+/** Changes an artifact between beta and live. It flips at once, also when that turns out not to be possible: then it bounces back, so the click is seen to have done something. */
 function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; onTag: () => Promise<void> }) {
   const [trying, setTrying] = useState(false)
-  useEffect(() => {
-    if (!trying) return
-    const timer = setTimeout(() => setTrying(false), FLIP_MS)
-    return () => clearTimeout(timer)
-  }, [trying])
   const on = beta || trying
   return (
     <button
@@ -212,8 +207,9 @@ function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; o
       title={beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'}
       onClick={() => {
         if (trying) return
-        if (!beta) setTrying(true)
-        void onTag()
+        if (beta) return void onTag()
+        setTrying(true)
+        void Promise.all([onTag(), new Promise((done) => setTimeout(done, FLIP_MS))]).finally(() => setTrying(false))
       }}
     >
       {on ? 'Beta' : 'Live'}
