@@ -1,3 +1,4 @@
+import { setAdvanced } from '../db/beta'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -29,6 +30,7 @@ function when(iso: string): string {
 export function SettingsPage() {
   const fxFee = useGlobalSetting('fxFee')
   const askToMerge = useGlobalSetting('askToMerge')
+  const advanced = useGlobalSetting('advanced')
   const lastBackupAt = useGlobalSetting('lastBackupAt')
   const lastBackupKind = useGlobalSetting('lastBackupKind')
   const snapshots = useLiveQuery(listSnapshots, [])
@@ -272,6 +274,19 @@ export function SettingsPage() {
         <p className="muted">
           A banner is listed in parts when you go back and forth between banners that share pity. With this off, you can
           still click “Show as one entry” in the list.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Advanced features</h2>
+        <label className="small-check">
+          <input type="checkbox" checked={advanced} onChange={(e) => void setAdvanced(e.target.checked)} />
+          Show advanced features
+        </label>
+        <p className="muted">
+          Tools most players don't need. For now, on the Loadouts tab: adding your own artifact sets, for ones the app
+          doesn't have yet, and beta mode, for a second account on the beta. Turning this off hides everything you made
+          with them. It's back when you turn this on again, except for hidden artifacts in builds you changed meanwhile.
         </p>
       </div>
 

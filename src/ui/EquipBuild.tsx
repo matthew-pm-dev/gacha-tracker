@@ -150,6 +150,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
       </div>
       <GearStatus
         screen={screen}
+        beta={game.beta}
         message={message}
         slots={<FloatSlots game={game} slots={cfg.slots.filter((s) => pieces[s.id]).map(({ id }) => ({ slot: id, piece: pieces[id], main: mainOf(id)?.id, off: isOff(id), look: work.found[id] ? 'done' : id === now ? 'open' : work.missed.includes(id) ? 'missed' : undefined, mark: work.found[id] ?? (work.missed.includes(id) ? 'not equipped' : undefined) }))} />}
         note={

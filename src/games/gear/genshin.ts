@@ -1,6 +1,11 @@
 import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
 import { withUpcoming } from './upcoming.ts'
 
+/** For trying custom sets without one that isn't out: the dev server doesn't know the set named in `.env.local`. */
+// Written out as `import.meta.env`, or Vite doesn't fill it in. The updater runs this without Vite.
+const env = (import.meta as { env?: Record<string, string | undefined> }).env
+const HIDDEN = env?.MODE === 'development' ? env.VITE_HIDE_SET : undefined
+
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 
 // Roll values: the game's own data, from Genshin Optimizer (libs/gi/stats/Data/Artifacts). Main stats: the wiki's Artifact/Scaling.
@@ -45,7 +50,7 @@ export const genshinGear: GearConfig = {
   // A 5★ starts with 3 or 4 and gets 5 more, a 4★ starts with 2 or 3 and gets 4 more.
   totalRolls: { 5: [8, 9], 4: [6, 7] },
   wearButton: { own: 'Remove', others: ['Switch', 'Equip'] },
-  sets: () => import('./genshin-sets.json').then((m) => m.default as unknown as GearSet[]),
+  sets: () => import('./genshin-sets.json').then((m) => (m.default as unknown as GearSet[]).filter((s) => s.name !== HIDDEN)),
   characters: async () => {
     const [out, announced] = await Promise.all([import('./genshin-characters.json'), import('./genshin-announced.json')])
     return withUpcoming<GearCharacter>(out.default as GearCharacter[], announced.default as AnnouncedCharacter[])

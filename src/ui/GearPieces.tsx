@@ -4,7 +4,7 @@ import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
-import { pieceName, type GearGame } from './gearText'
+import { canUse, isKnown, pieceName, setName, type GearGame } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -29,6 +29,23 @@ function stats({ cfg, recommended }: GearGame, p: PieceFacts) {
 
 const rolls = (n?: number) => n && <small title={`${n} ${n === 1 ? 'roll' : 'rolls'}`}>({n})</small>
 
+/** A piece as text, for lists: its slot, main stat and substats. */
+export function StatLine({ game, piece }: { game: GearGame; piece: PieceFacts }) {
+  const { main, subs } = stats(game, piece)
+  return (
+    <span className="stat-line">
+      <b className="unit">
+        {game.cfg.slots.find((x) => x.id === piece.slot)?.label}: {main.label} {main.value}
+      </b>
+      {subs.map((s) => (
+        <span key={s.id} className="unit">
+          <StatIcon game={game} id={s.id} label={s.label} /> {s.value}
+        </span>
+      ))}
+    </span>
+  )
+}
+
 /** What the recommended substats of a build add up to. Nothing while it isn't known which those are. */
 export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFacts[] }) {
   const { cfg, recommended = {} } = game
@@ -50,9 +67,17 @@ export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFa
   )
 }
 
+/** For a set the player added: the slot's own icon on a colored tile. `plain`: without a color. */
+export function PlaceholderIcon({ game, style, slot }: { game: GearGame; style: string; slot: string }) {
+  return <img className={`set-icon custom ${style}`} src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" loading="lazy" />
+}
+
 /** The icon of one of a set's pieces. Without `slot`, the one the game shows for the set. */
 export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot?: string }) {
-  const pieces = game.sets.find((s) => s.name === set)?.pieces ?? {}
+  const found = game.sets.find((s) => s.name === set)
+  // Not found: one the player deleted.
+  if (!found || found.style) return <PlaceholderIcon game={game} style={found?.style ?? 'plain'} slot={slot ?? game.cfg.slots[0].id} />
+  const { pieces } = found
   const name = slot ? pieces[slot] : game.cfg.slots.map((s) => pieces[s.id]).find((n) => n)
   return <img className="set-icon" src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
 }
@@ -99,7 +124,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
                   <StatIcon game={game} id={main.id} label="" /> {main.label}
                 </span>
               )}
-              {piece && <small className={off ? 'off' : undefined}>{piece.set}</small>}
+              {piece && <small className={off ? 'off' : undefined}>{setName(game, piece.set)}</small>}
               {mark && <small className="mark">{look && look !== 'missed' ? `✓ ${mark}` : mark}</small>}
             </span>
             {substats && piece && (
@@ -146,7 +171,8 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
             </li>
           ))}
         </ul>
-        <b className="set">{piece.set}</b>
+        <b className={isKnown(game, piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
+        {piece.beta && <span className="beta-tag">Beta</span>}
         {used && used.length > 0 && (
           <div className="used">
             <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
@@ -164,8 +190,35 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
 
 const CARD_WIDTH = 290
 
-/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. */
-export function PieceBox({ game, piece, used, here, title, swap, onClick }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void }) {
+/** As long as `.piece-switch.on` takes to slide over (index.css): when the artifact has to stay live, it bounces back the moment it gets there. */
+const FLIP_MS = 130
+
+/** Changes an artifact between beta and live. It flips at once, also when that turns out not to be possible: then it bounces back, so the click is seen to have done something. */
+function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; onTag: () => Promise<void> }) {
+  const [trying, setTrying] = useState(false)
+  const on = beta || trying
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={beta}
+      className={on ? 'piece-switch on' : 'piece-switch'}
+      aria-label={`${name}: beta`}
+      title={beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'}
+      onClick={() => {
+        if (trying) return
+        if (beta) return void onTag()
+        setTrying(true)
+        void Promise.all([onTag(), new Promise((done) => setTimeout(done, FLIP_MS))]).finally(() => setTrying(false))
+      }}
+    >
+      {on ? 'Beta' : 'Live'}
+    </button>
+  )
+}
+
+/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. */
+export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void; onTag?: () => Promise<void> }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const { main, subs } = stats(game, piece)
   const open = (el: HTMLElement) => {
@@ -174,10 +227,10 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
     // On whichever side has more room.
     setAt(window.innerHeight - r.bottom > r.top ? { left, top: r.bottom + 6 } : { left, bottom: window.innerHeight - r.top + 6 })
   }
-  return (
+  const box = (
     <button
       type="button"
-      className="piece-box"
+      className={canUse(game, piece) ? 'piece-box' : 'piece-box unknown'}
       aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
       onClick={() => {
         setAt(null)
@@ -194,6 +247,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
           <StatIcon game={game} id={main.id} label={main.label} />
           {main.value}
         </span>
+        {piece.beta && !onTag && <span className="beta-tag">Beta</span>}
       </span>
       <span className="subs">
         {subs.map((s) => (
@@ -219,6 +273,13 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
           document.body,
         )}
     </button>
+  )
+  if (!onTag) return box
+  return (
+    <div className="tagged-piece">
+      {box}
+      <BetaPieceSwitch name={pieceName(game, piece)} beta={!!piece.beta} onTag={onTag} />
+    </div>
   )
 }
 

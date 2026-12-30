@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import type { UnknownPiece } from '../calc/customsets'
 import type { PieceFacts } from '../calc/loadouts'
 import type { Adaptive, GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
@@ -14,6 +15,8 @@ export interface GearGame {
   recommended?: Record<string, boolean>
   /** And the element whose builds are open, if they can change theirs. */
   element?: string
+  /** Beta mode is on (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** Someone on the roster. A name the game's list doesn't have is just a name. */
@@ -27,7 +30,19 @@ export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacte
 /** For the colors of a character's element. */
 export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var(--el-${c.element.toLowerCase()})` } as CSSProperties) : undefined)
 
-export const pieceName = (game: GearGame, p: Pick<PieceFacts, 'set' | 'slot'>) => game.sets.find((s) => s.name === p.set)?.pieces[p.slot] ?? p.set
+/**
+ * Whether there's such a set. The player can delete one of their own and keep its artifacts: those can't be equipped or
+ * used for other builds until they're moved to a set. They keep the old name only to find that set later.
+ */
+export const isKnown = (game: Pick<GearGame, 'sets'>, set: string) => game.sets.some((s) => s.name === set)
+/** Whether an artifact can be equipped and used for other builds: not with an unknown set, and one from the beta only in beta mode. */
+export const canUse = (game: Pick<GearGame, 'sets' | 'beta'>, p: Pick<PieceFacts, 'set' | 'beta'>) => isKnown(game, p.set) && (!p.beta || !!game.beta)
+export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (isKnown(game, set) ? set : 'Unknown set')
+
+export function pieceName(game: Pick<GearGame, 'sets'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
+  const set = game.sets.find((s) => s.name === p.set)
+  return set ? (set.pieces[p.slot] ?? set.name) : 'Unknown artifact'
+}
 
 export interface GearMessage {
   title: string
@@ -54,3 +69,17 @@ export function pieceRead(p: SeenPiece): { piece: PieceFacts } | { problem: Gear
   const what = [!d.piece && 'its name', !d.main && 'its main stat', !d.checked && 'its substats'].filter(Boolean).join(' and ')
   return { problem: { title: 'Not certain', text: `Couldn't be sure of ${what}. Go to another one and back to try again.`, look: 'warn' } }
 }
+
+/** For adding it to a custom set: a piece that was read fine, only the app doesn't have its name. */
+export function unknownPiece({ details: d, slot }: SeenPiece): UnknownPiece | null {
+  return d?.unknown && d.checked && slot ? { slot, name: d.unknown.name, set: d.unknown.set ?? undefined, sure: d.unknown.sure } : null
+}
+
+export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({
+  title: 'Not in the app yet',
+  text: `The app doesn't know “${name}”. If it was read right, add it to a custom set.`,
+  look: 'warn',
+  short: "The app doesn't know this one.",
+})
+
+export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.', short: 'Reading the artifact again.' }

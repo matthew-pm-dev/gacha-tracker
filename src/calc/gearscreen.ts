@@ -17,6 +17,8 @@ const STAR = { left: 12, size: 36, step: 45 }
 /** Where the stars can be: under a name of one to four lines. */
 const STARS_FROM = 195
 const STARS_TO = 400
+/** The set's name, under the substats: green, on up to three lines. */
+const SET = [298, 338, 377]
 /** Middles of the lines, going from the stars: a long name moves everything down. */
 const LEVEL = 56
 const SUBSTATS = [111, 156, 202, 247]
@@ -69,6 +71,11 @@ export function findStars(rgba: Uint8ClampedArray, width: number, height: number
   return count ? { y: (best.top + best.bottom) / 2, count } : null
 }
 
+/** The part of the window with the set's name, for stars at `starsY` in the panel. It can be below the panel's picture. */
+export const setPart = (starsY: number, scale: number) => ({ ...PANEL, y: PANEL.y + (starsY / scale + SET[0] - LINE) / FULL_HEIGHT, h: (SET[2] - SET[0] + LINE * 2) / FULL_HEIGHT })
+/** Its lines, in a picture of that part. */
+export const setLines = (scale: number): Box[] => SET.map((y) => ({ x: 2 * scale, y: (y - SET[0] + LINE / 2) * scale, w: 560 * scale, h: LINE * scale }))
+
 /** Where each line is, in the picture of the panel. */
 export function panelLines(starsY: number, scale: number) {
   const line = (middle: number, x: number, w: number, h = LINE): Box => ({ x: x * scale, y: starsY + (middle - h / 2) * scale, w: w * scale, h: h * scale })
@@ -109,14 +116,15 @@ export interface Gray {
   height: number
 }
 
-/** One line, enlarged, as black text on white. The text is white and what's behind it is colored, so it goes by the weakest color. `dark`: the text is darker than what's behind it instead. */
-export function cutLine(rgba: Uint8ClampedArray, width: number, height: number, box: Box, dark = false): Gray {
+/** One line, enlarged, as black text on white. The text is white and what's behind it is colored, so it goes by the weakest color. `dark`: the text is darker than what's behind it instead. `green`: green text. */
+export function cutLine(rgba: Uint8ClampedArray, width: number, height: number, box: Box, text: 'white' | 'dark' | 'green' = 'white'): Gray {
   const [tall, pad] = [40, 10]
   const zoom = tall / box.h
   const [w, h] = [Math.round(box.w * zoom), tall]
   const value = (x: number, y: number) => {
     const i = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4
-    return dark ? 255 - Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) : Math.min(rgba[i], rgba[i + 1], rgba[i + 2])
+    if (text === 'green') return rgba[i + 1]
+    return text === 'dark' ? 255 - Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) : Math.min(rgba[i], rgba[i + 1], rgba[i + 2])
   }
   const light = new Float32Array(w * h)
   for (let y = 0; y < h; y++)

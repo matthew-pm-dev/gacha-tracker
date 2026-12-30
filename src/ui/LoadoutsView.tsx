@@ -1,19 +1,29 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { withoutAdvanced } from '../calc/advanced'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { releasedSets } from '../calc/customsets'
+import { deleteReleasedBeta } from '../db/beta'
 import { db } from '../db/db'
+import { mergeReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
-import { getGameSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
+import { getGameSetting, getGlobalSetting, setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
 import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
+import { ManageBeta, BetaSwitch } from './BetaMode'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
+import { CustomSets } from './CustomSets'
 import type { GearGame, RosterCharacter } from './gearText'
 import { Members, TeamLinks, Teams } from './Teams'
+import { MergeReleased } from './UnknownArtifacts'
 import { useGearScreen } from './useGearScreen'
+
+/** Sets the player doesn't want to merge now. They're asked about again after a reload, and "Custom sets" has a button. */
+const later = new Set<string>()
 
 /** The Loadouts tab: the characters the player added, and one character's builds. `path`: its address. */
 export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId; cfg: GearConfig; path: string; character?: string }) {
@@ -30,13 +40,26 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       gone = true
     }
   }, [cfg])
-  const data = useLiveQuery(async () => {
+  const saved = useLiveQuery(async () => {
     const of = { gameId }
-    const [builds, gear, roster, teams, view] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView')])
-    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view }
+    const [builds, gear, roster, teams, view, customSets, betaMode, advanced] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode'), getGlobalSetting('advanced')])
+    return { builds, gear, roster, teams, view, customSets, betaMode, advanced }
   }, [gameId])
-  const game = useMemo<GearGame | null>(() => lists && { gameId, cfg, ...lists }, [lists, gameId, cfg])
-  if (!game || !data) return null
+  const advanced = !!saved?.advanced
+  const [editSets, setEditSets] = useState(false)
+  const [editBeta, setEditBeta] = useState(false)
+  const customSets = saved?.customSets
+  const beta = advanced && !!saved?.betaMode
+  const [, setLater] = useState(0)
+  const game = useMemo<GearGame | null>(() => {
+    if (!lists || !customSets) return null
+    // Until the player merged one that's out, theirs counts. Without advanced features there are only the real ones.
+    const sets = advanced ? [...lists.sets.filter((s) => !customSets.some((c) => c.name === s.name)), ...customSets] : lists.sets
+    return { gameId, cfg, characters: lists.characters, sets, beta }
+  }, [lists, gameId, cfg, customSets, advanced, beta])
+  if (!game || !saved || !lists) return null
+  const shown = advanced ? saved : withoutAdvanced(saved, new Set(lists.sets.map((s) => s.name)))
+  const data = { ...shown, gear: new Map(shown.gear.map((g) => [g.id, g])) }
 
   // Under the name in the game's list, also when it was read with a wrong letter.
   const nameOf = (name: string) => characterFor(game.characters, name)?.name ?? name
@@ -67,14 +90,18 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
       await setElement(gameId, character, element)
       if (asked) open(character)
     }
+    const hidden = saved.builds.filter((b) => nameOf(b.character) === character && !builds.some((l) => l.id === b.id))
     const theirs = team ? [] : teams.filter((t) => t.members.includes(character))
-    return <CharacterBuilds key={character} game={game} known={rows.get(character)} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {
     const own = builds.filter((b) => b.character === name)
     return { ...find(name), count: own.length, pinned: !!rows.get(name)?.pinned, last: [rows.get(name)?.createdAt ?? '', ...own.map((b) => b.updatedAt)].sort().at(-1)! }
   })
+  const pieces = [...data.gear.values()]
+  const hasBeta = [pieces, data.builds, data.roster, data.customSets].some((list) => list.some((x) => x.beta))
+  const out = advanced && !editSets && !editBeta ? releasedSets(lists.sets, data.customSets, pieces.map((p) => p.set)).find((r) => !later.has(`${gameId} ${r.to.name}`)) : undefined
   // Kept from last time, so the page opens on whichever the player uses.
   const view = (id: typeof data.view, label: string, count: number) => (
     <button type="button" aria-pressed={data.view === id} className={data.view === id ? 'active' : ''} onClick={() => void setGameSetting(gameId, 'loadoutsView', id)}>
@@ -83,20 +110,53 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   )
   return (
     <section className="builds">
-      {(roster.length > 0 || teams.length > 0) && (
+      {(roster.length > 0 || teams.length > 0 || advanced) && (
         <div className="loadout-views">
-          <div className="seg" role="group" aria-label="Shown">
-            {view('characters', 'Characters', roster.length)}
-            {view('teams', 'Teams', teams.length)}
-          </div>
-          {data.view === 'teams' && (
+          {(roster.length > 0 || teams.length > 0) && (
+            <div className="seg" role="group" aria-label="Shown">
+              {view('characters', 'Characters', roster.length)}
+              {view('teams', 'Teams', teams.length)}
+            </div>
+          )}
+          {data.view === 'teams' && (roster.length > 0 || teams.length > 0) && (
             <button type="button" className="primary" onClick={() => setEditing({ id: newId(), name: newTeamName(teams), members: [] })}>
               + New team
             </button>
           )}
+          {advanced && (
+            <div className="end beta-tools">
+              {/* Left of the switch, so turning it on doesn't move the switch away. */}
+              {(beta || hasBeta) && (
+                <button type="button" onClick={() => setEditBeta(true)}>
+                  Manage beta
+                </button>
+              )}
+              <BetaSwitch gameId={gameId} on={beta} />
+              <button type="button" onClick={() => setEditSets(true)}>
+                Custom sets
+              </button>
+            </div>
+          )}
         </div>
       )}
       {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={(name, id) => open(name, { team: id })} /> : <Roster game={game} roster={roster} onOpen={(name, element) => open(name, { element })} />}
+      {editSets && <CustomSets game={game} real={lists.sets} onClose={() => setEditSets(false)} />}
+      {editBeta && <ManageBeta game={game} onClose={() => setEditBeta(false)} />}
+      {out && (
+        <MergeReleased
+          key={out.to.name}
+          game={game}
+          released={out}
+          count={pieces.filter((p) => out.from.includes(p.set)).length}
+          beta={pieces.filter((p) => p.beta && out.from.includes(p.set)).length}
+          onMerge={() => mergeReleased(gameId, out)}
+          onDelete={() => deleteReleasedBeta(gameId, out)}
+          onLater={() => {
+            later.add(`${gameId} ${out.to.name}`)
+            setLater(later.size)
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -140,7 +200,7 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
           list={game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => ({ ...c, adaptive: game.cfg.adaptive[c.name] }))}
           onClose={() => setAdding(false)}
           onAdd={async (name) => {
-            await addToRoster(game.gameId, name)
+            await addToRoster(game.gameId, name, game.beta)
             onOpen(name)
           }}
         />

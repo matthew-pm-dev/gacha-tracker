@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { setGameSetting, useGameSettings } from '../db/settings'
+import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
 import type { GearConfig } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { canFloat, FloatingWindow } from '../lib/floating'
@@ -34,7 +34,10 @@ export function useGearScreen(gameId: GameId, cfg: GearConfig) {
       }),
   )
   useEffect(() => () => floater.close(), [floater])
-  const useOverlay = useGameSettings(gameId).useOverlay && canFloat()
+  const settings = useGameSettings(gameId)
+  const useOverlay = settings.useOverlay && canFloat()
+  const { customSets } = settings
+  const advanced = useGlobalSetting('advanced')
   /** Call it from a click, or right after the player picked what to share. */
   const openOverlay = useCallback(async () => {
     setOverlayGone(false)
@@ -68,6 +71,7 @@ export function useGearScreen(gameId: GameId, cfg: GearConfig) {
     reader.current = r
     return () => r.close('because you left the Loadouts tab')
   }, [cfg])
+  useEffect(() => reader.current?.setCustom(advanced ? customSets : []), [cfg, customSets, advanced])
 
   useEffect(() => {
     if (!sharing) return

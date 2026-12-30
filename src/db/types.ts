@@ -159,6 +159,8 @@ export interface GearPiece {
   /** In the game's order. Values as shown: 7.4 for "7.4%". */
   substats: { id: string; value: number }[]
   createdAt: string
+  /** Only on the player's beta account (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** A character added to the Loadouts tab. Ones with builds are shown there without this too. */
@@ -177,6 +179,8 @@ export interface RosterEntry {
   /** For them too: the element the player had open last, and who they chose to be (one of the game's `looks`). */
   element?: string
   look?: string
+  /** Only on the player's beta account (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** A saved build: which piece a character wears in each slot. */
@@ -194,4 +198,6 @@ export interface Loadout {
   order?: number
   createdAt: string
   updatedAt: string
+  /** Only on the player's beta account (calc/beta.ts). */
+  beta?: boolean
 }

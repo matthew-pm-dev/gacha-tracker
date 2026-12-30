@@ -1,10 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
+import type { CustomSet } from '../calc/customsets'
+import { deleteCustomSet, fillCustomSet, mergeCustomSet, mergeReleased, movePieces, removePieces, saveCustomSet } from './customsets'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, removePiece, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
@@ -292,5 +294,92 @@ describe('someone who can change their element', () => {
     await db.loadouts.clear()
     await importData(file)
     expect((await builds()).map((b) => [b.name, b.element])).toEqual([['Old', undefined]])
+  })
+})
+
+describe('custom sets', () => {
+  const mine: CustomSet = { id: 's1', name: 'Mine', pieces: { flower: 'Madeup Blossom' }, style: 'tide' }
+  beforeEach(() => setGameSetting('genshin', 'customSets', []))
+  const sets = () => getGameSetting('genshin', 'customSets')
+
+  it('takes the saved artifacts along when a set is renamed', async () => {
+    await saveCustomSet('genshin', mine)
+    await save('Amber', 'One', [piece('flower', 'Mine'), piece('plume', 'Other')])
+    await saveCustomSet('genshin', { ...mine, name: 'Renamed' })
+    expect((await db.gear.toArray()).map((g) => g.set).sort()).toEqual(['Other', 'Renamed'])
+    expect(await sets()).toEqual([{ ...mine, name: 'Renamed' }])
+    await deleteCustomSet('genshin', { id: 's1', name: 'Renamed' })
+    expect(await sets()).toEqual([])
+    expect(await db.gear.count()).toBe(2)
+  })
+
+  it('can take their artifacts out of all builds when they are deleted', async () => {
+    await saveCustomSet('genshin', mine)
+    await save('Amber', 'One', [piece('flower', 'Mine'), piece('plume', 'Other')])
+    await save('Lisa', 'Two', [piece('flower', 'Mine')])
+    await save('Lisa', 'Three', [piece('flower', 'Other')])
+    await deleteCustomSet('genshin', mine, true)
+    expect(Object.fromEntries((await builds()).map((l) => [l.name, Object.keys(l.pieces)]))).toEqual({ One: ['plume'], Two: [], Three: ['flower'] })
+    expect((await db.gear.toArray()).map((g) => g.set)).toEqual(['Other', 'Other'])
+    expect(await sets()).toEqual([])
+  })
+
+  it('get a piece added, but never replaced, by themselves', async () => {
+    await saveCustomSet('genshin', mine)
+    await fillCustomSet('genshin', 's1', { slot: 'plume', name: 'Madeup Feather' })
+    await fillCustomSet('genshin', 's1', { slot: 'flower', name: 'Another' })
+    expect((await sets())[0].pieces).toEqual({ flower: 'Madeup Blossom', plume: 'Madeup Feather' })
+  })
+
+  it('knows whose builds have an artifact, each character once', async () => {
+    await save('Lisa', 'Main', [piece('flower', 'Gone')])
+    await save('Amber', 'One', [piece('flower', 'Gone')])
+    await save('Amber', 'Two', [piece('flower', 'Gone'), piece('plume', 'Gone')])
+    const all = await builds()
+    expect(ownersOf(all, all[0].pieces.flower)).toEqual([{ owner: 'Amber', builds: expect.arrayContaining(['One', 'Two']) }, { owner: 'Lisa', builds: ['Main'] }])
+    expect(ownersOf(all, 'nothing')).toEqual([])
+  })
+
+  const setOf = async () => Object.fromEntries(await Promise.all((await builds()).map(async (l) => [l.name, Object.fromEntries(await Promise.all(Object.entries(l.pieces).map(async ([slot, id]) => [slot, (await db.gear.get(id))!.set])))])))
+  const idsOf = async (set: string) => (await db.gear.toArray()).filter((g) => g.set === set).map((g) => g.id)
+
+  it('moves artifacts to another set, and joins one that is there already', async () => {
+    await save('Amber', 'One', [piece('flower', 'Gone'), piece('plume', 'Gone', 10.5)])
+    await save('Lisa', 'Two', [piece('flower', 'Real')])
+    await movePieces('genshin', await idsOf('Gone'), 'Real')
+    expect(await setOf()).toEqual({ One: { flower: 'Real', plume: 'Real' }, Two: { flower: 'Real' } })
+    expect(await db.gear.count()).toBe(2)
+    await removePieces('genshin', [(await builds())[0].pieces.flower])
+    expect(Object.values(await setOf()).flatMap((p) => Object.keys(p as object))).toEqual(['plume'])
+  })
+
+  it('merges a set into another one', async () => {
+    await saveCustomSet('genshin', mine)
+    await saveCustomSet('genshin', { id: 's2', name: 'Second', pieces: { flower: 'Its own', plume: 'Only here' }, style: 'dusk' })
+    await save('Amber', 'One', [piece('flower', 'Second')])
+    await mergeCustomSet('genshin', (await sets())[1], 'Mine')
+    expect(await setOf()).toEqual({ One: { flower: 'Mine' } })
+    expect(await sets()).toEqual([{ ...mine, pieces: { flower: 'Madeup Blossom', plume: 'Only here' } }])
+  })
+
+  it('merges into the real set once that is out, after a restore point', async () => {
+    const own = { ...mine, name: 'Makers set' }
+    await saveCustomSet('genshin', own)
+    await save('Amber', 'One', [piece('flower', 'Makers set'), piece('plume', 'Other'), piece('sands', 'Gone'), piece('goblet', 'Maker Set')])
+    await mergeReleased('genshin', { to: { name: "Maker's Set", pieces: {} }, own: [own], from: ['Makers set', 'Maker Set'] })
+    expect(await setOf()).toEqual({ One: { flower: "Maker's Set", plume: 'Other', sands: 'Gone', goblet: "Maker's Set" } })
+    expect(await sets()).toEqual([])
+    expect(await db.snapshots.count()).toBe(1)
+  })
+
+  it('are in backups, and come along when adding a file', async () => {
+    await saveCustomSet('genshin', mine)
+    const file = await exportData()
+    await setGameSetting('genshin', 'customSets', [])
+    await addData(file)
+    expect(await sets()).toEqual([mine])
+    await setGameSetting('genshin', 'customSets', [])
+    await importData(file)
+    expect(await sets()).toEqual([mine])
   })
 })

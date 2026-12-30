@@ -138,7 +138,8 @@ function distance(a: string, b: string): number {
   return row.at(-1) ?? a.length
 }
 
-const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
+/** What names are compared by. */
+export const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
 /** One line like "CRIT Rate+7.4%". Null unless it's something the game can show. */
 export function readSubstat(cfg: GearConfig, text: string, rarity: number): Substat | null {
@@ -206,6 +207,13 @@ export function matchPiece(sets: GearSet[], text: string): { set: string; slot: 
       if (!best || off < best.off) best = { set: set.name, slot, name, off }
     }
   return best && best.off <= letters(best.name).length * 0.25 ? { set: best.set, slot: best.slot, name: best.name } : null
+}
+
+/** Which set a name is, going by the list. Null when nothing is close enough. */
+export function matchSet<T extends GearSet>(sets: T[], text: string): T | null {
+  const read = letters(text)
+  const [best] = sets.map((set) => ({ set, off: distance(read, letters(set.name)) })).sort((a, b) => a.off - b.off)
+  return best && best.off <= letters(best.set.name).length * 0.15 ? best.set : null
 }
 
 /**

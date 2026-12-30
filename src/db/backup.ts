@@ -3,6 +3,7 @@ import { todayISO } from '../lib/dates'
 import { newId } from '../lib/id'
 import { orphanItems } from '../calc/items'
 import { sortRuns } from '../calc/pulls'
+import { addSets, type CustomSet } from '../calc/customsets'
 import { addTeams, type Team } from '../calc/teams'
 import { GAMES } from '../games'
 import { db } from './db'
@@ -13,7 +14,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting, updateGameSetting } from './setting
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 11
+export const BACKUP_FORMAT = 12
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -120,6 +121,7 @@ const gearSchema = z.object({
   stars: z.number().int(),
   substats: z.array(z.object({ id: z.string(), value: z.number() })),
   createdAt: z.string(),
+  beta: z.boolean().optional(),
 })
 
 const loadoutSchema = z.object({
@@ -132,9 +134,10 @@ const loadoutSchema = z.object({
   order: z.number().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  beta: z.boolean().optional(),
 })
 
-const rosterSchema = z.object({ id: z.string(), gameId: purchaseSchema.shape.gameId, character: z.string(), createdAt: z.string(), pinned: z.boolean().optional(), recommended: z.record(z.string(), z.boolean()).optional(), recommendedFor: z.record(z.string(), z.record(z.string(), z.boolean())).optional(), element: z.string().optional(), look: z.string().optional() })
+const rosterSchema = z.object({ id: z.string(), gameId: purchaseSchema.shape.gameId, character: z.string(), createdAt: z.string(), pinned: z.boolean().optional(), recommended: z.record(z.string(), z.boolean()).optional(), recommendedFor: z.record(z.string(), z.record(z.string(), z.boolean())).optional(), element: z.string().optional(), look: z.string().optional(), beta: z.boolean().optional() })
 
 const backupSchema = z.object({
   app: z.literal('gacha-tracker'),
@@ -274,10 +277,12 @@ export async function addData(json: string): Promise<AddResult> {
     await db.loadouts.bulkAdd(file.loadouts.filter((l) => !has.has(l.id)))
     const known = new Set(await db.roster.toCollection().primaryKeys()) // the same character has the same id
     await db.roster.bulkAdd(file.roster.filter((r) => !known.has(r.id)))
-    // Teams go with the characters. They're kept as a setting; other settings stay as they are here.
+    // Teams go with the characters, and custom sets with the artifacts. They're kept as settings; other settings stay as they are here.
     for (const { id } of GAMES) {
       const teams = file.settings.find((s) => s.key === `game.${id}.teams`)?.value
       if (Array.isArray(teams) && teams.length) await updateGameSetting(id, 'teams', (have) => addTeams(have, teams as Team[]))
+      const sets = file.settings.find((s) => s.key === `game.${id}.customSets`)?.value
+      if (Array.isArray(sets) && sets.length) await updateGameSetting(id, 'customSets', (have) => addSets(have, sets as CustomSet[]))
     }
   })
   await adoptOrphanItems()

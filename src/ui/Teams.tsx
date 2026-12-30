@@ -47,7 +47,7 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
           find={find}
           onClose={() => setEditing(null)}
           onSave={async (team) => {
-            for (const name of team.members) if (!roster.some((r) => r.name === name)) await addToRoster(game.gameId, name)
+            for (const name of team.members) if (!roster.some((r) => r.name === name)) await addToRoster(game.gameId, name, game.beta)
             await change((all) => putTeam(all, team))
             setEditing(null)
           }}

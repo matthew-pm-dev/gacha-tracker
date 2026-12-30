@@ -30,7 +30,16 @@
   --el-anemo: #66dcb4;
   --el-geo: #f0bb4a;
   --el-dendro: #a3d13f;
+  /* Placeholder pictures of custom artifact sets */
+  --set-ember: #b8452f;
+  --set-tide: #2c6fb3;
+  --set-grove: #3f8a4a;
+  --set-storm: #7a4bb8;
+  --set-frost: #4c9fb0;
+  --set-dusk: #b3863a;
   /* Behind artifacts, and the text on it. */
+  --beta: #ec8fd0; /* what's only on a beta account */
+
   --gear-dark: #5d4a3f;
   --gear-light: #d79a4b;
   --gear-text: #ffffff;
@@ -364,6 +373,25 @@ button.help {
   .popover.card-size { position-anchor: --card-size; right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 8px 0 0; }
 }
 
+/* Beta mode (BetaMode.tsx) */
+.float-status .beta-tag { font-size: inherit; }
+.who .beta-tag { margin-right: 0.5rem; }
+.beta-tag { flex: none; display: inline-block; padding: 0.1rem 0.4rem; border-radius: 999px; background: var(--beta); color: var(--accent-text); font-size: 0.7rem; font-weight: 600; line-height: 1.3; }
+.beta-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.8rem; }
+.beta-switch { display: inline-flex; align-items: center; gap: 0.4rem; }
+.beta-switch .switch, .beta-switch .help { padding-inline: 0; }
+.beta-switch .switch[aria-checked='true'] .track { background: var(--beta); border-color: var(--beta); }
+.popover.beta-help ul { margin: 0.4rem 0 0; padding-left: 1.1rem; color: var(--muted); }
+.popover.beta-help li + li { margin-top: 0.35rem; }
+.popover.beta-help b { color: var(--text); }
+@supports (anchor-name: --a) {
+  .popover.beta-help { right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 8px 0 0; position-try-fallbacks: flip-inline; }
+}
+.beta-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.beta-filter .seg { margin: 0; }
+.beta-filter input { flex: 1 1 12rem; min-width: 0; }
+.beta-plan { margin: 0; padding-left: 1.2rem; overflow-wrap: anywhere; }
+
 /* In the space above the cards, so it takes none of its own (CardGraphics.tsx). */
 .card-area { position: relative; }
 .card-graphics { position: absolute; right: 0; bottom: calc(100% + 3px); display: flex; align-items: center; gap: 0.2rem; }
@@ -575,6 +603,9 @@ button.help {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   z-index: 10;
 }
+/* Several messages above each other (Notice.tsx). */
+.toast-stack { position: fixed; bottom: calc(var(--bottom-bar) + 1.5rem); left: 50%; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; width: max-content; max-width: min(720px, calc(100vw - 2rem)); transform: translateX(-50%); }
+.toast-stack > .toast { position: relative; bottom: auto; left: auto; max-width: 100%; transform: none; }
 .toast-timer { position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform-origin: left; }
 .toast > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toast:has(> .wraps) { width: max-content; }
@@ -1073,8 +1104,12 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots .brief { display: none; }
   .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
 }
-/* Next to the message. */
+/* Next to the message, and the form it opens, which scrolls when the window is small. */
 .float-head > button { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
+.float-add { height: 100vh; padding: 0.6rem 0.9rem; overflow-y: auto; background: var(--surface); }
+.float-add .purchase-form { gap: 0.5rem; padding: 0; }
+.float-add h2 { font-size: 1.05rem; }
+.float-add .set-styles .set-icon { width: 40px; height: 40px; }
 /* Room for what the page shows: names, main stat and set. */
 @container slots (min-width: 560px) and (min-height: 185px) {
   .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, 40cqw); }
@@ -1147,6 +1182,7 @@ dialog.add-character { width: min(900px, calc(100vw - 2rem)); }
 .loadout-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.8rem; min-height: 2.4rem; margin-bottom: 1rem; }
 .loadout-views .seg { margin: 0; }
 .loadout-views button { padding-inline: 1.1rem; }
+.loadout-views .end { margin-left: auto; }
 .team { min-width: 0; padding: 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 article.team { flex: 1; cursor: pointer; }
 .card-slot.dragged > .team { border-color: var(--accent); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
@@ -1184,6 +1220,72 @@ article.team:hover { border-color: var(--muted); }
 .picked-order .card-slot:not(:only-child) button { cursor: grab; }
 .picked-order .dragged button { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); }
 .team-picked .portrait { width: 100%; height: 100%; object-fit: cover; }
+.add-unknown { margin-top: 0.7rem; }
+dialog.custom-sets { width: min(520px, calc(100vw - 2rem)); }
+/* Stays in sight while the rest scrolls, with the window's own padding around it. */
+dialog.custom-sets .form-head { position: sticky; top: 0; z-index: 1; margin: -1.25rem -1.5rem 0; padding: 1.25rem 1.5rem 0.6rem; background: var(--surface); }
+.custom-sets .hint { margin: 0; }
+.custom-sets .hint.warn { color: var(--warn); }
+.found-piece { margin: 0; overflow-wrap: anywhere; }
+.set-list { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.set-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.set-list li > span { flex: 1 1 9rem; min-width: 0; overflow-wrap: anywhere; }
+.set-list small { display: block; }
+.set-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
+.piece-box.unknown { opacity: 0.6; }
+.piece-box .beta-tag { position: absolute; top: 4px; left: 4px; }
+.tagged-piece { position: relative; min-width: 0; }
+.tagged-piece > .piece-box { height: 100%; }
+/* The word is where the knob isn't. */
+.piece-switch { position: absolute; top: 4px; left: 4px; width: 3.1rem; height: 1.15rem; padding: 0 0.35rem 0 1.1rem; border: 1px solid var(--muted); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 0.7rem; font-weight: 600; line-height: 1; text-align: center; transition: background 0.18s; }
+.piece-switch::before { content: ''; position: absolute; top: 50%; left: 0.15rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--muted); translate: 0 -50%; transition: translate 0.18s ease-out, background 0.18s; }
+.piece-switch::after { content: ''; position: absolute; inset: -6px; } /* easier to hit */
+.piece-switch.on { padding: 0 1.1rem 0 0.35rem; background: var(--beta); border-color: var(--beta); color: var(--accent-text); }
+.piece-switch.on, .piece-switch.on::before { transition-duration: 0.13s; transition-timing-function: ease-in; } /* FLIP_MS in GearPieces.tsx */
+.piece-switch.on::before { translate: calc(3.1rem - 1.1rem - 2px) -50%; background: var(--accent-text); }
+.piece-switch:hover, .piece-switch:focus-visible { border-color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .piece-switch, .piece-switch::before { transition: none; } }
+.stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
+.stat-line b { flex-basis: 100%; }
+.unknown-artifacts h3 { margin: 0.6rem 0 0.3rem; }
+.only-owner, .group-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; }
+.only-owner { margin: 0.7rem 0 0; }
+.only-owner span, .group-head span { min-width: 0; overflow-wrap: anywhere; }
+.unknown-group { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.7rem 0 0; padding: 0.6rem 0.7rem 0.7rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.group-head { font-size: 0.9rem; }
+.unknown-artifact { min-width: 0; }
+.pick-artifact { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.3rem 0.4rem; text-align: left; background: none; border-color: transparent; }
+.pick-artifact .stat-line { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pick-artifact .set-icon { flex: none; width: 40px; height: 40px; outline: 2px solid transparent; outline-offset: 1px; }
+.pick-artifact[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: var(--accent); }
+.pick-artifact[aria-pressed='true'] .set-icon.custom.plain { background: var(--accent); outline-color: var(--accent); }
+.owners { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; padding: 0.15rem 0.4rem 0 calc(0.4rem + 40px + 0.6rem); color: var(--muted); }
+.owners > * { min-width: 0; overflow-wrap: anywhere; font-size: inherit; }
+.owners .more { color: var(--muted); }
+.beta-data .stuck, .unknown-artifacts .recruit-actions { position: sticky; bottom: 0; margin-bottom: 0; padding: 0.6rem 0; background: var(--surface); }
+.pick-set { display: flex; flex-direction: column; gap: 0.3rem; height: 50vh; overflow-y: auto; }
+.pick-set button { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.6rem; text-align: left; }
+.pick-set span { min-width: 0; overflow-wrap: anywhere; }
+.pick-set small { display: block; }
+.pick-set .set-icon { flex: none; width: 40px; height: 40px; }
+.confirm-move { display: flex; align-items: center; gap: 0.8rem; }
+.confirm-move > div { display: flex; flex: 1; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.confirm-move div > span { display: flex; align-items: center; gap: 0.6rem; overflow-wrap: anywhere; }
+.confirm-move div > span > :last-child { min-width: 0; }
+.confirm-move small { display: block; }
+.confirm-move .set-icon { flex: none; width: 48px; height: 48px; }
+@media (max-width: 480px) {
+  .confirm-move { flex-direction: column; align-items: stretch; }
+  .confirm-move > span { width: 48px; text-align: center; rotate: 90deg; }
+}
+.custom-sets .why { align-self: center; }
+.set-list .set-icon, .set-styles .set-icon { flex: none; width: 48px; height: 48px; }
+.set-styles { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.set-styles label { position: relative; flex: none; cursor: pointer; }
+.set-styles input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.set-styles .set-icon { display: block; outline: 2px solid transparent; outline-offset: 2px; }
+.set-styles input:checked + .set-icon { outline-color: var(--accent); }
+.set-styles input:focus-visible + .set-icon { outline-color: var(--text); }
 dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .name-build h2 { margin: 0; overflow-wrap: anywhere; }
 
@@ -1211,6 +1313,9 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .build-list .card-slot:not(:only-child) .build-head { padding-left: 1.1rem; }
 .dragging-card .piece-pop { display: none; }
 .build { margin-bottom: 0.9rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.build.beta { background: color-mix(in srgb, var(--beta) 9%, var(--surface)); border-color: color-mix(in srgb, var(--beta) 35%, var(--border)); }
+.build.off .piece-row { opacity: 0.6; }
+.build.off .piece-box.unknown { opacity: 1; }
 .build-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.7rem; }
 .build-head > div:first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .build-head b { font-size: 1.1rem; }
@@ -1222,6 +1327,16 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box:is(button):hover, .piece-box:is(button):focus-visible { border-color: var(--accent); }
 .piece-box .art { position: relative; flex: 0 0 82px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .set-icon { object-fit: contain; }
+/* A set the player added: its slot's icon on a tile, with a color and a pattern per style. `.set-icon` twice, to win over the places that size it. */
+.set-icon.set-icon.custom { box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--pattern), var(--tile); }
+.piece-card .set.muted { color: var(--muted); }
+.set-icon.plain { --tile: var(--surface-2); --pattern: none; opacity: 0.85; }
+.set-icon.ember { --tile: var(--set-ember); --pattern: repeating-conic-gradient(from 0deg at 50% 100%, rgba(255, 255, 255, 0.14) 0 9deg, transparent 0 18deg); }
+.set-icon.tide { --tile: var(--set-tide); --pattern: repeating-radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.14) 0 5px, transparent 0 11px); }
+.set-icon.grove { --tile: var(--set-grove); --pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.14) 0 4px, transparent 0 10px); }
+.set-icon.storm { --tile: var(--set-storm); --pattern: repeating-linear-gradient(-60deg, rgba(255, 255, 255, 0.16) 0 2px, transparent 0 9px); }
+.set-icon.frost { --tile: var(--set-frost); --pattern: repeating-conic-gradient(rgba(255, 255, 255, 0.16) 0 30deg, transparent 0 60deg); }
+.set-icon.dusk { --tile: var(--set-dusk); --pattern: repeating-radial-gradient(circle, rgba(255, 255, 255, 0.16) 0 4px, transparent 0 10px); }
 .piece-box .set-icon { position: absolute; inset: 0 0 14px; width: 72px; height: 72px; margin: auto; }
 .main-stat { position: absolute; inset: auto 4px 4px; display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 0.78rem; line-height: 1.5; color: var(--gear-text); background: color-mix(in srgb, var(--bg) 72%, transparent); border-radius: 99px; }
 .piece-box .subs { display: grid; align-content: space-evenly; min-width: 0; padding: 0.25rem 0.45rem; font-size: 0.95rem; font-variant-numeric: tabular-nums; }

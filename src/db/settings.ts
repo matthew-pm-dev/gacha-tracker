@@ -1,4 +1,5 @@
 import type { EventMark, EventPhases, TaskPlaces } from '../calc/events'
+import type { CustomSet } from '../calc/customsets'
 import { dropOld, type CustomEvent } from '../calc/customevents'
 import { CARD_ROWS, type CardSize, type SeenRound } from '../calc/eventcards'
 import type { RosterSort } from '../calc/loadouts'
@@ -84,6 +85,12 @@ export interface GameSettings {
   addedOnly: boolean
   /** Loadouts: offers characters who are announced but not out. Ones the player added stay either way. */
   showUpcoming: boolean
+  /** Loadouts: artifact sets the player added, for ones the app doesn't have yet. */
+  customSets: CustomSet[]
+  /** Loadouts: the player is on their beta account. Only counts with `advanced` on. */
+  betaMode: boolean
+  /** When it was first turned on since the beta data was last deleted. */
+  betaSince: string | null
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -118,6 +125,9 @@ export const GAME_DEFAULTS: GameSettings = {
   loadoutsView: 'characters',
   addedOnly: false,
   showUpcoming: false,
+  customSets: [],
+  betaMode: false,
+  betaSince: null,
 }
 
 export interface GlobalSettings {
@@ -145,6 +155,8 @@ export interface GlobalSettings {
   cardGraphics: CardGraphicsSetting
   /** The Pull tracker may ask whether to show a banner's several entries as one. */
   askToMerge: boolean
+  /** Shows tools most players don't need, like custom artifact sets. What was made with them is hidden when it's off (calc/advanced.ts). */
+  advanced: boolean
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -161,6 +173,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   eventCardSize: { rows: CARD_ROWS, fixed: false },
   cardGraphics: { on: true, dim: ART_DIM.min },
   askToMerge: true,
+  advanced: false,
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */

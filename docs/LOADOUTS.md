@@ -106,10 +106,11 @@ Check the terms of each game before adding it.
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
+- `CustomSets.tsx`, `AddSet.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
-- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`)
+- `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`). The game never renames or removes a set, so when a known name is gone from the wiki, the list of sets stays as it was and a GitHub issue says so (`goneNames`): saved artifacts have the old name
 - `src/assets/gear/genshin/`: portraits, pieces and icons, by the same updater; `art.ts` finds them by name. About 5 MB, each loaded only when shown
 
 ## Upcoming characters
@@ -123,6 +124,43 @@ Check the terms of each game before adding it.
 - **Names:** some are announced with a full name and released with a part of it (Kyryll Chudomirovich Flins, Columbina Hyposelenia). `isWho` and `characterFor` take them for the same.
 - **Something wrong:** the list stays as it was, and it goes in the GitHub issue "New characters need a look": the posts can't be read, nobody was announced 14 days into a patch, or someone isn't playable
   3 days after their patch's second half started. It closes itself when solved; closing it by hand means "seen".
+
+## Custom sets
+
+For artifacts the app doesn't have yet, like for players with early access. Everyone else never needs them: the updater adds every set that's out. So it's all behind **"Advanced features"** on the settings page
+(`advanced`, a global setting, off by default). **Turned off, everything made with them is out of sight too** (`src/calc/advanced.ts`): beta builds and characters (also in teams), and artifacts that are beta or not of one of the game's sets. Those leave an empty slot; a live build with nothing else isn't shown. Custom sets aren't read either. The data stays until something changes it: saving a live build drops the artifacts it hides, without a question. Removing a character also deletes their hidden builds. Beta mode is turned off along with advanced features (`setAdvanced`). The app should act as if advanced features didn't exist. **The app itself has no content that isn't out**; what's in a custom set is typed or read by the player and stays in their browser and backups.
+
+- **Adding one** happens while saving or swapping (`AddSet.tsx`): when a piece was read fine but its name isn't in the list (`unknown` in `gearReader.ts`), there's "Add to a custom set", on the page and in the overlay. It only asks for the set's name, filled in if it could be read, and a picture. With the name of one the player has, the piece goes into that one (`withFound`). Once saved, the piece on screen is read again, without clicking it again.
+  In the overlay the form takes the place of everything else, because a browser only allows one such window. It's gone when the overlay is closed.
+  "Custom sets" on the first page is only for managing them: editing (when something was read wrong) and deleting. It had "+ New set" until the pieces could add themselves; typing names in by hand isn't needed any more.
+- **The other pieces add themselves:** the panel says which set a piece is of, in green under the substats (`setPart`, `readSetName`). If that's one of the player's sets and it has nothing for that slot yet, the piece's name is added to it without a question (`placeFor`), once
+  both names were read the same twice. So the set has to be called what the game calls it. If the set is one the app has, the piece's name was only read wrong, and nothing is offered. If the set's name can't be read, the form picks the newest set without that slot.
+  Read only for pieces that aren't in the list, so it costs nothing otherwise. Of 13 saved pictures, all came out right, also a name on two lines.
+- **The names are all the reader needs** (`matchPiece`); it never looks at the picture. A set can be saved with some pieces missing.
+- **Checks** (`checkSet`): no name twice, no name of a piece that's in the app; a warning for one that's close, because until it's added the reader takes it for the other one.
+- **Pictures:** the slot's icon on a tile, in one of six styles (`SET_STYLES`, `.set-icon.custom`).
+- Kept as a per-game setting (`customSets`), like teams, so backups have them; adding data from a file adds the sets, and missing pieces to ones with the same name. Pieces have their set's name as text, so renaming a set renames it in them too.
+- **Managing them** (`UnknownArtifacts.tsx`): a section in the "Custom sets" window, only there when there are any, by old name. Click some (Shift+click takes a range, not explained in the app), then delete them or move them to a set, the game's or the player's own. Only sets that have the slots are offered. They're listed newest first, 4★ ones last (`newestSets`), after the suggested one and the player's own; `released` and `stars` come from the updater. It asks before anything is moved, with the old and the new set.
+  Under each are the characters whose builds have it. A click on one only shows theirs, with the names of the builds, until "Show all"; that needs no list of characters, however many there are. More than four are folded up. What's no longer shown is no longer selected, so nothing out of sight gets deleted.
+- **Moving a whole set:** "Move to…" on one of the player's sets puts everything in another one and deletes it. A set that looks like it, by its name or half of its pieces' names, is suggested (`suggestSet`). A moved artifact that's already saved there becomes the same one (`movePieces`).
+- **Once the game's list has a set** the player has as their own (by its name or half of its pieces' names), a window on the first page asks whether to merge (`releasedSets`, `MergeReleased`), only with "Advanced features" on. Nothing happens without a yes: it did it by itself once, and that was easy to miss. "Not now" is until the page is reloaded; "Merge…" next to the set in "Custom sets" asks again. Until then the player's set counts, not the real one of the same name.
+  Artifacts of a set the player deleted come along if their old name is only nearly the same. With exactly the same name they're simply of a known set again, without a question.
+- There's a restore point before all of these.
+- **Trying it** without a set that isn't out: put `VITE_HIDE_SET="Name of a Set"` in `.env.local` (git-ignored), and the dev server doesn't know that one. Take it out again, and the set "comes out". Only the dev server looks at it (`HIDDEN` in `genshin.ts`).
+- **Unknown artifacts:** deleting a set whose artifacts are in builds asks what to do with them, and names the builds. *Keep:* they show as "Unknown set" with a gray placeholder, and are of no use until they're put in a set again: not equipped, not offered when swapping, not in the good substats (`isKnown`).
+  They can only be replaced. The old name stays on them as text, only to find their set later; the window for managing them is the only place that shows it. *Remove:* their slots become empty, after a restore point; builds stay, also with nothing left in them.
+
+## Beta mode
+
+For players whose beta account is a copy of their live one plus things that never reach it. One switch (`betaMode`, per game) instead of a second browser profile. Only there with "Advanced features" on, and only counts then. What the tag (`beta` on artifacts, builds, characters and custom sets) does is in `src/calc/beta.ts` and `src/db/beta.ts`; the switch, its "i" and the "Manage beta" window are in `BetaMode.tsx`.
+
+- **On:** what's new gets the tag; artifacts that were saved already keep what they have. Changing or duplicating a live build makes a beta one, "Main (beta)", and the live one stays whole (`saveLoadout`). Removing an artifact from one too. Beta builds come first, with a tint and a tag, and the overlay says "Beta".
+- **Off:** beta artifacts work like ones of an unknown set (`canUse`): gray, not equipped, not offered. Beta builds can only be looked at, renamed, duplicated, deleted or made live, and come last.
+- **A beta artifact that's read for another build while it's off** is on the live account too, so it loses the tag. The same goes for a character who is added or gets a build.
+- **By hand:** "Tag as beta" or "Make live" on a build (artifacts that live builds have too stay live), a small switch on each artifact of a beta build, with "Beta" or "Live" written in it (as a plain tag it didn't look clickable), and "Manage beta" for many artifacts, newest first and by the day they were saved, so a session is one click. An artifact that a live build has can't be tagged as beta; the app says which build (`tagPieces`), and the switch bounces back. If it was saved without beta mode by accident, tagging that build is the way. It opens with the beta ones. Live ones are only listed when they were saved after beta mode was first turned on (`betaSince`, which starts over when everything beta is deleted): an account can have hundreds from before. A beta build stays beta when all of its artifacts are made live, so it still gets cleaned up. Shift+click takes a range, not explained in the app. A custom set has a checkbox under "Edit".
+- **"Delete everything beta"** lists what goes and asks once; there's a restore point first (`betaPlan`). If a live build has a beta artifact after all, it loses it, and the window says so. A character stays while they have a live build, and a set while a live build has a live artifact of it.
+- **When a set comes out,** its beta artifacts don't come along to the live game. So the window that offers merging offers deleting them first (`deleteReleasedBeta`): beta builds with nothing left go too, and anything not tagged is merged.
+- A change to a build is only offered to others of the same kind, live or beta.
 
 ## Reading
 

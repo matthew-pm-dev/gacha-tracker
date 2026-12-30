@@ -4,10 +4,12 @@ import { accept, addSeen, askAbout, type Saving } from '../calc/savebuild'
 import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
+import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
 import { pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
 import { EmptySlot, FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import type { GearScreen } from './useGearScreen'
+import { useUnknownPiece } from './useUnknownPiece'
 
 /** Reads what a character is wearing, slot by slot, and saves it as a build. `edit`: changes that one instead, and asks before replacing anything. */
 export function SaveBuild({ game, character, names, edit, screen, onSave, onCancel }: {
@@ -52,7 +54,9 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
     </button>
   )
 
+  const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
+    if (s.kind === 'answered') unknown.clear()
     const problem = readingProblem(s)
     if (!problem) return
     setSaving({ ...saving, asked: undefined })
@@ -61,6 +65,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   })
   const onDetails = useEffectEvent((p: SeenPiece) => {
     if (!p.details?.final) return
+    if (unknown.take(p)) return setSaving({ ...saving, asked: undefined })
     const read = pieceRead(p)
     if ('problem' in read) {
       setSaving({ ...saving, asked: undefined })
@@ -98,10 +103,18 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
     <>
       <GearStatus
         screen={screen}
+        beta={game.beta}
         message={message}
         slots={<FloatSlots game={game} slots={cfg.slots.map(({ id }) => ({ slot: id, piece: (id === asked?.slot ? asked.pick : saving.slots[id])?.piece, look: id === saving.open ? 'open' : (edit ? isChanged(id) : saving.slots[id]) ? 'done' : undefined, mark: id === asked?.slot ? undefined : edit ? (isChanged(id) ? 'changed' : undefined) : saving.slots[id] && 'added', substats: true }))} />}
-        floatButton={useIt}
+        floatButton={
+          <>
+            {useIt}
+            <AddUnknown pieces={unknown} place="overlay" />
+          </>
+        }
+        floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />}
       >
+        <AddUnknown pieces={unknown} place="page" />
         {asked && (
           <div className="recruit-actions">
             {useIt}
@@ -111,6 +124,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
           </div>
         )}
       </GearStatus>
+      <AddSetDialog game={game} pieces={unknown} />
       {asked && (
         <div className="swap">
           <div>

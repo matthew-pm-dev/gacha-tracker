@@ -1,14 +1,14 @@
 // Keeps Genshin's artifact sets, characters and their pictures current, for the Loadouts tab.
 // By hand: `node scripts/gear/update.ts`. If the wiki can't be read or something looks off, the lists stay and this fails.
 // Pictures are only fetched when they're missing: delete one to get it again.
-// Also the next patch's characters (announced.ts). If the announcements can't be read, the rest still goes on: problems go
-// in tmp/gear-problems.md, which gear.yml turns into a GitHub issue.
+// Also the next patch's characters (announced.ts). If the announcements can't be read, or a known set's name is gone from
+// the wiki, that list stays and the rest still goes on: problems go in tmp/gear-problems.md, which gear.yml turns into a GitHub issue.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
-import type { AnnouncedCharacter, GearCharacter } from '../../src/games/gear/types.ts'
+import type { AnnouncedCharacter, GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { ANNOUNCED_BY, introduced, nextAnnounced, type Announcement } from './announced.ts'
-import { announcedDetails, charactersOf, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
+import { announcedDetails, charactersOf, goneNames, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
 
 const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&formatversion=2&'
 const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
@@ -44,9 +44,17 @@ function save(file: string, what: string, list: object[], least: number) {
   console.log(`${what}: ${list.length}${text === before ? ', nothing new' : ', saved'}`)
 }
 
-const sets = setsOf(await pagesIn('Artifact Sets'))
 const today = new Date().toISOString().slice(0, 10)
 const versions = versionsOf(readFileSync(new URL('../versions.ts', LISTS), 'utf8'), 'genshin')
+const problems: string[] = []
+const knownSets = JSON.parse(readFileSync(new URL('genshin-sets.json', LISTS), 'utf8')) as GearSet[]
+const readSets = setsOf(await pagesIn('Artifact Sets'), versions)
+const gone = goneNames(knownSets, readSets)
+if (gone.length) {
+  const added = goneNames(readSets, knownSets)
+  problems.push(`These artifact sets aren't on the wiki under their name anymore: ${gone.join(', ')}. ${added.length ? `New there: ${added.join(', ')}. ` : ''}The list of sets stays as it was. If a name was corrected, artifacts saved under the old one have to be moved along when the list changes.`)
+}
+const sets = gone.length ? knownSets : readSets
 const knownCharacters = (JSON.parse(readFileSync(new URL('genshin-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
 const characters = withBuffs(outBy(charactersOf(await pagesIn('Playable Characters')), today, knownCharacters), await pagesIn('Additional Talents'), versions)
 save('genshin-sets.json', 'artifact sets', sets, 50)
@@ -136,7 +144,6 @@ async function announcements(start: string): Promise<Announcement[]> {
   return found
 }
 
-const problems: string[] = []
 const [version, start] = versions.filter(([, day]) => day <= today).at(-1)!
 const announcedFile = new URL('genshin-announced.json', LISTS)
 const age = (Date.parse(today) - Date.parse(start)) / 86_400_000

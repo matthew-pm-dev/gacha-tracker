@@ -1,11 +1,12 @@
-import { pieceKey, sharedChanges, type PieceFacts, type SharedChange } from '../calc/loadouts'
+import { betaName } from '../calc/beta'
+import { factsOf, pieceKey, sharedChanges, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
 import { db } from './db'
 import type { GearPiece, Loadout, RosterEntry } from './types'
 
 /** Removes pieces no build has any more. */
-async function dropUnused(gameId: GameId) {
+export async function dropUnused(gameId: GameId) {
   const used = new Set((await db.loadouts.where('gameId').equals(gameId).toArray()).flatMap((l) => Object.values(l.pieces)))
   await db.gear.where('gameId').equals(gameId).filter((p) => !used.has(p.id)).delete()
 }
@@ -13,25 +14,31 @@ async function dropUnused(gameId: GameId) {
 /**
  * Saves a build, new or changed. A piece that's already known is used again instead of kept twice. Returns the
  * replaced pieces that other builds still have.
+ * `beta`: in beta mode. What's new gets the tag, and changing a live build makes a tagged copy, so the live one stays
+ * whole. Without it, a tagged piece that's read again is on the live account too, and loses the tag.
  */
-export async function saveLoadout(gameId: GameId, build: { id?: string; character: string; element?: string; name: string }, pieces: PieceFacts[]): Promise<SharedChange[]> {
+export async function saveLoadout(gameId: GameId, build: { id?: string; character: string; element?: string; name: string }, pieces: PieceFacts[], beta = false): Promise<SharedChange[]> {
   return db.transaction('rw', db.loadouts, db.gear, async () => {
     const now = new Date().toISOString()
+    const old = build.id ? await db.loadouts.get(build.id) : undefined
+    const copy = beta && old && !old.beta
+    const before = copy ? undefined : old
     const known = new Map((await db.gear.where('gameId').equals(gameId).toArray()).map((p) => [pieceKey(p), p.id]))
     const ids: Record<string, string> = {}
     for (const p of pieces) {
       let id = known.get(pieceKey(p))
       if (!id) {
         id = newId()
-        await db.gear.add({ ...p, id, gameId, createdAt: now })
+        await db.gear.add({ ...factsOf(p), id, gameId, createdAt: now, ...(beta && { beta }) })
         known.set(pieceKey(p), id)
-      }
+      } else if (!beta && old?.pieces[p.slot] !== id) await db.gear.update(id, { beta: undefined })
       ids[p.slot] = id
     }
-    const before = build.id ? await db.loadouts.get(build.id) : undefined
-    const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, element: build.element ?? before?.element, name: build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now }
+    const all = await db.loadouts.where('gameId').equals(gameId).toArray()
+    const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, element: build.element ?? old?.element, name: copy ? betaName(build.name, all.filter((l) => l.character === build.character).map((l) => l.name)) : build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now, ...(beta && { beta }) }
     await db.loadouts.put(after)
-    const shared = sharedChanges(before, after, await db.loadouts.where('gameId').equals(gameId).toArray())
+    // A change on one account isn't one on the other.
+    const shared = sharedChanges(before, after, all.filter((l) => !l.beta === !after.beta))
     await dropUnused(gameId)
     return shared
   })
@@ -61,10 +68,10 @@ export async function orderLoadouts(ids: string[]) {
   })
 }
 
-/** Another build with the same pieces. It comes last, like any new one. */
-export async function duplicateLoadout(l: Loadout, name: string, element = l.element) {
+/** Another build with the same pieces. It comes last, like any new one. In beta mode (`beta`), it's for the beta. */
+export async function duplicateLoadout(l: Loadout, name: string, element = l.element, beta = false) {
   const now = new Date().toISOString()
-  await db.loadouts.add({ ...l, id: newId(), name, element, order: undefined, createdAt: now, updatedAt: now })
+  await db.loadouts.add({ ...l, id: newId(), name, element, order: undefined, createdAt: now, updatedAt: now, ...(beta && { beta }) })
 }
 
 export async function deleteLoadout(l: Loadout): Promise<{ loadout: Loadout; pieces: GearPiece[] }> {
@@ -104,7 +111,12 @@ async function updateRoster(gameId: GameId, character: string, change: (r: Roste
   })
 }
 
-export const addToRoster = (gameId: GameId, character: string) => updateRoster(gameId, character, () => ({}))
+/** `beta`: someone new gets the tag. Without it, whoever has it loses it: they're wanted on the live account too. */
+export const addToRoster = (gameId: GameId, character: string, beta = false) =>
+  db.transaction('rw', db.roster, async () => {
+    const isNew = !(await db.roster.get(rosterId(gameId, character)))
+    await updateRoster(gameId, character, () => (beta ? (isNew ? { beta } : {}) : { beta: undefined }))
+  })
 
 export const setPinned = (gameId: GameId, character: string, pinned: boolean) => updateRoster(gameId, character, () => ({ pinned }))
 

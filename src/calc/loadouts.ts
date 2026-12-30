@@ -54,11 +54,19 @@ export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot
   return filtered.length ? filtered : left
 }
 
-/** A character's builds as the player ordered them; ones added since come last. */
-export const sortBuilds = (builds: Loadout[]) => [...builds].sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
+/** A character's builds as the player ordered them; ones added since come last. Beta builds come first in beta mode, and last without it. */
+export const sortBuilds = (builds: Loadout[], betaMode = false) =>
+  [...builds].sort((a, b) => (Number(!!b.beta) - Number(!!a.beta)) * (betaMode ? 1 : -1) || (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
 
 /** Whose build it is: "Traveler (Pyro)" for characters who can change their element. */
 export const ownerOf = (l: Pick<Loadout, 'character' | 'element'>) => (l.element ? `${l.character} (${l.element})` : l.character)
+
+/** Whose builds have an artifact, by name, and what those builds are called. */
+export function ownersOf(builds: Loadout[], id: string): { owner: string; builds: string[] }[] {
+  const by = new Map<string, string[]>()
+  for (const l of builds) if (Object.values(l.pieces).includes(id)) by.set(ownerOf(l), [...(by.get(ownerOf(l)) ?? []), l.name])
+  return [...by].map(([owner, names]) => ({ owner, builds: names })).sort((a, b) => a.owner.localeCompare(b.owner, 'en'))
+}
 
 /** The name to suggest for a duplicate: "Main (1)", or the next number that's free. */
 export function copyName(name: string, taken: string[]): string {

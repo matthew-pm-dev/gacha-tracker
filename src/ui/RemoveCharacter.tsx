@@ -4,12 +4,13 @@ import { removeFromRoster } from '../db/loadouts'
 import type { Loadout } from '../db/types'
 import type { GameId } from '../games/types'
 
-/** Takes a character off the tab with all their builds, after asking. `children`: other rare things, beside its link. */
-export function RemoveCharacter({ gameId, character, builds, onRemoved, children }: { gameId: GameId; character: string; builds: Loadout[]; onRemoved: () => void; children?: ReactNode }) {
+/** Takes a character off the tab with all their builds, after asking. `hidden`: builds that aren't shown, which go too without a mention. `children`: other rare things, beside its link. */
+export function RemoveCharacter({ gameId, character, builds, hidden, onRemoved, children }: { gameId: GameId; character: string; builds: Loadout[]; hidden: Loadout[]; onRemoved: () => void; children?: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const remove = async () => {
-    if (builds.length) await createSnapshot(`Before removing ${character}`)
-    await removeFromRoster(gameId, character, builds)
+    const all = [...builds, ...hidden]
+    if (all.length) await createSnapshot(`Before removing ${character}`)
+    await removeFromRoster(gameId, character, all)
     onRemoved()
   }
   return (
