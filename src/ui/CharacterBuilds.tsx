@@ -251,7 +251,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     const piece = pieces[slot]
                     const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
                     return piece ? (
-                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} onTag={b.beta && !off ? () => void tag(piece) : undefined} />
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} onTag={b.beta && !off ? () => tag(piece) : undefined} />
                     ) : (
                       <EmptySlot key={slot} game={game} slot={slot} onClick={off ? undefined : swap}>
                         {off ? label : `Add ${label}`}

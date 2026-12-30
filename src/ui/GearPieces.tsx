@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
@@ -190,8 +190,39 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
 
 const CARD_WIDTH = 290
 
+/** How long it shows "Beta" before it slides back, when the artifact has to stay live. */
+const FLIP_MS = 450
+
+/** Changes an artifact between beta and live. It flips at once, also when that turns out not to be possible: then it slides back, so the click is seen to have done something. */
+function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; onTag: () => Promise<void> }) {
+  const [trying, setTrying] = useState(false)
+  useEffect(() => {
+    if (!trying) return
+    const timer = setTimeout(() => setTrying(false), FLIP_MS)
+    return () => clearTimeout(timer)
+  }, [trying])
+  const on = beta || trying
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={beta}
+      className={on ? 'piece-switch on' : 'piece-switch'}
+      aria-label={`${name}: beta`}
+      title={beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'}
+      onClick={() => {
+        if (trying) return
+        if (!beta) setTrying(true)
+        void onTag()
+      }}
+    >
+      {on ? 'Beta' : 'Live'}
+    </button>
+  )
+}
+
 /** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. */
-export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void; onTag?: () => void }) {
+export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: () => void; onTag?: () => Promise<void> }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const { main, subs } = stats(game, piece)
   const open = (el: HTMLElement) => {
@@ -251,9 +282,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
   return (
     <div className="tagged-piece">
       {box}
-      <button type="button" role="switch" aria-checked={!!piece.beta} className="piece-switch" aria-label={`${pieceName(game, piece)}: beta`} title={piece.beta ? 'Only on the beta. Click to make it live' : 'Live. Click to tag it as beta'} onClick={onTag}>
-        {piece.beta ? 'Beta' : 'Live'}
-      </button>
+      <BetaPieceSwitch name={pieceName(game, piece)} beta={!!piece.beta} onTag={onTag} />
     </div>
   )
 }
