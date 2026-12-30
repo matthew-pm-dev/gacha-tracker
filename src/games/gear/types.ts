@@ -42,6 +42,8 @@ export interface GearConfig {
   /** Where the eyes are in a character's profile art, in pixels from the left and the top of the 1320px high original.
       `usual` fits nearly everyone; the others are listed by name. */
   faces: { usual: [number, number]; others: Record<string, [number, number]> }
+  /** The color of the buttons on a character's page, picked from their namecard. Written by the updater. */
+  colors: Record<string, string>
   /** Whose profile art is cut off flat at the top. Written by the updater. */
   cutOff: string[]
   /** How many characters play together. */

@@ -1,4 +1,5 @@
 import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
+import colors from './genshin-colors.json' with { type: 'json' }
 import cutOff from './genshin-cutoff.json' with { type: 'json' }
 import { withUpcoming } from './upcoming.ts'
 
@@ -36,6 +37,7 @@ export const genshinGear: GearConfig = {
   teamSize: 4,
   // Moved by hand: Vodyanitsa floats upside down, the others stand further to one side.
   faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1844, 614], 'Yae Miko': [1430, 431] } },
+  colors,
   cutOff,
   mains: [
     { id: 'hp', label: 'HP', percent: false, max: { 5: 4780, 4: 3571 } },

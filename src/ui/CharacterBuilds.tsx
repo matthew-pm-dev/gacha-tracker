@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { betaName } from '../calc/beta'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
@@ -89,17 +89,18 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   }
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
+  const card = gearArt(gameId, 'cards', character.name)
   const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
   return (
-    <section className="builds character-page" style={elementStyle({ ...character, element: adaptive ? element : character.element })}>
+    <section className="builds character-page" style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name] } as CSSProperties}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
           ← {open ? `${character.name}'s builds` : backTo}
         </button>
       </p>
       {team}
-      <header {...(open ? { className: 'character-head small' } : withArt('character-head', gearArt(gameId, 'cards', character.name)))}>
-        {!open && gearArt(gameId, 'cards', character.name) && gearArt(gameId, 'profiles', character.name) ? <ProfileArt game={game} name={character.name} /> : <Portrait game={game} character={character} />}
+      <header {...withArt(open && !card ? 'character-head small' : 'character-head', card)}>
+        {card && gearArt(gameId, 'profiles', character.name) ? <ProfileArt game={game} name={character.name} /> : <Portrait game={game} character={character} />}
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
           {game.beta && <span className="beta-tag">Beta mode</span>}

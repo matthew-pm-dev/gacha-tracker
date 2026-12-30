@@ -1293,9 +1293,12 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .character-head .portrait { width: 84px; height: 84px; border-radius: 10px; background: color-mix(in srgb, var(--el) 30%, var(--surface)); }
 .character-head .who { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
 .character-head h2 { margin: 0; font-size: 1.5rem; color: var(--el); }
-/* Their namecard behind everything, darkening gently toward the right edge. Not while saving or equipping (.small): that needs a calm box.
+/* Their namecard behind everything, darkening gently toward the right edge. The same on the pages inside a build, so nothing jumps. Without one, the box is smaller there (.small).
    The page is kept narrower than others for it: the pictures are 840px wide, and stretched further than this they get soft. */
-.character-page { max-width: 960px; }
+.character-page { max-width: 960px; --accent: var(--card-color, var(--el)); } /* buttons, links and highlights go with the namecard; without one, with the element */
+/* On the art, a light edge and a shadow set the button apart: it has the same hue. */
+.character-head.art button.primary { border-color: color-mix(in srgb, var(--accent) 65%, #fff); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 45%, transparent), 0 2px 8px rgba(0, 0, 0, 0.5); }
+.character-page button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 80%, #fff); }
 .character-head.art {
   min-height: 130px;
   background:
@@ -1318,7 +1321,8 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 /* An outline: a sleeve or a weapon can be right behind the text. */
 .character-head.art .who { text-shadow: 1px 0 var(--bg), -1px 0 var(--bg), 0 1px var(--bg), 0 -1px var(--bg), 1px 1px var(--bg), -1px 1px var(--bg), 1px -1px var(--bg), -1px -1px var(--bg), 0 2px 4px #000, 0 0 8px var(--bg); }
 .character-head.art .who > span:not([class]) { color: var(--text); font-weight: 600; }
-.character-head.art .share-actions { padding: 0.4rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
+/* Only behind several: a single button stands out by itself. */
+.character-head.art .share-actions:has(> :nth-child(2)) { padding: 0.4rem 0.6rem; border-radius: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); }
 /* The teams they're in, below the header: beside "Add build" it looked like that was for the team. */
 .team-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-bottom: 1rem; padding: 0.4rem 0.6rem 0.6rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .team-links > .muted { flex-basis: 100%; }

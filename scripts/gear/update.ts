@@ -9,6 +9,8 @@ import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { AnnouncedCharacter, GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { ANNOUNCED_BY, introduced, nextAnnounced, type Announcement } from './announced.ts'
 import { announcedDetails, cardTitles, charactersOf, cutAtTop, goneNames, linesJson, outBy, setsOf, versionsOf, withBuffs, type WikiPage } from './parse.ts'
+import { buttonColor } from './color.ts'
+import { readPng } from './png.ts'
 
 const WIKI = 'https://genshin-impact.fandom.com/api.php?format=json&formatversion=2&'
 const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
@@ -118,7 +120,7 @@ for (const part of chunks(missing, 6))
         const png = await copy('png')
         let cut = true // also when it can't be read: then it stays inside the box, which is never wrong
         try {
-          cut = cutAtTop(png, Math.round((x - 435) * scale), Math.round(18 * scale))
+          cut = cutAtTop(readPng(png), Math.round((x - 435) * scale), Math.round(18 * scale))
         } catch (e) {
           console.log(`${w.title}: ${String(e)}`)
         }
@@ -130,6 +132,29 @@ for (const part of chunks(missing, 6))
     }),
   )
 console.log(`pictures: ${saved} new`)
+
+// The color of the buttons on each character's page, to go with their namecard. Picked once: hand changes are kept.
+const colors: Record<string, string> = { ...genshinGear.colors }
+const colorless = [...cards].filter(([name]) => !colors[name]).map(([name, title]) => ({ name, file: `File:Namecard Background ${title.replace(':', '')}.png` }))
+for (const part of chunks(colorless, 6)) {
+  const got = await wiki<{ query: { pages: { title: string; imageinfo?: { url: string }[] }[] } }>({ action: 'query', prop: 'imageinfo', iiprop: 'url', titles: part.map((c) => c.file).join('|') })
+  await Promise.all(
+    part.map(async ({ name, file }) => {
+      const url = got.query.pages.find((p) => p.title === file)?.imageinfo?.[0].url
+      if (!url) return
+      try {
+        const small = new URL(url)
+        small.pathname += '/scale-to-width-down/84'
+        small.searchParams.set('format', 'png')
+        const r = await fetch(small, { headers: HEADERS, signal: AbortSignal.timeout(60_000) })
+        colors[name] = buttonColor(readPng(Buffer.from(await r.arrayBuffer())))
+      } catch (e) {
+        console.log(`No color for ${name}: ${String(e)}`) // their element's color until then
+      }
+    }),
+  )
+}
+writeFileSync(new URL('genshin-colors.json', LISTS), `${JSON.stringify(Object.fromEntries(Object.entries(colors).sort(([a], [b]) => (a < b ? -1 : 1))), null, 2)}\n`)
 writeFileSync(new URL('genshin-cutoff.json', LISTS), `${JSON.stringify([...cutOff].sort(), null, 2)}\n`)
 
 // The next patch's characters. Rules in announced.ts.
