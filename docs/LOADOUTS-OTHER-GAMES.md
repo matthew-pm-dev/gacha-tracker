@@ -58,6 +58,7 @@ that game's panel. HSR looks like the easiest second game, ZZZ needs more change
 - **Elements:** colors come from `--el-<element>` in `index.css`. Elements with the same name in two games share a color. The filter labels say "Element" and "Weapon".
 - **Pictures:** a set's icon is the picture of one of its pieces. The names of the icon files are in the updater.
 - **`scripts/gear/update.ts` and `gear.yml`:** one wiki, one folder.
+- **Custom sets:** reading the set's name, and more; see "Custom sets, beta mode and advanced features" below.
 
 ## The games
 
@@ -125,6 +126,51 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 - **Say what to filter for before starting**, large, with the icon. Off pieces come last.
 - **Not an optimizer.** A general philosophy, not a rule: stay near the level of detail the game itself shows.
 - Recommended substats and roll counts cost nothing extra: the first are told by color, the second are worked out when shown.
+
+## Custom sets, beta mode and advanced features
+
+Added 2026-12-29, after the first part of this guide. How they work is in [LOADOUTS.md](LOADOUTS.md) ("Custom sets", "Beta mode"). Nothing of this was tried with a second game.
+**Do it last:** get saving, equipping and swapping right in the real game first. All of it builds on the reader.
+
+**Carries over as it is**
+- Beta mode: the tag, the copies, "Manage beta", deleting it all (`calc/beta.ts`, `db/beta.ts`, `BetaMode.tsx`). It never looks at what kind of gear it is. The switch is per game (`betaMode`, `betaSince`).
+- Hiding everything while advanced features are off (`calc/advanced.ts`), and beta mode ending with them in every game (`setAdvanced`).
+- The player's own sets, deleting, moving and merging them (`db/customsets.ts`), also per game, and in backups. No new database version.
+- Merging once a set is out, as long as the updater writes the new game's sets.
+
+**Needs work**
+- **Reading the set's name off the panel** (`SET`, `setPart`, `setLines` in `gearscreen.ts`; `readSetName`): made for Genshin's green line "Name of the Set:(4)". It makes the other pieces add themselves,
+  so get pictures of it: a set with a long name, and a piece with four substats, since both move it. It belongs in the layout per game.
+- **`stars` and `released` on each set,** from the updater. Without them, picking a set isn't sorted newest first, less rare ones last.
+- **An icon per slot** for the placeholder pictures, found by the slot's label.
+- **`VITE_HIDE_SET`** is only in `genshin.ts`. Do the same in the new settings: it's the only way to try custom sets with real pieces.
+- **The safeguard for set names** (`goneNames` in `scripts/gear/`): use it for the new list too. Pieces keep their set's name as text, so a corrected name on the wiki would turn them into empty slots, also for
+  players who never use advanced features. The game itself never renames or removes a set, so a missing name is always a mistake on the way.
+- **"Artifact" is written out** in more files by now: also `ArtifactRow`, `BetaMode`, `betaText`, `CustomSets`, `UnknownArtifacts`, `GearPieces`, `GearStatus` and the text on the settings page.
+
+**HSR:** pieces have names of their own, so the idea fits. But a set has either the four cavern slots or the two planar ones:
+- `placeFor` can suggest the newest custom set without that slot when the set's name wasn't read. That could offer a planar piece a cavern set. Keep the two kinds apart there.
+- `setsWith` offers every custom set when moving artifacts, whatever its slots. Same thing.
+
+**ZZZ:** the six discs of a set share its name, so what was built around piece names doesn't fit:
+- `checkSet` refuses two pieces with the same name.
+- An unknown disc *is* an unknown set: its name is the set's name. There's nothing to fill in piece by piece, so adding one should ask for the picture only, and make all six slots at once.
+- `suggestSet` and `releasedSets` can only go by the set's name, not by half of its pieces' names.
+
+**What we learned**
+- **The app has no content that isn't out.** Players type or read it themselves, and it stays in their browser. That holds for every game, also for test data, screenshots and commit messages.
+- **"Off" means it doesn't exist.** With advanced features off, there's no trace: no gray leftovers, no warnings about hidden things. Hidden pieces are empty slots, and saving an edit drops them. That's on purpose; the settings page says so.
+  When adding a feature behind it, check every place that shows or counts builds, pieces, characters and teams.
+- **Beta never changes live.** Changing a live build makes a copy, and an artifact that a live build has can't be tagged. Any new way to change a build has to respect that.
+- **What's read while beta mode is off is live.** No question about it.
+- **Merging and moving always ask.** Merging by itself was easy to miss.
+- **Asking for less worked better.** The form for a new set had every piece's name at first. Now a set grows from pieces the player clicks anyway.
+- **A tag doesn't look clickable.** A small switch with "Beta" or "Live" written in it does.
+- **A refused click must be seen to have done something:** the switch bounces back at once, and a message says which build is in the way. Several messages stack, and a success doesn't clear them.
+- **Old live artifacts are only in the way** in "Manage beta": it lists those saved since beta mode was first turned on.
+
+**Try before it's done:** hide a real set, save its pieces as custom ones, take the setting out and merge. Beta mode on: change a live build, and see that it's untouched. Turn advanced features off with a custom piece in a live build
+(empty slot), on again (it's back), and once more with an edit in between (gone). Remove a character with only hidden builds. Delete everything beta, then restore.
 
 ## Finding a highlight
 
