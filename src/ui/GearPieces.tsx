@@ -124,7 +124,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
                   <StatIcon game={game} id={main.id} label="" /> {main.label}
                 </span>
               )}
-              {piece && <small className={off ? 'off' : undefined}>{piece.set}</small>}
+              {piece && <small className={off ? 'off' : undefined}>{setName(game, piece.set)}</small>}
               {mark && <small className="mark">{look && look !== 'missed' ? `✓ ${mark}` : mark}</small>}
             </span>
             {substats && piece && (

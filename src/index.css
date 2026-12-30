@@ -1081,7 +1081,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
 }
 /* Next to the message, and the form it opens, which scrolls when the window is small. */
-.float-head .add-unknown { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
+.float-head > button { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
 .float-add { height: 100vh; padding: 0.6rem 0.9rem; overflow-y: auto; background: var(--surface); }
 .float-add .purchase-form { gap: 0.5rem; padding: 0; }
 .float-add h2 { font-size: 1.05rem; }
@@ -1103,6 +1103,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots li:has(.subs) .set-icon { --size: min(14cqw, 100cqh - 12.5 * var(--text)); }
   .float-slots .subs { display: grid; margin-top: 0.3em; text-align: left; font-variant-numeric: tabular-nums; }
 }
+.gear-status .recruit-actions { margin-top: 0.7rem; }
 .loadout-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; margin: 0 0 1rem; }
 .loadout-form label { flex: 0 1 20rem; }
 
