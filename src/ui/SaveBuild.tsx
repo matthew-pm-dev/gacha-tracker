@@ -103,6 +103,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
     <>
       <GearStatus
         screen={screen}
+        beta={game.beta}
         message={message}
         slots={<FloatSlots game={game} slots={cfg.slots.map(({ id }) => ({ slot: id, piece: (id === asked?.slot ? asked.pick : saving.slots[id])?.piece, look: id === saving.open ? 'open' : (edit ? isChanged(id) : saving.slots[id]) ? 'done' : undefined, mark: id === asked?.slot ? undefined : edit ? (isChanged(id) ? 'changed' : undefined) : saving.slots[id] && 'added', substats: true }))} />}
         floatButton={

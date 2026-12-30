@@ -49,8 +49,11 @@ export async function movePieces(gameId: GameId, ids: string[], to: string) {
       if (!p || p.set === to) continue
       const key = pieceKey({ ...p, set: to })
       const other = known.get(key)
-      if (other) same.set(p.id, other)
-      else {
+      if (other) {
+        same.set(p.id, other)
+        // One of the two is live, so what's left is.
+        if (!p.beta) await db.gear.update(other, { beta: undefined })
+      } else {
         await db.gear.update(p.id, { set: to })
         known.set(key, p.id)
       }
@@ -78,8 +81,12 @@ export async function mergeCustomSet(gameId: GameId, set: CustomSet, to: string)
 }
 
 /** Merges what's of a set that is out by now into the real one, after a restore point. The player's own set goes. */
-export async function mergeReleased(gameId: GameId, { to, own, from }: Released) {
-  await createSnapshot(`Before merging into ${to.name}`)
+export async function mergeReleased(gameId: GameId, released: Released) {
+  await createSnapshot(`Before merging into ${released.to.name}`)
+  await mergeInto(gameId, released)
+}
+
+export async function mergeInto(gameId: GameId, { to, own, from }: Released) {
   await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
     for (const name of from) await movePieces(gameId, await idsOf(gameId, name), to.name)
     for (const set of own) await deleteCustomSet(gameId, set)

@@ -1,0 +1,59 @@
+// Tagging what's only on the player's beta account, and deleting it. What the tag does is in calc/beta.ts.
+import { betaPlan } from '../calc/beta'
+import type { Released } from '../calc/customsets'
+import type { GameId } from '../games/types'
+import { createSnapshot } from './backup'
+import { mergeInto, removePieces } from './customsets'
+import { db } from './db'
+import { dropUnused } from './loadouts'
+import { getGameSetting, setGameSetting, updateGameSetting } from './settings'
+import type { Loadout } from './types'
+
+const tag = (beta: boolean) => ({ beta: beta || undefined })
+
+export async function tagPieces(ids: string[], beta: boolean) {
+  await db.gear.where('id').anyOf(ids).modify((p) => {
+    if (beta) p.beta = true
+    else delete p.beta
+  })
+}
+
+/** Tags a build with its artifacts, but not those that live builds have too. Without the tag, all of its artifacts are live. */
+export async function tagBuild(l: Loadout, beta: boolean) {
+  await db.transaction('rw', db.loadouts, db.gear, db.roster, async () => {
+    await db.loadouts.update(l.id, tag(beta))
+    const live = new Set((await db.loadouts.where('gameId').equals(l.gameId).toArray()).filter((x) => !x.beta).flatMap((x) => Object.values(x.pieces)))
+    await tagPieces(Object.values(l.pieces).filter((id) => !beta || !live.has(id)), beta)
+    if (!beta) await db.roster.where('gameId').equals(l.gameId).filter((r) => r.character === l.character).modify((r) => void delete r.beta)
+  })
+}
+
+/** Deletes everything with the tag, after a restore point, and turns beta mode off. */
+export async function deleteBeta(gameId: GameId) {
+  await createSnapshot('Before deleting beta data')
+  await db.transaction('rw', db.settings, db.loadouts, db.gear, db.roster, async () => {
+    const of = { gameId }
+    const [gear, builds, roster, sets] = await Promise.all([db.gear.where(of).toArray(), db.loadouts.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'customSets')])
+    const plan = betaPlan({ gear, builds, roster, sets })
+    await db.loadouts.bulkDelete(plan.builds.map((l) => l.id))
+    await removePieces(gameId, plan.pieces.map((p) => p.id))
+    await db.roster.bulkDelete(plan.characters.map((r) => r.id))
+    const gone = new Set(plan.sets.map((s) => s.id))
+    await updateGameSetting(gameId, 'customSets', (all) => all.filter((s) => !gone.has(s.id)))
+    await setGameSetting(gameId, 'betaMode', false)
+  })
+}
+
+/** For a set that's out: its beta artifacts didn't come along to the live game, so they go. Beta builds with nothing left go too, and the rest is merged. */
+export async function deleteReleasedBeta(gameId: GameId, released: Released) {
+  await createSnapshot(`Before deleting beta artifacts of ${released.to.name}`)
+  await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
+    const gone = await db.gear.where({ gameId }).filter((p) => !!p.beta && released.from.includes(p.set)).primaryKeys()
+    const had = new Set(gone)
+    const touched = await db.loadouts.where({ gameId }).filter((l) => !!l.beta && Object.values(l.pieces).some((id) => had.has(id))).primaryKeys()
+    await removePieces(gameId, gone)
+    await db.loadouts.where('id').anyOf(touched).filter((l) => !Object.keys(l.pieces).length).delete()
+    await dropUnused(gameId)
+    await mergeInto(gameId, released)
+  })
+}

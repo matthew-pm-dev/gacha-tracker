@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { releasedSets } from '../calc/customsets'
+import { deleteReleasedBeta } from '../db/beta'
 import { db } from '../db/db'
 import { mergeReleased } from '../db/customsets'
 import { addToRoster, setElement, setPinned } from '../db/loadouts'
@@ -11,6 +12,7 @@ import { newTeamName, setMemberElement, type Team } from '../calc/teams'
 import type { GearCharacter, GearConfig, GearSet } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
+import { BetaData, BetaSwitch } from './BetaMode'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import { CustomSets } from './CustomSets'
@@ -39,19 +41,21 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   }, [cfg])
   const data = useLiveQuery(async () => {
     const of = { gameId }
-    const [builds, gear, roster, teams, view, customSets] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets')])
-    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view, customSets }
+    const [builds, gear, roster, teams, view, customSets, betaMode] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode')])
+    return { builds, gear: new Map(gear.map((g) => [g.id, g])), roster, teams, view, customSets, betaMode }
   }, [gameId])
   const advanced = useGlobalSetting('advanced')
   const [editSets, setEditSets] = useState(false)
+  const [editBeta, setEditBeta] = useState(false)
   const customSets = data?.customSets
+  const beta = advanced && !!data?.betaMode
   const [, setLater] = useState(0)
   const game = useMemo<GearGame | null>(() => {
     if (!lists || !customSets) return null
     // Until the player merged one that's out, theirs counts. Without advanced features they aren't asked, and the real one does.
     const real = lists.sets.filter((s) => !advanced || !customSets.some((c) => c.name === s.name))
-    return { gameId, cfg, characters: lists.characters, sets: [...real, ...customSets] }
-  }, [lists, gameId, cfg, customSets, advanced])
+    return { gameId, cfg, characters: lists.characters, sets: [...real, ...customSets], beta }
+  }, [lists, gameId, cfg, customSets, advanced, beta])
   if (!game || !data || !lists) return null
 
   // Under the name in the game's list, also when it was read with a wrong letter.
@@ -92,7 +96,8 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     return { ...find(name), count: own.length, pinned: !!rows.get(name)?.pinned, last: [rows.get(name)?.createdAt ?? '', ...own.map((b) => b.updatedAt)].sort().at(-1)! }
   })
   const pieces = [...data.gear.values()]
-  const out = advanced && !editSets ? releasedSets(lists.sets, data.customSets, pieces.map((p) => p.set)).find((r) => !later.has(`${gameId} ${r.to.name}`)) : undefined
+  const hasBeta = [pieces, data.builds, data.roster, data.customSets].some((list) => list.some((x) => x.beta))
+  const out = advanced && !editSets && !editBeta ? releasedSets(lists.sets, data.customSets, pieces.map((p) => p.set)).find((r) => !later.has(`${gameId} ${r.to.name}`)) : undefined
   // Kept from last time, so the page opens on whichever the player uses.
   const view = (id: typeof data.view, label: string, count: number) => (
     <button type="button" aria-pressed={data.view === id} className={data.view === id ? 'active' : ''} onClick={() => void setGameSetting(gameId, 'loadoutsView', id)}>
@@ -115,21 +120,32 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
             </button>
           )}
           {advanced && (
-            <button type="button" className="end" onClick={() => setEditSets(true)}>
-              Custom sets
-            </button>
+            <div className="end beta-tools">
+              <BetaSwitch gameId={gameId} on={beta} />
+              {(beta || hasBeta) && (
+                <button type="button" onClick={() => setEditBeta(true)}>
+                  Beta data
+                </button>
+              )}
+              <button type="button" onClick={() => setEditSets(true)}>
+                Custom sets
+              </button>
+            </div>
           )}
         </div>
       )}
       {data.view === 'teams' && (roster.length > 0 || teams.length > 0) ? <Teams game={game} teams={teams} editing={editing} setEditing={setEditing} roster={roster} find={find} onOpen={(name, id) => open(name, { team: id })} /> : <Roster game={game} roster={roster} onOpen={(name, element) => open(name, { element })} />}
       {editSets && <CustomSets game={game} real={lists.sets} onClose={() => setEditSets(false)} />}
+      {editBeta && <BetaData game={game} onClose={() => setEditBeta(false)} />}
       {out && (
         <MergeReleased
           key={out.to.name}
           game={game}
           released={out}
           count={pieces.filter((p) => out.from.includes(p.set)).length}
+          beta={pieces.filter((p) => p.beta && out.from.includes(p.set)).length}
           onMerge={() => mergeReleased(gameId, out)}
+          onDelete={() => deleteReleasedBeta(gameId, out)}
           onLater={() => {
             later.add(`${gameId} ${out.to.name}`)
             setLater(later.size)
@@ -179,7 +195,7 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
           list={game.characters.filter((c) => !roster.some((r) => r.name === c.name)).map((c) => ({ ...c, adaptive: game.cfg.adaptive[c.name] }))}
           onClose={() => setAdding(false)}
           onAdd={async (name) => {
-            await addToRoster(game.gameId, name)
+            await addToRoster(game.gameId, name, game.beta)
             onOpen(name)
           }}
         />

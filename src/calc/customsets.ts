@@ -10,6 +10,8 @@ export type SetStyle = (typeof SET_STYLES)[number]
 export interface CustomSet extends GearSet {
   id: string
   style: SetStyle
+  /** Only on the player's beta account (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** A piece the reader couldn't find in the list: its name as read, its slot, and its set's name if that could be read. `sure`: both names were read the same twice. */

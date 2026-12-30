@@ -14,7 +14,7 @@ import { DEVICE_ONLY_KEYS, setGlobalSetting, updateGameSetting } from './setting
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
 
-export const BACKUP_FORMAT = 11
+export const BACKUP_FORMAT = 12
 const MAX_SNAPSHOTS = 10
 const MAX_FOLDER_FILES = 30
 
@@ -121,6 +121,7 @@ const gearSchema = z.object({
   stars: z.number().int(),
   substats: z.array(z.object({ id: z.string(), value: z.number() })),
   createdAt: z.string(),
+  beta: z.boolean().optional(),
 })
 
 const loadoutSchema = z.object({
@@ -133,9 +134,10 @@ const loadoutSchema = z.object({
   order: z.number().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  beta: z.boolean().optional(),
 })
 
-const rosterSchema = z.object({ id: z.string(), gameId: purchaseSchema.shape.gameId, character: z.string(), createdAt: z.string(), pinned: z.boolean().optional(), recommended: z.record(z.string(), z.boolean()).optional(), recommendedFor: z.record(z.string(), z.record(z.string(), z.boolean())).optional(), element: z.string().optional(), look: z.string().optional() })
+const rosterSchema = z.object({ id: z.string(), gameId: purchaseSchema.shape.gameId, character: z.string(), createdAt: z.string(), pinned: z.boolean().optional(), recommended: z.record(z.string(), z.boolean()).optional(), recommendedFor: z.record(z.string(), z.record(z.string(), z.boolean())).optional(), element: z.string().optional(), look: z.string().optional(), beta: z.boolean().optional() })
 
 const backupSchema = z.object({
   app: z.literal('gacha-tracker'),

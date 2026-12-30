@@ -87,6 +87,8 @@ export interface GameSettings {
   showUpcoming: boolean
   /** Loadouts: artifact sets the player added, for ones the app doesn't have yet. */
   customSets: CustomSet[]
+  /** Loadouts: the player is on their beta account. Only counts with `advanced` on. */
+  betaMode: boolean
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -122,6 +124,7 @@ export const GAME_DEFAULTS: GameSettings = {
   addedOnly: false,
   showUpcoming: false,
   customSets: [],
+  betaMode: false,
 }
 
 export interface GlobalSettings {

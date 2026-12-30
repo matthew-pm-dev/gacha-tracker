@@ -4,7 +4,7 @@ import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
-import { isKnown, pieceName, setName, type GearGame } from './gearText'
+import { canUse, isKnown, pieceName, setName, type GearGame } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -172,6 +172,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
           ))}
         </ul>
         <b className={isKnown(game, piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
+        {piece.beta && <span className="beta-tag">Beta</span>}
         {used && used.length > 0 && (
           <div className="used">
             <b>{only ? 'Only in this build' : used.length === 1 ? 'Used in 1 build' : `Used in ${used.length} builds`}</b>
@@ -202,7 +203,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
   return (
     <button
       type="button"
-      className={isKnown(game, piece.set) ? 'piece-box' : 'piece-box unknown'}
+      className={canUse(game, piece) ? 'piece-box' : 'piece-box unknown'}
       aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
       onClick={() => {
         setAt(null)
@@ -219,6 +220,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick }: { ga
           <StatIcon game={game} id={main.id} label={main.label} />
           {main.value}
         </span>
+        {piece.beta && <span className="beta-tag">Beta</span>}
       </span>
       <span className="subs">
         {subs.map((s) => (

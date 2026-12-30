@@ -74,7 +74,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
-      <GearStatus screen={screen} message={message} floatButton={<AddUnknown pieces={unknown} place="overlay" />} floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
+      <GearStatus screen={screen} beta={game.beta} message={message} floatButton={<AddUnknown pieces={unknown} place="overlay" />} floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
         <AddUnknown pieces={unknown} place="page" />
       </GearStatus>
       <AddSetDialog game={game} pieces={unknown} />

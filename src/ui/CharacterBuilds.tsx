@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { betaName } from '../calc/beta'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
+import { tagBuild } from '../db/beta'
 import { useGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
@@ -8,7 +10,8 @@ import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
-import { elementStyle, isKnown, setName, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, elementStyle, isKnown, setName, type GearGame, type RosterCharacter } from './gearText'
+import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
 import { SaveBuild } from './SaveBuild'
@@ -49,7 +52,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   const [showLoose, setShowLoose] = useState(false)
   const loose = adaptive ? all.filter((b) => !b.element) : []
   const element = adaptive && !(showLoose && loose.length) ? character.element : undefined
-  const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all)
+  const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all, base.beta)
   const title = ownerOf({ character: character.name, element })
   const game: GearGame = { ...base, element, recommended: adaptive ? Object.fromEntries(adaptive.goodSubstats.map((id) => [id, true])) : known?.recommended }
   const knowsGood = Object.values(game.recommended ?? {}).some((r) => r)
@@ -57,8 +60,8 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   const usedIn = (id: string) => builds.filter((b) => Object.values(b.pieces).includes(id))
   const piecesOf = (b: Loadout) => Object.fromEntries(Object.entries(b.pieces).flatMap(([slot, id]) => (gear.has(id) ? [[slot, gear.get(id)!]] : []))) as Record<string, GearPiece | undefined>
 
-  /** Without those of a set that was deleted. */
-  const usable = (pieces: (GearPiece | undefined)[]) => pieces.filter((p) => p !== undefined && isKnown(game, p.set)) as GearPiece[]
+  /** Without those of a set that was deleted, and those from the beta when beta mode is off. */
+  const usable = (pieces: (GearPiece | undefined)[]) => pieces.filter((p) => p !== undefined && canUse(game, p)) as GearPiece[]
 
   /** Opens something that reads the game, and asks for the window if it isn't shared yet. */
   const start = (o: Open, ask: boolean) => {
@@ -68,8 +71,9 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   }
   const close = () => setOpen(null)
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
-    const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces)
-    await addToRoster(gameId, character.name)
+    const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces, game.beta)
+    await addToRoster(gameId, character.name, game.beta)
+    if (game.beta && builds.some((b) => b.id === build.id && !b.beta)) setNotice('Saved as a beta copy. The live build is unchanged.')
     close()
     setShared(changes)
   }
@@ -88,6 +92,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
         <Portrait game={game} character={character} />
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
+          {game.beta && <span className="beta-tag">Beta mode</span>}
           {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
           {!open && character.upcoming && (
             <p className="upcoming-note">
@@ -133,7 +138,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           game={game}
           character={character.name}
           names={names}
-          edit={{ name: opened.name, pieces: Object.values(piecesOf(opened)).flatMap((p) => (p ? [factsOf(p)] : [])) }}
+          edit={{ name: opened.name, pieces: Object.values(piecesOf(opened)).flatMap((p) => (p ? [{ ...factsOf(p), beta: p.beta }] : [])) }}
           screen={screen}
           onSave={(name, pieces) => store({ id: opened.id, name }, pieces)}
           onCancel={close}
@@ -155,6 +160,8 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           screen={screen}
           onCancel={close}
           onRemove={async () => {
+            // In beta mode, the live build keeps it.
+            if (game.beta && !opened.beta) return store({ id: opened.id, name: opened.name }, Object.values(piecesOf(opened)).flatMap((p) => (p && p.slot !== open.slot ? [factsOf(p)] : [])))
             const undo = await removePiece(opened, open.slot)
             close()
             setDeleted({ ...undo, slot: open.slot })
@@ -193,24 +200,26 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           cards={own.map((b) => {
             const pieces = piecesOf(b)
             const have = Object.values(pieces).filter((p) => p !== undefined)
+            // A beta build is only for looking at while beta mode is off.
+            const off = !!b.beta && !game.beta
             const ready = usable(have)
             const card = (
-              <article className="build">
+              <article className={`build${b.beta ? ' beta' : ''}${off ? ' off' : ''}`}>
                 <div className="build-head">
                   <div>
-                    <b>{b.name}</b>
+                    <b>{b.name}</b> {b.beta && <span className="beta-tag">Beta</span>}
                     <small>
                       {setCounts(have.map((p) => ({ set: setName(game, p.set) }))).map(([set, n]) => `${n} ${set}`).join(' + ')}
                       {have.length < cfg.slots.length && ` (${have.length} of ${cfg.slots.length} slots)`}
                     </small>
                   </div>
                   <div className="build-buttons">
-                    {canShareScreen() && ready.length > 0 && (
+                    {canShareScreen() && !off && ready.length > 0 && (
                       <button type="button" className="primary" onClick={() => start({ kind: 'equip', id: b.id }, false)}>
                         Equip
                       </button>
                     )}
-                    {canShareScreen() && (
+                    {canShareScreen() && !off && (
                       <button type="button" title="Change several artifacts by clicking them in the game" onClick={() => start({ kind: 'edit', id: b.id }, true)}>
                         Edit
                       </button>
@@ -221,6 +230,11 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     <button type="button" onClick={() => setNaming({ build: b, duplicate: true })}>
                       Duplicate
                     </button>
+                    {(game.beta || b.beta) && (
+                      <button type="button" title={b.beta ? 'The build and its artifacts become live ones' : "Tags the build, and its artifacts that aren't in a live build"} onClick={() => void tagBuild(b, !b.beta)}>
+                        {b.beta ? 'Make live' : 'Tag as beta'}
+                      </button>
+                    )}
                     <button type="button" className="danger" onClick={async () => setDeleted(await deleteLoadout(b))}>
                       Delete
                     </button>
@@ -231,16 +245,17 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
                     const piece = pieces[slot]
                     const swap = () => start({ kind: 'swap', id: b.id, slot }, false)
                     return piece ? (
-                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title="swap" swap onClick={swap} />
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={off ? undefined : swap} />
                     ) : (
-                      <EmptySlot key={slot} game={game} slot={slot} onClick={swap}>
-                        Add {label}
+                      <EmptySlot key={slot} game={game} slot={slot} onClick={off ? undefined : swap}>
+                        {off ? label : `Add ${label}`}
                       </EmptySlot>
                     )
                   })}
                 </div>
                 <GoodSubstats game={game} pieces={ready} />
-                {ready.length < have.length && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it{advanced && ', or put them in a set under “Custom sets” on the first page'}.</p>}
+                {off ? <p className="hint">From the beta. Turn on beta mode to use it.</p> : have.some((p) => isKnown(game, p.set) && !canUse(game, p)) && <p className="hint">Artifacts from the beta can't be equipped while beta mode is off.</p>}
+                {have.some((p) => !isKnown(game, p.set)) && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it{advanced && ', or put them in a set under “Custom sets” on the first page'}.</p>}
               </article>
             )
             return { id: b.id, name: b.name || 'build', card }
@@ -283,13 +298,14 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
           button={naming.duplicate ? 'Duplicate' : adaptive ? 'Save' : 'Rename'}
           nameFor={(e) => {
             const taken = all.filter((b) => b.element === e).map((b) => b.name)
+            if (naming.duplicate && game.beta && !naming.build.beta) return betaName(naming.build.name, taken)
             return naming.duplicate && taken.includes(naming.build.name) ? copyName(naming.build.name, taken) : naming.build.name
           }}
           element={naming.build.element}
           elements={adaptive?.elements}
           onClose={() => setNaming(null)}
           onSave={async (name, e) => {
-            await (naming.duplicate ? duplicateLoadout(naming.build, name, e) : renameLoadout(naming.build, name, e))
+            await (naming.duplicate ? duplicateLoadout(naming.build, name, e, game.beta) : renameLoadout(naming.build, name, e))
             if (e && !character.element) await onElement(e)
           }}
         />

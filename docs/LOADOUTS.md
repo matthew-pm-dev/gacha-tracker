@@ -150,6 +150,18 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 - **Unknown artifacts:** deleting a set whose artifacts are in builds asks what to do with them, and names the builds. *Keep:* they show as "Unknown set" with a gray placeholder, and are of no use until they're put in a set again: not equipped, not offered when swapping, not in the good substats (`isKnown`).
   They can only be replaced. The old name stays on them as text, only to find their set later; the window for managing them is the only place that shows it. *Remove:* their slots become empty, after a restore point; builds stay, also with nothing left in them.
 
+## Beta mode
+
+For players whose beta account is a copy of their live one plus things that never reach it. One switch (`betaMode`, per game) instead of a second browser profile. Only there with "Advanced features" on, and only counts then. What the tag (`beta` on artifacts, builds, characters and custom sets) does is in `src/calc/beta.ts` and `src/db/beta.ts`; the switch, its "i" and the "Beta data" window are in `BetaMode.tsx`.
+
+- **On:** what's new gets the tag; artifacts that were saved already keep what they have. Changing or duplicating a live build makes a beta one, "Main (beta)", and the live one stays whole (`saveLoadout`). Removing an artifact from one too. Beta builds come first, with a tint and a tag, and the overlay says "Beta".
+- **Off:** beta artifacts work like ones of an unknown set (`canUse`): gray, not equipped, not offered. Beta builds can only be looked at, renamed, duplicated, deleted or made live, and come last.
+- **A beta artifact that's read for another build while it's off** is on the live account too, so it loses the tag. The same goes for a character who is added or gets a build.
+- **By hand:** "Tag as beta" or "Make live" on a build (artifacts that live builds have too stay live), and "Beta data" for artifacts, newest first and by the day they were saved, so a session is one click. Shift+click takes a range, not explained in the app. A custom set has a checkbox under "Edit".
+- **"Delete all beta data"** lists what goes and asks once; there's a restore point first (`betaPlan`). Live builds lose beta artifacts that were put there by tagging. A character stays while they have a live build, and a set while a live build has a live artifact of it.
+- **When a set comes out,** its beta artifacts don't come along to the live game. So the window that offers merging offers deleting them first (`deleteReleasedBeta`): beta builds with nothing left go too, and anything not tagged is merged.
+- A change to a build is only offered to others of the same kind, live or beta.
+
 ## Reading
 
 - **Lines** are placed from the row of stars, because names take one to four lines. The stars must be separate: a glow of the same color once passed for them.

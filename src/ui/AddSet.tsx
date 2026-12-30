@@ -47,7 +47,7 @@ function AddForm({ game, found, onClose }: { game: GearGame; found: UnknownPiece
       onSubmit={async (e) => {
         e.preventDefault()
         if (error) return
-        await saveCustomSet(game.gameId, tidySet(draft))
+        await saveCustomSet(game.gameId, { ...tidySet(draft), ...(game.beta && !old && { beta: true }) })
         onClose(true)
       }}
     >

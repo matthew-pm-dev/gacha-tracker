@@ -15,6 +15,8 @@ export interface GearGame {
   recommended?: Record<string, boolean>
   /** And the element whose builds are open, if they can change theirs. */
   element?: string
+  /** Beta mode is on (calc/beta.ts). */
+  beta?: boolean
 }
 
 /** Someone on the roster. A name the game's list doesn't have is just a name. */
@@ -33,6 +35,8 @@ export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var
  * used for other builds until they're moved to a set. They keep the old name only to find that set later.
  */
 export const isKnown = (game: Pick<GearGame, 'sets'>, set: string) => game.sets.some((s) => s.name === set)
+/** Whether an artifact can be equipped and used for other builds: not with an unknown set, and one from the beta only in beta mode. */
+export const canUse = (game: Pick<GearGame, 'sets' | 'beta'>, p: Pick<PieceFacts, 'set' | 'beta'>) => isKnown(game, p.set) && (!p.beta || !!game.beta)
 export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (isKnown(game, set) ? set : 'Unknown set')
 
 export function pieceName(game: Pick<GearGame, 'sets'>, p: Pick<PieceFacts, 'set' | 'slot'>) {

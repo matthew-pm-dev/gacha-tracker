@@ -3,8 +3,10 @@ import { newestSets, suggestSet, type Released } from '../calc/customsets'
 import { ownersOf } from '../calc/loadouts'
 import type { GearPiece, Loadout } from '../db/types'
 import type { GearSet } from '../games/gear/types'
-import { PlaceholderIcon, SetIcon, StatLine } from './GearPieces'
+import { ArtifactRow } from './ArtifactRow'
+import { SetIcon } from './GearPieces'
 import { isKnown, setName, type GearGame } from './gearText'
+import { usePicking } from './usePicking'
 
 const plural = (n: number) => (n === 1 ? '1 artifact' : `${n} artifacts`)
 
@@ -41,7 +43,6 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
   onDelete: () => void
 }) {
   const [only, setOnly] = useState<string | null>(null)
-  const last = useRef<string | null>(null)
   const owners = new Map(pieces.map((p) => [p.id, ownersOf(builds, p.id)]))
   const has = (p: GearPiece, name: string) => owners.get(p.id)!.some((o) => o.owner === name)
   // Back to all once theirs are gone.
@@ -50,11 +51,9 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
   const at = (p: GearPiece) => game.cfg.slots.findIndex((s) => s.id === p.slot)
   const groups = [...new Set(shown.map((p) => p.set))].sort().map((set) => ({ set, pieces: shown.filter((p) => p.set === set).sort((a, b) => at(a) - at(b)) }))
   const order = groups.flatMap((g) => g.pieces.map((p) => p.id))
-  const on = new Set(picked)
-  const change = (ids: string[], to: boolean) => onPick(order.filter((id) => (ids.includes(id) ? to : on.has(id))))
+  const picking = usePicking(order, picked, onPick)
   const filter = (name: string) => {
     setOnly(name)
-    last.current = null
     // Nothing that's out of sight stays picked: it would be moved or deleted too.
     onPick(picked.filter((id) => pieces.some((p) => p.id === id && has(p, name))))
   }
@@ -75,14 +74,14 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
       {groups.map((g) => {
         const likely = suggestSet(game.sets, { name: g.set })
         const ids = g.pieces.map((p) => p.id)
-        const all = ids.every((id) => on.has(id))
+        const all = ids.every(picking.has)
         return (
           <div key={g.set} className="unknown-group" role="group" aria-label={g.set}>
             <div className="group-head">
               <span>
                 Was “{g.set}”{likely && `, looks like “${likely.name}”`}
               </span>
-              <button type="button" className="link" onClick={() => change(ids, !all)}>
+              <button type="button" className="link" onClick={() => picking.change(ids, !all)}>
                 {all ? 'Select none' : 'Select all'}
               </button>
             </div>
@@ -91,27 +90,11 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
               const theirs = who.find((o) => o.owner === owner)
               const others = who.filter((o) => o !== theirs).map((o) => o.owner)
               return (
-                <div key={p.id} className="unknown-artifact">
-                  <button
-                    type="button"
-                    className="pick-artifact"
-                    aria-pressed={on.has(p.id)}
-                    onClick={(e) => {
-                      // Shift+click: everything from the last one clicked, as in other lists. Not explained in the app.
-                      const [a, b] = [order.indexOf(last.current ?? ''), order.indexOf(p.id)]
-                      change(e.shiftKey && a >= 0 ? order.slice(Math.min(a, b), Math.max(a, b) + 1) : [p.id], !on.has(p.id))
-                      last.current = p.id
-                    }}
-                  >
-                    <PlaceholderIcon game={game} style="plain" slot={p.slot} />
-                    <StatLine game={game} piece={p} />
-                  </button>
-                  <small className="owners">
-                    {theirs && <span>In {theirs.builds.join(', ')}</span>}
-                    {theirs && others.length > 0 && <span>Also:</span>}
-                    <Owners names={others} onOnly={filter} />
-                  </small>
-                </div>
+                <ArtifactRow key={p.id} game={game} piece={p} picking={picking}>
+                  {theirs && <span>In {theirs.builds.join(', ')}</span>}
+                  {theirs && others.length > 0 && <span>Also:</span>}
+                  <Owners names={others} onOnly={filter} />
+                </ArtifactRow>
               )
             })}
           </div>
@@ -229,10 +212,11 @@ export function ConfirmMove({ game, count, from, to, gone = [], out, onMove, onC
   )
 }
 
-/** Says that sets are out which the player has as their own, and asks whether to merge. One after the other. */
-export function MergeReleased({ game, released, count, onMerge, onLater }: { game: GearGame; released: Released; count: number; onMerge: () => Promise<void>; onLater: () => void }) {
+/** Says that sets are out which the player has as their own, and asks whether to merge. One after the other. `beta`: how many of the artifacts are from the beta. Those don't exist in the live game, so deleting them comes first. */
+export function MergeReleased({ game, released, count, beta, onMerge, onDelete, onLater }: { game: GearGame; released: Released; count: number; beta: number; onMerge: () => Promise<void>; onDelete: () => Promise<void>; onLater: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => dialog.current?.showModal(), [])
+  const [merging, setMerging] = useState(false)
   const { to, own, from } = released
   return (
     <dialog ref={dialog} className="custom-sets" onCancel={onLater}>
@@ -243,8 +227,34 @@ export function MergeReleased({ game, released, count, onMerge, onLater }: { gam
             ✕
           </button>
         </div>
-        <p>The app has this set now. {own.length ? 'Merge yours into it?' : 'Put your artifacts in it?'}</p>
-        <ConfirmMove game={game} count={count} from={from} to={to} gone={own.map((s) => s.name)} out onMove={() => void onMerge()} onCancel={onLater} />
+        {beta > 0 && !merging && (
+          <>
+            <p>
+              The app has this set now, and you have {plural(beta)} of it from the beta. {beta === 1 ? "It doesn't" : "They don't"} carry over to the live game, so you probably want to delete {beta === 1 ? 'it' : 'them'}.
+            </p>
+            <p className="hint">
+              Beta builds with nothing left are deleted too.{own.length > 0 && ` Your own ${own.map((s) => `“${s.name}”`).join(' and ')} ${own.length === 1 ? 'goes' : 'go'} either way.`}
+              {count > beta && ` The ${plural(count - beta)} that ${count - beta === 1 ? "isn't" : "aren't"} beta ${count - beta === 1 ? 'goes' : 'go'} into the real set.`} A restore point is made first.
+            </p>
+            <div className="recruit-actions">
+              <button type="button" className="danger" onClick={() => void onDelete()}>
+                Delete {plural(beta)}
+              </button>
+              <button type="button" onClick={() => setMerging(true)}>
+                Merge instead…
+              </button>
+              <button type="button" onClick={onLater}>
+                Not now
+              </button>
+            </div>
+          </>
+        )}
+        {(!beta || merging) && (
+          <>
+            <p>The app has this set now. {own.length ? 'Merge yours into it?' : 'Put your artifacts in it?'}</p>
+            <ConfirmMove game={game} count={count} from={from} to={to} gone={own.map((s) => s.name)} out onMove={() => void onMerge()} onCancel={onLater} />
+          </>
+        )}
       </div>
     </dialog>
   )

@@ -65,13 +65,13 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `customevents.ts`: the user's own events, their repeats, duplicates of listed ones
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
-- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one, or to change one · `customsets.ts`: sets the player adds · `equipping.ts`: the ones found and put on · `teams.ts`: characters grouped into teams
+- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one, or to change one · `customsets.ts`: sets the player adds · `equipping.ts`: the ones found and put on · `teams.ts`: characters grouped into teams · `beta.ts`: what's only on a beta account
 - `heldart.ts`: when the art behind an Overview card is resized
 - `backupstatus.ts`: when the last backup is too old
 - `entries.ts`: merging a banner's several entries, and taking them apart again
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `shown.ts`: which banner types are listed together · `standing.ts`: pity cards · `odds.ts`: chance of a featured unit by number of pulls (Arknights)
 
-**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `customsets.ts` (the player's own sets, moving artifacts to another set), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
+**`src/db/`**: `db.ts` (Dexie schema), `loadouts.ts` (saving builds, the characters added), `customsets.ts` (the player's own sets, moving artifacts to another set), `beta.ts` (tagging and deleting beta data), `types.ts`, `settings.ts` (typed settings), `migrations.ts`, `backup.ts` (backups, import, restore points, delete).
 
 **`src/lib/`**: money, dates, exchange rates, ids, reloading a page older than the site (`updates.ts`), looking at a shared window (`screen.ts`), a small window on top of other apps (`floating.ts`), reading text from pictures (`ocr.ts`, `pgm.ts`).
 
@@ -83,7 +83,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `SharingBar.tsx`: the bar on every page while the screen is shared, with a stop button; says when it stopped
 - `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo · `LeakNote.tsx`: what to share on a Windows that gets slow from sharing a window
 - `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
-- `LoadoutsView.tsx`: the Loadouts tab · `Teams.tsx`: its teams · `AdaptiveCharacter.tsx`: the Traveler's elements · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
+- `LoadoutsView.tsx`: the Loadouts tab · `Teams.tsx`: its teams · `BetaMode.tsx`: beta mode's switch and its data · `AdaptiveCharacter.tsx`: the Traveler's elements · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency
 - `PullEditor.tsx`, `RunEditor.tsx`, `LaterFixes.tsx`: the Pull tracker's dialogs
 - `PullSession.tsx`: banner picker and live logger · `artBackground.ts`: puts a banner's art behind a card or box, and a game's behind its Overview card · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `ShownPicker.tsx`: buttons that show one, several or all banner types · `FillerConfirm.tsx`: confirm-maxed dialog

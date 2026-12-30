@@ -100,7 +100,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
                   <li key={s.id}>
                     <PlaceholderIcon game={game} style={s.style} slot={cfg.slots[0].id} />
                     <span>
-                      <b>{s.name}</b>
+                      <b>{s.name}</b> {s.beta && <span className="beta-tag">Beta</span>}
                       <small className="muted">{`${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · ${n ? `${n} saved ${n === 1 ? 'artifact' : 'artifacts'}` : 'not used yet'}`}</small>
                       {now && <small className="muted">{now.name === s.name ? 'The app has this set now.' : `Looks like “${now.name}”, which is in the app now.`}</small>}
                     </span>
@@ -149,6 +149,10 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
                 <input value={draft.pieces[id] ?? ''} onChange={(e) => setDraft({ ...draft, pieces: { ...draft.pieces, [id]: e.target.value } })} />
               </label>
             ))}
+            <label className="small-check">
+              <input type="checkbox" checked={!!draft.beta} onChange={(e) => setDraft({ ...draft, beta: e.target.checked || undefined })} />
+              Only for the beta: goes when you delete all beta data
+            </label>
             {notes.map((n) => (
               <p key={n} className="hint warn">
                 {n}
