@@ -35,8 +35,9 @@ export const genshinGear: GearConfig = {
   totalsOrder: ['cr', 'cd', 'atk%', 'hp%', 'def%', 'em', 'er'],
   substatCount: 4,
   teamSize: 4,
-  // Moved by hand: Vodyanitsa floats upside down, the others stand further to one side.
-  faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1844, 614], 'Yae Miko': [1430, 431] } },
+  // Moved by hand: Vodyanitsa floats upside down, the others stand further to one side. Danica carries her
+  // name on her tray: her picture was edited for that, without the teapot and cup.
+  faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1844, 614], 'Yae Miko': [1430, 431], Danica: [941, 340] } },
   colors,
   cutOff,
   mains: [
