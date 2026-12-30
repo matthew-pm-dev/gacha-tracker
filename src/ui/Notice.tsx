@@ -1,14 +1,20 @@
 import { useSyncExternalStore } from 'react'
-import { getNotice, onNotice, setNotice } from './notices'
-import { UndoBar } from './UndoBar'
+import { createPortal } from 'react-dom'
+import { closeNotice, getNotices, onNotice } from './notices'
+import { Toast } from './UndoBar'
 
-/** The message from setNotice, in the same bar as an undo. It closes by itself. */
+/** The messages from setNotice, in the same bars as an undo, newest at the bottom. Each closes by itself. */
 export function Notice() {
-  const notice = useSyncExternalStore(onNotice, getNotice)
-  if (!notice) return null
-  return (
-    <UndoBar change={notice} ms={8000} onClose={() => setNotice(null)}>
-      <span className="wraps">{notice.text}</span>
-    </UndoBar>
+  const notices = useSyncExternalStore(onNotice, getNotices)
+  if (!notices.length) return null
+  return createPortal(
+    <div className="toast-stack">
+      {notices.map((n) => (
+        <Toast key={n.id} change={n} ms={8000} onClose={() => closeNotice(n.id)}>
+          <span className="wraps">{n.text}</span>
+        </Toast>
+      ))}
+    </div>,
+    document.body,
   )
 }

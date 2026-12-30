@@ -10,7 +10,13 @@ interface Props {
 }
 
 /** The bar at the bottom after a change. It closes by itself; the line under it shows how long that takes. */
-export function UndoBar({ change, ms, onClose, children }: Props) {
+export function UndoBar(props: Props) {
+  // Outside the page, so it always sticks to the window.
+  return createPortal(<Toast {...props} />, document.body)
+}
+
+/** The bar itself, for where several are stacked (Notice.tsx). */
+export function Toast({ change, ms, onClose, children }: Props) {
   const timer = useRef<HTMLDivElement>(null)
   const close = useEffectEvent(onClose)
   useEffect(() => {
@@ -22,15 +28,13 @@ export function UndoBar({ change, ms, onClose, children }: Props) {
     }
   }, [change, ms])
 
-  // Outside the page, so it always sticks to the window.
-  return createPortal(
+  return (
     <div className="toast" role="status">
       {children}
       <button className="icon" onClick={onClose} aria-label="Dismiss">
         ✕
       </button>
       <div className="toast-timer" ref={timer} aria-hidden="true" />
-    </div>,
-    document.body,
+    </div>
   )
 }

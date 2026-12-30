@@ -81,7 +81,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `MergeNotice.tsx`: offers, on the Pull tracker, to merge the entries of a banner that's over
 - `EventsView.tsx`: the Events tab · `TaskBoxes.tsx`: progress in content with one task a week · `OlderContent.tsx`: panel of content that isn't current but can still be played · `CustomEventForm.tsx`: adds and edits the user's own entries · `DuplicateNotice.tsx`: asks, on every page, whether one is the same as a listed event
 - `SharingBar.tsx`: the bar on every page while the screen is shared, with a stop button; says when it stopped
-- `Notice.tsx`, `notices.ts`: a short message on any page (`setNotice`), in the same bar as an undo · `LeakNote.tsx`: what to share on a Windows that gets slow from sharing a window
+- `Notice.tsx`, `notices.ts`: short messages on any page (`setNotice`), up to three, in the same bar as an undo · `LeakNote.tsx`: what to share on a Windows that gets slow from sharing a window
 - `UtilitiesView.tsx`: the Utilities tab · `RecruitHelper.tsx`, `recruitReader.ts`: its recruitment helper · `ScreenshotButton.tsx`: takes a screenshot as a file or with Ctrl+V, for any helper
 - `LoadoutsView.tsx`: the Loadouts tab · `Teams.tsx`: its teams · `BetaMode.tsx`: beta mode's switch and its data · `AdaptiveCharacter.tsx`: the Traveler's elements · `CharacterBuilds.tsx`: one character's page · `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: reading the game (`useGearScreen.ts`, `gearReader.ts`) · the rest is listed in [docs/LOADOUTS.md](docs/LOADOUTS.md)
 - `PurchaseForm.tsx`: quick-add · `SpendForm.tsx`: things bought with a game currency

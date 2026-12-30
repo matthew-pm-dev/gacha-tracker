@@ -11,7 +11,7 @@ import { Portrait } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { staysLive } from './betaText'
-import { canUse, elementStyle, isKnown, setName, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, elementStyle, isKnown, pieceName, setName, type GearGame, type RosterCharacter } from './gearText'
 import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { RemoveCharacter } from './RemoveCharacter'
@@ -74,7 +74,7 @@ export function CharacterBuilds({ game: base, known, character, onElement, build
   /** Changes one artifact's tag, or says why not. */
   const tag = async (piece: GearPiece) => {
     const live = await tagPieces([piece.id], !piece.beta)
-    setNotice(live.length ? staysLive(1, live) : null)
+    if (live.length) setNotice(staysLive(pieceName(game, piece), live))
   }
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
     const changes = await saveLoadout(gameId, { ...build, character: character.name, element }, pieces, game.beta)
