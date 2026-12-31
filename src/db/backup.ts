@@ -161,8 +161,18 @@ export type BackupFile = z.infer<typeof backupSchema>
 export interface AddResult {
   added: number
   skipped: number
+  /** Logged results: not every pull has one. */
   pullsAdded: number
   pullsSkipped: number
+  bannersAdded: number
+  /** Already there. They can still get results from the file. */
+  bannersSkipped: number
+  /** Pulls counted on the banners added, with or without a logged result. */
+  bannerPulls: number
+  /** The logged results that went to banners already there. */
+  resultsAdded: number
+  buildsAdded: number
+  buildsSkipped: number
 }
 
 export async function exportData(): Promise<string> {
@@ -250,7 +260,8 @@ export async function addData(json: string): Promise<AddResult> {
   const file = parseBackup(json)
   await createSnapshot('Before adding purchases')
   let added = 0
-  let pullsAdded = 0
+  let runs: AddedRuns = { pullsAdded: 0, bannersAdded: 0, bannerPulls: 0, resultsAdded: 0 }
+  let buildsAdded = 0
   await db.transaction('rw', [db.purchases, db.customItems, db.settings, db.banners, db.pulls, db.gear, db.loadouts, db.roster], async () => {
     const existing = await db.purchases.toArray()
     const ids = new Set(existing.map((p) => p.id))
@@ -271,10 +282,12 @@ export async function addData(json: string): Promise<AddResult> {
     await db.purchases.bulkAdd(fresh)
     added = fresh.length
     await db.customItems.bulkAdd(newItems)
-    pullsAdded = await addPulls(file.banners, file.pulls)
+    runs = await addPulls(file.banners, file.pulls)
     const has = new Set([...(await db.gear.toCollection().primaryKeys()), ...(await db.loadouts.toCollection().primaryKeys())] as string[])
     await db.gear.bulkAdd(file.gear.filter((g) => !has.has(g.id)))
-    await db.loadouts.bulkAdd(file.loadouts.filter((l) => !has.has(l.id)))
+    const builds = file.loadouts.filter((l) => !has.has(l.id))
+    await db.loadouts.bulkAdd(builds)
+    buildsAdded = builds.length
     const known = new Set(await db.roster.toCollection().primaryKeys()) // the same character has the same id
     await db.roster.bulkAdd(file.roster.filter((r) => !known.has(r.id)))
     // Teams go with the characters, and custom sets with the artifacts. They're kept as settings; other settings stay as they are here.
@@ -286,7 +299,15 @@ export async function addData(json: string): Promise<AddResult> {
     }
   })
   await adoptOrphanItems()
-  return { added, skipped: file.purchases.length - added, pullsAdded, pullsSkipped: file.pulls.length - pullsAdded }
+  return {
+    added,
+    skipped: file.purchases.length - added,
+    ...runs,
+    pullsSkipped: file.pulls.length - runs.pullsAdded,
+    bannersSkipped: file.banners.length - runs.bannersAdded,
+    buildsAdded,
+    buildsSkipped: file.loadouts.length - buildsAdded,
+  }
 }
 
 /** Same game, type, name and start date: the same banner run when adding. */
@@ -294,13 +315,15 @@ function bannerKey(b: Banner): string {
   return `${b.gameId}|${b.type}|${b.name}|${b.startDate}`
 }
 
+type AddedRuns = Pick<AddResult, 'pullsAdded' | 'bannersAdded' | 'bannerPulls' | 'resultsAdded'>
+
 /**
  * Adds banner runs and their pulls. A run already there (same id, or same game, type, name and
  * start date) keeps its pulls; the file's pulls for it are added only if not there yet
  * (same id, or same pull number and name). A banner can have several entries: those are told apart
- * by their order, and one that was merged since goes to where its pulls are now. Returns the number of pulls added.
+ * by their order, and one that was merged since goes to where its pulls are now. Returns what was added.
  */
-async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
+async function addPulls(banners: Banner[], pulls: Pull[]): Promise<AddedRuns> {
   const existing = await db.banners.toArray()
   const byId = new Map(existing.map((b) => [b.id, b]))
   /** Each banner with its key and which entry of that banner it is. */
@@ -335,7 +358,13 @@ async function addPulls(banners: Banner[], pulls: Pull[]): Promise<number> {
     .filter((p) => !ids.has(p.id) && !keys.has(key(p)))
   await db.banners.bulkAdd(fresh)
   await db.pulls.bulkAdd(newPulls)
-  return newPulls.length
+  const freshIds = new Set(fresh.map((b) => b.id))
+  return {
+    pullsAdded: newPulls.length,
+    bannersAdded: fresh.length,
+    bannerPulls: fresh.reduce((n, b) => n + b.pulls, 0),
+    resultsAdded: newPulls.filter((p) => !freshIds.has(p.bannerId)).length,
+  }
 }
 
 // ---- Items only found in purchases ----

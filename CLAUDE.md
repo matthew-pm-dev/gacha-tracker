@@ -67,7 +67,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
 - `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one, or to change one · `customsets.ts`: sets the player adds · `equipping.ts`: the ones found and put on · `teams.ts`: characters grouped into teams · `beta.ts`: what's only on a beta account · `advanced.ts`: what's hidden without "Advanced features"
 - `heldart.ts`: when the art behind an Overview card is resized
-- `backupstatus.ts`: when the last backup is too old
+- `backupstatus.ts`: when the last backup is too old · `importtext.ts`: what the Backups page says about a file
 - `entries.ts`: merging a banner's several entries, and taking them apart again
 - `names.ts`: titles, weapon owners · `session.ts`: live logging, quick picks, filler · `shown.ts`: which banner types are listed together · `standing.ts`: pity cards · `odds.ts`: chance of a featured unit by number of pulls (Arknights)
 

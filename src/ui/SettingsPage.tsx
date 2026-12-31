@@ -1,6 +1,7 @@
 import { setAdvanced } from '../db/beta'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
+import { addedText, fileText } from '../calc/importtext'
 import {
   type FolderState,
   backupFolderState,
@@ -66,14 +67,7 @@ export function SettingsPage() {
     const text = await file.text()
     try {
       const parsed = parseBackup(text)
-      // "12 purchases and 781 pulls (on 182 banners)": only what the file has.
-      const what = [
-        parsed.purchases.length || !parsed.pulls.length ? `${parsed.purchases.length} purchases` : '',
-        parsed.pulls.length ? `${parsed.pulls.length} pulls (on ${parsed.banners.length} banners)` : '',
-        parsed.loadouts.length ? `${parsed.loadouts.length} artifact builds` : '',
-      ]
-        .filter(Boolean)
-        .join(' and ')
+      const what = fileText(parsed)
       if (addMode) {
         const ok = confirm(
           `Add ${what} from this file to your current data?\n\n` +
@@ -82,13 +76,7 @@ export function SettingsPage() {
         )
         if (!ok) return
         await run(async () => {
-          const r = await addData(text)
-          setMessage(
-            `Added ${r.added} purchases${r.skipped ? `, skipped ${r.skipped} already in the app` : ''}.` +
-              (r.pullsAdded || r.pullsSkipped
-                ? ` Added ${r.pullsAdded} pulls${r.pullsSkipped ? `, skipped ${r.pullsSkipped} already in the app` : ''}.`
-                : ''),
-          )
+          setMessage(addedText(await addData(text)))
         }, '')
         return
       }
@@ -207,7 +195,7 @@ export function SettingsPage() {
         </p>
         <label className="small-check">
           <input type="checkbox" checked={addMode} onChange={(e) => setAddMode(e.target.checked)} />
-          When importing, add the file's purchases to my current data instead of replacing it
+          When importing, add what's in the file to my current data instead of replacing it
         </label>
       </div>
 
