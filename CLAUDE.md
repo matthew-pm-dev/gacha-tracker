@@ -65,7 +65,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `customevents.ts`: the user's own events, their repeats, duplicates of listed ones
 - `eventcards.ts`: which events the Overview shows, card order, cards per row
 - `recruit.ts`: recruitment tags and guaranteed combos · `recruitscreen.ts`: finding the tags in a picture
-- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one, or to change one · `customsets.ts`: sets the player adds · `equipping.ts`: the ones found and put on · `teams.ts`: characters grouped into teams · `conflicts.ts`: artifacts shared in a team or just put on someone else · `beta.ts`: what's only on a beta account · `advanced.ts`: what's hidden without "Advanced features"
+- `gear.ts`: artifact stats, checks, comparing · `gearscreen.ts`: finding their lines in a picture · `loadouts.ts`: saved builds, order of the characters · `savebuild.ts`: the pieces picked for a new one, or to change one · `setnames.ts`: sets' short names, the suggested name for a build · `customsets.ts`: sets the player adds · `equipping.ts`: the ones found and put on · `teams.ts`: characters grouped into teams · `conflicts.ts`: artifacts shared in a team or just put on someone else · `beta.ts`: what's only on a beta account · `advanced.ts`: what's hidden without "Advanced features"
 - `heldart.ts`: when the art behind an Overview card is resized
 - `backupstatus.ts`: when the last backup is too old · `importtext.ts`: what the Backups page says about a file
 - `entries.ts`: merging a banner's several entries, and taking them apart again

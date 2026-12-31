@@ -66,6 +66,8 @@ export interface Adaptive {
 /** A set, and what its pieces are called, by slot. */
 export interface GearSet {
   name: string
+  /** What players call it, for a build's suggested name. The updater guesses it for new sets; changes by hand are kept. */
+  short?: string
   pieces: Record<string, string>
   /** The highest rarity its pieces have. */
   stars?: number

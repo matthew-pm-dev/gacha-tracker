@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { characterFor, pieceKey, type PieceFacts } from '../calc/loadouts'
+import { suggestBuildName } from '../calc/setnames'
 import { accept, addSeen, askAbout, type Saving } from '../calc/savebuild'
 import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
@@ -24,7 +25,10 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   const { cfg } = game
   const { work } = screen
   const [saving, setSaving] = useState<Saving>({ slots: Object.fromEntries((edit?.pieces ?? []).map((piece) => [piece.slot, { piece }])), name: cfg.ownNames.includes(character) ? undefined : character, open: null, onScreen: false })
-  const [name, setName] = useState(edit ? edit.name : names.length ? `Build ${names.length + 1}` : 'Main')
+  /** What the player called it. Until they type something, the name follows the artifacts. */
+  const [typed, setTyped] = useState(edit?.name)
+  const suggested = typed === undefined ? suggestBuildName(game.sets, cfg.slots.flatMap((s) => saving.slots[s.id]?.piece ?? []), names) : ''
+  const name = typed ?? suggested
   const [message, setMessage] = useState<GearMessage>(
     edit
       ? { title: 'Click a new artifact', text: 'In the game, click the one to use in this build, in any slot. Nothing is replaced until you confirm it.' }
@@ -96,8 +100,8 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   })
   useEffect(() => work({ kind: 'keep' }, { onState: (s) => onState(s), onDetails: (p) => onDetails(p) }), [work])
   useEffect(() => {
-    if (complete && !edit) nameBox.current?.select()
-  }, [complete, edit])
+    if (complete && suggested) nameBox.current?.select()
+  }, [complete, suggested])
 
   return (
     <>
@@ -173,7 +177,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
       >
         <label>
           Build name
-          <input ref={nameBox} value={name} onChange={(e) => setName(e.target.value)} />
+          <input ref={nameBox} value={name} onChange={(e) => setTyped(e.target.value)} />
         </label>
         <button className="primary" disabled={!count || !name.trim() || (edit && !changed)}>
           {edit ? 'Save changes' : count && !complete ? `Save with ${count} of ${cfg.slots.length}` : 'Save build'}

@@ -5,6 +5,7 @@
 // the wiki, that list stays and the rest still goes on: problems go in tmp/gear-problems.md, which gear.yml turns into a GitHub issue.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { genshinGear } from '../../src/games/gear/genshin.ts'
+import { withShortNames } from '../../src/calc/setnames.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { AnnouncedCharacter, GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { ANNOUNCED_BY, introduced, nextAnnounced, type Announcement } from './announced.ts'
@@ -60,7 +61,8 @@ if (gone.length) {
   const added = goneNames(readSets, knownSets)
   problems.push(`These artifact sets aren't on the wiki under their name anymore: ${gone.join(', ')}. ${added.length ? `New there: ${added.join(', ')}. ` : ''}The list of sets stays as it was. If a name was corrected, artifacts saved under the old one have to be moved along when the list changes.`)
 }
-const sets = gone.length ? knownSets : readSets
+// Their short names, for naming builds. New ones are guessed and go in tmp/gear-new-sets.md, for a GitHub issue of their own.
+const { sets, added: named } = withShortNames(gone.length ? knownSets : readSets, knownSets)
 const knownCharacters = (JSON.parse(readFileSync(new URL('genshin-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
 const characters = withBuffs(outBy(charactersOf(await pagesIn('Playable Characters')), today, knownCharacters), await pagesIn('Additional Talents'), versions)
 save('genshin-sets.json', 'artifact sets', sets, 50)
@@ -251,4 +253,7 @@ for (const { name, art } of announced) {
 const TMP = new URL('../../tmp/', import.meta.url)
 mkdirSync(TMP, { recursive: true })
 writeFileSync(new URL('gear-problems.md', TMP), problems.map((p) => `- ${p}\n`).join(''))
+const newSets = named.map((s) => `- ${s.name}: "${s.short}"${s.unsure ? ' (**ambiguous, needs a better one**)' : ''}`)
+writeFileSync(new URL('gear-new-sets.md', TMP), newSets.length ? `The short names picked for new artifact sets, used to name builds. To change one, edit \`short\` in \`src/games/gear/genshin-sets.json\`; it's kept from then on. Otherwise just close this.\n\n${newSets.join('\n')}\n` : '')
+for (const s of newSets) console.log(`short name ${s}`)
 for (const p of problems) console.log(`! ${p}`)
