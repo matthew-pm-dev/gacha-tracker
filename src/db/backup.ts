@@ -9,7 +9,7 @@ import { GAMES } from '../games'
 import { db } from './db'
 import type { Banner, CustomItem, Pull, Purchase } from './types'
 import { migrateBackup } from './migrations'
-import { DEVICE_ONLY_KEYS, setGlobalSetting, updateGameSetting } from './settings'
+import { isDeviceOnly, setGlobalSetting, updateGameSetting } from './settings'
 
 // Backups are plain JSON files with a format version, so they stay readable
 // and can be upgraded when the data format changes.
@@ -197,7 +197,7 @@ export async function exportData(): Promise<string> {
     gear,
     loadouts,
     roster,
-    settings: settings.filter((s) => !DEVICE_ONLY_KEYS.includes(s.key) && !s.key.startsWith('lastBackup')),
+    settings: settings.filter((s) => !isDeviceOnly(s.key) && !s.key.startsWith('lastBackup')),
   }
   return JSON.stringify(file, null, 1)
 }
@@ -235,7 +235,7 @@ export async function importData(json: string): Promise<BackupFile> {
     await db.roster.bulkPut(file.roster)
     await db.banners.bulkPut(file.banners)
     await db.pulls.bulkPut(file.pulls)
-    const keep = await db.settings.filter((s) => DEVICE_ONLY_KEYS.includes(s.key) || s.key.startsWith('lastBackup')).toArray()
+    const keep = await db.settings.filter((s) => isDeviceOnly(s.key) || s.key.startsWith('lastBackup')).toArray()
     await db.settings.clear()
     await db.purchases.bulkPut(file.purchases)
     await db.customItems.bulkPut(file.customItems)

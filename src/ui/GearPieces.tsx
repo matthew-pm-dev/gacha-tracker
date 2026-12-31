@@ -4,7 +4,8 @@ import { rollSplit, substatTotals, totalRolls } from '../calc/gear'
 import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
-import { canUse, isKnown, pieceName, setName, type GearGame } from './gearText'
+import { Wearers } from './CharacterTiles'
+import { canUse, isKnown, pieceName, setName, type GearGame, type RosterCharacter } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -104,18 +105,21 @@ export interface FloatSlot {
   off?: boolean
   /** Also shows the substats, when there's room. */
   substats?: boolean
+  /** Who else needs it, or was just given it. */
+  wearers?: RosterCharacter[]
 }
 
 /** The slots in the overlay. How large and how detailed goes by the size of the window, all in the CSS (`.float-slots`). */
 export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[] }) {
   return (
     <ul className="float-slots">
-      {slots.map(({ slot, piece, main: mainId, look, mark, off, substats }) => {
+      {slots.map(({ slot, piece, main: mainId, look, mark, off, substats, wearers }) => {
         const label = game.cfg.slots.find((s) => s.id === slot)?.label ?? slot
         const main = game.cfg.mains.find((m) => m.id === (mainId ?? (substats ? piece?.main : undefined)))
         return (
           <li key={slot} className={look} aria-current={look === 'open' ? 'step' : undefined}>
             {piece ? <SetIcon game={game} set={piece.set} slot={slot} /> : <img className="slot-icon" src={gearArt(game.gameId, 'icons', label)} alt="" />}
+            {wearers && wearers.length > 0 && <Wearers game={game} who={wearers} />}
             {main && (
               <span className="corner">
                 <StatIcon game={game} id={main.id} label={main.label} />
@@ -225,8 +229,8 @@ function BetaPieceSwitch({ name, beta, onTag }: { name: string; beta: boolean; o
   )
 }
 
-/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. */
-export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: (el: HTMLElement) => void; onTag?: () => Promise<void> }) {
+/** A piece in a row: its picture with the main stat, and the substats. Its card shows on mouse over. `swap`: with a sign that clicking swaps it. `onTag`: has a switch between beta and live, with the state written in it, instead of the beta tag. `mates`: others in the team who need it too. */
+export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag, mates = [] }: { game: GearGame; piece: PieceFacts; used?: Loadout[]; here?: string; title?: string; swap?: boolean; onClick?: (el: HTMLElement) => void; onTag?: () => Promise<void>; mates?: RosterCharacter[] }) {
   const [at, setAt] = useState<{ left: number; top?: number; bottom?: number } | null>(null)
   const { main, subs } = stats(game, piece)
   const open = (el: HTMLElement) => {
@@ -239,7 +243,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
     <button
       type="button"
       className={canUse(game, piece) ? 'piece-box' : 'piece-box unknown'}
-      aria-label={title ? `${pieceName(game, piece)}: ${title}` : pieceName(game, piece)}
+      aria-label={`${pieceName(game, piece)}${mates.length ? `, shared with ${mates.map((c) => c.name).join(', ')}` : ''}${title ? `: ${title}` : ''}`}
       onClick={(e) => {
         setAt(null)
         onClick?.(e.currentTarget)
@@ -282,11 +286,12 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag 
         )}
     </button>
   )
-  if (!onTag) return box
+  if (!onTag && !mates.length) return box
   return (
-    <div className="tagged-piece">
+    <div className={onTag ? 'tagged-piece has-switch' : 'tagged-piece'}>
       {box}
-      <BetaPieceSwitch name={pieceName(game, piece)} beta={!!piece.beta} onTag={onTag} />
+      {mates.length > 0 && <Wearers game={game} who={mates} />}
+      {onTag && <BetaPieceSwitch name={pieceName(game, piece)} beta={!!piece.beta} onTag={onTag} />}
     </div>
   )
 }

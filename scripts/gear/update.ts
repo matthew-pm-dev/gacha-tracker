@@ -75,8 +75,11 @@ for (const c of characters) if (!cards.has(c.name)) console.log(`No namecard yet
 // Small copies, already scaled down by the wiki: twice as wide as they're shown, or nearly.
 const SMALL = 48
 const PROFILE = 446
+const SIDE = 80
 const wanted: { file: string; title: string; width?: number; profileOf?: string }[] = [
   ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `${name} Icon.png`, width: 160 })),
+  // The game's own small portraits for who wears something, in the corner of an artifact.
+  ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `sides/${gearArtKey(name)}`, title: `${name} Side Icon.png`, width: SIDE })),
   ...[...cards].map(([name, title]) => ({ file: `cards/${gearArtKey(name)}`, title: `Namecard Background ${title.replace(':', '')}.png`, width: 840 })),
   // Everyone but the Traveler has one. By height: how wide they are differs.
   ...characters.filter((c) => !(c.name in genshinGear.adaptive)).map(({ name }) => ({ file: `profiles/${gearArtKey(name)}`, title: `${name} Profile.png`, profileOf: name })),
@@ -89,7 +92,7 @@ const wanted: { file: string; title: string; width?: number; profileOf?: string 
   ...['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'].map((w) => ({ file: `icons/${gearArtKey(w)}`, title: `Icon ${w}.png`, width: SMALL })),
 ]
 const missing = wanted.filter((w) => !existsSync(new URL(`${w.file}.webp`, ART)))
-for (const folder of ['characters', 'cards', 'profiles', 'pieces', 'icons']) mkdirSync(new URL(folder, ART), { recursive: true })
+for (const folder of ['characters', 'sides', 'cards', 'profiles', 'pieces', 'icons']) mkdirSync(new URL(folder, ART), { recursive: true })
 const urls = new Map<string, string>()
 for (const part of chunks(missing, 40)) {
   const got = await wiki<{ query: { pages: { title: string; imageinfo?: { url: string }[] }[] } }>({ action: 'query', prop: 'imageinfo', iiprop: 'url', titles: part.map((w) => `File:${w.title}`).join('|') })

@@ -1,5 +1,5 @@
 // Teams on the Loadouts tab: characters played together, to go from one to the next while equipping. Only a shortcut to
-// their pages: a team has no builds of its own.
+// their pages, which can say which of someone's builds are used in the team (calc/conflicts.ts).
 
 import { betaName } from './beta'
 
@@ -10,6 +10,10 @@ export interface Team {
   members: string[]
   /** The element of members who can change theirs. */
   elements?: Record<string, string>
+  /** Ids of its members' builds that are used in it. Deleted ones can still be in here. */
+  builds?: string[]
+  /** Doesn't say which artifacts its members share. */
+  quiet?: boolean
   /** Which of the two columns it's in (from 0). Missing on teams saved before columns were separate. */
   column?: number
   /** Only on the player's beta account (calc/beta.ts). */

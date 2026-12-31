@@ -7,7 +7,7 @@ import { db } from './db'
 import { getGameSetting, setGameSetting } from './settings'
 import type { CustomSet } from '../calc/customsets'
 import { deleteCustomSet, fillCustomSet, mergeCustomSet, mergeReleased, movePieces, removePieces, saveCustomSet } from './customsets'
-import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, removeFromRoster, removePiece, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
+import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, learnRecommended, orderLoadouts, rememberWorn, removeFromRoster, removePiece, renameLoadout, restoreLoadout, saveLoadout, setElement, setLook, setPinned } from './loadouts'
 
 const piece = (slot: string, set: string, cr = 3.9): PieceFacts => ({
   slot, set, main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }, { id: 'cd', value: 7.8 }, { id: 'atk', value: 19 }, { id: 'em', value: 23 }],
@@ -381,5 +381,26 @@ describe('custom sets', () => {
     await setGameSetting('genshin', 'customSets', [])
     await importData(file)
     expect(await sets()).toEqual([mine])
+  })
+})
+
+describe('equipping', () => {
+  beforeEach(() => db.settings.clear())
+  it('remembers who wears what, but not in backups', async () => {
+    await rememberWorn('genshin', { id: 'p', slot: 'flower' }, 'Amber')
+    await rememberWorn('genshin', { id: 'p', slot: 'flower' }, 'Lisa')
+    expect((await getGameSetting('genshin', 'justEquipped')).map((w) => w.by)).toEqual(['Lisa'])
+    const file = await exportData()
+    expect(file).not.toContain('justEquipped')
+    await importData(file)
+    expect(await getGameSetting('genshin', 'justEquipped')).toHaveLength(1)
+  })
+  it('uses the beta copy of a build in the teams that have the live one', async () => {
+    await save('Amber', 'Main', [piece('flower', 'A')])
+    const [{ id }] = await builds()
+    await setGameSetting('genshin', 'teams', [{ id: 't', name: 'T', members: ['Amber'], builds: [id], beta: true }])
+    await saveLoadout('genshin', { id, character: 'Amber', name: 'Main' }, [piece('flower', 'B')], true)
+    const copy = (await builds()).find((b) => b.beta)!
+    expect((await getGameSetting('genshin', 'teams'))[0].builds).toEqual([copy.id])
   })
 })

@@ -10,6 +10,23 @@ export function Portrait({ game, character: c }: { game: GearGame; character: Ro
   return src ? <img className="portrait" src={src} alt="" loading="lazy" /> : <span className="portrait letter">{c.name[0]}</span>
 }
 
+/** Small circles that mark whose an artifact is, like the game's own: the head from the side, sticking out at the top. */
+export function Wearers({ game, who }: { game: GearGame; who: RosterCharacter[] }) {
+  return (
+    <span className="wearers">
+      {who.map((c) => {
+        const side = gearArt(game.gameId, 'sides', c.look ?? c.name)
+        const src = side ?? gearArt(game.gameId, 'characters', c.look ?? c.name)
+        return (
+          <span key={c.name} className={side ? 'wearer' : 'wearer front'}>
+            {src ? <img src={src} alt="" /> : c.name[0]}
+          </span>
+        )
+      })}
+    </span>
+  )
+}
+
 /** The character's profile art, standing in the box at the top of their page with the face level with the name. Hats and hair may
     stick out above the box, unless the picture itself is cut off there. */
 export function ProfileArt({ game, name }: { game: GearGame; name: string }) {

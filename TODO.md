@@ -16,14 +16,15 @@ app, and the list gets worked through in a later work session.
 
 ## Where to pick up: Genshin loadouts
 
-*(2026-12-29.)* Teams and the Traveler's builds per element are done. What's left, in the recommended order; the details are in the entries under "Open".
+*(2026-12-30.)* Teams, builds attached to teams, warnings about shared artifacts and the Traveler's builds per element are done. What's left, in the recommended order; the details are in the entries under "Open".
 
-1. **Warn when a build shares an artifact with one that was just equipped.** Moderate. Start here: teams make it more useful. Suggested rules are in its entry; go through them with the user before building.
-2. **Instructions page.** Moderate. Set aside for now; plan the contents with the user first.
-3. **The character's full stats with a build equipped.** Complex. Needs a source for base stats and weapons, and a way to pick each character's weapon.
-4. **Suggest saved artifacts that suit the character.** Complex. Needs a reliable list of the stats each character wants; none found so far.
+1. **Instructions page.** Moderate. Set aside for now; plan the contents with the user first.
+2. **The character's full stats with a build equipped.** Complex. Needs a source for base stats and weapons, and a way to pick each character's weapon.
+3. **Suggest saved artifacts that suit the character.** Complex. Needs a reliable list of the stats each character wants; none found so far.
 
-Not tried with the real game yet: equipping a whole team one after the other, to see that sharing and the overlay stay on from one member to the next.
+The warning about artifacts that were just put on someone works and isn't in the way so far (tried by the user, 2026-12-31). Only if that changes with longer use: a way to ignore one for the session.
+
+Not confirmed with the real game yet: equipping a whole team one after the other, to see that sharing and the overlay stay on from one member to the next.
 
 ## Open
 
@@ -93,19 +94,6 @@ Not tried with the real game yet: equipping a whole team one after the other, to
   - Needs a way to set the character's weapon. Likely one setting per character for all their builds, picked in the app, not captured as part of the build.
   - Notes: start with finding a source for base stats and weapons that the daily gear job can read; not looked into yet. To decide: which character level, weapon level and refinement to assume or ask for, whether talents and constellations count, and how to handle set and weapon bonuses that only apply in some situations (the game's own attributes page is a good thing to compare with). Clicking a piece already means swap, so opening the window needs its own spot or button. The weapon is new stored data: needs a database version and backup format.
   - Notes: keep it near what the game's attributes page shows, not an optimizer's level of detail ("Level of detail" in [docs/LOADOUTS.md](docs/LOADOUTS.md)).
-- **Loadouts: warn when a build shares an artifact with one that was just equipped** *(added 2026-12-27)*. The app already knows which artifacts are in several builds. Keep a list of recently equipped builds, and warn the user if they try to equip another build that shares an artifact with one of them. Then someone equipping several characters in one session doesn't have to remember which builds share artifacts.
-  - To work out first: how to do it, the rules for when a warning is appropriate, and how long until a build drops off the list of recently equipped ones.
-  - Notes, a starting point for the rules:
-    - Warn only about another character. Two builds of the same character sharing an artifact is normal.
-    - Go by artifact, not by whole build: remember who each one was last put on. The equip screen already tells "equipped" and "already on" apart from only "found" (`src/ui/EquipBuild.tsx`), so a build that was cancelled halfway counts for what was really put on. Changes made in the game without the app aren't seen, so say "you just put this on …", not "… is wearing this".
-    - Warn before starting, when Equip is clicked: which artifacts, and which character would lose them. Small and blocking nothing, with a way to go on anyway: warnings must not get in the way ([docs/LOADOUTS.md](docs/LOADOUTS.md)).
-    - When to forget: a few hours after the last equip is probably close to "one session"; also when that character gets another artifact in the slot, and maybe a "Clear" button. Decide whether it has to survive a page reload (probably yes), and whether it belongs in backups (probably not).
-  - Notes: teams exist now (`src/calc/teams.ts`), so it can use them: inside a team, a shared artifact is always a problem, however long ago it was equipped.
-  - Notes, suggested rules (2026-12-29, not agreed yet):
-    - Shows when Equip is clicked: names the artifact and who would lose it, and lets the user go on anyway.
-    - Only for another character.
-    - Remembers what was equipped for a few hours, about one play session.
-    - Opened from a team: always warns about a teammate, however long ago. The app doesn't know which build a teammate uses in that team, so it goes by the last one equipped on them, and says nothing if none ever was.
 - **Import pull history from a file or the game's own records, for games that support it** *(added 2026-12-28, for later)*. So users can upload their history instead of logging every pull by hand. This is step 4.7 in [PLAN.md](PLAN.md); needs a design discussion first.
   - Notes: Arknights (global) has an official history since January 2026, through Yostar's Account Center. How to read it, what it returns and its limits: "Headhunting history" under Arknights in [docs/REFERENCES.md](docs/REFERENCES.md). The other games' sources aren't researched yet.
   - Notes: our site can't fetch it by itself (Yostar's server doesn't let other sites read it, and we have no server of our own). So the user saves the file from Yostar's page and gives it to the app. A relay server would do it in one click, as other trackers do, but it would handle people's sign-ins.
@@ -136,5 +124,30 @@ Not tried with the real game yet: equipping a whole team one after the other, to
   - Notes: to decide: whether a task can be for certain days only (weekly tasks, or an event's dailies while it runs), and how to bring back a list marked done by mistake.
   - Agreed (user, 2026-12-29): suggestions start from a short list per game, written by hand, since the updaters look for events, not dailies.
   - Notes: the lists and the setting should be in backups.
+- **Loadouts: Imaginarium Theater helper** *(added 2026-12-30)*. Keeps track of all the gear moved around to set up an Imaginarium Theater run, and helps put it back afterwards. Separate from saving and equipping builds.
+  - Why: the mode takes 32 characters from a set of 3 elements. Getting workable builds on all of them at once often means taking random artifacts and weapons from characters who can't be used, which is a huge headache to keep track of.
+  - While setting up: screen sharing runs the whole time, and the app logs every weapon and artifact move, also when something is moved several times.
+  - When done: a clean list of where every item started and who has it now.
+  - After the run: it helps put everything back where it was.
+  - Expected to be a moderate feature to plan (user): it reuses a lot of what's there, in a different way. Go through the design with the user first.
+  - Notes, what can be reused: sharing, the overlay, the reader, and noticing that a piece was put on (the button turning to "Remove"). Putting things back is close to equipping a build. See [docs/LOADOUTS.md](docs/LOADOUTS.md).
+  - Notes, what's new:
+    - Weapons aren't read at all today. Several copies of the same weapon can look identical, so telling them apart needs thought.
+    - The game never shows whose screen is open, only who wears the selected item. The log needs a sure way to know who an item went to.
+  - Decided (user, 2026-12-30): only fully leveled artifacts, as for builds. It's for end game players, and what they borrow are the best pieces of characters who can't be used.
+  - How the game does it (user, 2026-12-30): taking an artifact or weapon from someone trades the two, so they get the one that was in that slot. If the slot was empty, they get nothing. So one click can move two items, and the log needs both.
+  - Notes, to work out: what to do about a move the app missed, and keeping the log through a page reload, since the run comes between setting up and putting back.
+- **Medium priority: Endfield utility that recommends which alluvium to farm for a weapon's essence** *(added 2026-12-31, medium complexity)*.
+  - The user enters the stats they need, or picks the weapon to farm for.
+  - It finds the alluviums that offer those stats.
+  - It shows which other weapons can be farmed at the same time from those alluviums with the same stat filters, with the most efficient results first.
+  - Weapons can be marked as done, so they're left out.
+  - A region preference, for example when Wuling's engraving tickets are short and Valley IV's are plentiful.
+  - Next patch's weapons should be in it right after they're revealed, so people can start farming early. The livestream always shows the essence stats of the new signature and battle pass weapons. Try to find a source that adds them immediately.
+  - Others that do this: https://datafield.cc/weapons?view=compact and https://endfieldtools.dev/weapon-essence-solver/. All the ones found so far either have a really bad UI or update too slowly to farm ahead for the next patch. When building it, discuss with the user why that is and what ours has to do differently.
+  - Notes: goes on the Utilities tab, which Endfield doesn't have yet ([docs/UTILITIES.md](docs/UTILITIES.md)). The app has no essence or alluvium data so far: it needs each weapon's essence stats, and each alluvium's stats and region. Neither the two sites above nor other sources have been looked at yet; the ones already used for Endfield are in [docs/REFERENCES.md](docs/REFERENCES.md).
+  - Notes, to work out: what "efficient" means for the order (number of unfinished weapons covered, or the chance of a useful essence), and typing in a revealed weapon's stats by hand as a fallback when no source is fast enough.
+  - Notes: weapons marked as done and the region preference should be in backups.
+- **Farming planner for building characters, for every game that needs one** *(added 2026-12-31, a long-term idea to consider)*. See "Character building" under "Later" in [PLAN.md](PLAN.md).
 - **Loadouts: good substats for the Traveler's other elements** *(added 2026-12-29, ultra low priority: keep it at the bottom and don't bring it up)*. ATK and CRIT count as good for every element now, which is right for Cryo and Pyro. Check what the others want.
   - Notes: `goodSubstats` in `src/games/gear/genshin.ts`, one list for all elements today.

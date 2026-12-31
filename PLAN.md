@@ -13,7 +13,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Overview card art:** one picture per game behind its card, the same in both views (built 2026-12-28).
 - **Events tab:** own entries (repeating, part of a listed event, merged with duplicates) and pins are live since 2026-12-26. Rules, and the Overview's adjustable card size: [docs/EVENTS.md](docs/EVENTS.md).
 - **Utilities tab:** Arknights has one, with a recruitment helper that reads the tags off the game's window ([docs/UTILITIES.md](docs/UTILITIES.md)). Its operator list updates itself daily.
-- **Loadouts tab (Genshin):** artifact builds per character, saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Live since 2026-12-27, being tried out. Builds can be dragged into order, with their good substats added up, and an overlay on top of the game shows what to do, characters can be grouped into teams, and the Traveler has builds per element (built 2026-12-29). Characters HoYoverse announced for the next patch can be shown too (built 2026-12-29). Players can add artifact sets the app doesn't have, behind "Advanced features", and keep a beta account's artifacts, builds and teams apart with beta mode (built 2026-12-29, teams 2026-12-30). A character's page has their namecard and profile art at the top, with buttons in a matching color (built 2026-12-29).
+- **Loadouts tab (Genshin):** artifact builds per character, saved by reading the screen, and found again when equipping ([docs/LOADOUTS.md](docs/LOADOUTS.md)). Live since 2026-12-27, being tried out. Builds can be dragged into order, with their good substats added up, and an overlay on top of the game shows what to do, characters can be grouped into teams, and the Traveler has builds per element (built 2026-12-29). Builds can be attached to a team, and the app shows which artifacts are shared there or were just put on someone else (built 2026-12-30, live 2026-12-31). Characters HoYoverse announced for the next patch can be shown too (built 2026-12-29). Players can add artifact sets the app doesn't have, behind "Advanced features", and keep a beta account's artifacts, builds and teams apart with beta mode (built 2026-12-29, teams 2026-12-30). A character's page has their namecard and profile art at the top, with buttons in a matching color (built 2026-12-29).
 - **Sharing bar:** a blue bar on every page while the screen is shared, with a stop button, and a dot on the browser tab's icon (built 2026-12-28).
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Arknights pull tracker:** all its banner kinds, their guarantees, chances per kind of banner on Pull savings, spark shop purchases, and 6★s from recruitment (built 2026-12-27).
@@ -96,6 +96,13 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 **Utilities**
 - Results on top of the game, for people with one screen or on a phone. Only once the core works well.
 - How to organize the tab once a game has several utilities.
+
+**Character building** (a long-term idea to consider, 2026-12-31; needs a design discussion first)
+- A farming planner for every game where characters have to be built or farmed for ahead of time. Far more automated and user friendly than the generic ones every game has.
+- It reads what's in the player's inventory from the shared screen, instead of having them type it in.
+- Preset investment levels, so adding a new character to farm for is typically one click.
+- The goal: add the character with one click, flash the inventory with screen sharing, done.
+- Notes: to find out per game: a source for what each character costs to build, early enough to farm ahead for the next patch, and how well item counts can be read while scrolling through the inventory. To decide: the presets for each game, and which game goes first. The screen reading so far: [docs/SCREEN-READING.md](docs/SCREEN-READING.md).
 
 **App**
 - Installable app (PWA) with offline support.

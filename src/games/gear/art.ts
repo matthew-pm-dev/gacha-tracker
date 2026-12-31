@@ -5,7 +5,7 @@ import { gearArtKey } from './artkey'
 const files = import.meta.glob<string>('../../assets/gear/*/*/*.webp', { eager: true, query: '?url&no-inline', import: 'default' })
 
 /** Undefined when there's no picture (yet). Characters who aren't out have one from their announcement, in a folder of its own. */
-export const gearArt = (gameId: GameId, kind: 'characters' | 'cards' | 'profiles' | 'pieces' | 'icons', name: string): string | undefined => {
+export const gearArt = (gameId: GameId, kind: 'characters' | 'sides' | 'cards' | 'profiles' | 'pieces' | 'icons', name: string): string | undefined => {
   const file = (folder: string) => files[`../../assets/gear/${gameId}/${folder}/${gearArtKey(name)}.webp`]
   return file(kind) ?? (kind === 'characters' ? file('upcoming') : undefined)
 }

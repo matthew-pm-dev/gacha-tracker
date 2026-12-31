@@ -3,6 +3,7 @@ import type { CustomSet } from '../calc/customsets'
 import { dropOld, type CustomEvent } from '../calc/customevents'
 import { CARD_ROWS, type CardSize, type SeenRound } from '../calc/eventcards'
 import type { RosterSort } from '../calc/loadouts'
+import type { Worn } from '../calc/conflicts'
 import type { Team } from '../calc/teams'
 import type { DoubleOverride } from '../calc/summary'
 import { useLiveQuery } from 'dexie-react-hooks'
@@ -91,6 +92,8 @@ export interface GameSettings {
   betaMode: boolean
   /** When it was first turned on since the beta data was last deleted. */
   betaSince: string | null
+  /** Loadouts: who the artifacts equipped lately went to. Not in backups. */
+  justEquipped: Worn[]
 }
 
 export const GAME_DEFAULTS: GameSettings = {
@@ -128,6 +131,7 @@ export const GAME_DEFAULTS: GameSettings = {
   customSets: [],
   betaMode: false,
   betaSince: null,
+  justEquipped: [],
 }
 
 export interface GlobalSettings {
@@ -157,6 +161,8 @@ export interface GlobalSettings {
   askToMerge: boolean
   /** Shows tools most players don't need, like custom artifact sets. What was made with them is hidden when it's off (calc/advanced.ts). */
   advanced: boolean
+  /** Loadouts: for how many hours equipping warns about taking an artifact that was just put on someone else. 0: never. */
+  wornHours: number
 }
 
 export const GLOBAL_DEFAULTS: GlobalSettings = {
@@ -174,10 +180,12 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   cardGraphics: { on: true, dim: ART_DIM.min },
   askToMerge: true,
   advanced: false,
+  wornHours: 3,
 }
 
 /** Settings rows that must never be exported (not serializable / device-specific). */
-export const DEVICE_ONLY_KEYS = ['backupDirHandle']
+const DEVICE_ONLY_KEYS = ['backupDirHandle']
+export const isDeviceOnly = (key: string) => DEVICE_ONLY_KEYS.includes(key) || key.endsWith('.justEquipped')
 
 /** The date per-day averages count from: the start date if set and chosen, else null (= first purchase). */
 export function perDayStart(s: Pick<GameSettings, 'startDate' | 'useStartDate'>): string | null {

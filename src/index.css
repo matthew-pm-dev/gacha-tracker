@@ -39,11 +39,16 @@
   --set-dusk: #b3863a;
   /* Behind artifacts, and the text on it. */
   --beta: #ec8fd0; /* what's only on a beta account */
+  /* A beta build's or team's box: clearly stronger than the tint of a build used in a team, which is pink for some characters. */
+  --beta-box: color-mix(in srgb, var(--beta) 16%, var(--surface));
+  --beta-line: color-mix(in srgb, var(--beta) 65%, var(--border));
 
   --gear-dark: #5d4a3f;
   --gear-light: #d79a4b;
   --gear-text: #ffffff;
   --gear-stars: #ffd24a;
+  --gear-ring: #ece5d8;
+  --gear-slate: #4a5366;
   --radius: 8px;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
@@ -1101,6 +1106,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 1.25 * var(--text) - 8px); flex: none; width: var(--size); height: var(--size); object-fit: contain; }
 .float-slots .slot-icon { padding: 14%; opacity: 0.5; }
 .float-slots .stat-icon { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
+.float-slots .wearers { --size: clamp(18px, 6cqw, 44px); position: absolute; top: calc(var(--size) * 0.3); left: 3px; }
 .float-slots .corner { position: absolute; top: 2px; right: 3px; font-size: 1.05em; }
 .float-slots :is(.full, .subs) { display: none; }
 @container slots (max-height: 58px) {
@@ -1194,7 +1200,7 @@ article.team { flex: 1; cursor: pointer; }
 .teams .card-slot:not(:only-of-type) .team-head { padding-left: 1.1rem; }
 .teams .card-grip { top: 0.5rem; right: auto; left: 0.15rem; opacity: 0.5; }
 .teams .card-slot:hover .card-grip, .teams .card-grip:focus-visible, .teams .dragged .card-grip { opacity: 0.9; }
-.team.beta, .team-links button.beta { background: color-mix(in srgb, var(--beta) 9%, var(--surface)); border-color: color-mix(in srgb, var(--beta) 35%, var(--border)); }
+.team.beta, .team-links button.beta { background: var(--beta-box); border-color: var(--beta-line); }
 .team.off, .team.off .members button { cursor: default; }
 .team.off .members { opacity: 0.6; }
 article.team:not(.off):hover { border-color: var(--muted); }
@@ -1212,7 +1218,8 @@ article.team:not(.off):hover { border-color: var(--muted); }
 .members .portrait { width: 100%; aspect-ratio: 1; object-fit: cover; background: linear-gradient(160deg, color-mix(in srgb, var(--el) 12%, var(--surface-2)), color-mix(in srgb, var(--el) 50%, var(--surface))); }
 .members span:not(.portrait) { max-width: 100%; margin: auto 0; padding: 0 1px; overflow-wrap: anywhere; color: var(--el); }
 .team-bar { margin-bottom: 1rem; }
-.team-bar > b { display: block; margin-bottom: 0.4rem; }
+.team-bar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; max-width: 760px; margin-bottom: 0.4rem; }
+.attach.on { border-color: var(--accent); color: var(--accent); }
 .team-bar .members { max-width: 760px; }
 .team-bar .members button { flex-direction: row; gap: 0.6rem; padding: 0; font-size: 0.95rem; text-align: left; }
 .team-bar .portrait { flex: none; width: 56px; }
@@ -1247,13 +1254,26 @@ dialog.custom-sets .form-head { position: sticky; top: 0; z-index: 1; margin: -1
 .piece-box .beta-tag { position: absolute; top: 4px; left: 4px; }
 .tagged-piece { position: relative; min-width: 0; }
 .tagged-piece > .piece-box { height: 100%; }
+/* Whose artifact it is, as in the game's inventory: a slate circle with a cream rim on the picture's corner, and the head sticking out at the top.
+   The picture is larger than the circle, which cuts it off only at the bottom: the clip is a box on top of a half circle. */
+.wearers { --size: 28px; display: flex; flex: none; pointer-events: none; }
+.wearer { position: relative; flex: none; width: var(--size); height: var(--size); border: 1.5px solid var(--gear-ring); border-radius: 50%; background: var(--gear-slate); color: var(--gear-text); font-size: 0.75rem; text-align: center; }
+.wearer img { position: absolute; left: 50%; bottom: -1px; width: calc(var(--size) * 1.36); max-width: none; height: calc(var(--size) * 1.36); translate: -50% 0; object-fit: contain; clip-path: inset(0 0 0 0 round 0 0 50% 50%); }
+.wearer.front img { inset: 0; width: 100%; height: 100%; translate: none; object-fit: cover; border-radius: 50%; clip-path: none; }
+.wearer + .wearer { margin-left: calc(var(--size) * -0.3); }
+/* On the picture's right corner: how wide that is goes by the page. */
+.tagged-piece > .wearers { position: absolute; top: -7px; left: 85px; translate: -100% 0; }
+/* Beside a beta build's switch: closer together and a little further out, up to where the substats start, so two fit. With more, the switch goes below them. */
+.tagged-piece.has-switch > .wearers { left: 89px; }
+.has-switch .wearer + .wearer { margin-left: calc(var(--size) * -0.4); }
+.has-switch:has(.wearer:nth-child(3)) .piece-switch { top: 1.5rem; }
 /* The word is where the knob isn't. */
-.piece-switch { position: absolute; top: 4px; left: 4px; width: 3.1rem; height: 1.15rem; padding: 0 0.35rem 0 1.1rem; border: 1px solid var(--muted); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 0.7rem; font-weight: 600; line-height: 1; text-align: center; transition: background 0.18s; }
-.piece-switch::before { content: ''; position: absolute; top: 50%; left: 0.15rem; width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--muted); translate: 0 -50%; transition: translate 0.18s ease-out, background 0.18s; }
+.piece-switch { position: absolute; top: 3px; left: 3px; width: 2.5rem; height: 1.05rem; padding: 0 0.2rem 0 0.75rem; border: 1px solid var(--muted); border-radius: 999px; background: var(--bg); color: var(--text); font-size: 0.65rem; font-weight: 600; line-height: 1; text-align: center; transition: background 0.18s; }
+.piece-switch::before { content: ''; position: absolute; top: 50%; left: 0.15rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--muted); translate: 0 -50%; transition: translate 0.18s ease-out, background 0.18s; }
 .piece-switch::after { content: ''; position: absolute; inset: -6px; } /* easier to hit */
-.piece-switch.on { padding: 0 1.1rem 0 0.35rem; background: var(--beta); border-color: var(--beta); color: var(--accent-text); }
+.piece-switch.on { padding: 0 0.75rem 0 0.2rem; background: var(--beta); border-color: var(--beta); color: var(--accent-text); }
 .piece-switch.on, .piece-switch.on::before { transition-duration: 0.13s; transition-timing-function: ease-in; } /* FLIP_MS in GearPieces.tsx */
-.piece-switch.on::before { translate: calc(3.1rem - 1.1rem - 2px) -50%; background: var(--accent-text); }
+.piece-switch.on::before { translate: calc(2.5rem - 0.8rem - 2px) -50%; background: var(--accent-text); }
 .piece-switch:hover, .piece-switch:focus-visible { border-color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .piece-switch, .piece-switch::before { transition: none; } }
 .stat-line { display: flex; flex-wrap: wrap; gap: 0.1rem 0.6rem; }
@@ -1354,7 +1374,9 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .build-list .card-slot:not(:only-child) .build-head { padding-left: 1.1rem; }
 .dragging-card .piece-pop { display: none; }
 .build { margin-bottom: 0.9rem; padding: 0.8rem; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
-.build.beta { background: color-mix(in srgb, var(--beta) 9%, var(--surface)); border-color: color-mix(in srgb, var(--beta) 35%, var(--border)); }
+/* Used in the team that's open: a hint of the character's own button color. A beta build keeps the beta's. */
+.build.used { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); }
+.build.beta { background: var(--beta-box); border-color: var(--beta-line); }
 .build.off .piece-row { opacity: 0.6; }
 .build.off .piece-box.unknown { opacity: 1; }
 .build-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; margin-bottom: 0.7rem; }
@@ -1426,6 +1448,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 @container page (max-width: 920px) {
   .piece-box .art { flex-basis: 62px; }
   .piece-box .set-icon { width: 54px; height: 54px; }
+  .piece-row .tagged-piece > .wearers { --size: 24px; left: 66px; }
   .piece-box .subs { padding: 0.25rem 0.3rem; font-size: 0.85rem; }
   .piece-box .subs > span { gap: 0.2rem; }
   .piece-box .stat-icon { width: 14px; height: 14px; }
@@ -1437,7 +1460,13 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 @container page (min-width: 500.1px) and (max-width: 800px) {
   .piece-row .piece-box:not(.empty) { flex-direction: column; }
   .piece-row .piece-box .art { flex: 0 0 76px; }
+  .piece-row .tagged-piece > .wearers { left: auto; right: -3px; translate: none; }
+  .piece-row .tagged-piece .swap-mark { right: auto; left: 4px; }
   .piece-row .piece-box .subs { flex: 1; justify-content: center; padding: 0.35rem 0.2rem; }
+}
+/* Small pictures: the switch only has room beside one portrait. */
+@container page (max-width: 500px) or ((min-width: 800.1px) and (max-width: 920px)) {
+  .has-switch:has(.wearer:nth-child(2)) .piece-switch { top: 1.35rem; }
 }
 @container page (max-width: 500px) { .piece-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 
@@ -1481,7 +1510,11 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .equip-steps li.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .equip-steps li.missed { border-color: var(--warn); }
 .equip-steps li.done { border-color: var(--good); }
-.equip-steps .set-icon { width: 56px; height: 56px; }
+.equip-steps .set-icon { display: block; width: 56px; height: 56px; }
+.equip-steps .tagged-piece > .wearers { left: 66px; }
+.taken-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; margin-bottom: 1rem; padding: 0.6rem 0.9rem; border: 1px solid var(--border); border-left: 4px solid var(--warn); border-radius: 10px; background: var(--surface); }
+.taken-note ul { display: flex; flex: 1 1 14rem; flex-wrap: wrap; gap: 0.6rem 1.8rem; margin: 0; padding: 0; list-style: none; }
+.taken-note li { display: flex; align-items: center; gap: 0.6rem; }
 .equip-steps small { display: block; color: var(--muted); }
 .equip-steps .off { color: var(--warn); }
 .equip-steps .mark { color: var(--good); }

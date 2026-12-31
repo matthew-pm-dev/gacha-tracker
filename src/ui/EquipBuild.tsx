@@ -1,24 +1,37 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { foundPiece, leftPiece, NEW_SEARCH, openSlot, wornPiece, type Search } from '../calc/equipping'
 import { equipOrder, filterPlan, slotsLeft } from '../calc/loadouts'
-import { learnRecommended } from '../db/loadouts'
+import { learnRecommended, rememberWorn } from '../db/loadouts'
+import { setGameSetting } from '../db/settings'
 import type { GearPiece } from '../db/types'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
+import { Wearers } from './CharacterTiles'
 import { FloatSlots, SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
-import { readingProblem, type GearGame, type GearMessage } from './gearText'
+import { readingProblem, type GearGame, type GearMessage, type RosterCharacter } from './gearText'
 import type { GearScreen } from './useGearScreen'
 
-/** Helps find a build's pieces: says for every one the player clicks whether it's the right one. */
-export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDone }: { game: GearGame; character: string; pieces: GearPiece[]; screen: GearScreen; onSwap: (slot: string) => void; onDone: () => void }) {
+/** Helps find a build's pieces: says for every one the player clicks whether it's the right one. `taken`: who some of them were just put on, by piece. `mates`: who else in the team needs them. */
+export function EquipBuild({ game, character, pieces: list, find, taken: given, mates, screen, onSwap, onDone }: { game: GearGame; character: string; pieces: GearPiece[]; find: (name: string) => RosterCharacter; taken: Map<string, string>; mates: Map<string, string[]>; screen: GearScreen; onSwap: (slot: string) => void; onDone: () => void }) {
   const { cfg } = game
   const { work: listen } = screen
   // As they were at the start.
   const [{ pieces, order, plan }] = useState(() => ({ pieces: Object.fromEntries(list.map((p) => [p.slot, p])), order: equipOrder(cfg, list), plan: filterPlan(cfg, list) }))
   const label = (slot: string | null) => cfg.slots.find((s) => s.id === slot)?.label ?? 'slot'
   const [work, setWork] = useState<Search>(NEW_SEARCH)
-  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: 'Click the first artifact in its list, and the next one at every beep.' })
+  // Only told, never asked: the player may well want to take it.
+  const [taken, setTaken] = useState(given)
+  const inShort = (slots: string[]) => slots.map((s) => label(s).split(' ')[0]).join(', ')
+  const byName = (of: (id: string) => string[]) => {
+    const names = new Map<string, string[]>()
+    for (const slot of order) for (const name of of(pieces[slot].id)) names.set(name, [...(names.get(name) ?? []), slot])
+    return [...names]
+  }
+  const takenFrom = byName((id) => (taken.has(id) ? [taken.get(id)!] : []))
+  const sharedWith = byName((id) => (mates.get(id) ?? []).filter((name) => taken.get(id) !== name))
+  const wearers = (slot: string) => [...new Set([...(taken.has(pieces[slot].id) ? [taken.get(pieces[slot].id)!] : []), ...(mates.get(pieces[slot].id) ?? [])])].map(find)
+  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: 'Click the first artifact in its list, and the next one at every beep.', short: takenFrom.map(([name, slots]) => `Just put on ${name}: ${inShort(slots)}`).join('. ') })
   const lastBack = useRef(-Infinity)
   /** The main stat, in slots where it can differ. Only information: the page doesn't advise filtering for it. */
   const mainOf = (slot: string) => ((cfg.slots.find((s) => s.id === slot)?.mains.length ?? 0) > 1 ? cfg.mains.find((m) => m.id === pieces[slot].main) : undefined)
@@ -95,6 +108,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
     if (!p.own) return setWork(leftPiece(work, slot))
     if (p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
     if (work.found[slot] && work.found[slot] !== 'found') return
+    void rememberWorn(game.gameId, pieces[slot], character, game.beta)
     const now = wornPiece(work, slot, !!p.putOn)
     setWork(now)
     // They may be in another slot by now, with its own message.
@@ -112,9 +126,45 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
   const done = order.every((s) => work.found[s])
   // Only the slot that's open: any other one can come next.
   const now = work.slot && pieces[work.slot] && !work.found[work.slot] ? work.slot : null
-  const slotNames = (slots: string[]) => slots.map((s) => label(s).split(' ')[0]).join(', ')
+  const slotNames = inShort
   return (
     <>
+      {(takenFrom.length > 0 || sharedWith.length > 0) && (
+        <div className="taken-note">
+          <ul>
+            {takenFrom.map(([name, slots]) => (
+              <li key={name}>
+                <Wearers game={game} who={[find(name)]} />
+                <span>
+                  You just put {slots.length > 1 ? 'these' : 'this'} on <b>{name}</b>: {slotNames(slots)}
+                </span>
+              </li>
+            ))}
+            {sharedWith.map(([name, slots]) => (
+              <li key={`shared ${name}`}>
+                <Wearers game={game} who={[find(name)]} />
+                <span>
+                  <b>{name}</b> uses {slots.length > 1 ? 'these' : 'this'} in the team too: {slotNames(slots)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {takenFrom.length > 0 && (
+            <button
+              type="button"
+              className="link"
+              title="Hides these reminders until you equip something again. Your builds stay as they are."
+              onClick={() => {
+                void setGameSetting(game.gameId, 'justEquipped', [])
+                setTaken(new Map())
+                if (message.title === 'Open any slot') setMessage({ ...message, short: '' })
+              }}
+            >
+              Ignore recently equipped
+            </button>
+          )}
+        </div>
+      )}
       <div className="filter-plan">
         {plan.sets.length > 0 && (
           <>
@@ -152,7 +202,7 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
         screen={screen}
         beta={game.beta}
         message={message}
-        slots={<FloatSlots game={game} slots={cfg.slots.filter((s) => pieces[s.id]).map(({ id }) => ({ slot: id, piece: pieces[id], main: mainOf(id)?.id, off: isOff(id), look: work.found[id] ? 'done' : id === now ? 'open' : work.missed.includes(id) ? 'missed' : undefined, mark: work.found[id] ?? (work.missed.includes(id) ? 'not equipped' : undefined) }))} />}
+        slots={<FloatSlots game={game} slots={cfg.slots.filter((s) => pieces[s.id]).map(({ id }) => ({ slot: id, piece: pieces[id], main: mainOf(id)?.id, off: isOff(id), wearers: wearers(id), look: work.found[id] ? 'done' : id === now ? 'open' : work.missed.includes(id) ? 'missed' : undefined, mark: work.found[id] ?? (work.missed.includes(id) ? 'not equipped' : undefined) }))} />}
         note={
           work.wrongSet && now && message.look === 'miss' ? (
             <span className="wrong">
@@ -182,7 +232,10 @@ export function EquipBuild({ game, character, pieces: list, screen, onSwap, onDo
           const main = mainOf(slot)
           return (
             <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : work.missed.includes(slot) ? 'missed' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
-              <SetIcon game={game} set={pieces[slot].set} slot={slot} />
+              <span className="tagged-piece">
+                <SetIcon game={game} set={pieces[slot].set} slot={slot} />
+                {wearers(slot).length > 0 && <Wearers game={game} who={wearers(slot)} />}
+              </span>
               <span>
                 <b>{label(slot)}</b>
                 {main && (

@@ -1,8 +1,10 @@
 import { betaName } from '../calc/beta'
+import { addWorn, copyInTeams } from '../calc/conflicts'
 import { factsOf, pieceKey, sharedChanges, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import type { GameId } from '../games/types'
 import { newId } from '../lib/id'
 import { db } from './db'
+import { updateGameSetting } from './settings'
 import type { GearPiece, Loadout, RosterEntry } from './types'
 
 /** Removes pieces no build has any more. */
@@ -18,7 +20,7 @@ export async function dropUnused(gameId: GameId) {
  * whole. Without it, a tagged piece that's read again is on the live account too, and loses the tag.
  */
 export async function saveLoadout(gameId: GameId, build: { id?: string; character: string; element?: string; name: string }, pieces: PieceFacts[], beta = false): Promise<SharedChange[]> {
-  return db.transaction('rw', db.loadouts, db.gear, async () => {
+  return db.transaction('rw', db.loadouts, db.gear, db.settings, async () => {
     const now = new Date().toISOString()
     const old = build.id ? await db.loadouts.get(build.id) : undefined
     const copy = beta && old && !old.beta
@@ -37,6 +39,7 @@ export async function saveLoadout(gameId: GameId, build: { id?: string; characte
     const all = await db.loadouts.where('gameId').equals(gameId).toArray()
     const after: Loadout = { ...before, id: before?.id ?? newId(), gameId, character: build.character, element: build.element ?? old?.element, name: copy ? betaName(build.name, all.filter((l) => l.character === build.character).map((l) => l.name)) : build.name, pieces: ids, createdAt: before?.createdAt ?? now, updatedAt: now, ...(beta && { beta }) }
     await db.loadouts.put(after)
+    if (copy) await updateGameSetting(gameId, 'teams', (teams) => copyInTeams(teams, old.id, after.id))
     // A change on one account isn't one on the other.
     const shared = sharedChanges(before, after, all.filter((l) => !l.beta === !after.beta))
     await dropUnused(gameId)
@@ -127,6 +130,10 @@ export const setLook = (gameId: GameId, character: string, look: string) => upda
 /** Remembers which substats the game recommends for a character. What was seen last counts: the game can change its mind. */
 export const learnRecommended = (gameId: GameId, character: string, seen: Record<string, boolean>, element?: string) =>
   updateRoster(gameId, character, (r) => (element ? { recommendedFor: { ...r.recommendedFor, [element]: { ...r.recommendedFor?.[element], ...seen } } } : { recommended: { ...r.recommended, ...seen } }))
+
+/** Remembers that someone was seen wearing an artifact, to warn before it's taken off them again. */
+export const rememberWorn = (gameId: GameId, { id: piece, slot }: Pick<GearPiece, 'id' | 'slot'>, by: string, beta = false) =>
+  updateGameSetting(gameId, 'justEquipped', (list) => addWorn(list, { piece, slot, by, at: new Date().toISOString(), ...(beta && { beta }) }))
 
 /** Takes a character off the roster, with these builds of theirs. */
 export async function removeFromRoster(gameId: GameId, character: string, builds: Loadout[] = []) {

@@ -1,6 +1,7 @@
 import { setAdvanced } from '../db/beta'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
+import { WORN_HOURS } from '../calc/conflicts'
 import { addedText, fileText } from '../calc/importtext'
 import {
   type FolderState,
@@ -32,6 +33,7 @@ export function SettingsPage() {
   const fxFee = useGlobalSetting('fxFee')
   const askToMerge = useGlobalSetting('askToMerge')
   const advanced = useGlobalSetting('advanced')
+  const wornHours = useGlobalSetting('wornHours')
   const lastBackupAt = useGlobalSetting('lastBackupAt')
   const lastBackupKind = useGlobalSetting('lastBackupKind')
   const snapshots = useLiveQuery(listSnapshots, [])
@@ -262,6 +264,26 @@ export function SettingsPage() {
         <p className="muted">
           A banner is listed in parts when you go back and forth between banners that share pity. With this off, you can
           still click “Show as one entry” in the list.
+        </p>
+      </div>
+
+      <div className="card">
+        <h2>Loadouts</h2>
+        <label>
+          Remember what you equipped for
+          <select value={wornHours} onChange={(e) => void setGlobalSetting('wornHours', Number(e.target.value))}>
+            {WORN_HOURS.map((h) => (
+              <option key={h} value={h}>
+                {h === 1 ? '1 hour' : `${h} hours`}
+              </option>
+            ))}
+            <option value={0}>Don't remember</option>
+          </select>
+        </label>
+        <p className="muted">
+          Equipping a build then tells you when it takes an artifact you just put on someone else. It never stops you.
+          Artifacts shared inside a team are separate: each team has its own switch for
+          those, above its characters.
         </p>
       </div>
 

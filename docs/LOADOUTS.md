@@ -67,7 +67,7 @@ Check the terms of each game before adding it.
 - **Removing a character** with builds asks first, and makes a restore point. They stay in their teams, where a click still opens their page.
 - **Teams** (`Teams.tsx`, `src/calc/teams.ts`): only a shortcut to up to four characters (`teamSize`). The first page has two views, Characters and Teams: a player
   picks one or the other, not both at once. It opens on the one used last (`loadoutsView`), and "back" on a page goes to the one it was opened from. A team has no builds of its own: all of a
-  character's builds are on their page. Someone can be in several teams.
+  character's builds are on their page, and some can be attached to the team (see [Shared artifacts](#shared-artifacts)). Someone can be in several teams.
   - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
     (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page has a button per team they're in, below its header (`TeamLinks`; not in it, where "Add build" beside them looked like it was for the team; from the fifth team on, behind "more"). It stays on their page and shows that team.
   - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists everyone in that order; those who aren't added yet are added when the team is saved. A switch hides them (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
@@ -102,6 +102,19 @@ Check the terms of each game before adding it.
   and the Wanderer have the player's own name (`ownNames`), so the first name read is taken. Builds saved under a name with a wrong letter are shown under the right one (`characterFor`).
 - **Sharing** goes on while moving between characters and builds, and stops when leaving the tab. Its button is in the header, for starting and stopping; the bar on top of the page can stop it too ([SCREEN-READING.md](SCREEN-READING.md)).
 
+## Shared artifacts
+
+Two characters can't wear the same artifact. The rules are in `src/calc/conflicts.ts`. All of it only informs: nothing to confirm, nothing is blocked.
+
+- **Attached builds:** nobody wears all of their builds at once, so on a page opened from a team, "Use in this team" says which ones count there (`builds` on the team, only ids; one or more). They come first, with a slight tint in the color of the character's buttons. Their order among the other builds stays what it was (`orderWithout`).
+  Someone with attached builds is only compared by those, and their other builds say nothing. Without any, all of their builds count, because the app can't know. For the Traveler, only builds of the element they have in that team.
+  Ids of deleted builds stay in the list and are ignored, so undoing a delete brings the build back in its teams. A beta copy of an attached build takes its place in beta teams, and joins it in live ones (`copyInTeams`).
+- **Portraits:** in a team, an artifact has a circle for everyone else in the team who needs it (`Wearers`), made like the game's own mark for who wears something: slate circle, cream rim, the head from the side sticking out at the top, on the picture's right corner. The pictures (`sides/`) are the ones the game uses there. In a beta build they stay in that corner and the artifact's Live/Beta switch gives way: on a page wider than 920px two fit beside it, with three it goes below them. Who isn't out yet has their normal portrait in the circle.
+- **"Show shared artifacts"** above the members turns it off for that team (`quiet`), for a conflict that doesn't matter. Then nothing is said about its members at all, also not that one was just equipped.
+- **Just equipped:** while equipping, the app remembers who each artifact was seen on (`justEquipped`, by artifact and not by build, so a build that was stopped halfway counts for what was really put on). Equipping someone else with it says so, in a team or not.
+  It goes when that character gets another artifact in the slot, or after the hours chosen in "Backups & settings" (`wornHours`, 3 by default, or not at all). Changes made without the app aren't seen, so it says "You just put this on …", not who wears it. The beta account is kept apart. Not in backups.
+- **On the equip screen:** a note above the filter with both kinds, and the portraits on the slots, also in the overlay. The just equipped ones are looked up once, at the start. "Ignore recently equipped" clears the list (not "forget", which sounded like deleting builds), for going on to another team with the same artifacts.
+
 ## Files
 
 - `src/ui/LoadoutsView.tsx`: the tab, the characters and adding one · `CharacterBuilds.tsx`: a character's page · `RemoveCharacter.tsx`
@@ -111,6 +124,7 @@ Check the terms of each game before adding it.
 - `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
 - `CustomSets.tsx`, `AddSet.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
+- `src/calc/conflicts.ts`: shared and just equipped artifacts, builds attached to teams
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps
 - `src/games/gear/genshin.ts`: slots, stats, roll values · `genshin-sets.json`, `genshin-characters.json`, `genshin-announced.json`: by `scripts/gear/update.ts` (daily, `gear.yml`). The game never renames or removes a set, so when a known name is gone from the wiki, the list of sets stays as it was and a GitHub issue says so (`goneNames`): saved artifacts have the old name
@@ -162,7 +176,7 @@ For artifacts the app doesn't have yet, like for players with early access. Ever
 
 For players whose beta account is a copy of their live one plus things that never reach it. One switch (`betaMode`, per game) instead of a second browser profile. Only there with "Advanced features" on, and only counts then. What the tag (`beta` on artifacts, builds, teams, characters and custom sets) does is in `src/calc/beta.ts` and `src/db/beta.ts`; the switch, its "i" and the "Manage beta" window are in `BetaMode.tsx`.
 
-- **On:** what's new gets the tag; artifacts that were saved already keep what they have. Changing or duplicating a live build makes a beta one, "Main (beta)", and the live one stays whole (`saveLoadout`). Removing an artifact from one too. Beta builds come first, with a tint and a tag, and the overlay says "Beta". The page's background is very slightly tinted (`.beta-mode`); keep it subtle.
+- **On:** what's new gets the tag; artifacts that were saved already keep what they have. Changing or duplicating a live build makes a beta one, "Main (beta)", and the live one stays whole (`saveLoadout`). Removing an artifact from one too. Beta builds come first, with a tag and a tint (`--beta-box`, `--beta-line`) that's clearly stronger than a used build's, since some characters' own color is pink too, and the overlay says "Beta". The page's background is very slightly tinted (`.beta-mode`); keep it subtle.
 - **Off:** beta artifacts work like ones of an unknown set (`canUse`): gray, not equipped, not offered. Beta builds can only be looked at, renamed, duplicated, deleted or made live, and come last.
 - **A beta artifact that's read for another build while it's off** is on the live account too, so it loses the tag. The same goes for a character who is added or gets a build.
 - **Teams** follow the same rules (`teamToSave`, `saveTeam`, `tagTeam`). On: a new one is beta, and changing who's in a live one makes "Team 1 (beta)"; only renaming it, moving it or picking an element doesn't. Off: gray, and can be moved, deleted or made live, not opened or edited; a character's page doesn't list them (`canOpen`). A click on one, or on an artifact of a beta build, shakes it and says to turn on beta mode (`refuse.ts`, for any click that isn't possible right now).

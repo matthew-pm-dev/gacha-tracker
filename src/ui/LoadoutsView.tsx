@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { withoutAdvanced } from '../calc/advanced'
 import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { toggleTeamBuild } from '../calc/conflicts'
 import { releasedSets } from '../calc/customsets'
 import { deleteReleasedBeta } from '../db/beta'
 import { db } from '../db/db'
@@ -92,7 +93,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     }
     const hidden = saved.builds.filter((b) => nameOf(b.character) === character && !builds.some((l) => l.id === b.id))
     const theirs = team ? [] : teams.filter((t) => canOpen(game, t) && t.members.includes(character))
-    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} find={(name) => find(name, team?.elements?.[name])} play={team && { team, onAttach: (build) => void updateGameSetting(gameId, 'teams', (all) => toggleTeamBuild(all, team.id, build)) }} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} onQuiet={(quiet) => void updateGameSetting(gameId, 'teams', (all) => all.map((t) => (t.id === team.id ? { ...t, quiet } : t)))} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {
@@ -162,12 +163,18 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
 }
 
 /** On a character's page that was opened from a team: the others, one click away. */
-function TeamBar({ game, team, current, find, onOpen }: { game: GearGame; team: Team; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string) => void }) {
+function TeamBar({ game, team, current, find, onOpen, onQuiet }: { game: GearGame; team: Team; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string) => void; onQuiet: (quiet: boolean) => void }) {
   return (
     <nav className="team-bar" aria-label={team.name}>
-      <b>
-        {team.name} {team.beta && <span className="beta-tag">Beta</span>}
-      </b>
+      <div className="team-bar-head">
+        <b>
+          {team.name} {team.beta && <span className="beta-tag">Beta</span>}
+        </b>
+        <button type="button" role="switch" aria-checked={!team.quiet} className="switch" title="Marks artifacts that others in this team use too" onClick={() => onQuiet(!team.quiet)}>
+          Show shared artifacts
+          <span className="track" aria-hidden="true" />
+        </button>
+      </div>
       <Members game={game} members={team.members.map((m) => find(m, team.elements?.[m]))} current={current} onOpen={(name) => name !== current && onOpen(name)} />
     </nav>
   )

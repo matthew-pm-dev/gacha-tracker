@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { betaName } from '../calc/beta'
+import { attachedFirst, justWorn, orderWithout, sharedInTeam } from '../calc/conflicts'
+import type { Team } from '../calc/teams'
 import { copyName, factsOf, ownerOf, setCounts, sortBuilds, type PieceFacts, type SharedChange } from '../calc/loadouts'
 import { addToRoster, applyShared, deleteLoadout, duplicateLoadout, orderLoadouts, removePiece, renameLoadout, restoreLoadout, saveLoadout, setLook } from '../db/loadouts'
 import { tagBuild, tagPieces } from '../db/beta'
+import { getGameSetting, getGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { gearArt } from '../games/gear/art'
@@ -23,11 +26,11 @@ import { SwapPiece } from './SwapPiece'
 import { UndoBar } from './UndoBar'
 import type { GearScreen } from './useGearScreen'
 
-type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; id: string } | { kind: 'swap'; id: string; slot: string }
+type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; id: string; taken: Map<string, string> } | { kind: 'swap'; id: string; slot: string }
 
 /** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
  * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
-export function CharacterBuilds({ game: base, known, hidden, character, onElement, builds, gear, screen, team, teamLinks, backTo, onBack }: {
+export function CharacterBuilds({ game: base, known, hidden, character, onElement, find, play, builds, gear, screen, team, teamLinks, backTo, onBack }: {
   game: GearGame
   /** What's kept about them. */
   known?: RosterEntry
@@ -35,6 +38,10 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   hidden: Loadout[]
   character: RosterCharacter
   onElement: (element: string) => Promise<void>
+  /** Anyone by name, as they are in the team. */
+  find: (name: string) => RosterCharacter
+  /** The team they were opened from: which builds are used in it, and who shares artifacts. */
+  play?: { team: Team; onAttach: (build: string) => void }
   builds: Loadout[]
   gear: Map<string, GearPiece>
   screen: GearScreen
@@ -56,7 +63,12 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const [showLoose, setShowLoose] = useState(false)
   const loose = adaptive ? all.filter((b) => !b.element) : []
   const element = adaptive && !(showLoose && loose.length) ? character.element : undefined
-  const own = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all, base.beta)
+  const sorted = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all, base.beta)
+  // Beta builds aren't used while beta mode is off.
+  const inPlay = builds.filter((b) => !b.beta || base.beta)
+  const attached = play ? inPlay.filter((b) => play.team.builds?.includes(b.id)).map((b) => b.id) : []
+  const own = attachedFirst(sorted, attached)
+  const onTop = own.filter((b) => attached.includes(b.id)).map((b) => b.id)
   const title = ownerOf({ character: character.name, element })
   const game: GearGame = { ...base, element, recommended: adaptive ? Object.fromEntries(adaptive.goodSubstats.map((id) => [id, true])) : known?.recommended }
   const names = own.map((b) => b.name)
@@ -73,6 +85,15 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
     if (ask && !screen.sharing && canShareScreen()) void screen.share()
   }
   const close = () => setOpen(null)
+  /** Who the artifacts were just put on is looked up once, at the start: it changes with every one that's put on. */
+  const equip = async (b: Loadout) => {
+    const [list, hours] = await Promise.all([getGameSetting(gameId, 'justEquipped'), getGlobalSetting('wornHours')])
+    const taken = justWorn(list, Object.values(b.pieces), character.name, { hours, now: Date.now(), beta: game.beta })
+    // A team whose warnings are off says nothing about anyone in it.
+    if (play?.team.quiet) for (const [id, name] of taken) if (play.team.members.includes(name)) taken.delete(id)
+    start({ kind: 'equip', id: b.id, taken }, false)
+  }
+  const mates = (b: Loadout) => (play && (!b.beta || game.beta) ? sharedInTeam(play.team, b, inPlay) : new Map<string, string[]>())
   /** Changes one artifact's tag, or says why not. */
   const tag = async (piece: GearPiece) => {
     const live = await tagPieces([piece.id], !piece.beta)
@@ -155,7 +176,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         />
       )}
       {open?.kind === 'equip' && opened && (
-        <EquipBuild key={opened.id} game={game} character={character.name} pieces={usable(Object.values(piecesOf(opened)))} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
+        <EquipBuild key={opened.id} game={game} character={character.name} pieces={usable(Object.values(piecesOf(opened)))} find={find} taken={open.taken} mates={mates(opened)} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
       )}
       {open?.kind === 'swap' && opened && (
         <SwapPiece
@@ -206,16 +227,18 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
       {!open && (
         <SortableCards
           className="build-list"
-          onReorder={(ids) => void orderLoadouts(ids)}
-          group={{ ids: own.filter((b) => b.beta).map((b) => b.id), first: !!game.beta }}
+          onReorder={(ids) => void orderLoadouts(orderWithout(sorted.map((b) => b.id), ids, onTop))}
+          group={onTop.length ? { ids: onTop, first: true } : { ids: own.filter((b) => b.beta).map((b) => b.id), first: !!game.beta }}
           cards={own.map((b) => {
             const pieces = piecesOf(b)
             const have = Object.values(pieces).filter((p) => p !== undefined)
             // A beta build is only for looking at while beta mode is off.
             const off = !!b.beta && !game.beta
             const ready = usable(have)
+            const others = mates(b)
+            const used = onTop.includes(b.id)
             const card = (
-              <article className={`build${b.beta ? ' beta' : ''}${off ? ' off' : ''}`}>
+              <article className={`build${used ? ' used' : ''}${b.beta ? ' beta' : ''}${off ? ' off' : ''}`}>
                 <div className="build-head">
                   <div>
                     <BuildName
@@ -233,8 +256,13 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                     </small>
                   </div>
                   <div className="build-buttons">
+                    {play && !off && (
+                      <button type="button" className={used ? 'attach on' : 'attach'} aria-pressed={used} title={used ? `Click to take it off ${play.team.name}` : `Shows it first in ${play.team.name}, and only compares artifacts with the builds used there`} onClick={() => play.onAttach(b.id)}>
+                        {used ? '✓ Used in this team' : 'Use in this team'}
+                      </button>
+                    )}
                     {canShareScreen() && !off && ready.length > 0 && (
-                      <button type="button" className="primary" onClick={() => start({ kind: 'equip', id: b.id }, false)}>
+                      <button type="button" className="primary" onClick={() => void equip(b)}>
                         Equip
                       </button>
                     )}
@@ -261,7 +289,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                     const piece = pieces[slot]
                     const click = (el: HTMLElement) => (off ? refuse(el, 'Turn on beta mode to change beta builds.') : start({ kind: 'swap', id: b.id, slot }, false))
                     return piece ? (
-                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} title={off ? undefined : 'swap'} swap={!off} onClick={click} onTag={b.beta && !off ? () => tag(piece) : undefined} />
+                      <PieceBox key={slot} game={game} piece={piece} used={usedIn(piece.id)} here={b.id} mates={canUse(game, piece) ? others.get(piece.id)?.map(find) : undefined} title={off ? undefined : 'swap'} swap={!off} onClick={click} onTag={b.beta && !off ? () => tag(piece) : undefined} />
                     ) : (
                       <EmptySlot key={slot} game={game} slot={slot} onClick={click}>
                         {off ? label : `Add ${label}`}
