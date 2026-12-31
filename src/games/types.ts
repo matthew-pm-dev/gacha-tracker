@@ -187,7 +187,7 @@ export interface BannerType {
   lossToLimited?: number
   /** Only multi-pulls of this size (Endfield's Arsenal: 10 at a time). Default: single pulls and 10-pulls. */
   pullsOf?: number
-  /** Free pulls the banner gives that don't count toward pity (Endfield: a free 10-pull per banner). */
+  /** Free pulls the banner gives that don't count toward pity, nor use up the spark (Endfield: a free 10-pull per banner). */
   freePulls?: number
   /** Ends with the n-th banner of another type, counted from the one it starts with (Endfield's weapon issues: 3 Chartered banners). */
   lasts?: { banners: number; of: string }
@@ -201,6 +201,8 @@ export interface BannerType {
   extraPicks?: { name: string; rarity: number; kind: PullKind }[]
   /** Something featured for the first time is listed before the reruns (HI3: a new Divine Key comes before them). */
   newFirst?: boolean
+  /** Said below the worst case on its Pity card, when the game has a choice the app doesn't know (Genshin's charted weapon). */
+  worstNote?: string
   /** Second-rarity drop rules, used to fill unlogged pulls realistically (display only). */
   rates?: DropRates
 }

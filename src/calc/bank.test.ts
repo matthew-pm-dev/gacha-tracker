@@ -64,16 +64,18 @@ describe('pull bank', () => {
   it('HI3: Crystals count as pulls the player has, also when they fall short', () => {
     const have = pullsToCompare(hi3.bank!, { crystal: 5000, focused: 3 })
     expect(have).toEqual({ expansion: { have: 17 }, focused: { have: 20 } })
-    expect(enoughPulls(have.expansion, 18)).toEqual({ level: 'bad', text: 'You have 17: 1 short' })
-    expect(enoughPulls(have.focused, 20).level).toBe('good')
+    expect(enoughPulls(have.expansion, 90, 72)).toEqual({ level: 'bad', total: 89, text: '1 short' })
+    expect(enoughPulls(have.focused, 60, 40)).toEqual({ level: 'good', total: 60, text: 'Exactly enough ✓' })
   })
 
   it('Endfield: Origeometry stays a choice, and what is short counts it', () => {
     const { headhunting } = pullsToCompare(endfield.bank!, { oroberyl: 1000, origeometry: 100 }, { 'next-bundle': true })
     expect(headhunting).toEqual({ have: 14, most: 29 }) // 2 + 12 planned; + 7,500 Oroberyl
-    expect(enoughPulls(headhunting, 14).level).toBe('good')
-    expect(enoughPulls(headhunting, 20).level).toBe('warn')
-    expect(enoughPulls(headhunting, 40)).toEqual({ level: 'bad', text: 'You have 14, 29 if you convert: still 11 short' })
+    expect(enoughPulls(headhunting, 120, 110)).toEqual({ level: 'good', total: 124, most: 139, text: 'Enough, 4 to spare ✓' })
+    expect(enoughPulls(headhunting, 120, 100)).toEqual({ level: 'warn', total: 114, most: 129, text: '6 short, enough if you convert' })
+    expect(enoughPulls(headhunting, 120, 80)).toEqual({ level: 'bad', total: 94, most: 109, text: '26 short, still 11 if you convert' })
+    // Partway through a banner, what's only for the next one doesn't help.
+    expect(pullsToCompare(endfield.bank!, { oroberyl: 1000 }, { 'next-bundle': true }, () => false).headhunting).toEqual({ have: 2 })
     expect(pullsToCompare(endfield.bank!, { oroberyl: 1000 }).headhunting).toEqual({ have: 4 })
   })
 

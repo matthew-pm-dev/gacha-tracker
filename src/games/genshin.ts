@@ -51,8 +51,9 @@ export const genshin: GameConfig = {
       { character: 'Character Event Wish', weapon: 'Weapon Event Wish', standard: 'Standard Wish' },
       { character: 0.051, weapon: 0.06, standard: 0.051 },
     ).map(
-      // Weapon soft pity starts a little earlier in Genshin.
-      (b) => (b.id === 'weapon' ? { ...b, softPity: 63 } : b),
+      // Weapon soft pity starts a little earlier in Genshin. The worst case is for either featured weapon: which
+      // one is charted isn't recorded (TODO.md), and a Fate Point makes it certain on the next 5★.
+      (b) => (b.id === 'weapon' ? { ...b, softPity: 63, worstNote: 'Counts either featured weapon. The one you charted: 80 with a Fate Point, 160 without.' } : b),
     ),
   },
   events: genshinEvents,

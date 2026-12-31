@@ -19,6 +19,7 @@ How each game's shop and currencies work, where it isn't obvious from `src/games
 ## Arknights: Endfield
 
 - Origeometry converts to 75 Oroberyl or 25 Arsenal Tickets; 500 Oroberyl or 198 tickets per pull. Headhunting and Arsenal are shown separately.
+- Headhunting: 6★ within 80, the featured one within 120 on one banner, once. The free 10-pull after 30 pulls (reruns: after 30, 60 and 90) neither counts toward these nor uses them up. The Dossier's 10 pulls do count, on the next Chartered banner only. (Wiki, checked 2026-12-30.)
 - Bond Quota: 25 per Chartered HH Permit, shown on its own.
 - Next-banner extras on the Pull savings tab: the 10-pull bundle, HH Dossier (10 pulls locked to the next banner), 5 banner pulls in the AIC Quota Exchange, and the 3-day login event (2 / 4 / 5 by days waited).
 - The per-banner 10-pull bundle is one item whose name is typed each time.

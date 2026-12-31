@@ -89,12 +89,12 @@ export function chanceText(p: number): string {
   return p > 0 && p < 0.01 ? '<1%' : `${Math.round(p * 100)}%`
 }
 
-/** What the unit is certain by, for the table's last column. */
+/** What the unit is certain by, for the table's last column. `pulls`: how many are left; `of`: the fixed number it's part of. */
 export type Limit =
-  /** A top-rarity pull after this many more is the unit. */
-  | { kind: 'next'; pulls: number }
-  /** The unit itself within this many more pulls. */
-  | { kind: 'by'; pulls: number }
+  /** A top-rarity pull after this many is the unit. */
+  | { kind: 'next'; pulls: number; of: number }
+  /** The unit itself within this many pulls, counted by the pity or on the banner. */
+  | { kind: 'by'; pulls: number; of: number; pity?: boolean }
 
 export interface PlanOdds {
   key: string
@@ -143,9 +143,10 @@ export function planOdds(cfg: PullConfig, live: BannerChoice[], runs: Banner[], 
       const of = row.of ?? 1 // with one of them got already, the specific one is the one that's missing
       const rateUp = type.rateUp ?? 0
       const odds = oddsByPull(rate, type, { pity, share: rateUp / of, otherShare: got ? 0 : (rateUp * (of - 1)) / of, got, focus, sureBy })
-      const next = focus?.[row.of && type.focus ? Math.max(got, of - 1) : got]
+      const at = row.of && type.focus ? Math.max(got, of - 1) : got
+      const next = focus?.[at]
       const limit: Limit | null =
-        sureBy != null ? { kind: 'by', pulls: sureBy } : rateUp >= 1 && !row.of ? { kind: 'by', pulls: Math.max(0, type.hardPity - pity) } : next != null ? { kind: 'next', pulls: next } : null
+        sureBy != null ? { kind: 'by', pulls: sureBy, of: (claim != null ? type.claim : type.spark)! } : rateUp >= 1 && !row.of ? { kind: 'by', pulls: Math.max(0, type.hardPity - pity), of: type.hardPity, pity: true } : next != null ? { kind: 'next', pulls: next, of: type.focus![at] } : null
       return { key: `${i}|${run?.id ?? ''}`, row, type, banners, run, pity, done, got, odds, limit }
     })
   })

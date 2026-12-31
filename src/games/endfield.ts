@@ -85,8 +85,10 @@ export const endfield: GameConfig = {
     planned: [
       { id: 'next-bundle', group: 'headhunting', after: 'chartered', pulls: 10, label: 'Buying the next banner’s 10-pull bundle' },
       {
+        // Turns into 10 pulls of the next Chartered banner: they count toward its 80 and 120.
         id: 'dossier',
         group: 'headhunting',
+        only: 'character',
         after: 'chartered',
         pulls: 10,
         label: 'Got the HH Dossier on the current banner',

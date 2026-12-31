@@ -847,10 +847,9 @@ table.pulls-table tr.filler td.pull-name { opacity: 0.7; }
 .pity-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .pity-now b { font-size: 1.8rem; font-variant-numeric: tabular-nums; }
 .pity-card .good { color: var(--good); }
-.pity-verdict { margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
-.pity-verdict.good { color: var(--good); }
-.pity-verdict.warn { color: var(--warn); }
-.pity-verdict.bad { color: var(--bad); }
+.pity-card .warn { color: var(--warn); }
+.pity-card .bad { color: var(--bad); }
+.pity-worst { display: flex; flex-direction: column; gap: 0.2rem; margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
 /* One table with the chances per kind of banner (Arknights) */
 .pull-odds { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.8rem 1rem; max-width: 60rem; }
 .odds-top { display: flex; flex-wrap: wrap; gap: 0.35rem 2rem; margin-bottom: 0.6rem; }

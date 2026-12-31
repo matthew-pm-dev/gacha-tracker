@@ -19,6 +19,19 @@ export interface Standing {
   toFeatured: number | null
   /** Spark pulls left on the current banner (null when there's no spark, or it already gave a featured unit). */
   toSpark: number | null
+  /** The most a featured unit can take, as a fixed number, and how much of it is done. Null if nothing guarantees one. */
+  worst: WorstCase | null
+}
+
+export interface WorstCase {
+  /** Pulls in all, from 0: a full pity (two on a 50/50 not lost yet), or the spark. */
+  pulls: number
+  /** How many of them are done. */
+  built: number
+  /** What counts them: the pity, or the pulls on one banner. */
+  by: 'pity' | 'banner'
+  /** The current banner's guarantee is used up, so this is about the next one. */
+  next?: boolean
 }
 
 /**
@@ -30,21 +43,27 @@ export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pull
   const state = current && type.carries === false ? runEnd(cfg, current, pulls) : startFor(cfg, type.id, runs, pulls)
   const toHardPity = Math.max(0, type.hardPity - state.pity)
   let toFeatured: number | null = null
-  if (type.featuredPity) toFeatured = toHardPity
-  else if (type.rateUp != null && type.rateUp >= 1) toFeatured = toHardPity
-  else if (type.rateUp != null && type.guarantee) toFeatured = state.guaranteed ? toHardPity : toHardPity + type.hardPity
+  let worst: WorstCase | null = null
+  if (type.featuredPity || (type.rateUp != null && (type.rateUp >= 1 || type.guarantee))) {
+    const sure = type.featuredPity || type.rateUp! >= 1 || state.guaranteed
+    worst = { pulls: sure ? type.hardPity : 2 * type.hardPity, built: Math.min(state.pity, type.hardPity), by: 'pity' }
+    toFeatured = worst.pulls - worst.built
+  }
   let toSpark: number | null = null
   if (type.spark != null) {
     const featured = current
-      ? pullRows(cfg, entriesOf(cfg, runs, current), pulls.filter((p) => runs.some((r) => r.id === p.bannerId && sameBanner(cfg, r, current)))).filter((r) => r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark')
+      ? pullRows(cfg, entriesOf(cfg, runs, current), pulls.filter((p) => runs.some((r) => r.id === p.bannerId && sameBanner(cfg, r, current)))).filter((r) => !r.pull.free && (r.outcome === 'win' || r.outcome === 'guaranteed' || r.outcome === 'spark'))
       : []
     if (!featured.length || type.sparkAgain) {
       const last = featured.at(-1)
       const lastAt = last ? pullsBefore(cfg, runs, last.run) + last.pull.n : 0
       toSpark = Math.max(0, type.spark + lastAt - (current ? pullsBefore(cfg, runs, current) + current.pulls : 0))
-      toFeatured = toFeatured == null ? toSpark : Math.min(toFeatured, toSpark)
-    }
+      if (toFeatured == null || toSpark < toFeatured) {
+        toFeatured = toSpark
+        worst = { pulls: type.spark, built: type.spark - toSpark, by: 'banner' }
+      }
+    } else worst ??= { pulls: type.spark, built: 0, by: 'banner', next: true }
   }
   const guaranteed = state.guaranteed || (type.rateUp ?? 0) >= 1 || (!!current && focusLeft(cfg, current, pulls, runs) === 0)
-  return { type, pity: state.pity, guaranteed, current, toHardPity, toFeatured, toSpark }
+  return { type, pity: state.pity, guaranteed, current, toHardPity, toFeatured, toSpark, worst }
 }

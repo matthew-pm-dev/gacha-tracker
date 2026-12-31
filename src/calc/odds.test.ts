@@ -124,7 +124,7 @@ describe('the planning table', () => {
   it('says what makes the unit certain', () => {
     const lines = planOdds(A, [], [], [])
     expect(lines.map((l) => l.limit)).toEqual([
-      { kind: 'next', pulls: 150 }, { kind: 'next', pulls: 150 }, { kind: 'next', pulls: 300 }, { kind: 'by', pulls: 120 }, { kind: 'by', pulls: 300 }, { kind: 'next', pulls: 150 }, { kind: 'next', pulls: 300 },
+      { kind: 'next', pulls: 150, of: 150 }, { kind: 'next', pulls: 150, of: 150 }, { kind: 'next', pulls: 300, of: 300 }, { kind: 'by', pulls: 120, of: 120 }, { kind: 'by', pulls: 300, of: 300 }, { kind: 'next', pulls: 150, of: 150 }, { kind: 'next', pulls: 300, of: 300 },
     ])
   })
 
@@ -132,7 +132,7 @@ describe('the planning table', () => {
     const e = run({ id: 'e', type: 'event', name: 'Ann', featured: ['Ann'], pulls: 40 })
     const lines = planOdds(A, [live('event', 'Ann', ['Ann']), live('event', 'Cy', ['Cy'])], [e], [])
     const [mine, fresh] = line(lines, 'Event')
-    expect(mine).toMatchObject({ run: { id: 'e' }, pity: 40, limit: { kind: 'next', pulls: 110 } })
+    expect(mine).toMatchObject({ run: { id: 'e' }, pity: 40, limit: { kind: 'next', pulls: 110, of: 150 } })
     expect(fresh).toMatchObject({ run: null, pity: 40, limit: { kind: 'next', pulls: 150 } })
     expect(fresh.banners.map((b) => b.name)).toEqual(['Cy'])
   })
@@ -141,14 +141,14 @@ describe('the planning table', () => {
     const l = run({ id: 'l', type: 'limited', name: 'L', pulls: 260 })
     const c = run({ id: 'c', type: 'crossover', name: 'C', featured: ['Cy'], pulls: 100 })
     const lines = planOdds(A, [live('limited', 'L'), live('crossover', 'C', ['Cy'])], [l, c], [pull('l', 250, 'Zed'), pull('c', 70, 'Cy')])
-    expect(line(lines, 'Limited', 'the limited one')[0]).toMatchObject({ pity: 10, limit: { kind: 'by', pulls: 40 } })
-    expect(line(lines, 'Crossover')[0]).toMatchObject({ pity: 30, got: 1, limit: { kind: 'by', pulls: 90 } }) // counts again from the 70th
+    expect(line(lines, 'Limited', 'the limited one')[0]).toMatchObject({ pity: 10, limit: { kind: 'by', pulls: 40, of: 300 } })
+    expect(line(lines, 'Crossover')[0]).toMatchObject({ pity: 30, got: 1, limit: { kind: 'by', pulls: 90, of: 120 } }) // counts again from the 70th
   })
 
   it('standard with one of the two got: the specific one is the one missing', () => {
     const s = run({ id: 's', type: 'standard', name: 'S', pulls: 160 })
     const lines = planOdds(A, [live('standard', 'S')], [s], [pull('s', 155, 'Ann')])
-    expect(line(lines, 'Standard', 'a specific one')[0]).toMatchObject({ got: 1, limit: { kind: 'next', pulls: 140 } })
+    expect(line(lines, 'Standard', 'a specific one')[0]).toMatchObject({ got: 1, limit: { kind: 'next', pulls: 140, of: 300 } })
     const both = planOdds(A, [live('standard', 'S')], [s], [pull('s', 100, 'Bo'), pull('s', 155, 'Ann')])
     expect(line(both, 'Standard', 'a specific one')[0]).toMatchObject({ got: 2, limit: null })
   })

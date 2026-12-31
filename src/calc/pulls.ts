@@ -386,7 +386,7 @@ function beforeRun(cfg: PullConfig, run: Banner, runs: Banner[], pulls: Pull[]):
   for (const e of earlierEntries(cfg, runs, run)) {
     const featured = new Set(e.featured.map(nameKey))
     for (const p of pulls) {
-      if (p.bannerId !== e.id || p.spark != null || !featured.has(nameKey(p.name)) || isClaim(cfg, p, e)) continue
+      if (p.bannerId !== e.id || p.free || !featured.has(nameKey(p.name))) continue
       out.got.push(p.name.toLowerCase())
       out.lastFeatured = Math.max(out.lastFeatured, out.pulls + p.n)
     }
@@ -436,8 +436,8 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = {
         const sparked = type.spark != null && !p.free && (type.sparkAgain || !got.size) && place - lastFeatured >= type.spark
         if (sparked || p.spark != null) outcome = 'spark'
         else outcome = claimed || guaranteed || type.rateUp >= 1 || focusAt(type, got.size, place - 1) === 0 ? 'guaranteed' : 'win'
-        // One given or bought says nothing about the odds.
-        if (!claimed && p.spark == null) {
+        // One given, bought or from a free pull says nothing about the odds, and doesn't use up the spark.
+        if (!p.free) {
           got.add(name)
           lastFeatured = place
           guaranteed = false

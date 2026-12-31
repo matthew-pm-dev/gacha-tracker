@@ -52,8 +52,7 @@ export function PullOdds({ game, cfg, live, runs, pulls, pullsFor }: { game: Gam
                 </div>
                 {carried && (
                   <div>
-                    <b>{carried.pity}</b> <span className="muted">{name} pity</span>
-                    <span className="muted unit">, {top} within {carried.type.hardPity - carried.pity}</span>
+                    <b>{carried.pity}</b> <span className="muted">of {carried.type.hardPity}</span> <span className="muted unit">{name} pity</span>
                   </div>
                 )}
               </div>
@@ -103,14 +102,16 @@ function OddsTable({ cfg, lines, held, top }: { cfg: PullConfig; lines: PlanOdds
                   </div>
                 )}
                 <div className="muted small odds-less">
-                  <span className="unit">50% by {half ?? '–'},</span> <span className="unit">90% by {most ?? '–'}.</span> <span className="unit">{limitText(l.limit, top, !!l.run)}</span>
+                  <span className="unit">50% by {half ?? '–'},</span> <span className="unit">90% by {most ?? '–'}.</span> <LimitText limit={l.limit} top={top} />
                 </div>
               </td>
               <Chance p={chanceWith(l.odds, held.have)} />
               {held.most != null && <Chance p={chanceWith(l.odds, held.most)} />}
               <td className="n odds-wide">{half ?? '–'}</td>
               <td className="n odds-wide">{most ?? '–'}</td>
-              <td className="muted small odds-wide">{limitText(l.limit, top, !!l.run)}</td>
+              <td className="muted small odds-wide">
+                <LimitText limit={l.limit} top={top} />
+              </td>
             </tr>
           )
         })}
@@ -123,9 +124,16 @@ function Chance({ p }: { p: number }) {
   return <td className={`n chance ${p >= 0.9 ? 'good' : p >= 0.5 ? 'warn' : 'bad'}`}>{chanceText(p)}</td>
 }
 
-/** `on`: the player is partway through the banner, so it counts from now. */
-function limitText(limit: Limit | null, top: string, on: boolean): string {
-  if (!limit) return 'None left on this banner'
-  if (limit.kind === 'by') return `Certain within ${limit.pulls}${on ? ' more' : ''}`
-  return limit.pulls ? `Next ${top} after ${limit.pulls}${on ? ' more' : ''}` : `The next ${top}`
+/** The guarantee's fixed number, then how far the player is: a number that is already less what they pulled reads like another rule. */
+function LimitText({ limit, top }: { limit: Limit | null; top: string }) {
+  if (!limit) return <span className="unit">None left on this banner</span>
+  if (!limit.pulls && limit.kind === 'next') return <span className="unit">The next {top}</span>
+  const done = limit.of - limit.pulls
+  return (
+    <>
+      <span className="unit">{limit.kind === 'next' ? `Next ${top} after ${limit.of} pulls` : limit.pity ? `Certain by ${limit.of} pity` : `Certain by pull ${limit.of}`}</span>
+      {done > 0 && ' '}
+      {done > 0 && <span className="unit">({limit.kind === 'by' && limit.pity ? `${done} now` : `${done} done`})</span>}
+    </>
+  )
 }

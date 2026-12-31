@@ -68,6 +68,8 @@ export interface PlannedPulls {
   group: string
   /** BankCurrency id whose row it's listed under on the Pull savings tab. */
   after: string
+  /** BannerType id, when they can only be used on that kind of banner (Endfield's Dossier: never on a rerun). */
+  only?: string
   /** Pulls when ticked (yes/no items). */
   pulls: number
   label: string
@@ -79,6 +81,8 @@ export interface PlannedPulls {
   choices?: { pulls: number; label: string }[]
 }
 
+export type PlannedFilter = (p: PlannedPulls) => boolean
+
 /** What the user picked: true/false for yes/no items, the number of pulls for choices. */
 export type PlannedPicks = Record<string, boolean | number>
 
@@ -89,10 +93,11 @@ export function plannedAmount(p: PlannedPulls, picks: PlannedPicks | undefined):
   return v === true ? p.pulls : 0
 }
 
-/** Planned pulls per group id. */
-export function plannedPulls(config: BankConfig, picks: PlannedPicks | undefined): Record<string, number> {
+/** Planned pulls per group id. `counts`: leaves some of them out. */
+export function plannedPulls(config: BankConfig, picks: PlannedPicks | undefined, counts: PlannedFilter = () => true): Record<string, number> {
   const out: Record<string, number> = {}
   for (const p of config.planned ?? []) {
+    if (!counts(p)) continue
     const n = plannedAmount(p, picks)
     if (n) out[p.group] = (out[p.group] ?? 0) + n
   }
@@ -142,13 +147,19 @@ export function groupPulls(group: PullGroup, amounts: BankAmounts): GroupResult 
   return { group, rawUnits, extraUnits, rawPulls, extraPulls: maxPulls - rawPulls, maxPulls }
 }
 
+/** Pulls held for one kind of pull. `most`: with converting, where that's a choice. */
+export interface HeldPulls {
+  have: number
+  most?: number
+}
+
 /**
  * Pulls to compare with what a featured unit takes, per group id. `have`: what the player counts
  * on (with the convertible currency where that's what they pull with); `most`: with converting,
- * only where that's a choice and adds something. Planned next-banner pulls count in both.
+ * only where that's a choice and adds something. Planned next-banner pulls count in both, unless `counts` leaves them out.
  */
-export function pullsToCompare(config: BankConfig, amounts: BankAmounts, picks?: PlannedPicks): Record<string, { have: number; most?: number }> {
-  const planned = plannedPulls(config, picks)
+export function pullsToCompare(config: BankConfig, amounts: BankAmounts, picks?: PlannedPicks, counts?: PlannedFilter): Record<string, HeldPulls> {
+  const planned = plannedPulls(config, picks, counts)
   return Object.fromEntries(
     config.groups.map((g) => {
       const r = groupPulls(g, amounts)
@@ -159,11 +170,16 @@ export function pullsToCompare(config: BankConfig, amounts: BankAmounts, picks?:
   )
 }
 
-/** Whether the pulls are enough for `need`, in words. */
-export function enoughPulls({ have, most }: { have: number; most?: number }, need: number): { level: 'good' | 'warn' | 'bad'; text: string } {
+/**
+ * Whether the pulls held, on top of those already done (`built`), reach the worst case. `total` and
+ * `most`: built and held together, without and with converting.
+ */
+export function enoughPulls({ have, most }: HeldPulls, worst: number, built: number): { level: 'good' | 'warn' | 'bad'; total: number; most?: number; text: string } {
   const num = (n: number) => n.toLocaleString('en-CA')
-  if (have >= need) return { level: 'good', text: `You have ${num(have)}: enough ✓` }
-  if (most == null) return { level: 'bad', text: `You have ${num(have)}: ${num(need - have)} short` }
-  const both = `You have ${num(have)}, ${num(most)} if you convert`
-  return most >= need ? { level: 'warn', text: `${both}: enough only with converting` } : { level: 'bad', text: `${both}: still ${num(need - most)} short` }
+  const total = built + have
+  const all = most == null ? {} : { most: built + most }
+  if (total >= worst) return { level: 'good', total, ...all, text: total > worst ? `Enough, ${num(total - worst)} to spare ✓` : 'Exactly enough ✓' }
+  if (most == null) return { level: 'bad', total, text: `${num(worst - total)} short` }
+  if (built + most >= worst) return { level: 'warn', total, ...all, text: `${num(worst - total)} short, enough if you convert` }
+  return { level: 'bad', total, ...all, text: `${num(worst - total)} short, still ${num(worst - built - most)} if you convert` }
 }

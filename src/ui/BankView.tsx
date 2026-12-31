@@ -180,7 +180,7 @@ export function BankView({ game, bank, purchases }: { game: GameConfig; bank: Ba
         <PityStanding
           game={game}
           cfg={game.pulls}
-          pullsFor={pullsToCompare(bank, amounts, ticked)}
+          pullsFor={(counts) => pullsToCompare(bank, amounts, ticked, counts)}
         />
       )}
 
