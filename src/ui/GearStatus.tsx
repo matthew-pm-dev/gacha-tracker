@@ -89,16 +89,18 @@ export function GearStatus({ screen, message, beta, slots, note, floatButton, fl
           ),
           screen.floating,
         )}
-      {screen.useOverlay && <p className="hint">The overlay needs the game in borderless. In true fullscreen, the game may cover it.</p>}
-      {!screen.sharing && <LeakNote />}
-      {screen.sharing && (
-        <p className="hint">
-          Something read wrong?{' '}
-          <button type="button" className="link" onClick={screen.savePicture}>
-            Save a picture of what the app sees
-          </button>
-        </p>
-      )}
+      <div className="gear-hints">
+        {screen.useOverlay && <p className="hint">The overlay needs the game in borderless. In true fullscreen, the game may cover it.</p>}
+        {!screen.sharing && <LeakNote />}
+        {screen.sharing && (
+          <p className="hint">
+            Something read wrong?{' '}
+            <button type="button" className="link" onClick={screen.savePicture}>
+              Save a picture of what the app sees
+            </button>
+          </p>
+        )}
+      </div>
     </>
   )
 }

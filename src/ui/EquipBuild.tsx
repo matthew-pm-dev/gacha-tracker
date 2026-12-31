@@ -10,6 +10,7 @@ import { Wearers } from './CharacterTiles'
 import { FloatSlots, SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { readingProblem, type GearGame, type GearMessage, type RosterCharacter } from './gearText'
+import { useFit } from './useFit'
 import type { GearScreen } from './useGearScreen'
 
 /** Helps find a build's pieces: says for every one the player clicks whether it's the right one. `taken`: who some of them were just put on, by piece. `mates`: who else in the team needs them. */
@@ -127,8 +128,9 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   // Only the slot that's open: any other one can come next.
   const now = work.slot && pieces[work.slot] && !work.found[work.slot] ? work.slot : null
   const slotNames = inShort
+  const page = useFit<HTMLDivElement>(4)
   return (
-    <>
+    <div className="equip-page" ref={page}>
       {(takenFrom.length > 0 || sharedWith.length > 0) && (
         <div className="taken-note">
           <ul>
@@ -244,8 +246,8 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
                   </span>
                 )}
                 <small className={isOff(slot) ? 'off' : undefined}>{pieces[slot].set}</small>
-                {work.found[slot] && <small className="mark">✓ {work.found[slot]}</small>}
-                {work.missed.includes(slot) && <small className="off">Not equipped</small>}
+                {/* There from the start, so the row doesn't get taller at the first one. */}
+                <small className={work.missed.includes(slot) ? 'state off' : 'state mark'}>{work.missed.includes(slot) ? 'Not equipped' : work.found[slot] && `✓ ${work.found[slot]}`}</small>
               </span>
             </li>
           )
@@ -254,6 +256,6 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
       <button type="button" className={done ? 'primary' : undefined} onClick={onDone}>
         {done ? 'Done' : 'Cancel'}
       </button>
-    </>
+    </div>
   )
 }

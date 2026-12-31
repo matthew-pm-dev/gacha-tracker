@@ -96,6 +96,9 @@ Check the terms of each game before adding it.
 - **Swapping:** clicking a piece (or an empty slot) changes only that one, for a piece read off the game or one from another build. Old and new are side by side
   before anything changes. The ✕ on the old one only takes it out of this build, with an undo.
 - **Editing** (`SaveBuild` with `edit`): the page for adding a build, with this one in it, to change several pieces in one go. A piece clicked in the game only goes in after "Replace" or "Add", on the page or in the overlay (`askAbout`, `accept`): otherwise whatever is open in the inventory, or a click in the wrong slot, would replace something. The next piece clicked takes the place of the question. The name can be changed too; the pencil is still there for only that.
+- **Everything for equipping fits in the window** on a 1080p screen, also with the sharing bar, a team and warnings (`useFit.ts`). It measures itself and gets tighter in steps (`data-fit`, 0 to 4; `.equip-page` in `index.css`), only as far as needed.
+  What's read once, like the set filter, shrinks first. The row of artifacts at the bottom never does. Adding something to this page: check it at 1920×900 while sharing, with a team, warnings and a build of several sets.
+  Nothing moves from one message to the next: the message box and the artifacts have room for their longest text from the start. Keep it that way.
 - **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").
 - **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
 - **Names:** the character comes from the page, not from the screen. The name on screen is only compared, for the "Worn by …" note. The Traveler

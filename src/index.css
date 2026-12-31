@@ -1525,6 +1525,55 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
   .filter-sets b { font-size: 1.25rem; }
 }
 
+/* Equipping: everything stays in view beside the game on a 1080p screen. When it doesn't fit, useFit.ts goes up from step 0 until it does.
+   What's read once at the start gets smaller first. The row of artifacts never does: it's what the player looks at. */
+.equip-page { --gap: 1rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--gap); }
+.equip-page > * { grid-column: 1 / -1; margin: 0; }
+.equip-page > button { grid-column: 1; order: 1; align-self: start; }
+.equip-page > .gear-hints { display: flex; grid-column: 2; flex-wrap: wrap; align-items: center; gap: 0.1rem 1.5rem; order: 2; }
+.equip-page > .gear-hints .hint { margin: 0; }
+main:has(.equip-page) { padding-bottom: 0.5rem; }
+.equip-steps .state { min-height: 1.5em; }
+.equip-page:not([data-fit='0']) {
+  --gap: 0.6rem;
+  .taken-note { padding-block: 0.35rem; }
+  .filter-plan { padding: 0.5rem 0.9rem; }
+  .filter-plan h3 { margin-bottom: 0.4rem; font-size: 0.85rem; }
+  .filter-sets .set-icon { width: 64px; height: 64px; }
+  .filter-sets b { font-size: 1.35rem; }
+  .filter-sets + .filter-off { margin-top: 0.5rem; padding-top: 0.5rem; }
+  .filter-off .set-icon { width: 40px; height: 40px; }
+  .filter-off small { flex: 1 1 20rem; } /* beside the artifacts instead of below them */
+}
+.equip-page:is([data-fit='2'], [data-fit='3'], [data-fit='4']) {
+  --gap: 0.5rem;
+  .filter-sets .set-icon { width: 48px; height: 48px; }
+  .filter-off .set-icon { width: 34px; height: 34px; }
+  .gear-status { min-height: 6.6rem; padding-block: 0.4rem; }
+  .gear-status > b { font-size: 1.7rem; }
+  .gear-status p { margin-top: 0.15rem; }
+}
+/* The last two put things side by side, which narrow pages have no room for. */
+@container page (min-width: 640.1px) {
+  /* The text beside the title. What else there is to say goes below both. */
+  .equip-page:is([data-fit='3'], [data-fit='4']) .gear-status {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; column-gap: 1rem; min-height: 4.6rem;
+    > :nth-child(n + 3) { grid-column: 1 / -1; }
+  }
+  /* The heading beside the sets too. */
+  .equip-page[data-fit='4'] {
+    --gap: 0.35rem;
+    margin-top: -0.5rem; /* closer to the header */
+    .filter-plan { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr); align-items: center; column-gap: 1rem; padding-block: 0.4rem; }
+    .filter-plan > h3 { margin: 0; }
+    .filter-plan > .filter-off { grid-column: 1 / -1; }
+    .filter-sets { column-gap: 1.2rem; }
+    .filter-sets > div { gap: 0.6rem; }
+    .filter-sets .set-icon { width: 40px; height: 40px; }
+    .filter-sets b { font-size: 1.2rem; }
+  }
+}
+
 .swap { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin-bottom: 1rem; }
 .swap > div { flex: 0 1 290px; min-width: 0; }
 .swap h3 { margin-top: 0; }
