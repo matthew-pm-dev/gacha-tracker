@@ -10,5 +10,8 @@ export function bannerArtKey(b: { type: string; startDate: string; name: string;
   return `${b.type}-${b.startDate}-${itemArtKey(b.name)}`
 }
 
+/** Banner types for weapons in the games the banner updater does, for it; a test compares them. */
+export const WEAPON_TYPES = new Set(['weapon', 'reverberation', 'collab-cone'])
+
 /** Arknights banner types the app names by their title (BannerType.titled), for the updater; a test compares them. */
 export const TITLED = new Set(['joint', 'orient', 'front', 'locating', 'celebration', 'kernel-celebration'])

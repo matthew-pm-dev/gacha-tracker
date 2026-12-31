@@ -97,8 +97,8 @@ export function inPulledOrder(runs: Banner[], pulls: Pull[]): Banner[] {
 /** Whether two runs are entries for the same banner. */
 export function sameBanner(cfg: PullConfig, a: Banner, b: Banner): boolean {
   if (a.id === b.id) return true
-  if (a.type !== b.type || a.startDate !== b.startDate) return false
   const type = bannerType(cfg, a.type)
+  if (a.type !== b.type || (a.startDate !== b.startDate && !type?.openEnded)) return false
   if (isStandard(type) || type?.outside) return false
   const names = new Set(a.featured.map(nameKey))
   return nameKey(a.name) === nameKey(b.name) || (names.size > 0 && names.size === new Set(b.featured.map(nameKey)).size && b.featured.every((n) => names.has(nameKey(n))))
@@ -369,9 +369,16 @@ export function isClaim(cfg: PullConfig, pull: Pull, run: Banner): boolean {
   return !!pull.free && pull.spark == null && pull.rarity === cfg.rarities[0] && bannerType(cfg, run.type)?.claim != null
 }
 
+/** Whether the banner still owes its sure first featured unit (BannerType.firstSure): nothing of the top rarity came on it yet. */
+export function firstStillSure(cfg: PullConfig, run: Banner, pulls: Pull[], runs: Banner[] = [run]): boolean {
+  if (!bannerType(cfg, run.type)?.firstSure) return false
+  const ids = new Set([...earlierEntries(cfg, runs, run), run].map((r) => r.id))
+  return !pulls.some((p) => ids.has(p.bannerId) && !p.free && p.rarity === cfg.rarities[0])
+}
+
 /** Whether the next top-rarity pull is a featured one for sure. */
 export function nextIsFeatured(cfg: PullConfig, run: Banner, pulls: Pull[], runs: Banner[] = [run]): boolean {
-  return (bannerType(cfg, run.type)?.rateUp ?? 0) >= 1 || focusLeft(cfg, run, pulls, runs) === 0 || runEnd(cfg, run, pulls).guaranteed
+  return (bannerType(cfg, run.type)?.rateUp ?? 0) >= 1 || focusLeft(cfg, run, pulls, runs) === 0 || firstStillSure(cfg, run, pulls, runs) || runEnd(cfg, run, pulls).guaranteed
 }
 
 /** What the banner's earlier entries add to its own counts: their pulls, the featured units they gave, and at which pull the last one came. */
@@ -379,13 +386,16 @@ interface Before {
   pulls: number
   got: string[]
   lastFeatured: number
+  /** Whether a top-rarity pull came. */
+  top: boolean
 }
 
 function beforeRun(cfg: PullConfig, run: Banner, runs: Banner[], pulls: Pull[]): Before {
-  const out: Before = { pulls: 0, got: [], lastFeatured: 0 }
+  const out: Before = { pulls: 0, got: [], lastFeatured: 0, top: false }
   for (const e of earlierEntries(cfg, runs, run)) {
     const featured = new Set(e.featured.map(nameKey))
     for (const p of pulls) {
+      if (p.bannerId === e.id && !p.free && p.rarity === cfg.rarities[0]) out.top = true
       if (p.bannerId !== e.id || p.free || !featured.has(nameKey(p.name))) continue
       out.got.push(p.name.toLowerCase())
       out.lastFeatured = Math.max(out.lastFeatured, out.pulls + p.n)
@@ -395,8 +405,9 @@ function beforeRun(cfg: PullConfig, run: Banner, runs: Banner[], pulls: Pull[]):
   return out
 }
 
-/** Pity and outcomes inside one run. Pulls must be in order. `before`: see beforeRun; nothing about pity depends on it. */
-function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = { pulls: 0, got: [], lastFeatured: 0 }): RunResult {
+/** Pity and outcomes inside one run. Pulls must be in order. `before`: see beforeRun; nothing about pity depends on it, and the guarantee
+ * only on a firstSure banner with several entries, which can't happen: they run one at a time. */
+function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = { pulls: 0, got: [], lastFeatured: 0, top: false }): RunResult {
   const type = bannerType(cfg, run.type)
   const top = cfg.rarities[0]
   const featured = new Set(run.featured.map((n) => n.toLowerCase()))
@@ -407,6 +418,7 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = {
   let guaranteed = run.startGuaranteed
   const got = new Set<string>(before.got)
   let lastFeatured = before.lastFeatured
+  let firstSure = !!type?.firstSure && !before.top
   // An entry merged into this one started with its own pity, from another banner in between.
   const joined = [...(run.joined ?? [])]
   const join = (n: number) => {
@@ -431,16 +443,19 @@ function walkRun(cfg: PullConfig, run: Banner, pulls: Pull[], before: Before = {
       pity = p.n - lastTop
       lastTop = p.n
     }
+    const sureFirst = firstSure && isTop && !p.free
+    if (sureFirst) firstSure = false
     if (isTop && type?.rateUp != null) {
       if (featured.has(name)) {
         const sparked = type.spark != null && !p.free && (type.sparkAgain || !got.size) && place - lastFeatured >= type.spark
         if (sparked || p.spark != null) outcome = 'spark'
-        else outcome = claimed || guaranteed || type.rateUp >= 1 || focusAt(type, got.size, place - 1) === 0 ? 'guaranteed' : 'win'
+        else outcome = claimed || guaranteed || sureFirst || type.rateUp >= 1 || focusAt(type, got.size, place - 1) === 0 ? 'guaranteed' : 'win'
         // One given, bought or from a free pull says nothing about the odds, and doesn't use up the spark.
         if (!p.free) {
           got.add(name)
           lastFeatured = place
-          guaranteed = false
+          // A sure first one doesn't use up a guarantee from before.
+          if (!sureFirst) guaranteed = false
         }
       } else if (p.spark == null) {
         outcome = standard && !standard.has(name) ? 'lostLimited' : 'lost'

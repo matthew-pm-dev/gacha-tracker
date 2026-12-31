@@ -701,6 +701,8 @@ section.danger-zone h3 { margin-top: 0; }
 .run.pointed { --tint: color-mix(in srgb, var(--accent) 10%, var(--bg)); background: var(--tint); box-shadow: 0 0 0 0.6rem var(--tint); }
 .run-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
 .run-head h2 { margin: 0; }
+/* The numbers don't wrap, so on the narrowest screens they go below the title. */
+@media (max-width: 380px) { .run-head { flex-wrap: wrap; } }
 .run-stats { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.85rem; white-space: nowrap; }
 .run-tops { margin: 0.5rem 0 0.25rem; }
 .run-warning { margin: 0.5rem 0 0.25rem; color: var(--warn); font-size: 0.9rem; max-width: 46rem; }

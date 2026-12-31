@@ -55,7 +55,7 @@ Tabs were renamed 2026-12-24: Pulls is now **Pull savings**, Pull history is **P
 - **Pity cards: the worst case as a fixed number (2026-12-30):** "certain within N pulls" had the pity already taken off, so it read like the hard pity itself. Now: "Worst case: 180 pulls" (`worst` in `calc/standing.ts`), then built + saved against it, then enough or how many short (`enoughPulls` in `calc/bank.ts`). Two full pities before a lost 50/50, one after; Endfield's 120 and 80 count the pulls on that banner. Arknights' table gives its guarantees the same way, with what's done in brackets.
   - Rules checked against the wikis the same day, all games. Corrected: a featured unit from Endfield's free 10-pull doesn't use up the 120; pulls saved for the next banner don't count on one already being pulled on, and the HH Dossier never on a rerun (`only`); once a banner's guarantee is used, the card is about the next banner.
   - Genshin's weapon card counts either featured weapon, and says what a charted one takes (`worstNote`).
-  - Not in the app: ZZZ's Exclusive Rescreening and W-Engine Reverberation (listed as ordinary banners, though their pity is their own and the first S on each is a featured one), and HSR's Collaboration Warps (Fate; own pity, no end date, not in the list). HSR's Ellen and Astra Yao banners are ordinary ones.
+  - ZZZ's Rescreening and HSR's Fate banners have cards of their own: see [below](#banners-with-their-own-pity-zzz-rescreening-hsr-fate).
 - **4.5 follow-ups (asked, built and pushed 2026-12-18):**
   - Pull history flips between banner types with buttons at the top. HI3's buttons are per kind instead (Battlesuit, Equipment, ELF / AstralOp), since its weapon is pulled with the battlesuit (`view: 'kinds'`).
   - Rarity colors as each game shows them (`rarityColors`; default gold / purple / blue): Endfield 6★ red, 5★ gold, 4★ purple; the lowest rarity is blue, not grey.
@@ -95,3 +95,20 @@ Tabs were renamed 2026-12-24: Pulls is now **Pull savings**, Pull history is **P
     - A merge makes a restore point first, but only one a day and none when an entry joins by itself: they would push out the others.
   - A merged entry keeps where each part began, with its pity and guarantee (`joined`), so pity, results and later banners stay exactly as they were. Whatever goes by the order of pulling takes it apart again (`pulledParts`). Don't work out the pity of a merged run from its pull numbers alone.
 - Not yet: deeper stats (phase 5); Genshin's weapon banner "featured" means either of the two (the Epitomized Path choice isn't modeled).
+
+## Banners with their own pity (ZZZ Rescreening, HSR Fate)
+
+Built 2026-12-30. Rules from the wikis' banner pages of that day:
+
+| | Hard pity | Featured | Pity shared with | Runs |
+| --- | --- | --- | --- | --- |
+| ZZZ Exclusive Rescreening (`rescreening`) | 90 | three agents, the player picks one and can switch; the **first S of each period is that one**, then 50/50 with a guarantee | only other Rescreenings; carries over | now and then, a few weeks |
+| ZZZ W-Engine Reverberation (`reverberation`) | 80 | the same with W-Engines, then 75/25 | only other Reverberations; carries over | same dates |
+| HSR Character Collaboration Warp (`collab`) | 90 | 50/50 with a guarantee, no featured 4★s | all four Fate character warps | no end date |
+| HSR Light Cone Collaboration Warp (`collab-cone`) | 80 | 75/25 with a guarantee, no featured 4★s | all four Fate Light Cone warps | no end date |
+
+- **First S (`firstSure`).** The first top-rarity pull of a period is a featured one, and leaves the guarantee as it was: one owed from an earlier period stays owed. The wiki says the two are separate; not confirmed in game, and decided to go with that.
+- **No end date (`openEnded`).** A Fate banner is recognized by what it features, whatever first day it was logged with.
+- **Where they show (`sideline`, `pickerGroup`).** ZZZ's pity cards show while such a banner runs, or while pity or a guarantee is left there. HSR's show once the player has pulled there, as Fate always runs. In the picker, Fate's eight are behind one "Fate collab" card. None gets a button on the Pull tracker before there are pulls on it.
+- **Pulls saved before (`splitFrom`, `movedRuns` in `session.ts`).** They were logged as ordinary banners. They're moved once a pull page opens, after a restore point: the entry gets the new type and starts from its own group's pity, and the normal banner after it goes on from the normal one before it. A start the user set differently stays. Backups from before get the same.
+- Not in the app: the first 10-pull of a Rescreening costing 8 tapes, and which of the three was picked.

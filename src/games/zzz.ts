@@ -45,10 +45,15 @@ export const zzz: GameConfig = {
       character: { name: 'Agent', dupe: { prefix: 'M', start: 0, max: 6 } },
       weapon: { name: 'W-Engine', dupe: { prefix: 'W', start: 1, max: 5 } },
     },
-    bannerTypes: hoyoBannerTypes(
-      { character: 'Exclusive Channel', weapon: 'W-Engine Channel', standard: 'Stable Channel' },
-      { character: 0.094, weapon: 0.15, standard: 0.094 },
-    ),
+    bannerTypes: [
+      ...hoyoBannerTypes(
+        { character: 'Exclusive Channel', weapon: 'W-Engine Channel', standard: 'Stable Channel' },
+        { character: 0.094, weapon: 0.15, standard: 0.094 },
+      ),
+      // Reruns of three at a time, the player picks one. Pity and guarantee are their own, shared with later ones of the same kind only.
+      { id: 'rescreening', name: 'Exclusive Rescreening', kind: 'character', hardPity: 90, softPity: 74, rateUp: 0.5, guarantee: true, firstSure: true, sideline: 'running', splitFrom: 'character', rates: { mid: 0.094, midEvery: 10 } },
+      { id: 'reverberation', name: 'W-Engine Reverberation', kind: 'weapon', hardPity: 80, softPity: 65, rateUp: 0.75, guarantee: true, firstSure: true, sideline: 'running', splitFrom: 'weapon', rates: { mid: 0.15, midEvery: 10 } },
+    ],
   },
   pullName: 'Master Tape',
   channels: HOYO_CHANNELS,

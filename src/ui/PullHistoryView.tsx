@@ -112,7 +112,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   }, [keepKey, picked])
   const byKinds = cfg.view === 'kinds'
   const allKinds = Object.keys(cfg.kinds) as PullKind[]
-  const tabs = cfg.tabs ?? cfg.bannerTypes.map((t) => ({ id: t.id, name: t.name, types: [t.id] }))
+  const tabs = cfg.tabs ?? cfg.bannerTypes.filter((t) => !t.sideline || runs?.some((r) => r.type === t.id)).map((t) => ({ id: t.id, name: t.name, types: [t.id] }))
   const shownTabs = shownIds(tabs.map((t) => t.id), picked.ids)
   const shownTypes = new Set(tabs.filter((t) => shownTabs.includes(t.id)).flatMap((t) => t.types))
   const filters: PullFilters = {
@@ -220,7 +220,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   }
   // On a banner that's running, "Log pulls" means now, which can take a new entry. An older one is filled in.
   const logOn = (run: Banner) => {
-    const banner = data && builtInBanner(withEnds(cfg, data), run)
+    const banner = data && builtInBanner(cfg, withEnds(cfg, data), run)
     const today = todayISO()
     if (!banner || banner.startDate > today || (banner.endDate && banner.endDate < today)) return startSession(run)
     const next = startRun(game, cfg, banner, runs, pulls)

@@ -18,6 +18,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 - **Phase 4, pull tracking:** built and live through step 4.5 (history, live logging, pity cards, first stats, realistic filler, HI3 pulls). Being tried out in real pull sessions.
 - **Arknights pull tracker:** all its banner kinds, their guarantees, chances per kind of banner on Pull savings, spark shop purchases, and 6★s from recruitment (built 2026-12-27).
 - **Switching between banners that share pity:** each stretch of pulls is its own entry, in all games, which can be shown as one at any time (built 2026-12-28).
+- **Banners with their own pity:** ZZZ's Rescreening and HSR's Fate collab have their own pulls, pity and cards (built 2026-12-30).
 - **Next:** the entries in [TODO.md](TODO.md) (for Genshin loadouts, "Where to pick up" at its top), then 4.6 (real-time screen capture) or 4.7 (history-file import).
 
 ## Goals

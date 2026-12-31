@@ -177,6 +177,16 @@ export interface BannerType {
   numberBy?: 'pity' | 'banner'
   /** No longer runs (HI3's part 1 supplies): kept for the history, no Pity card. */
   retired?: boolean
+  /** The first top-rarity pull of each banner is a featured one, whatever came before, and leaves the guarantee as it was (ZZZ's Rescreening). */
+  firstSure?: boolean
+  /** Each one is there once and stays (HSR's Fate warps): it's recognized by what it features, whatever first day it was logged with. */
+  openEnded?: boolean
+  /** On the banner picker, all of these are behind one card with this name. */
+  pickerGroup?: string
+  /** Not everyone pulls on it. Its Pity card shows while one runs or something is left there ('running'), or once it was pulled on ('pulled'); its button on the Pull tracker once it was. */
+  sideline?: 'running' | 'pulled'
+  /** The banner type these were listed as before they got their own: saved runs are moved (see movedRuns). */
+  splitFrom?: string
   /** Pity carries over to the next banner of the same group. Default true. */
   carries?: boolean
   /**

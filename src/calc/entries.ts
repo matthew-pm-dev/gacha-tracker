@@ -79,7 +79,7 @@ export function splitBanners(cfg: PullConfig, runs: Banner[]): Banner[][] {
 export function mergeOffers(cfg: PullConfig, data: PullData, runs: Banner[], keptApart: string[], today: string): Banner[][] {
   const list = withEnds(cfg, data)
   return splitBanners(cfg, runs).filter(([first]) => {
-    const end = builtInBanner(list, first)?.endDate
+    const end = builtInBanner(cfg, list, first)?.endDate
     return !!end && end < today && !keptApart.includes(first.id)
   })
 }

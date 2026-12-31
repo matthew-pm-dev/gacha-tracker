@@ -79,6 +79,8 @@ export function BannerPicker({
   const [manual, setManual] = useState(now.length === 0)
   const [adding, setAdding] = useState<BannerType | null>(null)
   const [choosing, setChoosing] = useState<BannerChoice | null>(null)
+  /** The banners behind one card (BannerType.pickerGroup) are shown instead of the rest. */
+  const [group, setGroup] = useState<string | null>(null)
 
   const start = (c: BannerChoice, chosen = false) => {
     if (!chosen && c.title && bannerType(cfg, c.type)?.choose && !findRun(cfg, runs, c)) return setChoosing(c)
@@ -89,6 +91,19 @@ export function BannerPicker({
   if (adding) return <OutsideUnit game={game} cfg={cfg} type={adding} onClose={() => setAdding(null)} onAdded={() => onOutside(cfg.tabs?.find((t) => t.types.includes(adding.id))?.id ?? adding.id)} />
   if (choosing) {
     return <ChooseRateUps key={`${choosing.type}|${choosing.startDate}`} cfg={cfg} choice={choosing} art={bannerArt(game.id, choosing)} onCancel={() => setChoosing(null)} onDone={(c) => start(c, true)} />
+  }
+  const card = (c: BannerChoice) => <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} art={bannerArt(game.id, c)} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
+  const groupOf = (c: BannerChoice) => bannerType(cfg, c.type)?.pickerGroup
+  if (group) {
+    return (
+      <div className="session picker">
+        <div className="form-head">
+          <h2>{group}: which one?</h2>
+          <button onClick={() => setGroup(null)}>Back</button>
+        </div>
+        <FoldedCards key={group} className="banner-choices" noun="banners" cards={now.filter((c) => groupOf(c) === group).map(card)} />
+      </div>
+    )
   }
   return (
     <div className="session picker">
@@ -103,9 +118,20 @@ export function BannerPicker({
       <FoldedCards
         className="banner-choices"
         noun="banners"
-        cards={now.map((c) => (
-          <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} art={bannerArt(game.id, c)} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
-        ))}
+        cards={now.flatMap((c, i) => {
+          const name = groupOf(c)
+          if (!name) return [card(c)]
+          // One card for all of them, where the first would be.
+          const all = now.filter((o) => groupOf(o) === name)
+          if (now.indexOf(all[0]) !== i) return []
+          return [
+            <button key={name} {...withArt('banner-choice', bannerArt(game.id, c))} onClick={() => setGroup(name)}>
+              <strong>{name}</strong>
+              <span className="muted small">{all.length} banners with their own pity</span>
+              <span className="small">Choose one</span>
+            </button>,
+          ]
+        })}
       />
       <div className="row">
         {older.length > 0 && (
@@ -154,6 +180,8 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
           until {formatDate(choice.endDate)}
           {choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}
         </span>
+      ) : t?.openEnded ? (
+        <span className="muted small nowrap">no end date</span>
       ) : choice.endNote === 'unknown' ? (
         <span className="estimate small nowrap">{cycles ? `${cycles} banner cycle${cycles === 1 ? '' : 's'} left` : 'end date not known yet'}</span>
       ) : (
@@ -250,7 +278,7 @@ export function PullSessionPanel({
   const t = bannerType(cfg, run.type)
   const owners = ownersText(cfg, data, run.featured)
   // The same picture as on the card that was clicked. By the built-in list: a saved run can have another name or fewer rate-ups.
-  const art = useMemo(() => bannerArt(game.id, (data && builtInBanner(allBanners(cfg, data), run)) ?? run), [game.id, cfg, data, run])
+  const art = useMemo(() => bannerArt(game.id, (data && builtInBanner(cfg, allBanners(cfg, data), run)) ?? run), [game.id, cfg, data, run])
   const runPulls = useMemo(() => pulls.filter((p) => p.bannerId === run.id), [pulls, run.id])
   // The banner's other entries count too, from before another one that shares its pity was pulled on.
   const runs = useMemo(() => (saved.some((r) => r.id === run.id) ? saved : [...saved, run]), [saved, run])

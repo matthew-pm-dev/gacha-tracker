@@ -57,6 +57,9 @@ export function PityStanding({
           const running = live.filter((b) => b.type === type.id && b.featured.length > 0)
           if (type.retired || (type.rateUp == null && !hasRuns)) return null
           const s = standing(cfg, type, runs, pulls, current)
+          // One not everyone pulls on: only while it matters to this player (BannerType.sideline).
+          if (type.sideline === 'pulled' && !hasRuns) return null
+          if (type.sideline === 'running' && !running.length && !s.pity && !s.owed) return null
           const group = type.bankGroup ?? firstGroup
           const { worst } = s
           // Pulls for the next banner are no help on one that's already being pulled on, and some never work on this kind.

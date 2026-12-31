@@ -11,7 +11,7 @@ import type { PullData } from '../../src/games/pulldata/types.ts'
 import { noticeText, patchNotes } from '../events/notes.ts'
 import type { Notice, WikiPage } from '../events/parse.ts'
 import { arknightsBanners, type Operator, type Pool } from './arknights.ts'
-import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found, type Kind } from './parse.ts'
 
 const VERSIONS = 'src/games/versions.ts'
 const now = Date.now()
@@ -55,16 +55,16 @@ interface Game {
   read: () => Promise<Read>
 }
 
-/** A HoYo game: the wiki's newest banner pages, checked with the in-game notices, which also name the version. */
-function hoyoGame(id: string, wiki: string, categories: { character: string; weapon: string }, board: string): Game {
+/** A HoYo game: the wiki's newest banner pages, checked with the in-game notices, which also name the version. `small`: more categories, with only a few banners in them. */
+function hoyoGame(id: string, wiki: string, categories: Record<Kind, string>, board: string, small: [Kind, string][] = []): Game {
   const api = `https://${wiki}.fandom.com/api.php`
   const notice = (what: string) => `https://${board.replace('?', `/announcement/api/${what}?`)}&lang=en&platform=pc&level=60&uid=100000000&channel_id=1`
-  const newest = async (type: 'character' | 'weapon') => {
+  const newest = async (type: Kind, category = categories[type], fewest = 10) => {
     const pages = readPages(
-      await json<Pages>(`${api}?${REVISIONS}&generator=categorymembers&gcmnamespace=0&gcmsort=timestamp&gcmdir=desc&gcmlimit=50&gcmtitle=${encodeURIComponent(`Category:${categories[type]}`)}`),
+      await json<Pages>(`${api}?${REVISIONS}&generator=categorymembers&gcmnamespace=0&gcmsort=timestamp&gcmdir=desc&gcmlimit=50&gcmtitle=${encodeURIComponent(`Category:${category}`)}`),
     )
     const found = pages.flatMap((p) => readBannerPage(p, type, WIKI_GAMES[id]) ?? [])
-    if (found.length < 10) throw new Error(`only ${found.length} ${type} banners on the wiki: has its layout changed?`)
+    if (found.length < fewest) throw new Error(`only ${found.length} banners in ${category} on the wiki: has its layout changed?`)
     return found
   }
   const notices = async () => {
@@ -83,15 +83,16 @@ function hoyoGame(id: string, wiki: string, categories: { character: string; wea
     api,
     pools: true,
     read: async () => {
-      const [characters, weapons, official] = await Promise.all([
+      const [characters, weapons, official, ...more] = await Promise.all([
         newest('character'),
         newest('weapon'),
         notices().catch((e: unknown) => {
           console.warn(`The in-game notices couldn't be read, so end dates and the version weren't checked: ${String(e)}`)
           return []
         }),
+        ...small.map(([type, category]) => newest(type, category, 1)),
       ])
-      const found = [...characters, ...weapons]
+      const found = [...characters, ...weapons, ...more.flat()]
       const checked = checkEnds(found.map((f) => f.banner), official, today)
       // Each game words the title a little differently; patchNotes knows them by Genshin's subtitle.
       const isNotes = (n: Notice) => /^Version .+ Update (Details|Announcement)$/.test(n.title)
@@ -158,7 +159,7 @@ const arknights: Game = {
 
 const GAMES: Record<string, Game> = {
   genshin: hoyoGame('genshin', 'genshin-impact', { character: 'Character Event Wishes', weapon: 'Weapon Event Wishes' }, 'sg-hk4e-api.hoyoverse.com/common/hk4e_global?game=hk4e&game_biz=hk4e_global&bundle_id=hk4e_global&region=os_usa'),
-  hsr: hoyoGame('hsr', 'honkai-star-rail', { character: 'Character Event Warps', weapon: 'Light Cone Event Warps' }, 'sg-hkrpg-api.hoyoverse.com/common/hkrpg_global?game=hkrpg&game_biz=hkrpg_global&bundle_id=hkrpg_global&region=prod_official_usa'),
+  hsr: hoyoGame('hsr', 'honkai-star-rail', { character: 'Character Event Warps', weapon: 'Light Cone Event Warps' }, 'sg-hkrpg-api.hoyoverse.com/common/hkrpg_global?game=hkrpg&game_biz=hkrpg_global&bundle_id=hkrpg_global&region=prod_official_usa', [['character', 'Character Collaboration Warps'], ['weapon', 'Light Cone Collaboration Warps']]),
   zzz: hoyoGame('zzz', 'zenless-zone-zero', { character: 'Exclusive Channel Signal Searches', weapon: 'W-Engine Channel Signal Searches' }, 'sg-announcement-static.hoyoverse.com/common/nap_global?game=nap&game_biz=nap_global&bundle_id=nap_global&region=prod_gf_us'),
   endfield,
   arknights,

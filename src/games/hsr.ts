@@ -47,10 +47,15 @@ export const hsr: GameConfig = {
     },
     // Useful on several teams at once.
     copyItems: ['Dance! Dance! Dance!'],
-    bannerTypes: hoyoBannerTypes(
-      { character: 'Character Event Warp', weapon: 'Light Cone Event Warp', standard: 'Stellar Warp' },
-      { character: 0.051, weapon: 0.066, standard: 0.051 },
-    ),
+    bannerTypes: [
+      ...hoyoBannerTypes(
+        { character: 'Character Event Warp', weapon: 'Light Cone Event Warp', standard: 'Stellar Warp' },
+        { character: 0.051, weapon: 0.066, standard: 0.051 },
+      ),
+      // The Fate collab: no end date, no featured 4★s, and pity shared only among each other. (Other collabs, like Ellen's, are ordinary warps.)
+      { id: 'collab', name: 'Character Collaboration Warp', kind: 'character', hardPity: 90, softPity: 74, rateUp: 0.5, guarantee: true, openEnded: true, pickerGroup: 'Fate collab', sideline: 'pulled', splitFrom: 'character', rates: { mid: 0.051, midEvery: 10 } },
+      { id: 'collab-cone', name: 'Light Cone Collaboration Warp', kind: 'weapon', hardPity: 80, softPity: 65, rateUp: 0.75, guarantee: true, openEnded: true, pickerGroup: 'Fate collab', sideline: 'pulled', splitFrom: 'weapon', rates: { mid: 0.066, midEvery: 10 } },
+    ],
   },
   pullName: 'Star Rail Special Pass',
   channels: HOYO_CHANNELS,

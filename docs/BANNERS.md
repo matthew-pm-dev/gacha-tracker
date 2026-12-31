@@ -22,6 +22,8 @@ Addresses and quirks: [REFERENCES.md](REFERENCES.md).
 - Adds a top-rarity item to `lossOnly` when a limited banner's page lists it and the standard pool doesn't
   have it. It's offered as a quick pick from that day on. ZZZ lets players put some past limiteds in that pool.
 - Finds a new weapon's owner: from its wiki page, or the only character that fits.
+- Gives banners with their own pity their own type (`own` in `parse.ts`): ZZZ's Rescreening and Reverberation by the page's
+  title, HSR's Fate warps by the page's type. Fate's come from two categories of their own, with only a few pages.
 - Removes or moves a coming banner that the source dropped or moved: nobody can have pulled on it.
 
 ## Banner art

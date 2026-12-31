@@ -17,6 +17,14 @@ describe("a banner's wiki page", () => {
     expect(readBannerPage(page('Overview', '|character_5_F = X'), 'character', WIKI_GAMES.genshin)).toBeNull()
     expect(readBannerPage(page('New', '|time_start = 2030-03-01\n|time_end =\n|agent_S_F = X'), 'character', WIKI_GAMES.zzz)!.banner).toEqual(['character', '2030-03-01', '', ['X'], [], 'New', 'unknown'])
   })
+
+  it('knows the banners with their own pity by title or type', () => {
+    const agents = '|type = Exclusive Channel\n|time_start = 2030-03-01\n|time_end = 2030-03-20\n|agent_S_F = X;Y;Z'
+    expect(readBannerPage(page('Exclusive Rescreening/2030-03-01', agents), 'character', WIKI_GAMES.zzz)!.banner[0]).toBe('rescreening')
+    expect(readBannerPage(page('Neon/2030-03-01', agents), 'character', WIKI_GAMES.zzz)!.banner[0]).toBe('character')
+    const cone = '|type = Light Cone Collaboration\n|time_start = 2030-03-01\n|time_end = none\n|lightcone_5_F = L'
+    expect(readBannerPage(page('Red/2030-03-01', cone), 'weapon', WIKI_GAMES.hsr)!.banner).toEqual(['collab-cone', '2030-03-01', '', ['L'], [], 'Red', 'unknown'])
+  })
 })
 
 describe("the game's notices", () => {

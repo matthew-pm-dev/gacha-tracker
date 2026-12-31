@@ -1,10 +1,10 @@
 // The rules for keeping the banner lists up to date, explained in docs/BANNERS.md. No fetching here,
 // so everything can be tested.
 import type { DataBanner, EndNote, PullData } from '../../src/games/pulldata/types.ts'
-import { bannerArtKey, TITLED } from '../../src/games/bannerartkey.ts'
+import { bannerArtKey, TITLED, WEAPON_TYPES } from '../../src/games/bannerartkey.ts'
 import type { WikiPage } from '../events/parse.ts'
 
-type Kind = 'character' | 'weapon'
+export type Kind = 'character' | 'weapon'
 
 export const norm = (s: string) => s.replaceAll('’', "'").replaceAll('&#39;', "'").replace(/\s+/g, ' ').trim()
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
@@ -19,6 +19,8 @@ export interface WikiGame {
   /** The items on a banner page: field name → kind and rarity. With "_F" added: rate-up. */
   fields: Record<string, { kind: Kind; rarity: number }>
   top: number
+  /** Banners the app has as a type of their own, by the page's title or its "type": they have their own pity. */
+  own?: Record<string, string>
 }
 const hoyo = (weapon: string): WikiGame => ({
   fields: {
@@ -31,7 +33,7 @@ const hoyo = (weapon: string): WikiGame => ({
 })
 export const WIKI_GAMES: Record<string, WikiGame> = {
   genshin: hoyo('weapon'),
-  hsr: hoyo('lightcone'),
+  hsr: { ...hoyo('lightcone'), own: { 'Character Collaboration': 'collab', 'Light Cone Collaboration': 'collab-cone' } },
   zzz: {
     fields: {
       agent_S: { kind: 'character', rarity: 4 },
@@ -40,6 +42,7 @@ export const WIKI_GAMES: Record<string, WikiGame> = {
       'w-engine_A': { kind: 'weapon', rarity: 3 },
     },
     top: 4,
+    own: { 'Exclusive Rescreening': 'rescreening', 'W-Engine Reverberation': 'reverberation' },
   },
 }
 
@@ -71,7 +74,8 @@ export function readBannerPage(page: WikiPage, type: Kind, game: WikiGame): Foun
   )
   const rateUps = (top: boolean) => drops.filter((d) => d.rateUp && d.kind === type && (d.rarity === game.top) === top).map((d) => d.name)
   const end = day('time_end')
-  const banner: DataBanner = [type, start, end, rateUps(true), rateUps(false), norm(page.title.split('/')[0])]
+  const title = norm(page.title.split('/')[0])
+  const banner: DataBanner = [game.own?.[title] ?? game.own?.[fields.get('type') ?? ''] ?? type, start, end, rateUps(true), rateUps(false), title]
   if (!end) banner.push('unknown')
   const image = norm(fields.get('image') ?? '')
   return image ? { banner, drops, image } : { banner, drops }
@@ -313,9 +317,9 @@ export function artJobs(game: string, banners: DataBanner[], found: Found[], hav
     const image = found.find((f) => f.banner[0] === b[0] && sameList(f.banner[3], b[3]) && Math.abs(Date.parse(f.banner[1]) - Date.parse(b[1])) <= 86_400_000)?.image
     if (!showsCard(b, today) || have.has(file) || !image) return []
     const type = b[0] as keyof typeof parts
-    const part = game === 'arknights' ? parts[type] : parts[type === 'weapon' ? 'weapon' : 'character']
+    const part = game === 'arknights' ? parts[type] : parts[WEAPON_TYPES.has(type) ? 'weapon' : 'character']
     const pictures: ArtJob['pictures'] = [part ? { title: image, part } : { title: image }]
-    if (game === 'hsr' && b[0] === 'character') pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
+    if (game === 'hsr' && !WEAPON_TYPES.has(b[0])) pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
     return [{ game, file, wiki, pictures }]
   })
 }
@@ -334,7 +338,7 @@ const ART_DAYS = 4
 // ---- Whose signature weapon it is ----
 
 /** Featured top-rarity weapons nobody is known to own. */
-export const ownerless = (data: PullData) => sorted(data.banners.filter((b) => b[0] === 'weapon').flatMap((b) => b[3]).filter((n) => !data.owners?.[n]))
+export const ownerless = (data: PullData) => sorted(data.banners.filter((b) => WEAPON_TYPES.has(b[0])).flatMap((b) => b[3]).filter((n) => !data.owners?.[n]))
 
 /**
  * The owner of a new weapon: named on its wiki page (HSR, ZZZ), else the only character on a banner
@@ -345,8 +349,8 @@ export function findOwner(data: PullData, weapon: string, page: string, types: R
   const named = norm((/^\|[ \t]*characters[ \t]*=[ \t]*([^;\n]+)/m.exec(page) ?? /\[\[([^\]|]+)[^\]]*\]\](?:'s|') \[\[Exclusive W-Engine/.exec(page))?.[1] ?? '')
   if (characters.has(named)) return named
   const taken = new Set(Object.values(data.owners ?? {}))
-  const starts = data.banners.filter((b) => b[0] === 'weapon' && b[3].includes(weapon)).map((b) => b[1])
-  const near = sorted(data.banners.filter((b) => b[0] !== 'weapon' && Math.abs(Date.parse(b[1]) - Date.parse(starts[0])) <= 86_400_000).flatMap((b) => b[3])).filter((n) => !taken.has(n) && (!types[weapon] || !types[n] || types[n] === types[weapon]))
+  const starts = data.banners.filter((b) => WEAPON_TYPES.has(b[0]) && b[3].includes(weapon)).map((b) => b[1])
+  const near = sorted(data.banners.filter((b) => !WEAPON_TYPES.has(b[0]) && Math.abs(Date.parse(b[1]) - Date.parse(starts[0])) <= 86_400_000).flatMap((b) => b[3])).filter((n) => !taken.has(n) && (!types[weapon] || !types[n] || types[n] === types[weapon]))
   return near.length === 1 ? near[0] : undefined
 }
 /** The weapon type on a Genshin character's or weapon's page. */

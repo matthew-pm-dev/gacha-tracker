@@ -3,7 +3,7 @@ import type { DataBanner, EndNote, PullData } from '../games/pulldata'
 import type { Banner, Pull } from '../db/types'
 import { addDays } from '../lib/dates'
 import type { VersionList } from './patches'
-import { bannerType, firstDay, isStandard, lastPulledRun, nameKey, nextIsFeatured, partAt, pityGroup, pulledParts, pullsBefore, runEnd, sameBanner, sortRuns, startFor, withStart, type PityState } from './pulls'
+import { bannerType, currentPity, firstDay, isStandard, lastPulledRun, nameKey, nextIsFeatured, partAt, pityGroup, pulledParts, pullsBefore, runEnd, sameBanner, sortRuns, startFor, withStart, type PityState } from './pulls'
 
 // Live logging: picking the banner to pull on, the pull counter, quick picks for the slots,
 // and filler for unlogged pulls (made up on display, never saved).
@@ -110,7 +110,7 @@ export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banne
   // These run one at a time, and a saved one only features what the player chose.
   if (type?.titled) return sortRuns(runs.filter((r) => r.type === b.type && r.startDate === b.startDate)).at(-1)
   const standard = isStandard(type)
-  const mine = runs.filter((r) => r.type === b.type && (standard || (r.startDate === b.startDate && (nameKey(r.name) === nameKey(b.name) || (b.featured.length > 0 && sameNames(r.featured, b.featured))))))
+  const mine = runs.filter((r) => r.type === b.type && (standard || ((r.startDate === b.startDate || type?.openEnded) && (nameKey(r.name) === nameKey(b.name) || (b.featured.length > 0 && sameNames(r.featured, b.featured))))))
   return standard ? mine[0] : sortRuns(mine).at(-1)
 }
 
@@ -136,7 +136,7 @@ export function pickUp(cfg: PullConfig, b: BannerChoice, runs: Banner[], pulls: 
   const last = findRun(cfg, runs, b)
   if (!last) {
     const run = newRun(cfg, b, runs, pulls, today)
-    return { last, goesOn: false, pulls: 0, pity: run.startPity, sure: run.startGuaranteed }
+    return { last, goesOn: false, pulls: 0, pity: run.startPity, sure: run.startGuaranteed || !!bannerType(cfg, b.type)?.firstSure }
   }
   const total = pullsBefore(cfg, runs, last) + last.pulls
   // An older banner is being filled in, not gone back to.
@@ -190,8 +190,9 @@ const sameNames = (a: string[], b: string[]) => {
  * If none matches exactly, one that features all of the run's units and more (an older built-in
  * list was missing some).
  */
-export function builtInBanner(list: BannerChoice[], run: Banner): BannerChoice | undefined {
-  const sameDay = list.filter((b) => b.type === run.type && b.startDate === run.startDate)
+export function builtInBanner(cfg: PullConfig, list: BannerChoice[], run: Banner): BannerChoice | undefined {
+  const anyDay = bannerType(cfg, run.type)?.openEnded
+  const sameDay = list.filter((b) => b.type === run.type && (anyDay || b.startDate === run.startDate))
   // Started before its featured units were known (Arknights' standard banner, one at a time).
   if (!run.featured.length) return sameDay.length === 1 ? sameDay[0] : undefined
   return (
@@ -201,15 +202,49 @@ export function builtInBanner(list: BannerChoice[], run: Banner): BannerChoice |
 }
 
 /**
+ * Runs saved before their banner got a type of its own (BannerType.splitFrom), moved to it, and what
+ * that changes for the starts of others: pity no longer goes from one kind to the other. A start is
+ * only changed if it's what the run before left; one the user set differently is left alone.
+ */
+function movedRuns(cfg: PullConfig, list: BannerChoice[], runs: Banner[], pulls: Pull[]): Map<string, Banner> {
+  const out = new Map<string, Banner>()
+  for (const run of runs) {
+    const own = list.filter((b) => bannerType(cfg, b.type)?.splitFrom === run.type)
+    if (!own.length || !run.featured.length || builtInBanner(cfg, list, run)) continue
+    const b = own.map((o) => o.type).filter((t, i, all) => all.indexOf(t) === i).map((type) => builtInBanner(cfg, own, { ...run, type })).find((x) => !!x)
+    if (b) out.set(run.id, { ...run, type: b.type })
+  }
+  if (!out.size) return out
+  const before = pulledParts(runs, pulls)
+  // By pity group: the last part so far, as saved and by the old types, and as it is now.
+  const was = new Map<string, PityState>()
+  const is = new Map<string, PityState>()
+  const none: PityState = { pity: 0, guaranteed: false }
+  const end = (run: Banner): PityState => currentPity(cfg, [run], before.pulls).get(pityGroup(cfg, run.type)) ?? none
+  for (const { run, of, part } of before.list) {
+    const type = out.get(of.id)?.type ?? run.type
+    const [oldGroup, newGroup] = [pityGroup(cfg, run.type), pityGroup(cfg, type)]
+    const [left, right] = [was.get(oldGroup) ?? none, is.get(newGroup) ?? none]
+    const startPity = run.startPity === left.pity ? right.pity : run.startPity
+    const startGuaranteed = run.startGuaranteed === left.guaranteed ? right.guaranteed : run.startGuaranteed
+    if (startPity !== run.startPity || startGuaranteed !== run.startGuaranteed) out.set(of.id, withStart(out.get(of.id) ?? of, part, startPity, startGuaranteed))
+    was.set(oldGroup, end(run))
+    is.set(newGroup, end({ ...run, type, startPity, startGuaranteed }))
+  }
+  return out
+}
+
+/**
  * Saved runs whose featured units differ from the (since corrected) built-in list, corrected.
  * A pull that was tagged a loss can turn into a win, so a later run that started where the
  * wrong one ended moves along; one the user set differently is left alone.
  */
-export function correctedRuns(cfg: PullConfig, data: PullData, runs: Banner[], pulls: Pull[]): Banner[] {
+export function correctedRuns(cfg: PullConfig, data: PullData, saved: Banner[], pulls: Pull[]): Banner[] {
   const list = withEnds(cfg, data)
-  const fixed = new Map<string, Banner>()
+  const fixed = movedRuns(cfg, list, saved, pulls)
+  const runs = saved.map((r) => fixed.get(r.id) ?? r)
   for (const run of runs) {
-    const b = builtInBanner(list, run)
+    const b = builtInBanner(cfg, list, run)
     if (!b || bannerType(cfg, run.type)?.choose) continue
     const featuredOk = sameNames(b.featured, run.featured)
     // An empty built-in list just means the lower-rarity ones aren't known, unless the list was wrong.
@@ -249,7 +284,7 @@ export function correctedRuns(cfg: PullConfig, data: PullData, runs: Banner[], p
  * from the banner's first day).
  */
 export function pullDate(cfg: PullConfig, data: PullData | null, run: Banner, pulls: Pull[], n: number, today: string): string | undefined {
-  const end = data ? builtInBanner(withEnds(cfg, data), run)?.endDate : undefined
+  const end = data ? builtInBanner(cfg, withEnds(cfg, data), run)?.endDate : undefined
   if (!end || today <= end) return today
   return pulls
     .filter((p) => p.bannerId === run.id && p.date && p.n <= n)

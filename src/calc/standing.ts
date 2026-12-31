@@ -1,6 +1,6 @@
 import type { BannerType, PullConfig } from '../games/types'
 import type { Banner, Pull } from '../db/types'
-import { entriesOf, focusLeft, pullRows, pullsBefore, runEnd, sameBanner, startFor } from './pulls'
+import { entriesOf, firstStillSure, focusLeft, pullRows, pullsBefore, runEnd, sameBanner, startFor } from './pulls'
 
 // Where each banner type stands now, for the Pull savings tab: pity, guarantee, and how many pulls
 // at most until a featured top-rarity unit is certain. Games with a `plan` show odds.ts's table instead.
@@ -11,6 +11,8 @@ export interface Standing {
   pity: number
   /** Next top-rarity pull is the featured one (lost the last rate-up). */
   guaranteed: boolean
+  /** That's left over from a lost rate-up, not only because a banner's first one is always featured. */
+  owed: boolean
   /** The run on the banner running now, if the user has pulled on it. */
   current: Banner | null
   /** Pulls left to a certain top-rarity pull. */
@@ -42,10 +44,12 @@ export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pull
   // Shared pity is wherever the player pulled last, also when that was another banner.
   const state = current && type.carries === false ? runEnd(cfg, current, pulls) : startFor(cfg, type.id, runs, pulls)
   const toHardPity = Math.max(0, type.hardPity - state.pity)
+  // Not pulled on yet, or none running: the first one there is still to come.
+  const sureFirst = current ? firstStillSure(cfg, current, pulls, runs) : !!type.firstSure
   let toFeatured: number | null = null
   let worst: WorstCase | null = null
   if (type.featuredPity || (type.rateUp != null && (type.rateUp >= 1 || type.guarantee))) {
-    const sure = type.featuredPity || type.rateUp! >= 1 || state.guaranteed
+    const sure = type.featuredPity || type.rateUp! >= 1 || state.guaranteed || sureFirst
     worst = { pulls: sure ? type.hardPity : 2 * type.hardPity, built: Math.min(state.pity, type.hardPity), by: 'pity' }
     toFeatured = worst.pulls - worst.built
   }
@@ -64,6 +68,6 @@ export function standing(cfg: PullConfig, type: BannerType, runs: Banner[], pull
       }
     } else worst ??= { pulls: type.spark, built: 0, by: 'banner', next: true }
   }
-  const guaranteed = state.guaranteed || (type.rateUp ?? 0) >= 1 || (!!current && focusLeft(cfg, current, pulls, runs) === 0)
-  return { type, pity: state.pity, guaranteed, current, toHardPity, toFeatured, toSpark, worst }
+  const guaranteed = state.guaranteed || sureFirst || (type.rateUp ?? 0) >= 1 || (!!current && focusLeft(cfg, current, pulls, runs) === 0)
+  return { type, pity: state.pity, guaranteed, owed: state.guaranteed, current, toHardPity, toFeatured, toSpark, worst }
 }
