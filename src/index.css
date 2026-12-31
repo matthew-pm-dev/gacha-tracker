@@ -1344,6 +1344,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .profile-art img {
   position: absolute; left: calc(74px - var(--x) * 223px / 1320); top: calc(83px - var(--y) * 223px / 1320); height: 223px; max-width: none;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); /* some are cut off at the right */
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 7px rgba(0, 0, 0, 0.6)); /* sets them apart from a namecard in their own colors */
 }
 /* Without one: the portraits are cut off at the bottom, so they stand on the box's edge, whatever wraps beside them. With these sizes the face is level with the name. */
 .character-head.art { position: relative; padding-left: calc(120px + 1.75rem); }
