@@ -4,7 +4,10 @@
     python scripts/art/agent-art.py --all        everything again (after changing a size)
     python scripts/art/agent-art.py Yixuan Zhao  these again (after changing their placement)
 
-Needs Pillow and curl. agent-art.json has every agent's face in their portrait on the wiki, in pixels of the original:
+Run daily by gear.yml for new agents. Needs Pillow, numpy, scipy and curl.
+agent-art.json has every agent's face in their portrait on the wiki, in pixels of the original. Whoever isn't in it gets
+their face found (findface.py) and a line written, with `found`: how well their icon matched, 0.9 or more is normal.
+To correct one, change the line (and take out `found`), then run this with their name:
     eyes       the middle between the eyes, [from the left, from the top]. With a mask or an animal's head: the middle of the face
     chin       how far it is from there to the chin
 and only where needed:
@@ -12,17 +15,22 @@ and only where needed:
     portrait, mindscape   whose picture, if it isn't under their own name
     behind     someone standing behind them, with the same settings
 The portraits have no common framing, so each is cut and scaled to put every face in the same place, at the same size.
-Whoever isn't in agent-art.json keeps the plain header. Colors are picked once, from the Mindscape art: changes by hand in
+Without a face, only the background is made, and the page puts the small portrait in front. Without a background, the agent
+keeps the plain header. Every run tries again. Colors are picked once, from the Mindscape art: changes by hand in
 zzz-backdrops.json are kept. How it all works: docs/CHARACTER-ART.md.
 """
 import importlib.util, io, json, math, re, sys, unicodedata
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 from pathlib import Path
+from urllib.parse import quote
 from PIL import Image, ImageChops
+from findface import GOOD, find_face
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 GEAR = ROOT / 'src' / 'games' / 'gear'
+TMP = ROOT / 'tmp'
 OUT = ROOT / 'src' / 'assets' / 'gear' / 'zzz'
 WIKI = 'zenless-zone-zero.fandom.com'
 
@@ -137,11 +145,11 @@ def colors(back):
 
 def main():
     places = json.loads((HERE / 'agent-art.json').read_text(encoding='utf-8'))
-    full = {a['name']: a.get('full', a['name']) for a in json.loads((GEAR / 'zzz-characters.json').read_text(encoding='utf-8'))}
+    agents = {a['name']: a for a in json.loads((GEAR / 'zzz-characters.json').read_text(encoding='utf-8'))}
     again = sys.argv[1:]
-    unknown = [n for n in again if n != '--all' and n not in places]
+    unknown = [n for n in again if n != '--all' and n not in places and n not in agents]
     if unknown:
-        sys.exit(f'Not in agent-art.json: {", ".join(unknown)}')
+        sys.exit(f'No such agent: {", ".join(unknown)}')
 
     def load(file, empty):
         path = GEAR / file
@@ -149,27 +157,66 @@ def main():
 
     cut = set(load('zzz-cutoff.json', []))
     backdrops = load('zzz-backdrops.json', {})
+    problems, added = [], []
+    week = (date.today() - timedelta(7)).isoformat()
+
+    def missing(name, e, then):
+        """The wiki often needs a few days for a new agent's art: until then it's no news. The next run tries again."""
+        print(f'{name}: {e}. {then}')
+        if not isinstance(e, banner_art.NotThere) or agents.get(name, {}).get('released', '') < week:
+            problems.append(f"{name}'s art couldn't be made ({e}). {then}")
 
     def save(name):
         targets = [OUT / folder / f'{art_key(name)}.webp' for folder in ('profiles', 'cards')]
-        if '--all' not in again and name not in again and all(t.exists() for t in targets) and name in backdrops:
+        redo = '--all' in again or name in again
+        if not redo and all(t.exists() for t in targets) and name in backdrops:
             return
-        place = {'portrait': full.get(name, name), **places[name]}
-        front = profile(name, place)
-        back = picture(f'Mindscape {place.get("mindscape", full.get(name, name))} Default.png')
-        backdrops.setdefault(name, colors(back))
-        back = back.resize((CARD_WIDTH * SHARP, round(back.height * CARD_WIDTH * SHARP / back.width)), Image.LANCZOS)
-        for target, im in zip(targets, (front, soft_left(back))):
+        full = agents.get(name, {}).get('full', name)
+        place = {'portrait': full, **places.get(name, {})}
+        for target in targets:
             target.parent.mkdir(parents=True, exist_ok=True)
-            im.save(target, 'WEBP', quality=80, method=6)
+        try:
+            if redo or not targets[1].exists() or name not in backdrops:
+                back = picture(f'Mindscape {place.get("mindscape", full)} Default.png')
+                color = colors(back)
+                back = back.resize((CARD_WIDTH * SHARP, round(back.height * CARD_WIDTH * SHARP / back.width)), Image.LANCZOS)
+                soft_left(back).save(targets[1], 'WEBP', quality=80, method=6)
+                backdrops.setdefault(name, color)
+        except Exception as e:
+            return missing(name, e, 'They keep what they had: for a new agent, the plain header.')
+        try:
+            found = None
+            if 'eyes' not in place:
+                found, score = find_face(picture(f'Agent {place["portrait"]} Portrait.png'), picture(f'Agent {full} Icon.png'))
+                if score < GOOD:
+                    raise ValueError(f'the best match for their icon is only {score:.2f}')
+                place.update(found)
+            front = profile(name, place)
+            front.save(targets[0], 'WEBP', quality=80, method=6)
+        except Exception as e:
+            return missing(name, e, 'Their small portrait stands in front of the background. To place them by hand: docs/CHARACTER-ART.md.')
         (cut.add if flat_at_top(front) else cut.discard)(name)
-        print(f'{name}: {sum(t.stat().st_size for t in targets) // 1024} KB')
+        if found:
+            places[name] = {**places.get(name, {}), **found, 'found': round(score, 2)}
+            added.append(name)
+        print(f'{name}: {sum(t.stat().st_size for t in targets) // 1024} KB' + (f', face found ({score:.2f})' if found else ''))
 
     with ThreadPoolExecutor(6) as pool:
-        list(pool.map(save, places))
-    (GEAR / 'zzz-cutoff.json').write_text(json.dumps(sorted(cut), indent=2, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
-    lines = ',\n'.join(f'  {json.dumps(n, ensure_ascii=False)}: {json.dumps(c)}' for n, c in sorted(backdrops.items()))
-    (GEAR / 'zzz-backdrops.json').write_text(f'{{\n{lines}\n}}\n', encoding='utf-8', newline='\n')
+        list(pool.map(save, {**places, **agents}))
+
+    def write(path, text):
+        path.write_text(text, encoding='utf-8', newline='\n')
+
+    def lines(data):
+        return '{\n' + ',\n'.join(f'  {json.dumps(n, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False)}' for n, v in sorted(data.items())) + '\n}\n'
+
+    write(GEAR / 'zzz-cutoff.json', json.dumps(sorted(cut), indent=2, ensure_ascii=False) + '\n')
+    write(GEAR / 'zzz-backdrops.json', lines(backdrops))
+    write(HERE / 'agent-art.json', lines(places))
+    # For gear.yml: what didn't work, and whose banner to have a look at.
+    TMP.mkdir(exist_ok=True)
+    write(TMP / 'agent-art-problems.md', ''.join(f'- ZZZ: {p}\n' for p in sorted(problems)))
+    write(TMP / 'agent-art-new.md', ''.join(f'- {n}: https://matthew-pm-dev.github.io/gacha-tracker/#/game/zzz/loadouts/{quote(n)}\n' for n in sorted(added)))
 
 
 if __name__ == '__main__':

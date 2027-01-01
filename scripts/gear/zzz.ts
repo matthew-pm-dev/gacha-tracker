@@ -103,10 +103,6 @@ export async function updateZzz(): Promise<Findings> {
     console.log(`Recommended sets stay as they were: ${String(e)}`)
   }
 
-  const places = JSON.parse(readFileSync(new URL('../art/agent-art.json', import.meta.url), 'utf8')) as Record<string, unknown>
-  const plain = agents.filter((a) => !places[a.name]).map((a) => a.name)
-  if (plain.length) problems.push(`No art at the top of their page yet: ${plain.join(', ')}. Their face has to be placed by hand, in \`scripts/art/agent-art.json\` (how: docs/CHARACTER-ART.md).`)
-
   // Twice as wide as they're shown, or nearly. Special attributes have an icon of their own.
   const SMALL = 48
   const icon = (name: string, file = name) => ({ file: `icons/${gearArtKey(file)}`, title: `Icon ${name}.png`, width: SMALL })

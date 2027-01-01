@@ -91,14 +91,21 @@ Checked on fandom 2027-01-01, for all 65 agents; eight of them looked at. Use th
 
 **Decided by the user (2027-01-01), from mockups:** the Portrait in front, Mindscape Default behind it, on a gradient in the agent's colors. The gradient colors the whole picture, which is what makes it work; that the figure is dark and hard to read is fine, since players know the silhouettes. Also mocked up, not chosen: the faction's emblem, the signature W-Engine in one color, and in full color with the name in big letters.
 
-**Everyone has theirs since 2027-01-01.** `scripts/art/agent-art.py` (run by hand, explained at its top) makes it all:
+**Everyone has theirs since 2027-01-01.** `scripts/art/agent-art.py` (explained at its top) makes it all:
 
 - **The agent** (`profiles/`): unlike Genshin's, the portraits are cut and scaled beforehand, so every face is in the same place at the same size and nobody needs a line in `faces`. Faces look different in size by style, so a few were adjusted by eye.
 - **Mindscape Default** (`cards/`), always shown 780px wide, from the right (`.cut-out-card` in `index.css`). Where it's cut off flat at the left, it fades in.
 - **Three colors** (`zzz-backdrops.json`): the gradient's dark edges, in the hue of the art's left part, its bright middle, and the buttons. Picked from the Mindscape art; changes by hand are kept. The first six were picked by hand.
 - Together about 8 MB, as much as Genshin's. Loaded only when shown.
 
-**A new agent:** the daily updater reports whoever has no art yet; until then they have the plain header. Look up their portrait on the wiki, find the eyes and the chin in pixels of the original, add a line to `agent-art.json`, run the script, and look at the result. `zzzart.test.ts` checks that nobody has only half of it.
+**A new agent gets theirs by itself.** The daily job (`gear.yml`) runs the script for whoever has none:
+
+- **Finding the face** (`scripts/art/findface.py`): the game's square icons are cut from the portraits, nearly always at the same size, some tilted by up to 25 degrees. So the script looks for the icon in the portrait, and the face is at about the same place in every icon. Tried on the 65 placed by hand: all found, 9 in 10 within about 4 pixels on the page. The size differs more, since icons show some faces larger than others (Ben, Remielle). The right place scored 0.89 or more, wrong ones (other agents' icons) 0.71 or less; below 0.8 it isn't used.
+- **When something fails**, the page shows the next best, and every run tries again:
+  1. Face not found: the background and colors, with the small square portrait in front.
+  2. No Mindscape art: the plain header, with the small portrait on the attribute's color.
+- **What the user hears:** one issue with links to new banners, to check whenever there's time. Failures go in the usual issue. Art that isn't on the wiki yet is only mentioned after a week.
+- **Correcting one:** change their line in `agent-art.json` (a larger `chin` makes them smaller), take out `found`, run the script with their name, and look at the result.
 
 **Pyrois** is the player's stand-in, so the player chooses Belle or Wise (`looks` in `zzz.ts`, as for Genshin's Traveler). That changes the art on the page; the small portrait stays Pyrois'. Mindscape art is under `Mindscape Pyrois (Belle)` and `(Wise)`. There's no cut-out picture of them together facing us, only chibis and a poster where the sibling stands with their back to us, so the script puts two portraits together (`behind`). Until one is chosen, Pyrois stands there alone, with Belle's Mindscape.
 

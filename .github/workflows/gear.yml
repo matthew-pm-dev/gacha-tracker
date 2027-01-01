@@ -2,7 +2,7 @@ name: Update loadouts data
 
 # Once a day: reads each game's gear sets and characters from its wiki, with their pictures (scripts/gear/update.ts), and
 # Genshin's next characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
-# deploys. If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
+# deploys. New ZZZ agents get the art at the top of their page too (scripts/art/agent-art.py). If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
 on:
   schedule:
     - cron: '17 13 * * *'
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       GH_TOKEN: ${{ github.token }}
       TITLE: New characters need a look
@@ -41,9 +41,20 @@ jobs:
             git checkout -- "src/games/gear/$game-*.json" "src/assets/gear/$game"
             git clean -fdq "src/assets/gear/$game"
           done
+      # Without it, an agent's page has a simpler header, and the next run tries again.
+      - name: Make the art for new ZZZ agents
+        run: |
+          rm -f tmp/agent-art-*.md
+          if ! { python3 -m venv tmp/venv && tmp/venv/bin/pip install --quiet pillow numpy scipy && timeout 240 tmp/venv/bin/python scripts/art/agent-art.py; }; then
+            git checkout -- src/games/gear/zzz-backdrops.json src/games/gear/zzz-cutoff.json src/assets/gear/zzz/cards src/assets/gear/zzz/profiles scripts/art/agent-art.json
+            git clean -fdq src/assets/gear/zzz/cards src/assets/gear/zzz/profiles
+            rm -f tmp/agent-art-*.md
+            echo "- ZZZ: the script for the art on agents' pages (scripts/art/agent-art.py) didn't work." > tmp/agent-art-problems.md
+          fi
+          cat tmp/agent-art-problems.md >> tmp/gear-problems.md
       - id: changes
         run: |
-          git add src/games/gear src/assets/gear
+          git add src/games/gear src/assets/gear scripts/art/agent-art.json
           if git diff --cached --quiet; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; git diff --cached --stat; fi
       - if: steps.changes.outputs.any == 'true'
         run: npm ci && npm run lint && npm test && npm run build
@@ -59,6 +70,13 @@ jobs:
       - if: steps.changes.outputs.any == 'true'
         name: Ask to check the short names of new sets
         run: if [ -s tmp/gear-new-sets.md ]; then gh issue create --title "New sets need a look at their short names" --body-file tmp/gear-new-sets.md; fi
+      - if: steps.changes.outputs.any == 'true'
+        name: Ask to check the banners of new agents
+        run: |
+          if [ -s tmp/agent-art-new.md ]; then
+            { echo "Made by themselves and already on the site. If a face is off, fix its line in \`scripts/art/agent-art.json\` (how: docs/CHARACTER-ART.md). Otherwise just close this."; echo; cat tmp/agent-art-new.md; } > tmp/agent-art-issue.md
+            gh issue create --title "New agents' banners need a look" --body-file tmp/agent-art-issue.md
+          fi
       - name: List what needs a look
         run: |
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
