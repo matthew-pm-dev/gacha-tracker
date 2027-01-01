@@ -1,6 +1,6 @@
 // What only Genshin's wiki pages have.
 import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
-import { field, firstDay, released, type WikiPage } from './parse.ts'
+import { field, firstDay, improved, newestBy, released, type WikiPage } from './parse.ts'
 
 const SLOTS = ['flower', 'plume', 'sands', 'goblet', 'circlet']
 
@@ -42,17 +42,7 @@ export function cardTitles(names: string[], titles: string[], byHand: Record<str
  * and the wiki files those under "Additional Talents", with their version. New characters come with one too: that's no buff.
  */
 export function withBuffs(list: GearCharacter[], talents: WikiPage[], versions: [string, string][]): GearCharacter[] {
-  const buffs = new Map<string, string>()
-  for (const page of talents) {
-    const text = page.revisions?.[0].slots.main.content ?? ''
-    const start = firstDay(text, versions)
-    const name = field(text, 'character')
-    if (start && name && start > (buffs.get(name) ?? '')) buffs.set(name, start)
-  }
-  return list.map((c) => {
-    const buffed = buffs.get(c.name)
-    return buffed && c.released && buffed > c.released ? { ...c, buffed } : c
-  })
+  return improved(list, newestBy(talents, 'character', versions))
 }
 
 /** The playable characters. The Traveler is one, whatever their element: they keep their artifacts. */

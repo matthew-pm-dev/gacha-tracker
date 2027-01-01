@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { zzzGear } from '../../src/games/gear/zzz.ts'
-import { agentNamed, agentsOf, gameNames, recommendedOf, setsOf, withGameNames } from './zzz-parse.ts'
+import { agentNamed, agentRecords, agentsOf, announcedAgent, gameNames, recommendedOf, setsOf, withGameNames, withPotential } from './zzz-parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -59,8 +59,38 @@ it("prefers the game's short names, then the saved ones, then the wiki's", () =>
   expect(withGameNames([...agents, { name: 'Newer Agent', short: 'Newer' }], named, {})).toEqual([...named, { name: 'Newer Agent', short: 'Newer' }])
 })
 
+it('finds when agents were improved, by the skill that awakens', () => {
+  const skill = (title: string, who: string, version: string) => page(title, `{{Skill Infobox\n|agent   = ${who}\n}}\n{{Change History|${version}}}`)
+  const versions: [string, string][] = [['1.0', '2024-07-04'], ['2.0', '2025-06-06'], ['2.5', '2025-12-30'], ['2.6', '2026-02-06']]
+  const agents = [{ name: 'First', released: '2024-07-04' }, { name: 'Short', full: 'Short Whole', released: '2024-07-04' }, { name: 'Trial', released: '2024-07-04' }, { name: 'Later', released: '2024-07-04' }, { name: 'None', released: '2024-07-04' }]
+  const skills = [
+    skill('Basic Attack (AP)', 'First', '2.0'), skill('Potential Awakening: A (AP)', 'First', '2.5'), skill('Special (AP)', 'First', '2.6'), // the last one is a mistake on the wiki
+    skill('Awakened Potential: B (AP)', 'Short Whole', '2.5'),
+    skill('Basic Attack: C (AP)', 'Trial', '2.0'),
+    skill('Awakened Potential: D (AP)', 'Later', '9.9'), // not out yet
+  ]
+  expect(withPotential(agents, skills, versions).map((a) => a.buffed)).toEqual(['2025-12-30', '2025-12-30', '2025-06-06', undefined, undefined])
+})
+
+it('reads who is announced from the titles of official posts', () => {
+  const post = (subject: string, images = ['https://x.hoyolab.com/a.jpg']) => ({ id: '1', subject, day: '2030-01-05', images })
+  const names = agentRecords([post('Agent Record | Newcomer '), post('(Catchy) Agent Record | Starlit - Someone'), post('Agent Record 丨 Other')]).map((a) => a.name)
+  expect(names).toEqual(['Newcomer', 'Starlit - Someone', 'Other'])
+  expect(agentRecords([post('Agent Record | Newcomer', []), post('Happy Birthday, Newcomer | A Present'), post('Newcomer Character Demo')])).toEqual([])
+})
+
+it('adds what the wiki has on someone announced', () => {
+  const groups = { attributes: { Wind: ['New Comer'], Shadow: ['Odd One'] }, specialties: { Support: ['New Comer'] }, ranks: { S: ['New Comer'] } }
+  const of = (name: string, p?: ReturnType<typeof page>) => announcedAgent(name, p, groups, ['Wind'], ['Support'])
+  expect(of('New', agent('New Comer', 'New'))).toEqual({ name: 'New Comer', short: 'New', element: 'Wind', weapon: 'Support', stars: 4 })
+  expect(of('Odd', agent('Odd One'))).toEqual({ name: 'Odd One' })
+  expect(of('New', page('New', 'about something else'))).toEqual({ name: 'New' })
+  expect(of('New', undefined)).toEqual({ name: 'New' })
+})
+
 it('has lists that fit together', async () => {
-  const [sets, agents] = await Promise.all([zzzGear.sets(), zzzGear.characters()])
+  const [sets, all] = await Promise.all([zzzGear.sets(), zzzGear.characters()])
+  const agents = all.filter((a) => !a.upcoming)
   // As seen in the game.
   expect(agents.find((a) => a.name === 'Ellen Joe')?.recommended).toEqual(['Polar Metal', 'Woodpecker Electro'])
   const names = sets.map((s) => s.name)

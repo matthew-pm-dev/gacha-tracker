@@ -1,7 +1,7 @@
 # Loadouts for ZZZ: plan
 
-Written 2026-12-31. **Everything works and is on the site since 2027-01-01: saving, equipping, swapping, teams, custom sets and beta mode. What's left is the look (step 7): start at "For the UI session" at the end.** Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
-[LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once step 7 is done, move what lasts into those two and delete this file.
+Written 2026-12-31. **Everything works and is on the site since 2027-01-01: saving, equipping, swapping, teams, custom sets and beta mode. Improved and announced agents, the last of step 7, were built the same day.** Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+[LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once what's at the end was tried in the game, move what lasts into those two and delete this file.
 
 ## Goal
 
@@ -149,7 +149,7 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
    - From the wiki: the 32 sets with S discs, the agents, portraits, round icons (`sides`), disc pictures (`pieces`, one per set; a few have a faint square behind them, so show them cut round), and the icons of attributes, specialties and stats. Attribute, specialty and rank are only in the pages' categories.
    - `short` is what the game calls an agent ("Rina"). `special` is an attribute of their own, with its own icon: Frost counts as Ice, Auric Ink as Ether, Honed Edge as Physical, Genesis Flare as Fire. Lumiflux (Remielle) counts as none of them. Pyrois is I-Rank, 5 in the list. An attribute or specialty that isn't known yet: the agent is left out and a GitHub issue says so.
    - `recommended` (`zzz-recommended.json`): the two sets the game lists first for an agent, the one for 4 discs before the one for 2. From the game's data, the first build in `alt_build`. Confirmed in the game with six agents: Remielle, Jane, Ellen, Alice, Astra Yao and Ju Fufu. It seems to stay as it was when the agent came out. `slot4` and `slot2` in the same data are something else, probably newer recommendations: Dawn's Bloom for Ellen, where the game lists Polar Metal, and another answer for 31 of 65 agents. What the game lists after the two isn't known (for Remielle, Wuthering Salon), so a build with any other set gets the filter advice. It comes from Nanoka's live version, and only for agents already on our list; if that can't be read, the list stays as it was.
-   - Not yet: art for the top of an agent's page and its colors (polish step), icons for the slots (the game only has numbers), agents who are announced but not out, and when an agent was last improved (Awakened Potential).
+   - Not yet: art for the top of an agent's page and its colors (polish step), icons for the slots (the game only has numbers).
 6. ✓ **Save, equip, swap, teams, overlay** in ZZZ. Built (2027-01-01), and tried in the real game: saving, equipping (4+2, 2+2+2, with and without the filter), swapping, editing, a disc someone else wears, an A disc, empty slots. The recording was played into the page as the shared window: all six discs saved, then found, and the one taken from someone else noticed as equipped.
    - What's different is in the settings, not in the code: `numbered` (a disc is known by its slot's number: on its picture, "[4]" behind its name, "disc 4" in sentences), `wearerHidden` (the page never says "not worn", only "not equipped").
    - **No filter when it isn't needed:** if all sets with two or more discs are among the two the game lists first, the page only says "Look for these sets", and single discs of those sets are looked for along with them. If even one isn't, it advises filtering for all of them as in Genshin (`filterPlan`, `listedFirst`).
@@ -159,7 +159,7 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
    - **Orphie & Magus go without "Magnusson", for good** (decided 2027-01-01): it made the name hard to read. `SHOWN_AS` in `zzz-parse.ts`, with the whole name as `full`; `displayNames` in `src/games/zzz.ts` for the Pull tracker.
    - A disc's substats show upgrades as the game does ("+2", `upgradesShown`), without the first roll. The line under a build still counts all rolls, as the game and the community do.
    - An A disc gets its own message. It can have only two substats, a B disc maybe only one, so the panel is found with fewer bars when the letter isn't gold. While the game asks "Switch?", the overlay says to answer that first.
-7. **Polish**, in a session of its own. Everything works, so this is about looks. See "For the UI session" below.
+7. ✓ **Polish** (2027-01-01). See "For the UI session" below for what to keep in mind.
 8. ✓ **Custom sets and beta mode** (2027-01-01, only tried in the browser so far). Beta mode needed nothing. A custom set is only its name here: every slot gets it (`withOneName`), the forms don't ask for pieces, and its placeholder picture is a disc.
 
 Steps 3 and 6 ended with a try in the real game.
@@ -168,12 +168,13 @@ HSR comes after that. It should only need a panel, settings and wiki rules. If i
 
 ## For the UI session
 
-The final look will differ a lot from today's, so agree on it with examples before building. Done (2027-01-01): the disc in the sidebar, the top of an agent's page with its button colors, closer portraits ([CHARACTER-ART.md](CHARACTER-ART.md)), the game's own attribute colors, short names, and the hole in the discs. The rest, with where it is now:
+The final look will differ a lot from today's, so agree on it with examples before building. Done (2027-01-01): the disc in the sidebar, the top of an agent's page with its button colors, closer portraits ([CHARACTER-ART.md](CHARACTER-ART.md)), the game's own attribute colors, short names, the hole in the discs, and the two below.
 
-| What | Now | Where |
-|---|---|---|
-| **Announced agents** | Not shown before they're out | Genshin's rules are in `announced.ts`; ZZZ's announcements weren't looked at |
-| **Improved agents** (Awakened Potential) | Not in "Newest & buffed" | `buffed`, or `buffs` in `zzz.ts` by hand |
+- **Announced agents:** like Genshin's, only from HoYoverse's own posts. How: "Upcoming characters" in [LOADOUTS.md](LOADOUTS.md).
+- **Improved agents:** "Newest & buffed" counts an agent from the patch that improved them ("Potential Vision"), and `buffed` comes from the wiki every day (`withPotential` in `zzz-parse.ts`). Each improved agent gets new versions of several skills and one new skill, "Potential Awakening: ..." or "Awakened Potential: ...": its version is the date.
+  - **So far 13**, all the same as in HoYoverse's "Potential Activation" posts: 2.5 Ellen, Soldier 0 - Anby, Soldier 11, Burnice, Grace · 2.6 Harumasa, Lycaon · 3.1 Jane, Nekomata, Rina · 3.2 Koleda · 3.4 Ju Fufu, Vivian.
+  - Ellen was the first, with a trial of it in 2.0, and Anby got hers in 2.3. Both got the awakening in 2.5, so that's their date.
+  - Don't use the wiki's "Potential Silhouette" items for it: Ju Fufu's and Vivian's were missing. Nor the category "Awakened Potential Skills": Lycaon isn't in it. Anything the wiki misses can go in `buffs` in `zzz.ts`, by hand.
 
 Keep in mind:
 - Settled, keep it: the two filter bars and how they get narrower, and the "+2" on substats.

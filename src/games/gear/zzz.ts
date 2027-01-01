@@ -1,4 +1,5 @@
-import type { GearCharacter, GearConfig, GearSet } from './types.ts'
+import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
+import { withUpcoming } from './upcoming.ts'
 import backdrops from './zzz-backdrops.json' with { type: 'json' }
 import cutOff from './zzz-cutoff.json' with { type: 'json' }
 
@@ -64,9 +65,10 @@ export const zzzGear: GearConfig = {
   // All six discs have the set's name.
   sets: () => import('./zzz-sets.json').then((m) => (m.default as Omit<GearSet, 'pieces'>[]).map((s) => ({ ...s, pieces: Object.fromEntries(SLOTS.map((slot) => [slot, s.name])) }))),
   characters: async () => {
-    const [list, recommended] = await Promise.all([import('./zzz-characters.json'), import('./zzz-recommended.json')])
+    const [list, recommended, announced] = await Promise.all([import('./zzz-characters.json'), import('./zzz-recommended.json'), import('./zzz-announced.json')])
     const sets = recommended.default.agents as Record<string, string[]>
-    return (list.default as GearCharacter[]).map((c) => (sets[c.name] ? { ...c, recommended: sets[c.name] } : c))
+    const out = (list.default as GearCharacter[]).map((c) => (sets[c.name] ? { ...c, recommended: sets[c.name] } : c))
+    return withUpcoming<GearCharacter>(out, announced.default as AnnouncedCharacter[])
   },
   // Lumiflux is Remielle's own and counts as no other; there are no discs for it.
   elements: [...ATTRIBUTES, 'Lumiflux'],

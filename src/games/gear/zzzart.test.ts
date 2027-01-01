@@ -11,7 +11,7 @@ describe("art at the top of ZZZ's agent pages", () => {
   })
 
   it('has a card and a button color for everyone with a backdrop, and the other way around', async () => {
-    const agents = (await zzzGear.characters()).map((c) => c.name)
+    const agents = (await zzzGear.characters()).filter((c) => !c.upcoming).map((c) => c.name)
     const looks = Object.values(zzzGear.looks).flatMap((l) => l.names)
     const withBackdrop = Object.keys(zzzGear.backdrops!).filter((n) => !looks.includes(n))
     expect(agents).toEqual(expect.arrayContaining(withBackdrop))

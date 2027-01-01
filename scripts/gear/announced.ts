@@ -1,5 +1,5 @@
-// The next patch's characters, going by HoYoverse's own announcements ("drip marketing"): a post per character within
-// days of a patch, for the patch after it. Nothing else counts: no leaks, no beta data, no roadmaps.
+// The next patch's characters, going by HoYoverse's own announcements ("drip marketing"): a post per character around the
+// start of a patch, for the patch after it. Nothing else counts: no leaks, no beta data, no roadmaps.
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { AnnouncedCharacter, GearCharacter } from '../../src/games/gear/types.ts'
 
@@ -28,30 +28,39 @@ export function introduced(content: string): { name: string; element?: string } 
 export const isWho = (announced: string, name: string) => `-${gearArtKey(announced)}-`.includes(`-${gearArtKey(name)}-`)
 
 const DAY = 86_400_000
-const daysSince = (day: string, today: string) => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
-/** Announcements came 2 to 9 days after a patch, from 5.3 to 7.3. */
+export const daysSince = (day: string, today: string) => Math.round((Date.parse(today) - Date.parse(day)) / DAY)
+/** Genshin's announcements came 2 to 9 days after a patch, from 5.3 to 7.3, and ZZZ's at most 9 days after, from 2.1 to 3.4. */
 export const ANNOUNCED_BY = 14
-/** A patch's second half starts 3 weeks in. */
-const SECOND_HALF = 21
+
+/** How a game does it, in days. `early`: how long before a patch the announcements for the one after it can come. `secondHalf`: how far into a patch its last character can come out. */
+export interface Rhythm {
+  early: number
+  secondHalf: number
+}
+/** The first day that announcements for the next patch count from. Those before it were for the patch that's out. */
+export const firstPost = (start: string, { early }: Rhythm) => new Date(Date.parse(start) - early * DAY).toISOString().slice(0, 10)
 
 /**
  * The new list. They stay until they're out, which can be in the second half of the patch. `posts`: announcements since
- * the first day of the patch that's out, null when they couldn't be read.
+ * `firstPost`, null when they couldn't be read. `same`: whether an announced name is a released one.
  */
-export function nextAnnounced({ before, posts, released, patch, today }: {
+export function nextAnnounced({ before, posts, released, patch, today, rhythm, same = isWho }: {
   before: AnnouncedCharacter[]
   posts: Announcement[] | null
   released: Pick<GearCharacter, 'name'>[]
   patch: { version: string; start: string }
   today: string
+  rhythm: Rhythm
+  same?: (announced: string, name: string) => boolean
 }): { list: AnnouncedCharacter[]; problems: string[] } {
-  const isOut = (name: string) => released.some((r) => isWho(name, r.name))
+  const isOut = (name: string) => released.some((r) => same(name, r.name))
+  const from = firstPost(patch.start, rhythm)
   const list = before.filter((c) => !isOut(c.name))
   for (const p of posts ?? [])
-    if (p.day >= patch.start && !isOut(p.name) && !list.some((c) => c.name === p.name)) list.push({ name: p.name, ...(p.element && { element: p.element }), announced: p.day, ...(p.art && { art: p.art }) })
+    if (p.day >= from && !isOut(p.name) && !list.some((c) => c.name === p.name)) list.push({ name: p.name, ...(p.element && { element: p.element }), announced: p.day, ...(p.art && { art: p.art }) })
 
   const age = daysSince(patch.start, today)
-  const problems = list.filter((c) => c.announced < patch.start && age > SECOND_HALF + 3).map((c) => `${c.name} was announced for ${patch.version}, but the wiki doesn't list them as playable yet.`)
-  if (posts && age >= ANNOUNCED_BY && !list.some((c) => c.announced >= patch.start)) problems.push(`No new characters announced since ${patch.version} came out. The announcements may look different now.`)
+  const problems = list.filter((c) => c.announced < from && age > rhythm.secondHalf + 3).map((c) => `${c.name} was announced for ${patch.version}, but the wiki doesn't list them as playable yet.`)
+  if (posts && age >= ANNOUNCED_BY && !list.some((c) => c.announced >= from)) problems.push(`No new characters announced since ${patch.version} came out. The announcements may look different now.`)
   return { list: list.sort((a, b) => a.name.localeCompare(b.name, 'en')), problems }
 }

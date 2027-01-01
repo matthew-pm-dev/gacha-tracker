@@ -54,7 +54,7 @@ Check the terms of each game before adding it.
   and opens the page of the one picked. The Traveler is one entry.
 - **Order:** favorites (the star on a portrait) first, then the newest, where a buffed character counts from the first day of that patch: those are the ones played
   most. On the same day the new character goes first, so a patch's own characters always come before the ones it buffed. The updater finds buffs on the wiki: the game gives older characters an extra talent for them (Hexerei, Stellar-Conduct), listed under "Additional Talents" with
-  their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand.
+  their version. Not for the Traveler, who gets one all the time. Buffs of another kind go in `buffs` in `genshin.ts`, by hand. ZZZ's are its "Potential Vision": see [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md), "Improved agents".
 - **Upcoming characters** (next patch): "Show upcoming characters" under "Add character", off by default (`showUpcoming`), also decides whether the team editor offers them.
   They have an "Upcoming" tag and sort as the newest. Ones the player added stay when it's off, and their builds carry over to the release. How they get in: [Upcoming characters](#upcoming-characters).
 - **The Traveler** (`adaptive` in `genshin.ts`, `AdaptiveCharacter.tsx`) can have any element, and wants another build for each. The game keeps one set of artifacts for all
@@ -149,11 +149,12 @@ Two characters can't wear the same artifact. The rules are in `src/calc/conflict
 
 ## Upcoming characters
 
-`scripts/gear/announced.ts`, part of the daily updater, writes `src/games/gear/genshin-announced.json`. **Only what HoYoverse has made public itself:** no beta data, leaks, roadmaps or sites that show the game's files.
+In Genshin and ZZZ. Part of the daily updater: `scripts/gear/announced.ts` (the rules) and `hoyolab.ts` (the posts, the pictures) write `src/games/gear/<game>-announced.json`. **Only what HoYoverse has made public itself:** no beta data, leaks, roadmaps or sites that show the game's files.
 
-- **Who:** characters with an announcement on HoYoLAB ("drip marketing") since the current patch came out. The wiki's "Upcoming Characters" isn't used: it has Dainsleif, announced in 2020.
+- **Who:** characters with an announcement on HoYoLAB ("drip marketing") for the next patch. Genshin's come after the current patch started, ZZZ's from 12 days before it to 9 days after (`Rhythm`: `early`, `secondHalf`). The wiki's "Upcoming Characters" isn't used: it has Dainsleif, announced in 2020.
+- **ZZZ:** posts titled "Agent Record | <name>", with a name that's only a part of the whole one ("Cecilia"). The wiki's page gives the rest: "Cecilia Lorei", and attribute and specialty, which HoYoverse's picture shows as icons. It's looked up again every day, so both names are the wiki's and have to be exactly the same to count as out.
 - **Weapon and rarity** aren't in the announcement. They come from the wiki once it has them, usually around the livestream; until then the app says it doesn't know the rarity, and the weapon filter leaves them out.
-- **Portrait:** cut out of the announcement's picture (`FACE` in `scripts/gear/genshin.ts`), in `src/assets/gear/genshin/upcoming/`. The crop is the same for everyone; if it misses the face, replace the file by hand and it's kept.
+- **Portrait:** cut out of the announcement's picture (`saveUpcomingArt`), in `src/assets/gear/<game>/upcoming/`. The place is the same for everyone in a game; if it misses the face, replace the file by hand and it's kept. A GitHub issue asks to check every new one. ZZZ's posters are long, with the agent at the bottom, so it's measured from there. The face was in it for 28 of 30 agents (not Zhao and Orphie), in a wide square; the first two (Cecilia, Hugie) were cut closer by hand. **That size is on purpose (user, 2027-01-01):** a bit closer than Genshin's, to suit ZZZ's tiles, but further away than agents who are out, so it's clear that it's other art and not a leaked portrait from the game.
 - **Released:** when the wiki lists them as playable *and* their release date has come (`outBy`), since its editors set that by hand. Then the wiki's portrait is used.
 - **Names:** some are announced with a full name and released with a part of it (Kyryll Chudomirovich Flins, Columbina Hyposelenia). `isWho` and `characterFor` take them for the same.
 - **Something wrong:** the list stays as it was, and it goes in the GitHub issue "New characters need a look": the posts can't be read, nobody was announced 14 days into a patch, or someone isn't playable

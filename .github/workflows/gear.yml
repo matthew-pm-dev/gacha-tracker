@@ -1,7 +1,7 @@
 name: Update loadouts data
 
 # Once a day: reads each game's gear sets and characters from its wiki, with their pictures (scripts/gear/update.ts), and
-# Genshin's next characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
+# both games' next characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
 # deploys. New ZZZ agents get the art at the top of their page too (scripts/art/agent-art.py). If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
 on:
   schedule:
@@ -77,6 +77,9 @@ jobs:
       - if: steps.changes.outputs.any == 'true'
         name: Ask to check the short names of new sets
         run: if [ -s tmp/gear-new-sets.md ]; then gh issue create --title "New sets need a look at their short names" --body-file tmp/gear-new-sets.md; fi
+      - if: steps.changes.outputs.any == 'true'
+        name: Ask to check the portraits of announced characters
+        run: if [ -s tmp/gear-new-portraits.md ]; then gh issue create --title "New upcoming characters' portraits need a look" --body-file tmp/gear-new-portraits.md; fi
       - if: steps.changes.outputs.any == 'true'
         name: Ask to check the banners of new agents
         run: |

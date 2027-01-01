@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { introduced, isWho, nextAnnounced } from './announced.ts'
+import { firstPost, introduced, isWho, nextAnnounced } from './announced.ts'
 import { announcedDetails } from './genshin-parse.ts'
 
 const patch = { version: '9.1', start: '2030-01-01' }
 const post = { name: 'Newcomer', element: 'Hydro', day: '2030-01-05', art: 'https://x.hoyolab.com/a.jpg' }
-const run = (o: Partial<Parameters<typeof nextAnnounced>[0]>) => nextAnnounced({ before: [], posts: [post], released: [], patch, today: '2030-01-06', ...o })
+const run = (o: Partial<Parameters<typeof nextAnnounced>[0]>) => nextAnnounced({ before: [], posts: [post], released: [], patch, today: '2030-01-06', rhythm: { early: 0, secondHalf: 21 }, ...o })
 const soon = run({}).list
 const nextPatch = { version: '9.2', start: '2030-02-12' }
 
@@ -37,6 +37,24 @@ describe('who is upcoming', () => {
   it('says so when nobody was announced', () => {
     expect(run({ posts: [], today: '2030-01-10' }).problems).toEqual([])
     expect(run({ posts: [], today: '2030-01-16' }).problems).toHaveLength(1)
+  })
+  it('can take announcements from before the patch, for games that have them early', () => {
+    const rhythm = { early: 14, secondHalf: 30 }
+    const early = [{ ...post, day: '2029-12-20' }]
+    expect(firstPost(patch.start, rhythm)).toBe('2029-12-18')
+    const { list } = run({ posts: early, rhythm })
+    expect(list).toHaveLength(1)
+    expect(run({ posts: [{ ...post, day: '2029-12-10' }], rhythm }).list).toEqual([])
+    // They're for the patch after this one, so nothing is wrong at the end of it. In theirs, they can come out 30 days in.
+    expect(run({ before: list, posts: [], rhythm, today: '2030-02-11' }).problems).toEqual([])
+    const late = (today: string) => run({ before: list, posts: null, rhythm, patch: nextPatch, today }).problems
+    expect(late('2030-03-15')).toEqual([])
+    expect(late('2030-03-18')).toHaveLength(1)
+  })
+  it('can go by exact names', () => {
+    const o = { posts: [{ ...post, name: 'Starlit Newcomer' }], released: [{ name: 'Newcomer' }] }
+    expect(run(o).list).toEqual([])
+    expect(run({ ...o, same: (a, b) => a === b }).list).toHaveLength(1)
   })
   it('knows characters who are out under a part of the announced name', () => {
     expect(isWho('Some Middle Newcomer', 'Newcomer')).toBe(true)

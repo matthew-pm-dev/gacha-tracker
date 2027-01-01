@@ -1,6 +1,8 @@
 // What only ZZZ's wiki pages and game data have.
 import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
-import { field, firstDay, released, type WikiPage } from './parse.ts'
+import type { Announcement } from './announced.ts'
+import type { Post } from './hoyolab.ts'
+import { field, firstDay, improved, newestBy, released, type WikiPage } from './parse.ts'
 
 const textOf = (page: WikiPage) => (page.revisions?.[0].slots.main.content ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/&shy;|\u00ad/g, '')
 
@@ -27,20 +29,31 @@ const RANKS: Record<string, number> = { A: 3, S: 4, I: 5 }
 /** Who is in which category, by its name without the ending: "Fire" → everyone in "Fire Attribute Agents". */
 export type Groups = Record<string, string[]>
 
+interface Kinds {
+  attributes: Groups
+  specialties: Groups
+  ranks: Groups
+}
+
+/** An agent's attribute (and their own version of it), specialty and rank, by the categories their page is in. */
+function kindsOf(title: string, { attributes, specialties, ranks }: Kinds) {
+  const of = (g: Groups) => Object.keys(g).filter((name) => g[name].includes(title))
+  const [mine, [weapon], [rank]] = [of(attributes), of(specialties), of(ranks)]
+  // One of their own can be listed along with the one it counts as.
+  const own = mine.find((a) => a in COUNTS_AS) ?? mine[0]
+  return { own, element: COUNTS_AS[own] ?? own, weapon, rank }
+}
+
 /**
  * The playable agents. Attribute, specialty and rank are only in the page's categories. `elements`, `weapons`: what the
  * site can filter by. Someone with anything else is left out and named in `odd`: it needs adding by hand.
  */
-export function agentsOf(pages: WikiPage[], groups: { attributes: Groups; specialties: Groups; ranks: Groups }, elements: string[], weapons: string[]): { agents: GearCharacter[]; odd: string[] } {
+export function agentsOf(pages: WikiPage[], groups: Kinds, elements: string[], weapons: string[]): { agents: GearCharacter[]; odd: string[] } {
   const odd: string[] = []
   const agents = pages.flatMap((page): GearCharacter[] => {
     const text = textOf(page)
     if (!/\{\{\s*Agent Infobox/i.test(text)) return []
-    const of = (g: Groups) => Object.keys(g).filter((name) => g[name].includes(page.title))
-    const [attributes, [weapon], [rank]] = [of(groups.attributes), of(groups.specialties), of(groups.ranks)]
-    // One of their own can be listed along with the one it counts as.
-    const own = attributes.find((a) => a in COUNTS_AS) ?? attributes[0]
-    const element = COUNTS_AS[own] ?? own
+    const { own, element, weapon, rank } = kindsOf(page.title, groups)
     if (!elements.includes(element) || !weapons.includes(weapon) || !RANKS[rank]) {
       odd.push(`${page.title} (${own ?? 'no attribute'}, ${weapon ?? 'no specialty'}, ${rank ?? 'no rank'})`)
       return []
@@ -50,6 +63,44 @@ export function agentsOf(pages: WikiPage[], groups: { attributes: Groups; specia
     return [{ name, ...(name !== page.title && { full: page.title }), ...(short && short !== name && { short }), element, ...(own !== element && { special: own }), weapon, stars: RANKS[rank], ...released(text) }]
   })
   return { agents: agents.sort((a, b) => a.name.localeCompare(b.name, 'en')), odd }
+}
+
+/**
+ * Adds when agents were improved ("Potential Vision"). Each gets new versions of several skills, and with them one new skill
+ * that "awakens": that's the day. Single skills aren't exact: Ellen got the first ones in 2.0, as a trial, and one
+ * of Koleda's has the wrong version on the wiki. Who has no such skill goes by the newest of the others.
+ */
+export function withPotential(agents: GearCharacter[], skills: WikiPage[], versions: [string, string][]): GearCharacter[] {
+  const awakening = skills.filter((s) => /^(Awakened Potential|Potential Awakening)\b/.test(s.title))
+  return improved(agents, new Map([...newestBy(skills, 'agent', versions), ...newestBy(awakening, 'agent', versions)]))
+}
+
+/** Who the official posts announce: "Agent Record | Cecilia". Each comes twice, and only the one without a video has the picture. */
+export function agentRecords(posts: Post[]): Announcement[] {
+  return posts.flatMap(({ subject, day, images }) => {
+    const name = /\bAgent Record\s*[|｜丨]\s*([^|｜丨<>{}[\]]{1,40}?)\s*$/.exec(subject)?.[1]
+    return name && images.length ? [{ name, day, art: images[0] }] : []
+  })
+}
+
+/**
+ * Someone announced, with what the wiki has on them: their whole name (the post only has "Cecilia"), and what HoYoverse's picture shows
+ * as icons, attribute and specialty. Without a page (yet), only what's known. `name`: what they go by now.
+ */
+export function announcedAgent(name: string, page: WikiPage | undefined, groups: Kinds, elements: string[], weapons: string[]): GearCharacter {
+  const text = page ? textOf(page) : ''
+  if (!page || !/\{\{\s*Agent Infobox/i.test(text)) return { name }
+  const shown = SHOWN_AS[page.title] ?? page.title
+  const short = field(text, 'brief_name')
+  const { own, element, weapon, rank } = kindsOf(page.title, groups)
+  return {
+    name: shown,
+    ...(shown !== page.title && { full: page.title }),
+    ...(short && short !== shown && { short }),
+    ...(elements.includes(element) && { element, ...(own !== element && { special: own }) }),
+    ...(weapons.includes(weapon) && { weapon }),
+    ...(RANKS[rank] && { stars: RANKS[rank] }),
+  }
 }
 
 /** An agent in the game's data, the part that's used. */

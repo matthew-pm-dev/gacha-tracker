@@ -13,6 +13,25 @@ export const firstDay = (text: string, versions: [string, string][]) => {
   return versions.find(([v]) => v === version)?.[1]
 }
 
+/** The newest day any of these pages was added to the game, by who it's for: the page's field `who`. */
+export function newestBy(pages: WikiPage[], who: string, versions: [string, string][]): Map<string, string> {
+  const days = new Map<string, string>()
+  for (const page of pages) {
+    const text = page.revisions?.[0].slots.main.content ?? ''
+    const day = firstDay(text, versions)
+    const name = field(text, who)
+    if (day && name && day > (days.get(name) ?? '')) days.set(name, day)
+  }
+  return days
+}
+
+/** Adds when characters were improved, if that was after they came out. `days`: by the wiki's name for them. */
+export const improved = (list: GearCharacter[], days: Map<string, string>): GearCharacter[] =>
+  list.map((c) => {
+    const buffed = days.get(c.full ?? c.name)
+    return buffed && c.released && buffed > c.released ? { ...c, buffed } : c
+  })
+
 /**
  * The names of known sets that aren't in a new list. The game never renames or removes a set, so it's a mistake on the way
  * or a corrected name, and saved artifacts have the old one: without it they'd be of an unknown set.

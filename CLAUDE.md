@@ -99,7 +99,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/recruit/`**: updater for the recruitment helper's operator list, run daily by GitHub (`recruit.yml`) or by hand: `node scripts/recruit/update.ts`. Rules in [docs/UTILITIES.md](docs/UTILITIES.md).
 
-**`scripts/gear/`**: updater for Genshin's artifact sets and ZZZ's disc sets, both games' characters and their pictures, and Genshin's announced characters for the next patch (`announced.ts`), and the color of each character's buttons (`color.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`. `frame.ts`: what every game shares · `genshin.ts`, `genshin-parse.ts`: Genshin's wiki · `zzz.ts`, `zzz-parse.ts`: ZZZ's, and the sets the game recommends. Add a game's name to update only that one.
+**`scripts/gear/`**: updater for Genshin's artifact sets and ZZZ's disc sets, both games' characters and their pictures, and both games' announced characters for the next patch (`announced.ts`, `hoyolab.ts`), and the color of each character's buttons (`color.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`. `frame.ts`: what every game shares · `genshin.ts`, `genshin-parse.ts`: Genshin's wiki · `zzz.ts`, `zzz-parse.ts`: ZZZ's, and the sets the game recommends. Add a game's name to update only that one.
 
 **`scripts/sources/`**: checks daily whether Nanoka (data from the games' files) still works, and opens a GitHub issue after a week without it (`sources.yml`). Another site we come to depend on gets added here.
 

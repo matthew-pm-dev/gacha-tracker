@@ -15,6 +15,8 @@ export interface Findings {
   problems: string[]
   /** New sets with the short names picked for them. */
   newSets: { name: string; short?: string; unsure?: boolean }[]
+  /** Who got a portrait cut out of their announcement. It can miss the face. */
+  portraits: string[]
 }
 
 export const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size))

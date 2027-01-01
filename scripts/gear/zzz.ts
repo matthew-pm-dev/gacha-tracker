@@ -4,13 +4,19 @@ import { withShortNames } from '../../src/calc/setnames.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { zzzGear } from '../../src/games/gear/zzz.ts'
+import { nextAnnounced, type Rhythm } from './announced.ts'
 import { artFolder, chunks, HEADERS, LISTS, openWiki, save, savePictures, type Findings, type WantedPicture, type Wiki } from './frame.ts'
-import { goneNames, outBy, versionsOf } from './parse.ts'
-import { agentNamed, agentsOf, gameNames, recommendedOf, setsOf, withGameNames, type AgentData, type Groups } from './zzz-parse.ts'
+import { announcements, knownAnnounced, saveAnnounced, saveUpcomingArt } from './hoyolab.ts'
+import { goneNames, outBy, versionsOf, type WikiPage } from './parse.ts'
+import { agentNamed, agentRecords, agentsOf, announcedAgent, gameNames, recommendedOf, setsOf, withGameNames, withPotential, type AgentData, type Groups } from './zzz-parse.ts'
 
 const wiki = openWiki('https://zenless-zone-zero.fandom.com/api.php')
 const ART = artFolder('zzz')
 const RECOMMENDED = new URL('zzz-recommended.json', LISTS)
+
+const ZZZ_OFFICIAL = '219270333'
+/** From 2.1 to 3.4, announcements came 12 days before a patch to 9 days after, for the patch after it. Kafka came out 30 days into hers. */
+const RHYTHM: Rhythm = { early: 14, secondHalf: 30 }
 
 /** The members of several categories, by the part of the name before `ending`. */
 async function groupsOf(w: Wiki, categories: string[], ending: string): Promise<Groups> {
@@ -106,10 +112,11 @@ export async function updateZzz(): Promise<Findings> {
   ])
   const [attributes, specialties] = await Promise.all([groupsOf(wiki, attributeNames, ' Attribute Agents'), groupsOf(wiki, specialtyNames, ' Specialty Agents')])
   const before = JSON.parse(readFileSync(new URL('zzz-characters.json', LISTS), 'utf8')) as GearCharacter[]
-  const read = agentsOf(agentPages, { attributes, specialties, ranks }, zzzGear.elements, zzzGear.weapons)
+  const groups = { attributes, specialties, ranks }
+  const read = agentsOf(agentPages, groups, zzzGear.elements, zzzGear.weapons)
   if (read.odd.length) problems.push(`These agents have something the site doesn't know yet, so they aren't on the list: ${read.odd.join(', ')}. A new attribute goes in \`scripts/gear/zzz-parse.ts\` (if it counts as another one) or in \`src/games/gear/zzz.ts\`.`)
   const out = outBy(read.agents, today, before.map((c) => c.name))
-  const agents = withGameNames(out, before, await namesInGame(out))
+  const agents = withPotential(withGameNames(out, before, await namesInGame(out)), await wiki.pagesIn('Potential Vision Skills'), versions)
   save('zzz-sets.json', 'disc sets', sets.map(({ name, stars, released, short }) => ({ name, stars, released, short })), 32)
   save('zzz-characters.json', 'agents', agents, 65)
 
@@ -140,5 +147,23 @@ export async function updateZzz(): Promise<Findings> {
     ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG', 'Anomaly Proficiency', 'Anomaly Mastery', 'PEN', 'PEN Ratio', 'Impact', 'Energy Regen'].map((s) => icon(`Stat ${s}`, `stat-${s}`)),
   ]
   await savePictures(wiki, ART, zzzGear, wanted)
-  return { problems, newSets: named }
+
+  // The next patch's agents. Rules in announced.ts.
+  /** Goes by the wiki's page, looked up every day: posts have a part of the name, and the page may come later. */
+  const lookUp = async <T extends { name: string; full?: string }>(c: T) => {
+    const got = await wiki.ask<{ query: { pages: WikiPage[] } }>({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: '1', titles: c.full ?? c.name })
+    return { ...c, ...announcedAgent(c.name, got.query.pages[0], groups, zzzGear.elements, zzzGear.weapons) }
+  }
+  const [version, start] = versions.filter(([, day]) => day <= today).at(-1)!
+  const patch = { version, start }
+  const waiting = await Promise.all(knownAnnounced('zzz').map(lookUp))
+  const posts = await announcements({ uid: ZZZ_OFFICIAL, before: waiting, patch, rhythm: RHYTHM, today, problems, read: async (all) => Promise.all(agentRecords(all).map(lookUp)) })
+  // Both names are the wiki's, so they're the same or not: "Billy Kid" is a part of "Starlight - Billy Kid".
+  const next = nextAnnounced({ before: waiting, posts, released: agents, patch, today, rhythm: RHYTHM, same: (a, b) => a === b })
+  problems.push(...next.problems)
+  const announced = await Promise.all(next.list.map(lookUp))
+  saveAnnounced('zzz', announced)
+  // The posters are 1440 wide, with the agent at the bottom. The face was in this square for 28 of the 30 from 2.1 to 3.5.
+  const portraits = await saveUpcomingArt(ART, announced, { x: 370, up: 1900, side: 800, width: 200 })
+  return { problems, newSets: named, portraits }
 }
