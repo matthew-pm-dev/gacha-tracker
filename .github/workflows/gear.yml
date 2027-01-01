@@ -1,8 +1,8 @@
-name: Update artifact sets and characters
+name: Update loadouts data
 
-# Once a day: reads Genshin's artifact sets and characters from the wiki, with their pictures (scripts/gear/update.ts),
-# and the next patch's characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
-# deploys. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
+# Once a day: reads each game's gear sets and characters from its wiki, with their pictures (scripts/gear/update.ts), and
+# Genshin's next characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
+# deploys. If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
 on:
   schedule:
     - cron: '17 13 * * *'
@@ -29,7 +29,18 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: node scripts/gear/update.ts
+      - id: update
+        continue-on-error: true
+        run: node scripts/gear/update.ts
+      # What a failed game had already written could be half done. No list at all means the script itself didn't work.
+      - if: steps.update.outcome == 'failure'
+        name: Undo the games that failed
+        run: |
+          [ -f tmp/gear-failed.txt ] || { git checkout -- src; git clean -fdq src; }
+          for game in $(cat tmp/gear-failed.txt 2>/dev/null); do
+            git checkout -- "src/games/gear/$game-*.json" "src/assets/gear/$game"
+            git clean -fdq "src/assets/gear/$game"
+          done
       - id: changes
         run: |
           git add src/games/gear src/assets/gear
@@ -40,14 +51,14 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Genshin artifact sets and characters: daily update"
+          git commit -m "Loadouts data: daily update"
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run deploy.yml --ref main
       # After saving, so a set is only reported once. Separate from the issue below, which closes by itself.
       - if: steps.changes.outputs.any == 'true'
         name: Ask to check the short names of new sets
-        run: if [ -s tmp/gear-new-sets.md ]; then gh issue create --title "New artifact sets need a look at their short names" --body-file tmp/gear-new-sets.md; fi
+        run: if [ -s tmp/gear-new-sets.md ]; then gh issue create --title "New sets need a look at their short names" --body-file tmp/gear-new-sets.md; fi
       - name: List what needs a look
         run: |
           number=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
@@ -60,3 +71,8 @@ jobs:
           else
             gh issue edit "$number" --body-file tmp/gear-problems.md
           fi
+      # Last, so everything else went through first.
+      - if: steps.update.outcome == 'failure'
+        run: |
+          echo "Failed: $(tr '\n' ' ' < tmp/gear-failed.txt)"
+          exit 1

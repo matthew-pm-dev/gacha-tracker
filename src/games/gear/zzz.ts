@@ -1,4 +1,4 @@
-import type { GearConfig, GearSet } from './types.ts'
+import type { GearCharacter, GearConfig, GearSet } from './types.ts'
 
 const SLOTS = ['1', '2', '3', '4', '5', '6']
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%']
@@ -6,10 +6,10 @@ const ATTRIBUTES = ['Physical', 'Fire', 'Ice', 'Electric', 'Ether', 'Wind']
 const S = 4 // as in the pull tracker's settings
 
 // Not used by the site yet: the plan is in docs/LOADOUTS-ZZZ.md. Values: the wiki and Genshin Optimizer's ZZZ part.
-// Only S discs are worth saving, so the others have no values here.
+// Only S discs are worth saving, so the others have no values here. The sets, agents and pictures are written by scripts/gear/update.ts.
 export const zzzGear: GearConfig = {
   words: { piece: 'disc', pieces: 'discs', aPiece: 'a disc', character: 'agent', characters: 'agents', aCharacter: 'an agent', element: 'attribute', weapon: 'specialty' },
-  rarityLabel: (stars) => ['', '', 'B', 'A', 'S'][stars],
+  rarityLabel: (stars) => ['', '', 'B', 'A', 'S', 'I'][stars],
   levelLabel: (level) => `Lv. ${level}`,
   slots: [
     { id: '1', label: 'Disc 1', short: '1', mains: ['hp'] },
@@ -57,11 +57,25 @@ export const zzzGear: GearConfig = {
   wearButton: { own: 'Remove', others: ['Replace', 'Equip'] },
   // All six discs have the set's name.
   sets: () => import('./zzz-sets.json').then((m) => (m.default as Omit<GearSet, 'pieces'>[]).map((s) => ({ ...s, pieces: Object.fromEntries(SLOTS.map((slot) => [slot, s.name])) }))),
-  // Agents, filters and pictures come with the updater (step 5 of the plan).
-  characters: async () => [],
-  elements: [],
-  weapons: [],
-  statIcons: {},
+  characters: async () => {
+    const [list, recommended] = await Promise.all([import('./zzz-characters.json'), import('./zzz-recommended.json')])
+    const sets = recommended.default.agents as Record<string, string[]>
+    return (list.default as GearCharacter[]).map((c) => (sets[c.name] ? { ...c, recommended: sets[c.name] } : c))
+  },
+  // Lumiflux is Remielle's own and counts as no other; there are no discs for it.
+  elements: [...ATTRIBUTES, 'Lumiflux'],
+  weapons: ['Attack', 'Stun', 'Anomaly', 'Support', 'Defense', 'Rupture', 'Armorer'],
+  statIcons: {
+    ...Object.fromEntries(ATTRIBUTES.map((a) => [a.toLowerCase(), { file: a }])),
+    hp: { file: 'stat-hp' }, 'hp%': { file: 'stat-hp' },
+    atk: { file: 'stat-atk' }, 'atk%': { file: 'stat-atk' },
+    def: { file: 'stat-def' }, 'def%': { file: 'stat-def' },
+    pen: { file: 'stat-pen' }, 'pen%': { file: 'stat-pen-ratio' },
+    ap: { file: 'stat-anomaly-proficiency' }, am: { file: 'stat-anomaly-mastery' },
+    cr: { file: 'stat-crit-rate' }, cd: { file: 'stat-crit-dmg' },
+    impact: { file: 'stat-impact' }, er: { file: 'stat-energy-regen' },
+  },
+  // The art at the top of an agent's page and its colors are chosen later (docs/LOADOUTS-ZZZ.md).
   faces: { usual: [0, 0], others: {} },
   colors: {},
   cutOff: [],

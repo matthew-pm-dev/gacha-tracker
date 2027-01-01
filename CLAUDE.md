@@ -98,7 +98,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/recruit/`**: updater for the recruitment helper's operator list, run daily by GitHub (`recruit.yml`) or by hand: `node scripts/recruit/update.ts`. Rules in [docs/UTILITIES.md](docs/UTILITIES.md).
 
-**`scripts/gear/`**: updater for Genshin's artifact sets, characters and their pictures, and the next patch's announced characters (`announced.ts`), and the color of each character's buttons (`color.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`. `frame.ts`: what every game shares · `genshin.ts`, `genshin-parse.ts`: Genshin's wiki.
+**`scripts/gear/`**: updater for Genshin's artifact sets and ZZZ's disc sets, both games' characters and their pictures, and Genshin's announced characters for the next patch (`announced.ts`), and the color of each character's buttons (`color.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`. `frame.ts`: what every game shares · `genshin.ts`, `genshin-parse.ts`: Genshin's wiki · `zzz.ts`, `zzz-parse.ts`: ZZZ's, and the sets the game recommends. Add a game's name to update only that one.
 
 **`scripts/dev/busy.ts`**: checks whether a game or other demanding app is open; `npm test` then runs fewer tests at once. `FULL_TESTS=1` turns that off. Windows only, never on GitHub.
 

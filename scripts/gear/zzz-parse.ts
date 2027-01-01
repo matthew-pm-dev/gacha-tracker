@@ -1,0 +1,70 @@
+// What only ZZZ's wiki pages and game data have.
+import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
+import { field, firstDay, released, type WikiPage } from './parse.ts'
+
+const textOf = (page: WikiPage) => (page.revisions?.[0].slots.main.content ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/&shy;|\u00ad/g, '')
+
+/** The sets with S discs. The others aren't worth saving. All six discs have the set's name, so the list goes without `pieces`. */
+export function setsOf(pages: WikiPage[], versions: [string, string][] = []): Omit<GearSet, 'pieces'>[] {
+  const sets = pages.flatMap((page) => {
+    const text = textOf(page)
+    if (!/\{\{\s*Drive Disc Infobox/i.test(text)) return []
+    if (/[[\]{}<>|=]/.test(page.title)) throw new Error(`Odd name: ${page.title}`)
+    if (!field(text, 'ranks').split(/\W+/).includes('S')) return []
+    // What was in a test version ("0.13") was there from the start.
+    const day = firstDay(text, versions) ?? (/\{\{Change History\|\s*0\./.test(text) ? versions[0]?.[1] : undefined)
+    return [{ name: page.title, stars: 4, ...(day && { released: day }) }]
+  })
+  return sets.sort((a, b) => a.name.localeCompare(b.name, 'en'))
+}
+
+/** Attributes of a single agent count as another one, for damage and discs. Lumiflux isn't here: it's one of its own. */
+const COUNTS_AS: Record<string, string> = { Frost: 'Ice', 'Auric Ink': 'Ether', 'Honed Edge': 'Physical', 'Genesis Flare': 'Fire' }
+const RANKS: Record<string, number> = { A: 3, S: 4, I: 5 }
+
+/** Who is in which category, by its name without the ending: "Fire" → everyone in "Fire Attribute Agents". */
+export type Groups = Record<string, string[]>
+
+/**
+ * The playable agents. Attribute, specialty and rank are only in the page's categories. `elements`, `weapons`: what the
+ * site can filter by. Someone with anything else is left out and named in `odd`: it needs adding by hand.
+ */
+export function agentsOf(pages: WikiPage[], groups: { attributes: Groups; specialties: Groups; ranks: Groups }, elements: string[], weapons: string[]): { agents: GearCharacter[]; odd: string[] } {
+  const odd: string[] = []
+  const agents = pages.flatMap((page): GearCharacter[] => {
+    const text = textOf(page)
+    if (!/\{\{\s*Agent Infobox/i.test(text)) return []
+    const of = (g: Groups) => Object.keys(g).filter((name) => g[name].includes(page.title))
+    const [attributes, [weapon], [rank]] = [of(groups.attributes), of(groups.specialties), of(groups.ranks)]
+    // One of their own can be listed along with the one it counts as.
+    const own = attributes.find((a) => a in COUNTS_AS) ?? attributes[0]
+    const element = COUNTS_AS[own] ?? own
+    if (!elements.includes(element) || !weapons.includes(weapon) || !RANKS[rank]) {
+      odd.push(`${page.title} (${own ?? 'no attribute'}, ${weapon ?? 'no specialty'}, ${rank ?? 'no rank'})`)
+      return []
+    }
+    const short = field(text, 'brief_name')
+    return [{ name: page.title, ...(short && short !== page.title && { short }), element, ...(own !== element && { special: own }), weapon, stars: RANKS[rank], ...released(text) }]
+  })
+  return { agents: agents.sort((a, b) => a.name.localeCompare(b.name, 'en')), odd }
+}
+
+/** An agent in the game's data, the part that's used. */
+export interface AgentData {
+  name: string
+  partner_info?: { full_name?: string }
+  fairy_recommend?: { alt_build?: { suit_list: number[] }[] } | null
+}
+
+/** Who someone in the game's data is on our list: it has "Jane", with "Jane Doe" in another place, which some don't have. */
+export const agentNamed = (agents: GearCharacter[], name: string, full?: string) => agents.find((a) => a.name === full) ?? agents.find((a) => a.name === name) ?? agents.find((a) => a.short === name)
+
+/**
+ * The sets the game lists first for an agent: those of the first build in its data. `slot4` and `slot2` beside it look like
+ * the answer but aren't: they have newer sets than the game shows (Ellen: Dawn's Bloom, where it shows Polar Metal).
+ * None if a set isn't known.
+ */
+export function recommendedOf(data: AgentData, setNames: Record<string, string>, known: string[]): string[] {
+  const sets = (data.fairy_recommend?.alt_build?.[0]?.suit_list ?? []).map((id) => setNames[String(id)])
+  return sets.every((s) => known.includes(s)) ? sets : []
+}

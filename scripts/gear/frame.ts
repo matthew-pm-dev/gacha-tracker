@@ -28,10 +28,13 @@ export function openWiki(address: string) {
     if (!r.ok) throw new Error(`${r.status} from the wiki`)
     return (await r.json()) as T
   }
-  async function titlesIn(category: string): Promise<string[]> {
-    const list = await ask<{ query: { categorymembers: { title: string }[] } }>({ action: 'query', list: 'categorymembers', cmtitle: `Category:${category}`, cmnamespace: '0', cmlimit: '500' })
+  const membersOf = async (category: string, namespace: string) => {
+    const list = await ask<{ query: { categorymembers: { title: string }[] } }>({ action: 'query', list: 'categorymembers', cmtitle: `Category:${category}`, cmnamespace: namespace, cmlimit: '500' })
     return list.query.categorymembers.map((m) => m.title)
   }
+  const titlesIn = (category: string) => membersOf(category, '0')
+  /** The categories inside one. */
+  const categoriesIn = async (category: string) => (await membersOf(category, '14')).map((t) => t.slice('Category:'.length))
 
   async function pagesIn(category: string): Promise<WikiPage[]> {
     const pages: WikiPage[] = []
@@ -51,7 +54,7 @@ export function openWiki(address: string) {
     }
     return urls
   }
-  return { ask, titlesIn, pagesIn, picturesAt }
+  return { ask, titlesIn, categoriesIn, pagesIn, picturesAt }
 }
 export type Wiki = ReturnType<typeof openWiki>
 

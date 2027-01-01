@@ -1,6 +1,6 @@
 # Loadouts for ZZZ: plan
 
-Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). No pages yet.** Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). No pages yet.** The lists and pictures come from the daily job (step 5). Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
 [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once ZZZ works, move what lasts into those two and delete this file.
 
 ## Goal
@@ -133,7 +133,7 @@ From screenshots and a recording at 2560x1440, 60 pictures a second.
 - **The worn disc is always first in the list**, also with a filter on, as in Genshin (also seen in a screenshot). So saving works the same way.
 
 - **Sounds:** the same as Genshin's, for every game. Sounds from each game, and choosing your own, may come later ([TODO.md](../TODO.md)).
-- **Only advise a filter when it's needed.** Without one, the game puts the sets it recommends for the agent first in the list, in a fixed order. So when a build's sets are those, no filter is needed. That takes the game's own recommendations per agent: look for a source in step 5. Without data for an agent, advise the filter as in Genshin.
+- **Only advise a filter when it's needed.** Without one, the game puts the sets it recommends for the agent first in the list, in a fixed order. So when a build's sets are those, no filter is needed. That takes the game's own recommendations per agent (`recommended`, see step 5). Without data for an agent, advise the filter as in Genshin.
 
 Still open, not urgent: the top of an agent's page, with Mindscape art instead of a namecard. Choose from examples in the polish step.
 
@@ -147,7 +147,11 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
 2. ✓ **Look at ZZZ's pictures** and settle what a panel answers.
 3. ✓ **Split the Genshin part.**
 4. ✓ **ZZZ reader test**, on the recording and in the real game. Not seen yet: an A disc, and main stats other than HP, ATK, DEF, ATK%, Anomaly Proficiency, Anomaly Mastery, PEN Ratio and Fire DMG.
-5. **Lists and pictures:** sets, agents, icons, by the daily job. One game's failure must not stop the other's (`update.ts` runs them one after the other), and `gear.yml`, its commit message and the note about new sets still say Genshin and artifacts.
+5. ✓ **Lists and pictures**, by the daily job (`scripts/gear/zzz.ts`, `zzz-parse.ts`). One game failing doesn't stop the other: what it had half written is undone, and the run fails at the end.
+   - From the wiki: the 32 sets with S discs, the agents, portraits, round icons (`sides`), disc pictures (`pieces`, one per set; a few have a faint square behind them, so show them cut round), and the icons of attributes, specialties and stats. Attribute, specialty and rank are only in the pages' categories.
+   - `short` is what the game calls an agent ("Rina"). `special` is an attribute of their own, with its own icon: Frost counts as Ice, Auric Ink as Ether, Honed Edge as Physical, Genesis Flare as Fire. Lumiflux (Remielle) counts as none of them. Pyrois is I-Rank, 5 in the list. An attribute or specialty that isn't known yet: the agent is left out and a GitHub issue says so.
+   - `recommended` (`zzz-recommended.json`): the two sets the game lists first for an agent, the one for 4 discs before the one for 2. From the game's data, the first build in `alt_build`. Confirmed in the game with six agents: Remielle, Jane, Ellen, Alice, Astra Yao and Ju Fufu. It seems to stay as it was when the agent came out. `slot4` and `slot2` in the same data are something else, probably newer recommendations: Dawn's Bloom for Ellen, where the game lists Polar Metal, and another answer for 31 of 65 agents. What the game lists after the two isn't known (for Remielle, Wuthering Salon), so a build with any other set gets the filter advice. It comes from Nanoka's live version, and only for agents already on our list; if that can't be read, the list stays as it was.
+   - Not yet: art for the top of an agent's page and its colors (polish step), icons for the slots (the game only has numbers), agents who are announced but not out, and when an agent was last improved (Awakened Potential).
 6. **Save, equip, swap, teams, overlay** in ZZZ. Mostly there already; check every page with six slots.
 7. **Polish:** header art, button colors, attribute colors, agents announced for the next patch.
 8. **Custom sets and beta mode**, with a form for sets whose pieces all share one name.

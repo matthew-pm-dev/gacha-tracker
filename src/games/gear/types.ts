@@ -98,8 +98,12 @@ export interface GearSet {
 
 export interface GearCharacter {
   name: string
+  /** What the game and players call them, where that's shorter: "Rina" for Alexandrina Sebastiane. */
+  short?: string
   /** Missing when it can change. */
   element?: string
+  /** The name of their own version of that element, with its own icon: Miyabi's Frost counts as Ice. */
+  special?: string
   /** This and the stars are missing on announced characters until they're known. */
   weapon?: string
   stars?: number
@@ -107,6 +111,8 @@ export interface GearCharacter {
   released?: string
   /** When the game last improved them, if it has. */
   buffed?: string
+  /** The sets the game recommends and lists first when nothing is filtered, in that order. Missing when it isn't known. */
+  recommended?: string[]
   /** Announced for the next patch, not out yet. */
   upcoming?: boolean
 }

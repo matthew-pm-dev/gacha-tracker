@@ -28,7 +28,7 @@ Not confirmed with the real game yet: equipping a whole team one after the other
 
 ## Open
 
-- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. Decisions are made, screenshots and a recording are in. The Genshin part is split and works in the game. The reader reads ZZZ's disc screen in the real game. Next: lists and pictures (step 5). The plan: [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md).
+- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. Decisions are made, screenshots and a recording are in. The Genshin part is split and works in the game. The reader reads ZZZ's disc screen in the real game. The lists and pictures come from the daily job. Next: the pages (step 6). The plan: [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md).
 - **Custom artifact sets: own pictures, and later custom weapons** *(added 2026-12-29)*. Everything else is done (behind "Advanced features").
   - Asked for: the player's own pictures, kept only in their browser. The app itself has no beta content.
   - Notes: new stored data, so Dexie version, zod schema and `BACKUP_FORMAT`. Shrink them before saving, with a limit, since backups and restore points have them too.

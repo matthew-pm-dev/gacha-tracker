@@ -198,6 +198,7 @@ each), so opening the site never fetches art from anywhere else.
   - They have the official pictures, on clean backgrounds, but as infographics: names, level 90 stats and the effect at refinement 1 are in the picture, not in text.
   - Weapons of a patch's second half often get a "Part II" or "Phase II" post, about 2 weeks into the patch (4.1, 4.7, 5.0, Luna I, Luna IV, Luna VII).
 - **Don't use sites with the game's files** (Nanoka and the like) for anything that isn't out: they have pictures and stats before HoYoverse shows them.
+- **ZZZ: the sets the game recommends per agent** aren't on the wiki. `https://static.nanoka.cc/manifest.json` has the `live` version of each game (the others aren't out: don't use them), then `zzz/<live>/character.json`, `equipment.json` and `en/character/<id>.json` (`fairy_recommend`, `alt_build[0].suit_list`; not `slot4` and `slot2`, which differ from what the game shows). Tested. No login; unofficial, so it can be gone one day.
 
 ## Character builds
 
