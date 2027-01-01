@@ -30,14 +30,14 @@
   --el-anemo: #66dcb4;
   --el-geo: #f0bb4a;
   --el-dendro: #a3d13f;
-  /* ZZZ's attributes. */
-  --el-physical: #f2bf3b;
-  --el-fire: #ff6a3d;
-  --el-ice: #5fdcec;
-  --el-electric: #4ba3ff;
-  --el-ether: #f0649b;
-  --el-wind: #8fb4ff;
-  --el-lumiflux: #f7aee0;
+  /* ZZZ's attributes: the game's own text colors (docs/REFERENCES.md). */
+  --el-physical: #f0d12b;
+  --el-fire: #ff5521;
+  --el-ice: #98eff0;
+  --el-electric: #2eb6ff;
+  --el-ether: #fe437e;
+  --el-wind: #a6c5fd;
+  --el-lumiflux: #ffa9dd;
   /* Placeholder pictures of custom artifact sets */
   --set-ember: #b8452f;
   --set-tide: #2c6fb3;
