@@ -101,6 +101,8 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`scripts/gear/`**: updater for Genshin's artifact sets and ZZZ's disc sets, both games' characters and their pictures, and Genshin's announced characters for the next patch (`announced.ts`), and the color of each character's buttons (`color.ts`), run daily by GitHub (`gear.yml`) or by hand: `node scripts/gear/update.ts`. `frame.ts`: what every game shares · `genshin.ts`, `genshin-parse.ts`: Genshin's wiki · `zzz.ts`, `zzz-parse.ts`: ZZZ's, and the sets the game recommends. Add a game's name to update only that one.
 
+**`scripts/sources/`**: checks daily whether Nanoka (data from the games' files) still works, and opens a GitHub issue after a week without it (`sources.yml`). Another site we come to depend on gets added here.
+
 **`scripts/dev/busy.ts`**: checks whether a game or other demanding app is open; `npm test` then runs fewer tests at once. `FULL_TESTS=1` turns that off. Windows only, never on GitHub.
 
 **`scripts/art/`**: downloads official banner art and saves small copies in `src/assets/banners/`, shown by `src/games/bannerart.ts`. New banners of Genshin, HSR, ZZZ, Endfield and Arknights get theirs from the daily banner job. For others, or to pick another picture: `banner-art.json`, then `python scripts/art/banner-art.py`. A banner without art gets a plain card. `overview-art.py` does the Overview's cards, by hand only. `agent-art.py` makes the art at the top of ZZZ's agent pages and its colors, daily for new agents (`gear.yml`), from the face positions in `agent-art.json`; `findface.py` finds those of new ones; `agent-tiles.py` cuts ZZZ's square portraits closer, daily for new agents ([docs/CHARACTER-ART.md](docs/CHARACTER-ART.md)).

@@ -1,0 +1,68 @@
+name: Check our sources
+
+# Once a day: does Nanoka still work (scripts/sources/check.ts)? After a week without it, opens a GitHub issue, assigned to
+# the owner so they get a notification. The issue closes by itself when the site is back.
+on:
+  schedule:
+    - cron: '41 12 * * *'
+  workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test alert
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sources
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      TITLE: Nanoka looks gone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - if: ${{ !inputs.test_alert }}
+        uses: actions/cache/restore@v4
+        with:
+          path: tmp/sources/nanoka-last-good.txt
+          key: nanoka-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: nanoka-
+      - if: ${{ !inputs.test_alert }}
+        run: node scripts/sources/check.ts
+      # A new one every day: what isn't used for a week is deleted.
+      - if: ${{ !inputs.test_alert }}
+        uses: actions/cache/save@v4
+        with:
+          path: tmp/sources/nanoka-last-good.txt
+          key: nanoka-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: ${{ !inputs.test_alert }}
+        name: Open or close the issue
+        run: |
+          number=$(gh issue list --state open --limit 100 --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ ! -s tmp/sources/gone.md ]; then
+            if [ -n "$number" ] && [ "$(cat tmp/sources/nanoka-last-good.txt)" = "$(date -u +%F)" ]; then gh issue close "$number" --comment "Nanoka works again."; fi
+          elif [ -z "$number" ]; then
+            # Closed by hand since it stopped working: seen.
+            since=$(cat tmp/sources/nanoka-last-good.txt)
+            seen=$(gh issue list --state closed --limit 100 --json title,createdAt --jq "map(select(.title == \"$TITLE\" and .createdAt > \"$since\")) | length")
+            if [ "$seen" = 0 ]; then gh issue create --title "$TITLE" --assignee "$OWNER" --body-file tmp/sources/gone.md; fi
+          fi
+      - if: ${{ inputs.test_alert }}
+        name: Send a test alert
+        run: |
+          node scripts/sources/check.ts --pretend-gone
+          url=$(gh issue create --title "Test: $TITLE" --assignee "$OWNER" --body-file tmp/sources/gone.md)
+          echo "$url"
+          gh issue close "$url" --comment "Only a test."
