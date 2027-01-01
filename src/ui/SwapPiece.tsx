@@ -9,7 +9,7 @@ import type { GearState, SeenPiece } from './gearReader'
 import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
-import { pieceName, pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage } from './gearText'
+import { pieceName, pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage, pieceRow, theSlot } from './gearText'
 import type { GearScreen } from './useGearScreen'
 import { useUnknownPiece } from './useUnknownPiece'
 
@@ -40,28 +40,30 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
     if (s.kind === 'answered') unknown.clear()
     const problem = readingProblem(game.cfg, s)
     if (!problem) return
+    setChosen(null)
     sounds.problem()
     setMessage(problem)
   })
   const onDetails = useEffectEvent((p: SeenPiece) => {
     if (!p.details?.final) return
-    if (unknown.take(p)) return
+    if (unknown.take(p)) return setChosen(null)
     const read = pieceRead(p)
     const problem: GearMessage | null =
       'problem' in read
         ? read.problem
         : read.piece.slot !== slot
-          ? { title: 'Another slot', text: `This is a ${label(read.piece.slot)}. Go to the ${label(slot)}.`, look: 'warn' }
+          ? { title: 'Another slot', text: `This is ${theSlot(game.cfg, read.piece.slot, 'a')}. Go to ${theSlot(game.cfg, slot)}.`, look: 'warn' }
           : old && pieceKey(read.piece) === pieceKey(old)
             ? { title: 'The same one', text: 'This one is in the build already. Click the one you want instead.' }
             : null
     if (problem) {
+      setChosen(null)
       if (problem.look) sounds.problem()
       return setMessage(problem)
     }
     if (!('piece' in read)) return
-    // Only on their own piece it's sure whose screen is open.
-    if (p.details.own && similarNames(p.details.wornBy, character) && p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
+    // Only on their own piece it's sure whose screen is open. Where the game doesn't say who wears it, it has to be theirs.
+    if (p.details.own && (game.cfg.wearerHidden || similarNames(p.details.wornBy, character)) && p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
     sounds.next()
     setChosen(read.piece)
     setMessage({ title: '✓ Read', text: 'Press “Use this one” on the page, or click another one.', look: 'match' })
@@ -110,7 +112,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
         <details className="swap-saved" open={!canShareScreen()}>
           <summary>Pick one you already saved ({saved.length})</summary>
           {saved.length > 5 && <input type="search" className="swap-search" value={text} placeholder={`Search by set, ${game.cfg.words.character} or build`} aria-label={`Search by set, ${game.cfg.words.character} or build`} onChange={(e) => setText(e.target.value)} />}
-          <div className="piece-row" style={slotColumns(game.cfg)}>
+          <div className={pieceRow(game.cfg)} style={slotColumns(game.cfg)}>
             {shown.map((p) => (
               <PieceBox
                 key={p.id}

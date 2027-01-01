@@ -30,6 +30,14 @@
   --el-anemo: #66dcb4;
   --el-geo: #f0bb4a;
   --el-dendro: #a3d13f;
+  /* ZZZ's attributes. */
+  --el-physical: #f2bf3b;
+  --el-fire: #ff6a3d;
+  --el-ice: #5fdcec;
+  --el-electric: #4ba3ff;
+  --el-ether: #f0649b;
+  --el-wind: #8fb4ff;
+  --el-lumiflux: #f7aee0;
   /* Placeholder pictures of custom artifact sets */
   --set-ember: #b8452f;
   --set-tide: #2c6fb3;
@@ -1136,7 +1144,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
   .float-slots li:has(.subs) .set-icon { --size: min(calc(70cqw / var(--gear-slots)), 100cqh - 12.5 * var(--text)); }
   .float-slots .subs { display: grid; margin-top: 0.3em; text-align: left; font-variant-numeric: tabular-nums; }
 }
-.gear-status .recruit-actions { margin-top: 0.7rem; }
+.gear-status .recruit-actions { margin: 0.5rem 0 0; }
 .loadout-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.7rem; margin: 0 0 1rem; }
 .loadout-form label { flex: 0 1 20rem; }
 
@@ -1400,6 +1408,11 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box:is(button):hover, .piece-box:is(button):focus-visible { border-color: var(--accent); }
 .piece-box .art { position: relative; flex: 0 0 82px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .set-icon { object-fit: contain; }
+.set-icon.disc { border-radius: 50%; } /* some pictures have a faint square behind them */
+.slot-number circle { fill: none; stroke: currentColor; stroke-width: 4; }
+.slot-number text { font-size: 34px; font-weight: 700; fill: currentColor; }
+.piece-box.empty .slot-number { width: 34px; opacity: 0.6; }
+.piece-number { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 20px; height: 20px; font-size: 0.75rem; font-weight: 700; line-height: 1; color: var(--gear-text); background: color-mix(in srgb, var(--bg) 72%, transparent); border-radius: 50%; }
 /* A set the player added: its slot's icon on a tile, with a color and a pattern per style. `.set-icon` twice, to win over the places that size it. */
 .set-icon.set-icon.custom { box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--pattern), var(--tile); }
 .piece-card .set.muted { color: var(--muted); }
@@ -1470,10 +1483,20 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 @container page (max-width: 500px) or ((min-width: 800.1px) and (max-width: 920px)) {
   .has-switch:has(.wearer:nth-child(2)) .piece-switch { top: 1.35rem; }
 }
+/* Six slots: the same at every width where they're in one row. */
+@container page (min-width: 500.1px) {
+  .many-slots .piece-box:not(.empty) { flex-direction: column; }
+  .many-slots .piece-box .art { flex: 0 0 84px; }
+  .many-slots .tagged-piece > .wearers { left: auto; right: -3px; translate: none; }
+  .many-slots .tagged-piece .swap-mark { right: auto; left: 28px; }
+  .many-slots .piece-box .subs { flex: 1; justify-content: center; padding: 0.35rem 0.2rem; }
+}
 @container page (max-width: 500px) { .piece-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
 
 .piece-box .subs small, .piece-card li small { color: var(--muted); font-size: 0.8em; }
 .good-stat { color: var(--gear-stars); }
+/* "+2", the way ZZZ shows upgrades. */
+:is(.piece-box .subs, .piece-card li, .float-slots .subs) .piece-upgrades { padding: 0 0.35em; color: var(--bg); background: var(--gear-stars); border-radius: 0.7em; font-size: 0.75em; font-weight: 700; line-height: 1.35; }
 .remove-character { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem 1.5rem; margin-top: 2.5rem; font-size: 0.85rem; }
 .remove-character .link { color: var(--muted); }
 .piece-pop { position: fixed; z-index: 20; pointer-events: none; }

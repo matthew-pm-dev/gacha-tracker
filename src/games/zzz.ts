@@ -1,10 +1,12 @@
 import { zzzEvents } from './events/zzz'
+import { zzzGear } from './gear/zzz'
 import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 export const zzz: GameConfig = {
   id: 'zzz',
   name: 'Zenless Zone Zero',
+  gear: zzzGear,
   shortName: 'ZZZ',
   available: true,
   primaryCurrency: 'polychrome',

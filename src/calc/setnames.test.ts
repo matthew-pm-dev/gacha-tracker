@@ -59,6 +59,15 @@ it('puts the newest of two sets first, whichever slots they are in', () => {
   expect(name('Newer One', 'Newer One', 'Mine', 'Mine')).toBe('Mine + Newer')
 })
 
+it('says which one has four pieces when there is another bonus', () => {
+  const sets = [set('Older One', { short: 'Older', released: '2021-01-01' }), set('Newer One', { short: 'Newer', released: '2026-01-01' }), set('Third One', { short: 'Third', released: '2023-01-01' })]
+  const name = (...p: string[]) => suggestBuildName(sets, pieces(...p.map((x) => `${x} One`)), [])
+  expect(name('Newer', 'Older', 'Older', 'Newer', 'Older', 'Older')).toBe('4pc Older + Newer')
+  expect(name('Newer', 'Older', 'Older', 'Newer', 'Third', 'Third')).toBe('Newer + Third + Older')
+  expect(name('Newer', 'Newer', 'Newer', 'Newer', 'Third', 'Older')).toBe('Newer')
+  expect(name('Newer', 'Newer', 'Newer', 'Older', 'Older', 'Older')).toBe('Newer + Older')
+})
+
 it('never suggests a name that is taken', () => {
   const four = pieces(...Array<string>(4).fill('Noblesse Oblige'))
   expect(suggestBuildName(real, four, ['Main'])).toBe('Noblesse')

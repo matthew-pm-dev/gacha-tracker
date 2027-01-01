@@ -42,6 +42,13 @@ it.each([1, 0.75, 1.5])('finds the bars under a short and a long name, at size %
   expect(findBars(drawn(109, scale, { substats: 3 }), scale)).not.toBeNull()
 })
 
+it.each([1, 0.75])("finds an A disc with two substats by its pink letter, and isn't as quick with others, at size %s", (scale) => {
+  const picture = drawn(109, scale, { substats: 2 })
+  expect(findBars(picture, scale)).toBeNull()
+  for (let r = Math.round(90 * scale); r < 128 * scale; r++) for (let c = Math.round(14 * scale); c < 54 * scale; c++) picture.data.set(c % 3 ? [235, 100, 210] : [255, 240, 255], (r * picture.width + c) * 4)
+  expect(zzzPanel.find(picture, scale)?.rarity).toBe(3)
+})
+
 it('waits until a disc has faded in', () => {
   expect(findBars(drawn(109, 1, { bar: 12, text: 210 }), 1)).toBeNull()
   expect(findBars(drawn(109, 1, { bar: 1, text: 205 }), 1)).toBeNull()

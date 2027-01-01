@@ -46,7 +46,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     const [builds, gear, roster, teams, view, customSets, betaMode, advanced] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode'), getGlobalSetting('advanced')])
     return { builds, gear, roster, teams: inColumns(teams), view, customSets, betaMode, advanced }
   }, [gameId])
-  const advanced = !!saved?.advanced
+  const advanced = !!saved?.advanced && !cfg.noAdvanced
   const [editSets, setEditSets] = useState(false)
   const [editBeta, setEditBeta] = useState(false)
   const customSets = saved?.customSets
@@ -93,7 +93,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     }
     const hidden = saved.builds.filter((b) => nameOf(b.character) === character && !builds.some((l) => l.id === b.id))
     const theirs = team ? [] : teams.filter((t) => canOpen(game, t) && t.members.includes(character))
-    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} find={(name) => find(name, team?.elements?.[name])} play={team && { team, onAttach: (build) => void updateGameSetting(gameId, 'teams', (all) => toggleTeamBuild(all, team.id, build)) }} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} onQuiet={(quiet) => void updateGameSetting(gameId, 'teams', (all) => all.map((t) => (t.id === team.id ? { ...t, quiet } : t)))} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : 'All characters'} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
+    return <CharacterBuilds key={character} game={game} known={rows.get(character)} hidden={hidden} onElement={pickElement} character={who} find={(name) => find(name, team?.elements?.[name])} play={team && { team, onAttach: (build) => void updateGameSetting(gameId, 'teams', (all) => toggleTeamBuild(all, team.id, build)) }} builds={builds} gear={data.gear} screen={screen} team={team && <TeamBar game={game} team={team} current={character} find={find} onOpen={(name) => open(name, { team: team.id })} onQuiet={(quiet) => void updateGameSetting(gameId, 'teams', (all) => all.map((t) => (t.id === team.id ? { ...t, quiet } : t)))} />} teamLinks={theirs.length > 0 && <TeamLinks game={game} teams={theirs} current={character} find={find} onOpen={(id) => open(character, { team: id })} />} backTo={team ? 'All teams' : `All ${cfg.words.characters}`} onBack={() => void setGameSetting(gameId, 'loadoutsView', team ? 'teams' : 'characters').then(() => open())} />
   }
   const names = [...new Set([...rows.keys(), ...builds.map((b) => b.character)])]
   const roster = names.map((name) => {

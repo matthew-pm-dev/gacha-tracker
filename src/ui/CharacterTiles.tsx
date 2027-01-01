@@ -44,7 +44,7 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
     <button type="button" className="character-tile" style={elementStyle(c)} aria-pressed={picked} disabled={disabled} onClick={onClick}>
       <span className="picture">
         <Portrait game={game} character={c} />
-        {c.element && <img className="element" src={gearArt(game.gameId, 'icons', c.element)} alt={c.element} />}
+        {c.element && <img className="element" src={gearArt(game.gameId, 'icons', c.special ?? c.element)} alt={c.special ?? c.element} />}
         {c.upcoming && <span className="upcoming-tag">Upcoming</span>}
       </span>
       <b>{c.name}</b>

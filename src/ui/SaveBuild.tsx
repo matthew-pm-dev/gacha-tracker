@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { characterFor, pieceKey, type PieceFacts } from '../calc/loadouts'
 import { suggestBuildName } from '../calc/setnames'
-import { accept, addSeen, askAbout, type Saving } from '../calc/savebuild'
+import { accept, addSeen, askAbout, clearSlot, offer, type Saving } from '../calc/savebuild'
 import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
 import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
-import { pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage } from './gearText'
+import { pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage, pieceRow, theSlot } from './gearText'
 import { EmptySlot, FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import type { GearScreen } from './useGearScreen'
@@ -45,7 +45,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
     return !!edit && !!now && (!old || pieceKey(old) !== pieceKey(now))
   }
   const changed = edit && (cfg.slots.some((s) => isChanged(s.id)) || name.trim() !== edit.name)
-  const { asked } = saving
+  const { asked, offered } = saving
   const old = asked && saving.slots[asked.slot]?.piece
   const answer = (use: boolean) => {
     if (!asked) return
@@ -58,30 +58,58 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
     </button>
   )
 
+  /** The piece a slot opened with: the game selected it, the player didn't click it. */
+  const opened = useRef<{ slot: string | null; n?: number }>({ slot: null })
+  /** What can't be saved takes the place of what was clicked before it. */
+  const notThis = (p: SeenPiece) => {
+    const slot = p.details?.piece?.slot ?? p.slot
+    setSaving(!edit && slot && p.n !== opened.current.n ? clearSlot(saving, slot) : { ...saving, asked: undefined, offered: undefined })
+  }
+  const addIt = offered && (
+    <button
+      type="button"
+      className="primary"
+      onClick={() => {
+        setSaving(accept(saving))
+        setMessage({ title: `✓ ${label(offered.slot)}`, text: 'Go on to another slot, or save the build.', look: 'match', short: '' })
+      }}
+    >
+      Add this one
+    </button>
+  )
+
   const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
-    if (s.kind === 'answered') unknown.clear()
+    if (s.kind === 'nothing') opened.current = { slot: null }
+    if (s.kind !== 'answered') return
+    unknown.clear()
+    const { slot, n } = s.piece
+    if (!slot || slot !== opened.current.slot) opened.current = { slot, n }
     const problem = readingProblem(cfg, s)
     if (!problem) return
-    setSaving({ ...saving, asked: undefined })
+    notThis(s.piece)
     sounds.problem()
     setMessage(problem)
   })
   const onDetails = useEffectEvent((p: SeenPiece) => {
     if (!p.details?.final) return
-    if (unknown.take(p)) return setSaving({ ...saving, asked: undefined })
+    if (unknown.take(p)) return notThis(p)
     const read = pieceRead(p)
     if ('problem' in read) {
-      setSaving({ ...saving, asked: undefined })
+      notThis(p)
       sounds.problem()
       return setMessage(read.problem)
     }
-    const { wornBy, own } = p.details
+    const { wornBy, own, slotEmpty } = p.details
     const { piece } = read
     // The list's spelling, if it's someone in it.
-    const now = (edit ? askAbout : addSeen)(saving, { piece, wornBy: wornBy && (characterFor(game.characters, wornBy)?.name ?? wornBy), own: !!own })
+    const now = (edit ? askAbout : slotEmpty && p.n === opened.current.n ? offer : addSeen)(saving, { piece, wornBy: wornBy && (characterFor(game.characters, wornBy)?.name ?? wornBy), own: !!own })
     setSaving(now)
     if (now.onScreen && p.recommended) void learnRecommended(game.gameId, character, p.recommended, game.element)
+    if (now.offered) {
+      sounds.problem()
+      return setMessage({ title: `${label(piece.slot)} is empty`, text: `Nothing was added. Click the ${cfg.words.piece} you want, or go on to another slot.`, look: 'warn', short: 'Nothing was added.' })
+    }
     const wearer = (now.asked?.pick ?? now.slots[piece.slot]!).wearer
     const note = wearer ? `${wearer} is wearing this one. ` : ''
     if (edit) {
@@ -90,13 +118,13 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
       return setMessage(
         now.asked
           ? { title: `${has ? 'Replace' : 'Add'} ${label(piece.slot)}?`, text: `${note}${has ? 'This would take the place of the one in the build.' : 'This slot is empty.'} To leave it as it is, just click another one.`, look: 'miss', short: note }
-          : { title: 'Already in the build', text: `This is the build's ${label(piece.slot)}. Click the one you want instead.`, short: `It's the build's ${label(piece.slot)}.` },
+          : { title: 'Already in the build', text: `This one is in the build already, as ${theSlot(cfg, piece.slot)}. Click the one you want instead.`, short: 'This one is in the build already.' },
       )
     }
     const left = cfg.slots.filter((s) => !now.slots[s.id])
     if (left.length || complete) sounds.next()
     else sounds.found()
-    setMessage({ title: `✓ ${label(piece.slot)}`, text: `${note}${left.length ? `Click another one to change it, or go on to ${left.length > 1 ? 'another slot' : `the ${left[0].label}`}.` : 'All slots are filled. Click another one to change it, or save the build.'}`, look: 'match', short: `${note}${left.length ? '' : 'All slots are filled. Save it on the page.'}` })
+    setMessage({ title: `✓ ${label(piece.slot)}`, text: `${note}${left.length ? `Click another one to change it, or go on to ${left.length > 1 ? 'another slot' : theSlot(cfg, left[0].id)}.` : 'All slots are filled. Click another one to change it, or save the build.'}`, look: 'match', short: `${note}${left.length ? '' : 'All slots are filled. Save it on the page.'}` })
   })
   useEffect(() => work({ kind: 'keep' }, { onState: (s) => onState(s), onDetails: (p) => onDetails(p) }), [work])
   useEffect(() => {
@@ -114,12 +142,14 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
         floatButton={
           <>
             {useIt}
+            {addIt}
             <AddUnknown pieces={unknown} place="overlay" />
           </>
         }
         floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />}
       >
         <AddUnknown pieces={unknown} place="page" />
+        {addIt && <div className="recruit-actions">{addIt}</div>}
         {asked && (
           <div className="recruit-actions">
             {useIt}
@@ -143,7 +173,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
         </div>
       )}
       <div className="build">
-        <div className="piece-row" style={slotColumns(cfg)}>
+        <div className={pieceRow(cfg)} style={slotColumns(cfg)}>
           {cfg.slots.map(({ id: slot, label }) => {
             const pick = saving.slots[slot]
             const open = slot === saving.open
@@ -157,7 +187,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
                     {label}
                   </EmptySlot>
                 )}
-                <small className="slot-note">{pick?.wearer ? `Worn by ${pick.wearer}` : pick?.wearer === '' ? 'Not worn' : ''}</small>
+                <small className="slot-note">{pick?.wearer ? `Worn by ${pick.wearer}` : pick?.wearer === '' ? (cfg.wearerHidden ? 'Not equipped' : 'Not worn') : ''}</small>
                 {isChanged(slot) && (
                   <button type="button" className="link put-back" onClick={() => setSaving({ ...saving, slots: { ...saving.slots, [slot]: before(slot) && { piece: before(slot)! } } })}>
                     {before(slot) ? 'Put the old one back' : 'Take it out'}

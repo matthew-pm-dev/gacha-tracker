@@ -23,22 +23,28 @@ export interface FilterPlan {
   sets: { set: string; slots: string[] }[]
   /** Single pieces of other sets, which come last. */
   off: { set: string; slot: string }[]
+  /** No filter needed: the game lists these sets first by itself. Then single pieces of them are in `sets` too. */
+  listedFirst: boolean
 }
 
-/** What to filter for in the game to find a build's pieces. Changing the filter takes longer than a few more pieces in the list. */
-export function filterPlan(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[]): FilterPlan {
+/** What to filter for in the game to find a build's pieces. Changing the filter takes longer than a few more pieces in the list. `first`: the sets the game lists first for this character. */
+export function filterPlan(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], first: string[] = []): FilterPlan {
   const at = (slot: string) => cfg.slots.findIndex((s) => s.id === slot)
   const slotsOf = (set: string) => pieces.filter((p) => p.set === set).map((p) => p.slot).sort((a, b) => at(a) - at(b))
   const all = setCounts(pieces).map(([set]) => ({ set, slots: slotsOf(set) }))
+  const several = all.filter((s) => s.slots.length > 1)
+  const listedFirst = several.length > 0 && several.every((s) => first.includes(s.set))
+  const main = (s: (typeof all)[number]) => s.slots.length > 1 || (listedFirst && first.includes(s.set))
   return {
-    sets: all.filter((s) => s.slots.length > 1).sort((a, b) => b.slots.length - a.slots.length || at(a.slots[0]) - at(b.slots[0])),
-    off: all.filter((s) => s.slots.length === 1).map((s) => ({ set: s.set, slot: s.slots[0] })).sort((a, b) => at(a.slot) - at(b.slot)),
+    listedFirst,
+    sets: all.filter(main).sort((a, b) => b.slots.length - a.slots.length || at(a.slots[0]) - at(b.slots[0])),
+    off: all.filter((s) => !main(s)).map((s) => ({ set: s.set, slot: s.slots[0] })).sort((a, b) => at(a.slot) - at(b.slot)),
   }
 }
 
 /** The slots in the order to go through them: first what the filter is set for, then the single pieces. */
-export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[]): string[] {
-  const { sets, off } = filterPlan(cfg, pieces)
+export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], first?: string[]): string[] {
+  const { sets, off } = filterPlan(cfg, pieces, first)
   const main = new Set(sets.flatMap((s) => s.slots))
   return [...cfg.slots.map((s) => s.id).filter((s) => main.has(s)), ...off.map((o) => o.slot)]
 }
@@ -47,9 +53,9 @@ export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slo
  * The slots worth going to next, in any order: players start with whichever is in front in the game. Only the single
  * pieces wait for the rest, because the filter has to change for them.
  */
-export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], done: (slot: string) => boolean): string[] {
-  const { off } = filterPlan(cfg, pieces)
-  const left = equipOrder(cfg, pieces).filter((s) => !done(s))
+export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], done: (slot: string) => boolean, first?: string[]): string[] {
+  const { off } = filterPlan(cfg, pieces, first)
+  const left = equipOrder(cfg, pieces, first).filter((s) => !done(s))
   const filtered = left.filter((s) => !off.some((o) => o.slot === s))
   return filtered.length ? filtered : left
 }
@@ -105,7 +111,7 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
   const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
   const text = plain(f.text.trim())
   const any = (wanted: string[] | undefined, is: string | undefined) => !wanted?.length || (!!is && wanted.includes(is))
-  return list.filter((c) => plain(c.name).includes(text) && any(f.elements, c.element) && any(f.weapons, c.weapon))
+  return list.filter((c) => [c.name, c.short ?? ''].some((n) => plain(n).includes(text)) && any(f.elements, c.element) && any(f.weapons, c.weapon))
 }
 
 /** Everyone the player can choose from: characters who aren't out only when they want to see them. */

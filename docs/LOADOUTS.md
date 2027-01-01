@@ -21,7 +21,7 @@ Check the terms of each game before adding it.
   - 4+1: filter for the big set. 2+2: filter for both at once, and each slot says which set to look for. Changing the filter takes longer than a few more pieces.
   - Off pieces come last, with their own icon: turn the filter off and click only pieces that look like it (usually faster), or filter for the set.
 - A filter for the main stat isn't suggested: the game sorts good ones to the top. The list of slots does show the main stat of the sands, goblet and circlet,
-  for players who want to filter further anyway. Keep it there as information, away from "Start by filtering for".
+  for players who want to filter further anyway. Keep it there as information, away from "Filter for these sets".
 - **Overlay** (`src/lib/floating.ts`, `FloatSlots`): a small window over the game with the message and all slots, for playing on one monitor. Works with the
   game in borderless (tried 2026-12-29); true fullscreen isn't supported. Nothing to click in it: that would take the player out of the game. It stays from one
   build to the next.
@@ -38,6 +38,10 @@ Check the terms of each game before adding it.
   "Equip" when the slot is empty). The name at the bottom is only whoever wears the piece: the game never shows whose screen it is.
 - **Never ask or refuse because of who wears a piece.** Collecting pieces for a second build without putting them on is normal. Whatever is clicked goes into its
   slot, the last one clicked counts, and there's only a small "Worn by …". Warnings must not get in the way.
+- **An empty slot isn't filled by itself.** The game selects the first piece of its list when an empty slot is opened, without a click. The button says so ("Equip"), so that piece is only offered ("Add this one", `offer`).
+  Any other piece clicked there goes in as usual, and so does the first one once it's put on.
+- **A piece that can't be saved clears its slot** (not maxed, too low a rarity, or not readable; `clearSlot`): keeping the one clicked before it would save something else than what's selected. Not while editing, where nothing changes without a confirmation.
+- **Help texts are for players who know the game.** Say what to do, not why, and don't explain what they can see in the game. Beginners don't use loadouts.
 - Only fully leveled pieces: 5★ +20 and 4★ +16. No weapons.
 - A rerolled piece is another piece. When one can't be found, the player swaps that slot of the build.
 - Pieces are kept once and shared between builds. Replacing one offers to change the other builds that have it.
@@ -101,7 +105,7 @@ Check the terms of each game before adding it.
   Nothing moves from one message to the next: the message box and the artifacts have room for their longest text from the start. Keep it that way.
 - **Picking a saved piece** when swapping is a folded list, by set and main stat. It isn't advice, and shouldn't look like it (see "Later").
 - **Duplicate** asks for the name first, filled in as "Main (1)" and selected. Cancelling makes no duplicate.
-- **A new build's name** is suggested from its sets (`suggestBuildName` in `src/calc/setnames.ts`): "Noblesse" for a 4-piece, "Emblem + Noblesse" for two pairs (the newest set first), "Main" or "Build 2" without a set bonus. It follows the artifacts until the player types a name, and is selected once all slots are filled.
+- **A new build's name** is suggested from its sets (`suggestBuildName` in `src/calc/setnames.ts`): "Noblesse" for a 4-piece, "Emblem + Noblesse" for two pairs (the newest set first), "4pc Moonlight + Woodpecker" when one of several has four (only possible with six slots), "Main" or "Build 2" without a set bonus. It follows the artifacts until the player types a name, and is selected once all slots are filled.
   A name the character already has gets a number ("Noblesse 2"). Editing a build never changes its name.
 - **Short names of sets** are `short` in `genshin-sets.json`, picked by hand for all sets out by 2026-12-31 (approved by the user). The updater guesses them for new sets (`shortSetName`), never changes one that's there, and opens a GitHub issue with what it picked, marked if it's ambiguous.
   The guess: up to the possessive (Silken Moon), or up to "of" and the like (Crimson Witch), or the first word (Noblesse). If that's a vague word, short or also used in another set's or piece's name, then what comes after the "of" (Paradise Lost) or two words (Golden Troupe). It gives the approved name for 46 of 58; the rest is usable, but not what players say (Petra, Clam), which no rule can know. Sets the player adds are guessed the same way.

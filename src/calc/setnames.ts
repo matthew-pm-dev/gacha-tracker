@@ -50,7 +50,8 @@ export function withShortNames(sets: GearSet[], before: GearSet[]): { sets: Gear
 }
 
 /**
- * The name to suggest for a new build: its set, or both with two bonuses, the newest first (the player's own sets count as newest). Without a set bonus "Main", then "Build 2".
+ * The name to suggest for a new build: its set, or all with a bonus, the newest first (the player's own sets count as newest). Next to another
+ * bonus, a set with four comes first and says so: "4pc Moonlight + Woodpecker". Without a set bonus "Main", then "Build 2".
  * Never one of `taken`, the character's other builds: those get a number. Sets the player added have no short name, so it's guessed.
  */
 export function suggestBuildName(sets: GearSet[], pieces: { set: string }[], taken: string[]): string {
@@ -59,9 +60,9 @@ export function suggestBuildName(sets: GearSet[], pieces: { set: string }[], tak
   const released = (s: GearSet) => s.released ?? '9999'
   const name = [...counts]
     .filter(([, count]) => count >= 2)
-    .map(([set]) => sets.find((s) => s.name === set) ?? { name: set, pieces: {} })
-    .sort((a, b) => released(b).localeCompare(released(a)) || a.name.localeCompare(b.name, 'en'))
-    .map((s) => s.short ?? shortSetName(s.name, sets).short)
+    .map(([set, count]) => ({ four: count >= 4, set: sets.find((s) => s.name === set) ?? { name: set, pieces: {} } }))
+    .sort((a, b) => Number(b.four) - Number(a.four) || released(b.set).localeCompare(released(a.set)) || a.set.name.localeCompare(b.set.name, 'en'))
+    .map(({ four, set }, _, all) => (four && all.length > 1 ? '4pc ' : '') + (set.short ?? shortSetName(set.name, sets).short))
     .join(' + ')
   const used = new Set(taken.map((t) => t.trim().toLowerCase()))
   const free = (base: string, from: number) => {

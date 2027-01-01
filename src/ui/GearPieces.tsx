@@ -30,6 +30,12 @@ function stats({ cfg, recommended }: GearGame, p: PieceFacts) {
 
 const rolls = (n?: number) => n && <small title={`${n} ${n === 1 ? 'roll' : 'rolls'}`}>({n})</small>
 
+/** The same on a single piece, as its game writes it. ZZZ has "+2" and leaves out the first roll. */
+function PieceRolls({ game, n }: { game: GearGame; n?: number }) {
+  if (!game.cfg.upgradesShown) return rolls(n)
+  return n && n > 1 ? <small className="piece-upgrades" title={`Upgraded ${n === 2 ? 'once' : `${n - 1} times`}`}>+{n - 1}</small> : null
+}
+
 /** A piece as text, for lists: its slot, main stat and substats. */
 export function StatLine({ game, piece }: { game: GearGame; piece: PieceFacts }) {
   const { main, subs } = stats(game, piece)
@@ -76,9 +82,23 @@ export function GoodSubstats({ game, pieces }: { game: GearGame; pieces: PieceFa
   )
 }
 
+/** A slot's own picture, or its number in a ring where the game only has numbers. */
+function SlotIcon({ game, slot, className }: { game: GearGame; slot: string; className?: string }) {
+  const src = gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')
+  if (src || !game.cfg.numbered) return <img className={className} src={src} alt="" loading="lazy" />
+  return (
+    <svg className={className ? `${className} slot-number` : 'slot-number'} viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" />
+      <text x="32" y="44" textAnchor="middle">
+        {slot}
+      </text>
+    </svg>
+  )
+}
+
 /** For a set the player added: the slot's own icon on a colored tile. `plain`: without a color. */
 export function PlaceholderIcon({ game, style, slot }: { game: GearGame; style: string; slot: string }) {
-  return <img className={`set-icon custom ${style}`} src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" loading="lazy" />
+  return <SlotIcon game={game} slot={slot} className={`set-icon custom ${style}`} />
 }
 
 /** The icon of one of a set's pieces. Without `slot`, the one the game shows for the set. */
@@ -88,7 +108,7 @@ export function SetIcon({ game, set, slot }: { game: GearGame; set: string; slot
   if (!found || found.style) return <PlaceholderIcon game={game} style={found?.style ?? 'plain'} slot={slot ?? game.cfg.slots[0].id} />
   const { pieces } = found
   const name = slot ? pieces[slot] : game.cfg.slots.map((s) => pieces[s.id]).find((n) => n)
-  return <img className="set-icon" src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
+  return <img className={game.cfg.numbered ? 'set-icon disc' : 'set-icon'} src={name && gearArt(game.gameId, 'pieces', name)} alt="" loading="lazy" />
 }
 
 export interface FloatSlot {
@@ -118,7 +138,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
         const main = game.cfg.mains.find((m) => m.id === (mainId ?? (substats ? piece?.main : undefined)))
         return (
           <li key={slot} className={look} aria-current={look === 'open' ? 'step' : undefined}>
-            {piece ? <SetIcon game={game} set={piece.set} slot={slot} /> : <img className="slot-icon" src={gearArt(game.gameId, 'icons', label)} alt="" />}
+            {piece ? <SetIcon game={game} set={piece.set} slot={slot} /> : <SlotIcon game={game} slot={slot} className="slot-icon" />}
             {wearers && wearers.length > 0 && <Wearers game={game} who={wearers} />}
             {main && (
               <span className="corner">
@@ -143,7 +163,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
               <span className="subs">
                 {stats(game, piece).subs.map((s) => (
                   <span key={s.id} className={s.look}>
-                    <StatIcon game={game} id={s.id} label={s.label} /> {s.value} {rolls(s.rolls)}
+                    <StatIcon game={game} id={s.id} label={s.label} /> {s.value} <PieceRolls game={game} n={s.rolls} />
                   </span>
                 ))}
               </span>
@@ -167,7 +187,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
         <small>{game.cfg.slots.find((s) => s.id === piece.slot)?.label}</small>
         <small className="main-name">{main.label}</small>
         <b className="main-value">{main.value}</b>
-        <span className="stars" aria-label={`${piece.stars} stars`}>
+        <span className="stars" aria-label={game.cfg.numbered ? game.cfg.rarityLabel(piece.stars) : `${piece.stars} stars`}>
           {game.cfg.rarityLabel(piece.stars)}
         </span>
       </div>
@@ -178,12 +198,14 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
             <li key={s.id} className={s.look}>
               <StatIcon game={game} id={s.id} label="" />
               {s.label}
+              {game.cfg.upgradesShown && <PieceRolls game={game} n={s.rolls} />}
               <b>{s.value}</b>
-              {rolls(s.rolls)}
+              {!game.cfg.upgradesShown && <PieceRolls game={game} n={s.rolls} />}
             </li>
           ))}
         </ul>
-        <b className={isKnown(game, piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>
+        {/* Where the pieces have the set's name, it's at the top already. */}
+        {!(game.cfg.numbered && isKnown(game, piece.set)) && <b className={isKnown(game, piece.set) ? 'set' : 'set muted'}>{setName(game, piece.set)}</b>}
         {piece.beta && <span className="beta-tag">Beta</span>}
         {used && used.length > 0 && (
           <div className="used">
@@ -255,6 +277,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag,
     >
       <span className="art">
         <SetIcon game={game} set={piece.set} slot={piece.slot} />
+        {game.cfg.numbered && <span className="piece-number">{piece.slot}</span>}
         <span className="main-stat">
           <StatIcon game={game} id={main.id} label={main.label} />
           {main.value}
@@ -266,7 +289,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag,
           <span key={s.id} className={s.look}>
             <StatIcon game={game} id={s.id} label={s.label} />
             {s.value}
-            {rolls(s.rolls)}
+            <PieceRolls game={game} n={s.rolls} />
           </span>
         ))}
       </span>
@@ -300,7 +323,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag,
 export function EmptySlot({ game, slot, children, onClick }: { game: GearGame; slot: string; children: ReactNode; onClick?: (el: HTMLElement) => void }) {
   const inside = (
     <>
-      <img src={gearArt(game.gameId, 'icons', game.cfg.slots.find((s) => s.id === slot)?.label ?? '')} alt="" />
+      <SlotIcon game={game} slot={slot} />
       <span>{children}</span>
     </>
   )

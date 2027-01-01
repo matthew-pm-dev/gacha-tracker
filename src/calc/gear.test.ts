@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { findStars, panelLines, readSubstat } from '../games/gear/panels/genshin'
-import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, rollCounts, substatTotals, verdict, type Substat } from './gear'
+import { compareLines, fitsTogether, matchButton, matchMain, matchPiece, rollCounts, substatTotals, verdict, type Substat } from './gear'
 import { cutLine, keepDarkest, textReplaced } from './gearscreen'
 
 describe('readSubstat', () => {
@@ -119,8 +119,8 @@ describe('the panel', () => {
 
 describe('who wears a piece', () => {
   it('goes by the words on the button', () => {
-    expect(['Remove', 'Rernove', 'Switch', 'Equip', '', 'Rem'].map((t) => matchOwn(cfg, t))).toEqual([true, null, false, false, null, null])
-    expect([matchOwn(cfg, 'Remove.'), matchOwn(cfg, 'Swltch')]).toEqual([true, false])
+    expect(['Remove', 'Rernove', 'Switch', 'Equip', '', 'Rem'].map((t) => matchButton(cfg, t))).toEqual(['own', null, 'other', 'empty', null, null])
+    expect([matchButton(cfg, 'Remove.'), matchButton(cfg, 'Swltch')]).toEqual(['own', 'other'])
   })
 })
 

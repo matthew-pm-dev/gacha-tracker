@@ -15,7 +15,7 @@ import { Portrait, ProfileArt } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { staysLive } from './betaText'
-import { canUse, capital, elementStyle, isKnown, pieceName, setName, slotColumns, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, capital, elementStyle, isKnown, pieceName, setName, slotColumns, type GearGame, type RosterCharacter, pieceRow, theSlot } from './gearText'
 import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { refuse } from './refuse'
@@ -281,7 +281,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                     </button>
                   </div>
                 </div>
-                <div className="piece-row" style={slotColumns(cfg)}>
+                <div className={pieceRow(cfg)} style={slotColumns(cfg)}>
                   {cfg.slots.map(({ id: slot, label }) => {
                     const piece = pieces[slot]
                     const click = (el: HTMLElement) => (off ? refuse(el, 'Turn on beta mode to change beta builds.') : start({ kind: 'swap', id: b.id, slot }, false))
@@ -340,7 +340,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
       {deleted && (
         <UndoBar change={deleted} ms={10_000} onClose={() => setDeleted(null)}>
           <span>
-            {deleted.slot ? `Removed the ${cfg.slots.find((s) => s.id === deleted.slot)?.label} from` : 'Deleted:'} <b>{deleted.loadout.name}</b>
+            {deleted.slot ? `Removed ${theSlot(cfg, deleted.slot)} from` : 'Deleted:'} <b>{deleted.loadout.name}</b>
           </span>
           <button
             type="button"

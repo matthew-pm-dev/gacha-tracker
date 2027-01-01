@@ -84,7 +84,7 @@ export function GearStatus({ screen, words, message, beta, slots, note, floatBut
             <div className="float-body">{slots}</div>
             <small className={screen.state.kind === 'nothing' ? 'unseen' : undefined}>
               {beta && <span className="beta-tag">Beta</span>}{' '}
-              {screen.state.kind === 'nothing' ? `Can't see ${words.aPiece}'s stats. If one is open, move this window off them.` : `Don't cover the ${words.piece}'s stats or the Equip button, or the app can't read them.`}
+              {screen.state.kind === 'nothing' ? `Can't see ${words.aPiece}'s stats. If one is open, move this window off them.${words.unseen ? ` ${words.unseen}` : ''}` : `Don't cover the ${words.piece}'s stats or the Equip button, or the app can't read them.`}
             </small>
           </div>
           ),

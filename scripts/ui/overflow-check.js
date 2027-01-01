@@ -1,7 +1,7 @@
 // Finds text and buttons that stick out of their box, on every page at many window widths.
 // Run it after layout changes, with realistic data loaded, from the console of the dev server's page:
 //   const { check } = await import('/scripts/ui/overflow-check.js'); await check()
-// Pages inside a tab, like one character's builds: await check(undefined, ['/game/genshin/builds/Amber'])
+// Pages inside a tab, like one character's builds: await check(undefined, ['/game/genshin/loadouts/Amber'])
 // It only looks: nothing is clicked or saved. Takes about a minute.
 
 // Close together: things often only stick out just before the layout changes its number of columns.

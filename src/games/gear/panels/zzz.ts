@@ -24,8 +24,9 @@ const LINE = 42
 /** Where there's never text in a bar: between the longest name and the longest value. The level's bar is shorter. */
 const EMPTY = { from: 357, to: 377 }
 const EMPTY_LEVEL = { from: 296, to: 330 }
-/** Substats that every disc has, also one that isn't leveled. */
+/** Bars that every disc has, also one that isn't leveled: three substats for an S disc, at least one for the others. */
 const SURE = [MAIN, ...SUBSTATS.slice(0, 3)]
+const SURE_BELOW_S = SURE.slice(0, 2)
 const BLACK = 7
 const SHINING = 120
 /** Text that's done fading in. */
@@ -34,6 +35,22 @@ const FULL = 238
 const brightest = ({ data, width }: Picture, x: number, y: number) => {
   const i = (y * width + x) * 4
   return Math.max(data[i], data[i + 1], data[i + 2])
+}
+
+/** The color of the round letter on the left of the level: gold for S, pink for A, blue for B. Its rim shines white. */
+function rankAt({ data, width }: Picture, y: number, scale: number): 'S' | 'below' | null {
+  const count = (from: number, to: number, is: (r: number, g: number, b: number) => boolean) => {
+    let n = 0
+    for (let row = Math.round(y + from * scale); row <= Math.round(y + to * scale); row++)
+      for (let x = Math.round(18 * scale); x < Math.round(50 * scale); x++) {
+        const i = (row * width + x) * 4
+        if (is(data[i], data[i + 1], data[i + 2])) n++
+      }
+    return n
+  }
+  if (count(-15, -15, (r, g, b) => r > 190 && g > 110 && b < 110) > 5 * scale) return 'S'
+  const colored = count(-15, 15, (r, g, b) => b > 130 && (Math.min(r, b) - g > 50 || b - r > 80))
+  return colored > 150 * scale * scale ? 'below' : null
 }
 
 /** The middle of the level's bar. Null when this isn't the panel, or while it's still fading in. `scale`: size compared with FULL_HEIGHT. */
@@ -64,7 +81,7 @@ export function findBars(picture: Picture, scale: number): number | null {
     }
     const [tall, middle] = [y - top, (top + y - 1) / 2]
     // Everything black isn't a row of bars.
-    if (top >= 0 && Math.abs(tall - BAR * scale) <= 5 * scale + 1 && SURE.every((m) => isBar(middle + m * scale)) && !isBar(middle + (MAIN / 2) * scale))
+    if (top >= 0 && Math.abs(tall - BAR * scale) <= 5 * scale + 1 && (rankAt(picture, middle, scale) === 'below' ? SURE_BELOW_S : SURE).every((m) => isBar(middle + m * scale)) && !isBar(middle + (MAIN / 2) * scale))
       return shines(discLines(middle, scale).mainValue) ? middle : null
     top = -1
   }
@@ -158,14 +175,7 @@ export const zzzPanel: GearPanel = {
   find(picture, scale) {
     const y = findBars(picture, scale)
     if (y === null) return null
-    // The round S on the left of the level is gold.
-    let gold = 0
-    const [from, to] = [Math.round(18 * scale), Math.round(50 * scale)]
-    for (let x = from; x < to; x++) {
-      const i = (Math.round(y - 15 * scale) * picture.width + x) * 4
-      if (picture.data[i] > 190 && picture.data[i + 1] > 110 && picture.data[i + 2] < 110) gold++
-    }
-    return { y, rarity: gold > 5 * scale ? 4 : 3 }
+    return { y, rarity: rankAt(picture, y, scale) === 'S' ? 4 : 3 }
   },
   replaced(before, now, { y, scale }) {
     const { title, level, mainValue, substats } = discLines(y, scale)
@@ -190,7 +200,7 @@ export const zzzPanel: GearPanel = {
     }),
   slot: readSlot,
   async level({ at, read }) {
-    const m = /(\d{1,2})\s*\/\s*1[25]\D*$/.exec(await read(discLines(at.y, at.scale).level, 'bright'))
+    const m = /(\d{1,2})\s*\/\s*(?:9|1[25])\D*$/.exec(await read(discLines(at.y, at.scale).level, 'bright'))
     return m && Number(m[1]) <= 15 ? Number(m[1]) : null
   },
   async name(look, sets) {

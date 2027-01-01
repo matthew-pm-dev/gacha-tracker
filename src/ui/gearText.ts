@@ -25,6 +25,15 @@ export const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
 /** As many columns as the game has slots, for the rows of pieces in index.css. */
 export const slotColumns = (cfg: GearConfig) => ({ '--gear-slots': cfg.slots.length }) as CSSProperties
 
+/** For those rows: with many slots, a piece's stats are always below its picture. */
+export const pieceRow = (cfg: GearConfig) => (cfg.slots.length > 5 ? 'piece-row many-slots' : 'piece-row')
+
+/** A slot in the middle of a sentence: "the Goblet of Eonothem", but just "disc 4". */
+export function theSlot(cfg: GearConfig, id: string | null, article = 'the'): string {
+  const label = cfg.slots.find((s) => s.id === id)?.label
+  return label && cfg.numbered ? label.toLowerCase() : `${article} ${label ?? 'slot'}`
+}
+
 /** "1 artifact", "3 artifacts". */
 export const countPieces = ({ words }: GearConfig, n: number) => `${n} ${n === 1 ? words.piece : words.pieces}`
 
@@ -50,6 +59,8 @@ export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (isKnown(g
 
 export function pieceName(game: Pick<GearGame, 'sets' | 'cfg'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
   const set = game.sets.find((s) => s.name === p.set)
+  // With the slot, as the game writes it.
+  if (set && game.cfg.numbered) return `${set.name} [${p.slot}]`
   return set ? (set.pieces[p.slot] ?? set.name) : `Unknown ${game.cfg.words.piece}`
 }
 
@@ -65,7 +76,9 @@ export interface GearMessage {
 export function readingProblem(cfg: GearConfig, s: GearState): GearMessage | null {
   if (s.kind !== 'answered') return null
   if (s.piece.answer === 'gave up')
-    return { title: "Can't read it", text: s.late ? 'It was gone too quickly. Go back to it.' : 'Something may be covering it. Click another piece, then this one again.', look: 'warn' }
+    return { title: "Can't read it", text: s.late ? 'It was gone too quickly. Go back to it.' : `Something may be covering it. Click another ${cfg.words.piece}, then this one again.`, look: 'warn' }
+  if (s.piece.answer === 'not maxed' && cfg.numbered && s.piece.stars && !cfg.maxLevel[s.piece.stars])
+    return { title: `Only ${Object.keys(cfg.maxLevel).map((r) => cfg.rarityLabel(Number(r))).join(' and ')} ${cfg.words.pieces}`, text: `This one is ${cfg.rarityLabel(s.piece.stars)}. Those can't be saved.`, look: 'warn' }
   if (s.piece.answer === 'not maxed') return { title: 'Not maxed', text: `This one is ${cfg.levelLabel(s.piece.level ?? 0)}. Only fully leveled ${cfg.words.pieces} can be saved.`, look: 'warn' }
   return null
 }

@@ -281,9 +281,9 @@ export function SettingsPage() {
           </select>
         </label>
         <p className="muted">
-          Equipping a build then tells you when it takes an artifact you just put on someone else. It never stops you.
-          Artifacts shared inside a team are separate: each team has its own switch for
-          those, above its characters.
+          Equipping a build then tells you when it takes an artifact or disc you just put on someone else. It never stops you.
+          Those shared inside a team are separate: each team has its own switch for
+          them, above its characters.
         </p>
       </div>
 

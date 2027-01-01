@@ -26,7 +26,7 @@ export function useUnknownPiece(game: GearGame, floating: HTMLElement | null, sa
     /** Call it with a piece that was read. True when it's one of these, and everything is said about it. */
     take(p: SeenPiece): boolean {
       setUnknown(null)
-      const found = advanced ? unknownPiece(p) : null
+      const found = advanced && !game.cfg.noAdvanced ? unknownPiece(p) : null
       if (!found) return false
       const place = placeFor(game.sets, found)
       if (place.kind === 'known') return false

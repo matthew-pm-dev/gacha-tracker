@@ -15,7 +15,7 @@ Read only what the task needs.
 - [docs/UTILITIES.md](docs/UTILITIES.md): the Utilities tab and its helpers (Arknights recruitment), reading the game's screen. Read before changing or adding one.
 - [docs/LOADOUTS.md](docs/LOADOUTS.md): Genshin's artifact builds. Read before changing how they're read, saved or found.
 - [docs/LOADOUTS-OTHER-GAMES.md](docs/LOADOUTS-OTHER-GAMES.md): bringing loadouts to another game: what carries over, what doesn't, lessons. Read before adding one.
-- [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): the plan for ZZZ's loadouts, only the Genshin part is done. Read before working on them, or on what the games share.
+- [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): the plan for ZZZ's loadouts, and how far it is. Read before working on them, or on what the games share.
 - [docs/SCREEN-READING.md](docs/SCREEN-READING.md): lessons on reading a game's screen live. Read before building anything that does, like pull autofill.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.

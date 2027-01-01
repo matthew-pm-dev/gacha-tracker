@@ -116,9 +116,9 @@ describe('build details', () => {
     expect(equipOrder(cfg, four)).toEqual(['plume', 'sands', 'goblet', 'circlet', 'flower'])
   })
   it('says what to filter for, all sets of two or more at once', () => {
-    expect(filterPlan(cfg, four)).toEqual({ sets: [{ set: 'Main', slots: ['plume', 'sands', 'goblet', 'circlet'] }], off: [{ set: 'Off', slot: 'flower' }] })
+    expect(filterPlan(cfg, four)).toMatchObject({ sets: [{ set: 'Main', slots: ['plume', 'sands', 'goblet', 'circlet'] }], off: [{ set: 'Off', slot: 'flower' }] })
     const two = [piece('flower', 'A'), piece('plume', 'B'), piece('sands', 'A'), piece('goblet', 'C'), piece('circlet', 'B')]
-    expect(filterPlan(cfg, two)).toEqual({ sets: [{ set: 'A', slots: ['flower', 'sands'] }, { set: 'B', slots: ['plume', 'circlet'] }], off: [{ set: 'C', slot: 'goblet' }] })
+    expect(filterPlan(cfg, two)).toMatchObject({ sets: [{ set: 'A', slots: ['flower', 'sands'] }, { set: 'B', slots: ['plume', 'circlet'] }], off: [{ set: 'C', slot: 'goblet' }] })
     expect(equipOrder(cfg, two)).toEqual(['flower', 'plume', 'sands', 'circlet', 'goblet'])
     expect(equipOrder(cfg, [piece('circlet', 'B'), piece('flower', 'A')])).toEqual(['flower', 'circlet'])
   })

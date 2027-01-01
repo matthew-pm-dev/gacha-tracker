@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { accept, addSeen, askAbout, type PieceSeen, type Saving } from './savebuild'
+import { accept, addSeen, askAbout, clearSlot, offer, type PieceSeen, type Saving } from './savebuild'
 
 const seen = (slot: string, cr: number, wornBy: string, own = false): PieceSeen => ({ piece: { slot, set: 'A', main: 'hp', stars: 5, substats: [{ id: 'cr', value: cr }] }, wornBy, own })
 const run = (name: string | undefined, ...list: PieceSeen[]) => list.reduce<Saving>(addSeen, { slots: {}, name, open: null, onScreen: false })
@@ -42,4 +42,24 @@ it('only changes a build once the player confirms the piece', () => {
   // An empty slot is asked about too, and another piece takes the place of the question.
   expect(askAbout(asked, seen('plume', 3, '')).asked?.slot).toBe('plume')
   expect(askAbout(asked, seen('flower', 3, 'Amber')).asked).toBeUndefined()
+})
+
+it('only offers what the game shows for an empty slot', () => {
+  const before = run('Amber', seen('flower', 3, 'Amber', true))
+  const now = offer(before, seen('plume', 3, ''))
+  expect(now).toMatchObject({ open: 'plume', offered: { slot: 'plume', pick: { wearer: '' } } })
+  expect(now.slots).toEqual(before.slots)
+  expect(accept(now)).toMatchObject({ offered: undefined, slots: { plume: { wearer: '' } } })
+  // The player clicks another one instead.
+  expect(addSeen(now, seen('plume', 5, '')).offered).toBeUndefined()
+  // What was picked for the slot before stays, also when it's the same one.
+  const picked = addSeen(now, seen('plume', 5, ''))
+  expect(offer(picked, seen('plume', 3, ''))).toMatchObject({ offered: undefined, slots: picked.slots })
+  expect(offer(picked, seen('plume', 5, ''))).toMatchObject({ slots: picked.slots })
+})
+
+it('forgets the piece before one that cannot be saved', () => {
+  const s = clearSlot(run('Amber', seen('flower', 3, 'Amber', true), seen('plume', 3, '')), 'plume')
+  expect(s.open).toBe('plume')
+  expect(Object.keys(s.slots).filter((slot) => s.slots[slot])).toEqual(['flower'])
 })

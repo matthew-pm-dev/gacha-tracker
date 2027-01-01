@@ -1,6 +1,6 @@
 # Loadouts for ZZZ: plan
 
-Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). No pages yet.** The lists and pictures come from the daily job (step 5). Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). The pages work in the real game and are on the site since 2027-01-01 (step 6). Next: polish (step 7).** The lists and pictures come from the daily job (step 5). Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
 [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once ZZZ works, move what lasts into those two and delete this file.
 
 ## Goal
@@ -146,16 +146,22 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
 1. ✓ **Safety net.**
 2. ✓ **Look at ZZZ's pictures** and settle what a panel answers.
 3. ✓ **Split the Genshin part.**
-4. ✓ **ZZZ reader test**, on the recording and in the real game. Not seen yet: an A disc, and main stats other than HP, ATK, DEF, ATK%, Anomaly Proficiency, Anomaly Mastery, PEN Ratio and Fire DMG.
+4. ✓ **ZZZ reader test**, on the recording and in the real game. Not seen yet: main stats other than HP, ATK, DEF, ATK%, Anomaly Proficiency, Anomaly Mastery, PEN Ratio and Fire DMG.
 5. ✓ **Lists and pictures**, by the daily job (`scripts/gear/zzz.ts`, `zzz-parse.ts`). One game failing doesn't stop the other: what it had half written is undone, and the run fails at the end.
    - From the wiki: the 32 sets with S discs, the agents, portraits, round icons (`sides`), disc pictures (`pieces`, one per set; a few have a faint square behind them, so show them cut round), and the icons of attributes, specialties and stats. Attribute, specialty and rank are only in the pages' categories.
    - `short` is what the game calls an agent ("Rina"). `special` is an attribute of their own, with its own icon: Frost counts as Ice, Auric Ink as Ether, Honed Edge as Physical, Genesis Flare as Fire. Lumiflux (Remielle) counts as none of them. Pyrois is I-Rank, 5 in the list. An attribute or specialty that isn't known yet: the agent is left out and a GitHub issue says so.
    - `recommended` (`zzz-recommended.json`): the two sets the game lists first for an agent, the one for 4 discs before the one for 2. From the game's data, the first build in `alt_build`. Confirmed in the game with six agents: Remielle, Jane, Ellen, Alice, Astra Yao and Ju Fufu. It seems to stay as it was when the agent came out. `slot4` and `slot2` in the same data are something else, probably newer recommendations: Dawn's Bloom for Ellen, where the game lists Polar Metal, and another answer for 31 of 65 agents. What the game lists after the two isn't known (for Remielle, Wuthering Salon), so a build with any other set gets the filter advice. It comes from Nanoka's live version, and only for agents already on our list; if that can't be read, the list stays as it was.
    - Not yet: art for the top of an agent's page and its colors (polish step), icons for the slots (the game only has numbers), agents who are announced but not out, and when an agent was last improved (Awakened Potential).
-6. **Save, equip, swap, teams, overlay** in ZZZ. Mostly there already; check every page with six slots.
-7. **Polish:** header art, button colors, attribute colors, agents announced for the next patch.
+6. ✓ **Save, equip, swap, teams, overlay** in ZZZ. Built (2027-01-01), and tried in the real game: saving, equipping (4+2, 2+2+2, with and without the filter), swapping, editing, a disc someone else wears, an A disc, empty slots. The recording was played into the page as the shared window: all six discs saved, then found, and the one taken from someone else noticed as equipped.
+   - What's different is in the settings, not in the code: `numbered` (a disc is known by its slot's number: on its picture, "[4]" behind its name, "disc 4" in sentences), `wearerHidden` (the page never says "not worn", only "not equipped"), `noAdvanced` (custom sets and beta mode stay hidden until step 8).
+   - **No filter when it isn't needed:** if all sets with two or more discs are among the two the game lists first, the page only says "Look for these sets", and single discs of those sets are looked for along with them. If even one isn't, it advises filtering for all of them as in Genshin (`filterPlan`, `listedFirst`).
+   - Six discs in a row: stats below the picture at every width, two in a row on phones.
+   - Agents have their full names, as in the Pull tracker; searching also finds the short one ("Rina").
+   - A disc's substats show upgrades as the game does ("+2", `upgradesShown`), without the first roll. The line under a build still counts all rolls, as the game and the community do.
+   - An A disc gets its own message. It can have only two substats, a B disc maybe only one, so the panel is found with fewer bars when the letter isn't gold. While the game asks "Switch?", the overlay says to answer that first.
+7. **Polish:** the Loadouts icon in the sidebar (now Genshin's flower), header art, button colors, attribute colors, agents announced for the next patch.
 8. **Custom sets and beta mode**, with a form for sets whose pieces all share one name.
 
-Steps 3 and 6 end with a try in the real game. ZZZ's tab stays hidden on the live site until step 6 is done.
+Steps 3 and 6 ended with a try in the real game.
 
 HSR should then only need a panel, settings and wiki rules. If it needs changes to the shared part, that part wasn't shared well enough: fix it there.

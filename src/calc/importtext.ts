@@ -13,7 +13,7 @@ export function fileText(file: Pick<BackupFile, 'purchases' | 'banners' | 'loado
   const parts = [
     file.purchases.length ? count(file.purchases.length, 'purchase') : '',
     file.banners.length ? `${count(pulls, 'pull')} on ${count(file.banners.length, 'banner')}` : '',
-    file.loadouts.length ? count(file.loadouts.length, 'artifact build') : '',
+    file.loadouts.length ? count(file.loadouts.length, 'saved build') : '',
   ].filter(Boolean)
   return list(parts) || '0 purchases'
 }
@@ -24,8 +24,8 @@ export function addedText(r: AddResult): string {
     r.added ? count(r.added, 'purchase') : '',
     r.bannersAdded ? `${count(r.bannerPulls, 'pull')} on ${count(r.bannersAdded, 'banner')}` : '',
     r.resultsAdded ? `${count(r.resultsAdded, 'pull result')} on banners you already had` : '',
-    r.buildsAdded ? count(r.buildsAdded, 'artifact build') : '',
+    r.buildsAdded ? count(r.buildsAdded, 'saved build') : '',
   ].filter(Boolean)
-  const skipped = [r.skipped ? count(r.skipped, 'purchase') : '', r.bannersSkipped ? count(r.bannersSkipped, 'banner') : '', r.buildsSkipped ? count(r.buildsSkipped, 'artifact build') : ''].filter(Boolean)
+  const skipped = [r.skipped ? count(r.skipped, 'purchase') : '', r.bannersSkipped ? count(r.bannersSkipped, 'banner') : '', r.buildsSkipped ? count(r.buildsSkipped, 'saved build') : ''].filter(Boolean)
   return `${added.length ? `Added ${list(added)}.` : 'Nothing new to add.'}${skipped.length ? ` Already in the app, so skipped: ${list(skipped)}.` : ''}`
 }

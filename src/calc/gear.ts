@@ -181,11 +181,10 @@ export function verdict(read: Lines, wanted: Substat[]): 'match' | 'miss' | 'uns
 /** The same name, give or take a letter or two read wrong. */
 export const similarNames = (a: string, b: string) => distance(letters(a), letters(b)) <= Math.min(2, Math.floor(Math.min(a.length, b.length) / 3))
 
-/** Whether the character on screen wears the piece, by the button's words. Null when they can't be read. */
-export function matchOwn(cfg: GearConfig, text: string): boolean | null {
+/** What the button says: whether the character on screen wears the piece, or has nothing in that slot. Null when it can't be read. */
+export function matchButton(cfg: GearConfig, text: string): 'own' | 'other' | 'empty' | null {
   const read = letters(text)
-  const says = (word: string) => distance(read, letters(word)) <= 1
-  return says(cfg.wearButton.own) ? true : cfg.wearButton.others.some(says) ? false : null
+  return (['own', 'other', 'empty'] as const).find((k) => distance(read, letters(cfg.wearButton[k])) <= 1) ?? null
 }
 
 /** Which slot the line under the name says. */

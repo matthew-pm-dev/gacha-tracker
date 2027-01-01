@@ -60,7 +60,7 @@ export const genshinGear: GearConfig = {
   maxLevel: { 5: 20, 4: 16 },
   // A 5★ starts with 3 or 4 and gets 5 more, a 4★ starts with 2 or 3 and gets 4 more.
   totalRolls: { 5: [8, 9], 4: [6, 7] },
-  wearButton: { own: 'Remove', others: ['Switch', 'Equip'] },
+  wearButton: { own: 'Remove', other: 'Switch', empty: 'Equip' },
   sets: () => import('./genshin-sets.json').then((m) => (m.default as unknown as GearSet[]).filter((s) => s.name !== HIDDEN)),
   characters: async () => {
     const [out, announced] = await Promise.all([import('./genshin-characters.json'), import('./genshin-announced.json')])

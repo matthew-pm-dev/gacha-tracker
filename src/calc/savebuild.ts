@@ -25,7 +25,11 @@ export interface Saving {
   onScreen: boolean
   /** Changing a build: the piece that was clicked, until the player says to use it. */
   asked?: { slot: string; pick: Picked }
+  /** A new build: the piece the game shows for an empty slot, which nobody clicked. Only added if the player says so. */
+  offered?: { slot: string; pick: Picked }
 }
+
+const samePiece = (a: Picked | undefined, b: PieceFacts) => !!a && pieceKey(a.piece) === pieceKey(b)
 
 /**
  * Puts a piece in its slot, whoever wears it: collecting pieces for a second build without putting them on is normal.
@@ -38,15 +42,30 @@ export function addSeen(s: Saving, { piece, wornBy, own }: PieceSeen): Saving {
 }
 
 /**
+ * Opening an empty slot: the game selects the first piece in its list by itself, so it's only offered. What was picked
+ * for that slot before stays.
+ */
+export function offer(s: Saving, seen: PieceSeen): Saving {
+  const { slot } = seen.piece
+  const now = addSeen(s, seen)
+  return samePiece(s.slots[slot], seen.piece) ? now : { ...now, slots: s.slots, offered: s.slots[slot] ? undefined : { slot, pick: now.slots[slot]! } }
+}
+
+/** A piece that can't be saved was clicked: the one before it isn't selected any more, so it doesn't stay. */
+export const clearSlot = (s: Saving, slot: string): Saving => ({ ...s, open: slot, offered: undefined, slots: { ...s.slots, [slot]: undefined } })
+
+/**
  * The same for a build that's being changed: a piece only goes in once the player confirms it (`accept`). Otherwise
  * whatever is open in the game would replace something. Nothing to ask about the one that's in the build already.
  */
 export function askAbout(s: Saving, seen: PieceSeen): Saving {
   const { slot } = seen.piece
   const now = addSeen(s, seen)
-  const old = s.slots[slot]?.piece
-  return { ...now, slots: s.slots, asked: old && pieceKey(old) === pieceKey(seen.piece) ? undefined : { slot, pick: now.slots[slot]! } }
+  return { ...now, slots: s.slots, asked: samePiece(s.slots[slot], seen.piece) ? undefined : { slot, pick: now.slots[slot]! } }
 }
 
-/** Puts the piece that was asked about in the build. */
-export const accept = (s: Saving): Saving => (s.asked ? { ...s, slots: { ...s.slots, [s.asked.slot]: s.asked.pick }, asked: undefined } : s)
+/** Puts the piece that was asked about or offered in the build. */
+export function accept(s: Saving): Saving {
+  const it = s.asked ?? s.offered
+  return it ? { ...s, slots: { ...s.slots, [it.slot]: it.pick }, asked: undefined, offered: undefined } : s
+}

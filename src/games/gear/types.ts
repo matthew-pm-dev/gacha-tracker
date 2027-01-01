@@ -21,6 +21,8 @@ export interface GearWords {
   /** What characters are filtered by: `elements` and `weapons` in the settings. */
   element: string
   weapon: string
+  /** What to try when the game's stats can't be seen for another reason than something covering them. A sentence. */
+  unseen?: string
 }
 
 export interface GearConfig {
@@ -29,6 +31,14 @@ export interface GearConfig {
   rarityLabel: (stars: number) => string
   /** A level as the game shows it. */
   levelLabel: (level: number) => string
+  /** All pieces of a set have the same name and one round picture (ZZZ's discs). Then the slot's number tells them apart. */
+  numbered?: boolean
+  /** A substat shows how often it was upgraded ("+2"), instead of all its rolls. Totals always count every roll. */
+  upgradesShown?: boolean
+  /** The game doesn't say by name who else wears a piece. */
+  wearerHidden?: boolean
+  /** Custom sets and beta mode don't work for this game yet. */
+  noAdvanced?: boolean
   /** In the order of the game's own tabs, with the main stats each can have. */
   slots: { id: string; label: string; /** For narrow places. */ short: string; mains: string[] }[]
   /** `rolls`: what one roll can give, by the piece's rarity. */
@@ -43,8 +53,8 @@ export interface GearConfig {
   maxLevel: Record<number, number>
   /** How many rolls all substats of a maxed piece have together, at least and at most, by rarity. */
   totalRolls: Record<number, [number, number]>
-  /** What the button says that puts a piece on or takes it off: only `own` when the character on screen wears it. */
-  wearButton: { own: string; others: string[] }
+  /** What the button says that puts a piece on or takes it off: `own` when the character on screen wears it, `empty` when nothing is in the slot, `other` for the rest. */
+  wearButton: { own: string; other: string; empty: string }
   /** The list of sets, loaded when it's needed. */
   sets: () => Promise<GearSet[]>
   /** The game's characters, loaded when they're needed. */
