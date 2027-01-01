@@ -41,7 +41,7 @@ export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearW
             <b>Changing tags:</b> use the switch on {words.aPiece} in a beta build, the button on a whole build or team, or “Manage beta” for many {words.pieces}. {capital(words.pieces)} in a live build always stay live.
           </li>
           <li>
-            <b>When the beta is over:</b> “Manage beta” deletes everything beta at once.
+            <b>When the beta is over:</b> open “Manage beta” and choose “Delete everything beta” to remove all that's tagged as beta at once. <b>All your live data stays</b>, including anything live you've added since you first turned on beta mode.
           </li>
         </ul>
       </div>
