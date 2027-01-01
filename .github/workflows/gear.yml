@@ -52,9 +52,16 @@ jobs:
             echo "- ZZZ: the script for the art on agents' pages (scripts/art/agent-art.py) didn't work." > tmp/agent-art-problems.md
           fi
           cat tmp/agent-art-problems.md >> tmp/gear-problems.md
+      # Without it, a new agent's tile shows the wiki's whole icon, and the next run tries again.
+      - name: Cut the tiles of new ZZZ agents
+        run: |
+          if ! timeout 180 tmp/venv/bin/python scripts/art/agent-tiles.py; then
+            git checkout -- scripts/art/agent-tiles.json
+            echo "- ZZZ: the script for the agents' tiles (scripts/art/agent-tiles.py) didn't work." >> tmp/gear-problems.md
+          fi
       - id: changes
         run: |
-          git add src/games/gear src/assets/gear scripts/art/agent-art.json
+          git add src/games/gear src/assets/gear scripts/art/agent-art.json scripts/art/agent-tiles.json
           if git diff --cached --quiet; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; git diff --cached --stat; fi
       - if: steps.changes.outputs.any == 'true'
         run: npm ci && npm run lint && npm test && npm run build

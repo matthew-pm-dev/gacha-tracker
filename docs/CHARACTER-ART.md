@@ -119,3 +119,9 @@ What was learned on the way:
 - **Full isn't a good fit for this site**, because of the clothes.
 - Agents with masks, helmets or animal heads have no eyes to go by: use the middle of the face and compare the size by eye.
 - Finding 60 faces took two rounds: everyone on a sheet with a coarse grid to find the heads, then each head enlarged with a fine one.
+
+## ZZZ's square portraits (lists of agents)
+
+Larger faces than Genshin's, since the game's character select is zoomed in a lot, but not as far as the game (user, 2027-01-01). The wiki's icons are the right art but leave some small or low in the frame, so `scripts/art/agent-tiles.py` cuts them closer. How close comes from the game's own select pictures (`IconRoleSelect` on Nanoka, see [REFERENCES.md](REFERENCES.md)), checked against the game: all 65 agents have the same art there as in our icons. Players with an outfit see another picture in the game; we show the default.
+
+New agents are done by the daily job; until the game's picture is there, they have the whole icon. To correct one: their `[left, top, side]` in `agent-tiles.json`, then run the script with their name.

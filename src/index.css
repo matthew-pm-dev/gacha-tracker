@@ -1441,6 +1441,8 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box .art { position: relative; flex: 0 0 82px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .set-icon { object-fit: contain; }
 .set-icon.disc { border-radius: 50%; } /* some pictures have a faint square behind them */
+/* The hole for the player's spindle: the pictures have the pattern across it, only fainter. At the same place in every set. */
+.set-icon.disc { mask: radial-gradient(circle closest-side, transparent calc(26.6% - 0.5px), #000 calc(26.6% + 0.5px)); }
 :is(.slot-number, .placeholder-disc) circle { fill: none; stroke: currentColor; stroke-width: 4; }
 .slot-number text { font-size: 34px; font-weight: 700; fill: currentColor; }
 .piece-box.empty .slot-number { width: 34px; opacity: 0.6; }
