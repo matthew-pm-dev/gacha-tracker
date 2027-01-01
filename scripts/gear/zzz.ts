@@ -6,7 +6,7 @@ import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { zzzGear } from '../../src/games/gear/zzz.ts'
 import { artFolder, chunks, HEADERS, LISTS, openWiki, save, savePictures, type Findings, type WantedPicture, type Wiki } from './frame.ts'
 import { goneNames, outBy, versionsOf } from './parse.ts'
-import { agentNamed, agentsOf, recommendedOf, setsOf, type AgentData, type Groups } from './zzz-parse.ts'
+import { agentNamed, agentsOf, gameNames, recommendedOf, setsOf, withGameNames, type AgentData, type Groups } from './zzz-parse.ts'
 
 const wiki = openWiki('https://zenless-zone-zero.fandom.com/api.php')
 const ART = artFolder('zzz')
@@ -16,6 +16,34 @@ const RECOMMENDED = new URL('zzz-recommended.json', LISTS)
 async function groupsOf(w: Wiki, categories: string[], ending: string): Promise<Groups> {
   const names = categories.filter((c) => c.endsWith(ending))
   return Object.fromEntries(await Promise.all(names.map(async (c) => [c.slice(0, -ending.length), await w.titlesIn(c)] as const)))
+}
+
+/** From a site with the game's data: a fan site that can be gone one day, so nothing may depend on it. */
+async function ask<T>(path: string): Promise<T> {
+  const r = await fetch(`https://static.nanoka.cc/${path}`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
+  if (!r.ok) throw new Error(`${r.status} for ${path}`)
+  return (await r.json()) as T
+}
+
+/** That site has versions that aren't out too: only the live one is used. */
+async function liveVersion(): Promise<string> {
+  const version = (await ask<{ zzz: { live: string } }>('manifest.json')).zzz.live
+  if (!/^[\w.+-]+$/.test(version)) throw new Error(`Odd version: ${version}`)
+  return version
+}
+
+/** Everyone's name on the game's agent select. None if the site can't be read. */
+async function namesInGame(agents: GearCharacter[]): Promise<Record<string, string>> {
+  try {
+    const list = await ask<Record<string, { en?: unknown }>>(`zzz/${await liveVersion()}/character.json`)
+    const found = gameNames(agents, Object.values(list).flatMap(({ en }) => (typeof en === 'string' && /^[^<>{}]{1,40}$/.test(en) ? [en] : [])))
+    const without = agents.filter((a) => !found[a.name]).map((a) => a.name)
+    console.log(`names in the game: ${Object.keys(found).length} agents${without.length ? `, not for ${without.join(', ')}` : ''}`)
+    return found
+  } catch (e) {
+    console.log(`The game's names can't be read, so agents keep theirs and new ones get the wiki's: ${String(e)}`)
+    return {}
+  }
 }
 
 interface Recommended {
@@ -29,13 +57,7 @@ interface Recommended {
  * agents already on our list. Everyone is read again when a new version is live, otherwise only who is missing.
  */
 async function recommended(before: Recommended, agents: GearCharacter[], sets: string[]): Promise<Recommended> {
-  const ask = async <T>(path: string): Promise<T> => {
-    const r = await fetch(`https://static.nanoka.cc/${path}`, { headers: HEADERS, signal: AbortSignal.timeout(30_000) })
-    if (!r.ok) throw new Error(`${r.status} for ${path}`)
-    return (await r.json()) as T
-  }
-  const version = (await ask<{ zzz: { live: string } }>('manifest.json')).zzz.live
-  if (!/^[\w.+-]+$/.test(version)) throw new Error(`Odd version: ${version}`)
+  const version = await liveVersion()
   const old = before.version === version ? before.agents : {}
   if (agents.every((a) => old[a.name])) return before
   const [list, equipment] = await Promise.all([ask<Record<string, { en: string }>>(`zzz/${version}/character.json`), ask<Record<string, { en: { name: string } }>>(`zzz/${version}/equipment.json`)])
@@ -83,10 +105,11 @@ export async function updateZzz(): Promise<Findings> {
     groupsOf(wiki, ['A-Rank Agents', 'S-Rank Agents', 'I-Rank Agents'], '-Rank Agents'),
   ])
   const [attributes, specialties] = await Promise.all([groupsOf(wiki, attributeNames, ' Attribute Agents'), groupsOf(wiki, specialtyNames, ' Specialty Agents')])
-  const knownAgents = (JSON.parse(readFileSync(new URL('zzz-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
+  const before = JSON.parse(readFileSync(new URL('zzz-characters.json', LISTS), 'utf8')) as GearCharacter[]
   const read = agentsOf(agentPages, { attributes, specialties, ranks }, zzzGear.elements, zzzGear.weapons)
   if (read.odd.length) problems.push(`These agents have something the site doesn't know yet, so they aren't on the list: ${read.odd.join(', ')}. A new attribute goes in \`scripts/gear/zzz-parse.ts\` (if it counts as another one) or in \`src/games/gear/zzz.ts\`.`)
-  const agents = outBy(read.agents, today, knownAgents)
+  const out = outBy(read.agents, today, before.map((c) => c.name))
+  const agents = withGameNames(out, before, await namesInGame(out))
   save('zzz-sets.json', 'disc sets', sets.map(({ name, stars, released, short }) => ({ name, stars, released, short })), 32)
   save('zzz-characters.json', 'agents', agents, 65)
 

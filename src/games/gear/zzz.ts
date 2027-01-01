@@ -92,6 +92,4 @@ export const zzzGear: GearConfig = {
   looks: { Pyrois: { names: ['Belle', 'Wise'] } },
   ownNames: [],
   buffs: {},
-  // Tiles and teams always have the name on the game's agent select; the banner on an agent's own page has the full one, on purpose. For these two that's the whole one, and the wiki's is shorter.
-  fullNames: ['Astra Yao', 'Pan Yinhu'],
 }

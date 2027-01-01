@@ -62,6 +62,34 @@ export interface AgentData {
 /** Who someone in the game's data is on our list: it has "Jane", with "Jane Doe" in another place, which some don't have. */
 export const agentNamed = (agents: GearCharacter[], name: string, full?: string) => agents.find((a) => (a.full ?? a.name) === full) ?? agents.find((a) => a.name === name) ?? agents.find((a) => a.short === name)
 
+/** What the game calls our agents on its agent select, by our name. `names`: everyone in its data. */
+export function gameNames(agents: GearCharacter[], names: string[]): Record<string, string> {
+  const found: Record<string, string> = {}
+  const claim = (fits: (a: GearCharacter, name: string) => boolean) => {
+    // The longest first: "Starlight - Billy" before "Billy", who is in both.
+    for (const name of [...names].sort((a, b) => b.length - a.length)) {
+      if (Object.values(found).includes(name)) continue
+      const who = agents.filter((a) => !found[a.name] && fits(a, name))
+      if (who.length === 1) found[who[0].name] = name
+    }
+  }
+  claim((a, name) => a.name === name || a.full === name)
+  claim((a, name) => a.short === name)
+  claim((a, name) => ` ${a.name} `.includes(` ${name} `))
+  return found
+}
+
+/**
+ * The agents with the short name to show: the game's, otherwise the one we already have, otherwise the wiki's (in `agents`).
+ * So when the site with the game's data is gone one day, nobody's name changes, and new agents still get one. When the
+ * game uses the whole name but the wiki has a shorter one (Pan Yinhu), the whole one is saved as `short`, to keep it that way.
+ */
+export const withGameNames = (agents: GearCharacter[], before: GearCharacter[], game: Record<string, string>): GearCharacter[] =>
+  agents.map(({ name, full, short: wiki, ...rest }) => {
+    const short = game[name] ?? before.find((b) => b.name === name)?.short ?? wiki
+    return { name, ...(full && { full }), ...(short && (short !== name || wiki) && { short }), ...rest }
+  })
+
 /**
  * The sets the game lists first for an agent: those of the first build in its data. `slot4` and `slot2` beside it look like
  * the answer but aren't: they have newer sets than the game shows (Ellen: Dawn's Bloom, where it shows Polar Metal).

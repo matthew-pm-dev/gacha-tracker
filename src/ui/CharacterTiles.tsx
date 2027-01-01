@@ -53,7 +53,7 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
         </span>
         {c.upcoming && <span className="upcoming-tag">Upcoming</span>}
       </span>
-      <b>{shownName(c, game.cfg)}</b>
+      <b>{shownName(c)}</b>
       <small>{note}</small>
     </button>
   )

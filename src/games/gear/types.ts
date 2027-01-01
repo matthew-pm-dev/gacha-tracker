@@ -85,8 +85,6 @@ export interface GearConfig {
   teamSize: number
   /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */
   buffs: Record<string, string>
-  /** Who keeps their whole name on tiles and in teams, where others have their `short` one. */
-  fullNames?: string[]
 }
 
 export interface Adaptive {
@@ -123,7 +121,7 @@ export interface GearCharacter {
   name: string
   /** Their whole name, when the site shows a shorter one on purpose. The wiki's pictures and the game's data go by it. */
   full?: string
-  /** What the game and players call them, where that's shorter: "Rina" for Alexandrina Sebastiane. */
+  /** Their name on the game's character select, where that's shorter: "Rina" for Alexandrina Sebastiane. For tiles and teams; the banner on their own page has the whole name, on purpose. */
   short?: string
   /** Missing when it can change. */
   element?: string

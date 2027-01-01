@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { zzzGear } from '../../src/games/gear/zzz.ts'
-import { agentNamed, agentsOf, recommendedOf, setsOf } from './zzz-parse.ts'
+import { agentNamed, agentsOf, gameNames, recommendedOf, setsOf, withGameNames } from './zzz-parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 
@@ -47,6 +47,16 @@ it("finds the sets the game recommends, and who they're for", () => {
   expect(agentNamed(agents, 'Anby', 'Anby Demara')?.name).toBe('Anby Demara')
   expect(agentNamed(agents, 'Soldier 0 - Anby')?.name).toBe('Soldier 0 - Anby')
   expect(agentNamed(agents, 'Piper', 'Piper')?.name).toBe('Piper Wheel')
+})
+
+it("prefers the game's short names, then the saved ones, then the wiki's", () => {
+  const agents = [{ name: 'Billy Kid' }, { name: 'Starlight - Billy Kid' }, { name: 'Long Nameson', short: 'Nameson' }, { name: 'Pan Whole', short: 'Whole' }, { name: 'Aria' }, { name: 'New Person', short: 'Person' }]
+  const game = gameNames(agents, ['Billy', 'Starlight - Billy', 'Nameson', 'Pan Whole', 'Aria', 'Someone Else'])
+  expect(game).toEqual({ 'Billy Kid': 'Billy', 'Starlight - Billy Kid': 'Starlight - Billy', 'Long Nameson': 'Nameson', 'Pan Whole': 'Pan Whole', Aria: 'Aria' })
+  const named = withGameNames(agents, [], game)
+  expect(named.map((a) => a.short)).toEqual(['Billy', 'Starlight - Billy', 'Nameson', 'Pan Whole', undefined, 'Person'])
+  // Without the game's: nothing changes, and someone new gets the wiki's.
+  expect(withGameNames([...agents, { name: 'Newer Agent', short: 'Newer' }], named, {})).toEqual([...named, { name: 'Newer Agent', short: 'Newer' }])
 })
 
 it('has lists that fit together', async () => {
