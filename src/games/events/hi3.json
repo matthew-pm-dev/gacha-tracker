@@ -1,11 +1,10 @@
 [
-  {"name":"Fun on the Sand","section":"login","start":"2026-10-22T05:00:00-05:00","end":"2026-12-24T04:00:00-05:00","shop":{"name":"Honey-Sweet Shop","end":"2026-12-31T04:00:00-05:00"}},
-  {"name":"We Meet ♪ A Toy House of Memories","section":"limited","start":"2026-10-22T05:00:00-05:00","end":"2026-12-24T04:00:00-05:00","tag":"Featured","shop":{"name":"Nostalgia Corner Shop","end":"2026-12-31T02:59:00-05:00"}},
-  {"name":"HOMU World Tour: Teams of Buddies","section":"limited","start":"2026-11-19T10:00:00-05:00","end":"2026-12-24T04:00:00-05:00","shop":{"name":"HOMU World Exchange","end":"2026-12-31T04:00:00-05:00"}},
   {"name":"Ready or Not, It's Showtime!","section":"limited","start":"2026-12-24T04:00:00-05:00","end":"2027-02-25T03:59:00-05:00","tag":"Featured","shop":{"name":"Stage Office","end":"2027-03-04T03:59:00-05:00"}},
   {"name":"A Delightful Visit From Feathers","section":"login","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00"},
   {"name":"A Visitor from the Past","section":"login","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00"},
   {"name":"Further Tales From the Planets, Chapter 1: The Soliloquy of a Cosmic Wraith","section":"story","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","series":"Main story","startUnknown":true},
   {"name":"Starry Wishes","section":"spending","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T05:00:00-05:00"},
-  {"name":"Strike It Rich!","section":"limited","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","startUnknown":true}
+  {"name":"Strike It Rich!","section":"limited","start":"2026-12-24T05:00:00-05:00","end":"2027-02-25T04:00:00-05:00","startUnknown":true},
+  {"name":"Pure as Snow","section":"login","start":"2027-01-01T04:00:00-05:00","end":"2027-01-28T04:00:00-05:00"},
+  {"name":"White Velveteer","section":"shops","start":"2027-01-01T12:00:00-05:00","end":"2027-02-05T12:00:00-05:00","reward":"Outfit"}
 ]
