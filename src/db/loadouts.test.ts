@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, elementOf, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
@@ -294,6 +294,9 @@ describe('someone who can change their element', () => {
     await db.loadouts.clear()
     await importData(file)
     expect((await builds()).map((b) => [b.name, b.element])).toEqual([['Old', undefined]])
+    // It counts as the one everyone starts with. Nobody else gets an element.
+    const [old] = await builds()
+    expect([elementOf(old, cfg.adaptive.Traveler), elementOf({ element: 'Pyro' }, cfg.adaptive.Traveler), elementOf(old)]).toEqual(['Anemo', 'Pyro', undefined])
   })
 })
 

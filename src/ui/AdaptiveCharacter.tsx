@@ -5,9 +5,8 @@ import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
 // For characters who can change their element (Genshin's Traveler): they have builds for each, and a look to choose.
 
-/** Whose builds are listed. `current`: undefined for the ones saved before the app asked, as long as there are any. */
-export function ElementPicker({ game, character, builds, current, onPick }: { game: GearGame; character: RosterCharacter; builds: Loadout[]; current?: string; onPick: (element?: string) => void }) {
-  const loose = builds.filter((b) => !b.element).length
+/** Whose builds are listed. `current`: undefined until one is picked. */
+export function ElementPicker({ game, character, builds, current, onPick }: { game: GearGame; character: RosterCharacter; builds: Loadout[]; current?: string; onPick: (element: string) => void }) {
   return (
     <div className="character-filter element-picker" role="group" aria-label="Element">
       {character.adaptive!.elements.map((e) => (
@@ -17,11 +16,6 @@ export function ElementPicker({ game, character, builds, current, onPick }: { ga
           <small>{builds.filter((b) => b.element === e).length || ''}</small>
         </button>
       ))}
-      {loose > 0 && (
-        <button type="button" aria-pressed={!current} onClick={() => onPick()}>
-          No element yet <small>{loose}</small>
-        </button>
-      )}
     </div>
   )
 }

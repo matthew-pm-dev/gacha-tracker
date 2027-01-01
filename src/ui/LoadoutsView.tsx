@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { withoutAdvanced } from '../calc/advanced'
-import { characterFor, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { characterFor, elementOf, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { toggleTeamBuild } from '../calc/conflicts'
 import { releasedSets } from '../calc/customsets'
 import { deleteReleasedBeta } from '../db/beta'
@@ -64,7 +64,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
 
   // Under the name in the game's list, also when it was read with a wrong letter.
   const nameOf = (name: string) => characterFor(game.characters, name)?.name ?? name
-  const builds = data.builds.map((b) => ({ ...b, character: nameOf(b.character) })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const builds = data.builds.map((b) => ({ ...b, character: nameOf(b.character), element: elementOf(b, cfg.adaptive[nameOf(b.character)]) })).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   /** `element`: which one of theirs to open, when it isn't the last one. */
   const open = (name?: string, { team, element }: { team?: string; element?: string } = {}) => {
     const to = name ? `${path}/${encodeURIComponent(name)}` : path

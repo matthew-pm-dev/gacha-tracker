@@ -58,6 +58,9 @@ export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot
 export const sortBuilds = (builds: Loadout[], betaMode = false) =>
   [...builds].sort((a, b) => (Number(!!b.beta) - Number(!!a.beta)) * (betaMode ? 1 : -1) || (a.order ?? Infinity) - (b.order ?? Infinity) || a.createdAt.localeCompare(b.createdAt))
 
+/** Which element a build is for, for characters who can change theirs. Those saved before the app asked count as the oldest one, which everyone has: the list is newest first. */
+export const elementOf = (l: Pick<Loadout, 'element'>, adaptive?: Adaptive) => l.element ?? adaptive?.elements.at(-1)
+
 /** Whose build it is: "Traveler (Pyro)" for characters who can change their element. */
 export const ownerOf = (l: Pick<Loadout, 'character' | 'element'>) => (l.element ? `${l.character} (${l.element})` : l.character)
 

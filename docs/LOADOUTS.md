@@ -59,7 +59,7 @@ Check the terms of each game before adding it.
   - Element filters: they come with every element, colored as that one. With several picked it's the one they got last (Cryo first, Anemo last): the newest is usually the one
     played. A click opens them with the element shown, without changing the last one picked. Adding them to a team gives them the element shown.
   - Sorted by newest, they count from the day the element shown came out (`released` in `adaptive`; add new elements there by hand).
-  - Builds from before there were elements are under "No element yet" until the player moves them with "Edit". That button is gone when there are none.
+  - Builds from before there were elements count as Anemo, the one everyone starts with (`elementOf`). The pencil after a build's name moves them.
   - "Duplicate" also asks for the element, to use a build for two.
   - Aether or Lumine is asked once, on their page, and used everywhere. The link to change it is at the bottom: the game doesn't let players change it, so it's only for a wrong click. Until then it's the picture of both.
   - Their good substats are set by hand, the same for every element: ATK%, CRIT Rate and CRIT DMG (`goodSubstats`). That suits Cryo and Pyro, the ones people play. What the

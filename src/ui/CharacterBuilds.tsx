@@ -59,10 +59,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const [deleted, setDeleted] = useState<{ loadout: Loadout; pieces: GearPiece[]; slot?: string } | null>(null)
   const all = builds.filter((b) => b.character === character.name)
   const { adaptive } = character
-  // Builds saved before the app asked for the element are kept apart until the player says which it is.
-  const [showLoose, setShowLoose] = useState(false)
-  const loose = adaptive ? all.filter((b) => !b.element) : []
-  const element = adaptive && !(showLoose && loose.length) ? character.element : undefined
+  const element = adaptive ? character.element : undefined
   const sorted = sortBuilds(adaptive ? all.filter((b) => b.element === element) : all, base.beta)
   // Beta builds aren't used while beta mode is off.
   const inPlay = builds.filter((b) => !b.beta || base.beta)
@@ -154,13 +151,12 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
           current={element}
           onPick={(e) => {
             setShared([])
-            setShowLoose(!e)
-            if (e) void onElement(e)
+            void onElement(e)
           }}
         />
       )}
       {!open && adaptive && !element && (
-        <p>{loose.length ? `These were saved before builds had an element. The pencil after a build's name puts it under the right element.` : `${character.name} has builds for each element. Pick one to see its builds or add one.`}</p>
+        <p>{character.name} has builds for each element. Pick one to see its builds or add one.</p>
       )}
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
@@ -406,8 +402,7 @@ function BuildName({ build, elements, onSave }: { build: Loadout; elements?: str
     >
       <input ref={box} aria-label="Build name" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
       {elements && (
-        <select aria-label="Element" value={draft.element ?? ''} onChange={(e) => setDraft({ ...draft, element: e.target.value || undefined })}>
-          {!build.element && <option value="">No element yet</option>}
+        <select aria-label="Element" value={draft.element} onChange={(e) => setDraft({ ...draft, element: e.target.value })}>
           {elements.map((e) => (
             <option key={e}>{e}</option>
           ))}
@@ -459,8 +454,7 @@ function NameBuild({ title, nameFor, element: first, elements, onSave, onClose }
         {elements && (
           <label>
             Element
-            <select value={element ?? ''} onChange={(e) => setElement(e.target.value || undefined)}>
-              {!first && <option value="">No element yet</option>}
+            <select value={element} onChange={(e) => setElement(e.target.value)}>
               {elements.map((e) => (
                 <option key={e}>{e}</option>
               ))}

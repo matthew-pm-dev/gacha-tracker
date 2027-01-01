@@ -87,7 +87,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
   - Look for the path on the relic screen, to read it. If it isn't there, say which path to switch to, and don't take "Remove" (worn) as proof for the right one.
   - "Worn by" probably names the Trailblazer for every path. A piece worn on another path isn't free: "already on" has to mean on this path. Check in the game what it shows.
   - Because the game keeps them per path, switching builds is needed less there. Ask the user what they'd use it for before copying everything.
-- **Reuse:** a build's own form (`element` on a build), the last one picked on the roster entry, one per team (`elements`), "No element yet" for older builds, recommended substats per
+- **Reuse:** a build's own form (`element` on a build), the last one picked on the roster entry, one per team (`elements`), recommended substats per
   form, the choice of look with two pictures, and showing up under every filter as the newest form.
 - **Change first:** all of it is called `element`. A path comes with its own combat type, so there the form is the path and the element follows from it. The path is also what the second
   filter is about (`weapons` in the settings), so both filters have to know the character's forms. Rename it to something neutral with that, stored data included (needs a database version).
