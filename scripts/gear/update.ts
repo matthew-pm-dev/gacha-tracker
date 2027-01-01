@@ -83,7 +83,7 @@ const wanted: { file: string; title: string; width?: number; profileOf?: string 
   // The game's own small portraits for who wears something, in the corner of an artifact.
   ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `sides/${gearArtKey(name)}`, title: `${name} Side Icon.png`, width: SIDE })),
   ...[...cards].map(([name, title]) => ({ file: `cards/${gearArtKey(name)}`, title: `Namecard Background ${title.replace(':', '')}.png`, width: 840 })),
-  // Everyone but the Traveler has one. By height: how wide they are differs.
+  // The Traveler has none there: theirs were made by hand (docs/LOADOUTS.md). By height: how wide they are differs.
   ...characters.filter((c) => !(c.name in genshinGear.adaptive)).map(({ name }) => ({ file: `profiles/${gearArtKey(name)}`, title: `${name} Profile.png`, profileOf: name })),
   ...sets.flatMap((s) => Object.values(s.pieces)).map((name) => ({ file: `pieces/${gearArtKey(name)}`, title: `Item ${name}.png`, width: 128 })),
   ...['Pyro', 'Hydro', 'Anemo', 'Electro', 'Dendro', 'Cryo', 'Geo'].map((e) => ({ file: `icons/${gearArtKey(e)}`, title: `Element ${e}.png`, width: SMALL })),

@@ -111,6 +111,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
   const card = gearArt(gameId, 'cards', character.name)
+  const shown = character.look ?? character.name // the Traveler is both twins until one is picked
   const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
   return (
     <section className={`builds character-page${game.beta ? ' beta-mode' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name] } as CSSProperties}>
@@ -121,7 +122,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
       </p>
       {team}
       <header {...withArt(open && !card ? 'character-head small' : 'character-head', card)}>
-        {card && gearArt(gameId, 'profiles', character.name) ? <ProfileArt game={game} name={character.name} /> : <Portrait game={game} character={character} />}
+        {card && gearArt(gameId, 'profiles', shown) ? <ProfileArt game={game} name={shown} /> : <Portrait game={game} character={character} />}
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
           {!open && <span>{all.length === 1 ? '1 build' : `${all.length} builds`}</span>}
