@@ -76,7 +76,7 @@ From the wiki and Genshin Optimizer's ZZZ part (MIT), 2026-12-31.
 - **Main stats at the highest level, S:** HP 2200, ATK 316, DEF 184, 30% for HP, ATK, attribute DMG and Anomaly Mastery, DEF 48%, CRIT Rate 24%, CRIT DMG 48%, Anomaly Proficiency 92, PEN Ratio 24%, Impact 18%, Energy Regen 60%.
 - **32 sets**, two new ones about every second or third version. All have an icon; one picture per set, not per slot.
 - **About 60 agents.** Attribute, specialty and rank are categories on the wiki, not in the infobox. Seven specialties. Special attributes (Frost, Auric Ink, Honed Edge, Genesis Flare) are grouped under their parent in the game's own filter; Lumiflux has its own. Pyrois is I rank, the only one.
-- **Pictures:** portraits, small round icons (like Genshin's side portraits), stat, attribute and specialty icons. Namecards are very wide strips (about 7:1), so they don't suit a page's header. Mindscape art (about 2580x1080) does; checked for three agents.
+- **Pictures:** portraits, small round icons (like Genshin's side portraits), stat, attribute and specialty icons. Namecards are very wide strips (about 7:1), so they don't suit a page's header. Mindscape art can, but only behind the agent: [CHARACTER-ART.md](CHARACTER-ART.md).
 - **Does the game have loadouts by now?** Nothing in the wiki's notes for 2.0 to 3.4 (3.5 isn't filled in yet).
 - **Terms** (updated 2026-03-24, searched by keyword, not read in full): as in Genshin. Nothing found on reading the screen. "Cheats" are what may give an unfair competitive advantage, and HoYoverse decides.
 
@@ -173,7 +173,7 @@ The final look will differ a lot from today's, so agree on it with examples befo
 | What | Now | Where |
 |---|---|---|
 | **Sidebar icon** | Genshin's flower, for both games | `TabIcon.tsx`: one drawing per tab, not per game yet |
-| **Top of an agent's page** | A small portrait on a plain box | `CharacterBuilds.tsx`: with a picture in `cards/` and one in `profiles/`, the header looks like Genshin's by itself (`.character-head.art`). Idea: Mindscape art (about 2580x1080), choose from examples. Nothing fetches it yet: `wanted` in `scripts/gear/zzz.ts` |
+| **Top of an agent's page** | A small portrait on a plain box | `CharacterBuilds.tsx`: with a picture in `cards/` and one in `profiles/`, the header looks like Genshin's by itself (`.character-head.art`). **Read [CHARACTER-ART.md](CHARACTER-ART.md) first**: how Genshin's was made, what was tried and dropped, which art ZZZ has for whom, and what in the code only fits Genshin. Nothing fetches it yet: `wanted` in `scripts/gear/zzz.ts` |
 | **Button colors** | The attribute's color | `colors` in `zzz.ts` is empty. `pickColors` in `frame.ts` takes them from a picture, as for Genshin's namecards |
 | **Attribute colors** | First picks, not compared with the game | `--el-physical`, `--el-fire` and so on in `index.css` |
 | **Agents' names** | In full, sometimes on two lines | Nearly all could be shortened to fit one line (`short`). Not Yanagi, who goes by both names. Left for the final look |

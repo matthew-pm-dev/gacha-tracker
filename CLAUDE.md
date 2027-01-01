@@ -16,6 +16,7 @@ Read only what the task needs.
 - [docs/LOADOUTS.md](docs/LOADOUTS.md): the Loadouts tab: saved artifact and disc builds. Read before changing how they're read, saved or found.
 - [docs/LOADOUTS-OTHER-GAMES.md](docs/LOADOUTS-OTHER-GAMES.md): bringing loadouts to another game: what carries over, what doesn't, lessons. Read before adding one.
 - [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): ZZZ's loadouts: what's different there, and what's left (the look). Read before working on them, or on what the games share.
+- [docs/CHARACTER-ART.md](docs/CHARACTER-ART.md): the banner at the top of a character's page: where its art comes from, how it was made, what ZZZ has. Read before changing it or making one for another game.
 - [docs/SCREEN-READING.md](docs/SCREEN-READING.md): lessons on reading a game's screen live. Read before building anything that does, like pull autofill.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.

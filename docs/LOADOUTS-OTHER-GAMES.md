@@ -53,6 +53,7 @@ Since 2026-12-31 the shared part and Genshin's are apart. Shared code never asks
 - **Words** come from `words` in the settings. Only the settings page names the games' gear itself ("artifact or disc"): add relics there.
   "Click through the list", "turn the filter off" and such have to match that game's screen too.
 - **Elements:** colors come from `--el-<element>` in `index.css`. Elements with the same name in two games share a color.
+- **The banner on a character's page** (background, character, button color): [CHARACTER-ART.md](CHARACTER-ART.md).
 - **Pictures:** a set's icon is the picture of one of its pieces. The names of the icon files are in the updater.
 - **Custom sets:** reading the set's name, and more; see "Custom sets, beta mode and advanced features" below.
 
