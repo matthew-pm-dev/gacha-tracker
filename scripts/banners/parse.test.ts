@@ -204,7 +204,7 @@ describe('banner art', () => {
   })
   it('knows where the subject is; HSR characters have splash art', () => {
     expect(files()[0].pictures).toEqual([{ title: 'Splash Screen Now.png' }, { title: 'Now.png', part: [0.3, 0.98] }])
-    expect(files()[1].pictures).toEqual([{ title: 'Blades.png' }])
+    expect(files()[1].pictures).toEqual([{ title: 'Blades.png' }, { title: 'Light Cone S Artwork.png', portrait: true }])
     expect(artJobs('endfield', [['rerun', '2030-03-01', '', ['Z'], [], 'Again']], [{ banner: ['rerun', '2030-03-02', '', ['Z'], [], 'Again'], drops: [], image: 'Again banner.png' }], new Set(), TODAY)[0].pictures).toEqual([{ title: 'Again banner.png', part: [0, 0.5] }])
   })
   it('of ZZZ characters can be the announcement\'s, which has no date and needs no crop', () => {

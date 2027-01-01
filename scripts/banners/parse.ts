@@ -356,7 +356,7 @@ export interface ArtJob {
   file: string
   wiki: string
   /** `part`: where the subject is; the card ends there, so that it's on the right (the text is on the left). */
-  pictures: { title: string; part?: [number, number] }[]
+  pictures: { title: string; part?: [number, number]; portrait?: true }[]
 }
 
 /** Where the subject is, in each game's pictures. Without a part, it's already on the right. */
@@ -385,6 +385,8 @@ export function artJobs(game: string, banners: DataBanner[], found: Found[], hav
     const part = game === 'arknights' ? parts[type] : parts[WEAPON_TYPES.has(type) ? 'weapon' : 'character']
     const pictures: ArtJob['pictures'] = [part ? { title: image, part } : { title: image }]
     if (game === 'hsr' && !WEAPON_TYPES.has(b[0])) pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
+    // A Light Cone banner's own picture is only there after the launch, the Light Cone's art before.
+    if (game === 'hsr' && WEAPON_TYPES.has(b[0])) pictures.push({ title: `Light Cone ${b[3][0]} Artwork.png`, portrait: true })
     // The one with the date often comes after the launch. The announcement's is there before, with the character on the right.
     if (game === 'zzz' && b[0] === 'character') pictures.push({ title: `${b[5]}.png` })
     return [{ game, file, wiki, pictures }]

@@ -146,7 +146,7 @@ each), so opening the site never fetches art from anywhere else.
 | Game | Source | Size | Notes |
 | --- | --- | --- | --- |
 | Genshin | HoYoLAB wish notice (`image_list`), or the notice board's `banner` field | 1200x675, 1080x533 | One picture per banner |
-| HSR | fandom `Splash Screen <banner name>.png` (characters), `<banner name> <start date>.png` (Light Cones; `_1`, `_2` when there are several). HoYoLAB and the notice board only have a combined picture and strips | 2560x1440; 1408x798 | Named after the banner, so easy to match |
+| HSR | fandom `Splash Screen <banner name>.png` (characters), `<banner name> <start date>.png` (Light Cones; `_1`, `_2` when there are several; only after the launch). Before that: `Light Cone <name> Artwork.png`, 904x1260, upright. HoYoLAB and the notice board only have a combined picture and strips | 2560x1440; 1408x798 | Named after the banner, so easy to match |
 | ZZZ | HoYoLAB channel notice | 1920x1080 | One per banner, but which is which has to be looked at |
 | HI3 | HoYoLAB debut posts for battlesuits and gear, reruns too: search for the first one (below). Battlesuit pictures without a background: fandom `<battlesuit>.png` | 1200x675, 800x400; 960x660 | The last picture of a debut post shows the weapon and stigmata |
 | Endfield | Official news notices (`web-static.hg-cdn.com`) | 1600x900 | One notice per banner; big files (2 MB) |

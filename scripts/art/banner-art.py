@@ -15,6 +15,8 @@ day on GitHub; HI3's come with its own updater (scripts/hi3/). What was picked b
     wiki, title -> a picture on a wiki, by its file name
     figure      -> true for a character picture without a background: put on the right, in front of a blur of its own colors
 
+    portrait    -> true for upright art, like a Light Cone's: a tilted card on the right, in front of a blur of itself
+
     part        -> [left, right], where the subject is, as fractions of the width: the card ends there.
                    For art with its subject on the left, where the card's text covers it. What's left of
                    it stays; where the picture ends, it goes on mirrored and blurred
@@ -67,6 +69,28 @@ def right_side(im):
     back.alpha_composite(im)
     card = ImageEnhance.Brightness(back.resize(SIZE).filter(ImageFilter.GaussianBlur(px(50)))).enhance(0.75)
     card.alpha_composite(im, (SIZE[0] - im.width, max(0, (SIZE[1] - im.height) // 2)))
+    return card.convert('RGB')
+
+
+def portrait(im):
+    """Upright art as a tilted card on the right, in front of a blur of itself: how the game shows Light Cones."""
+    # The wiki's pictures have a pale frame of their own, about 17 px of 904.
+    im = ImageOps.crop(im.convert('RGB'), round(im.width * 0.022))
+    card = ImageOps.fit(im, SIZE, Image.LANCZOS, centering=(0.5, 0.3)).filter(ImageFilter.GaussianBlur(px(12)))
+    card = ImageEnhance.Brightness(card).enhance(0.8).convert('RGBA')
+    framed = ImageOps.expand(high(im, px(312)), px(4), (235, 238, 245)).convert('RGBA')
+    # Room around it, so that the turned edges and the shadow aren't cut off.
+    room = px(30)
+    sheet = Image.new('RGBA', (framed.width + 2 * room, framed.height + 2 * room))
+    sheet.paste(framed, (room, room))
+    sheet = sheet.rotate(-5, Image.BICUBIC)
+    shadow = Image.new('RGBA', sheet.size)
+    shadow.putalpha(sheet.getchannel('A').filter(ImageFilter.GaussianBlur(px(8))).point(lambda a: a * 0.6))
+    at = (SIZE[0] - sheet.width + px(4), (SIZE[1] - sheet.height) // 2)
+    for layer in (shadow, sheet):
+        whole = Image.new('RGBA', SIZE)
+        whole.paste(layer, at)
+        card.alpha_composite(whole)
     return card.convert('RGB')
 
 
@@ -158,8 +182,10 @@ def equipment(im, box, stigmata):
     return card.convert('RGB')
 
 
-def shrink(data, figure=None, part=None, box=None, stigmata=()):
+def shrink(data, figure=None, part=None, box=None, stigmata=(), upright=None):
     im = Image.open(io.BytesIO(data))
+    if upright:
+        return portrait(im)
     if box:
         return equipment(im, box, stigmata)
     if part:
@@ -207,7 +233,7 @@ def one(a, folder, again):
         return None
     try:
         p, url = picture(a) if 'pictures' in a else (a, a.get('url') or wiki_url(a['wiki'], a['title']))
-        im = shrink(get(url), p.get('figure'), p.get('part'), p.get('box'), stigmata(p.get('stigmata')))
+        im = shrink(get(url), p.get('figure'), p.get('part'), p.get('box'), stigmata(p.get('stigmata')), p.get('portrait'))
         out.parent.mkdir(parents=True, exist_ok=True)
         im.save(out, 'WEBP', quality=QUALITY, method=6)
         return f"{a['game']}/{out.name}: {out.stat().st_size // 1024} kB"

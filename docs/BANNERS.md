@@ -34,6 +34,11 @@ The updater lists the pictures that are missing for running and coming banners i
 A picture that isn't on the wiki yet is tried again at the next run, with a plain card until then. After 4 days of a
 running banner without one, it's reported.
 
+HSR's Light Cone banners only get their picture after the launch (1 to 28 hours after, in late 2026). Until then the
+Light Cone's own art is used, as a tilted card in front of a blur of itself (`portrait` in `banner-art.py`), which is how
+the game shows them. All 60 so far have it. For the 24 newest it was there before the first banner: usually half a
+day or more, but only just for the two of 2026-12-23. HoYoLAB's "Event Warp: Phase" posts are 1 to 2 days early, but show them tiny and laid out differently every patch.
+
 ZZZ's character pictures with the date in their name are often added only after the launch, sometimes weeks later. Until
 then the announcement's is used, which has just the banner's name and the character on the right, so no crop.
 
@@ -52,6 +57,35 @@ shade is `.weapon-art` in `index.css`). HoYo's debut posts have it the other way
 A Divine Key (a weapon that came after its battlesuit) gets the wiki's small icon and the wiki's stigmata; for a sharper
 weapon, delete the file and add its HoYoLAB picture to `banner-art.json` with a `box` and `stigmata`.
 A picture made for one banner still wins over its item's.
+
+## Will the art be there at launch?
+
+Status on 2027-01-01, from the wikis' upload times of the banners since July 2026 (light cones: the 24 newest, since July 2025).
+
+| Game | Art of a banner goes up | What the updater does about it | Ready at launch? |
+|---|---|---|---|
+| Genshin | 2 to 5.5 days before | Nothing special | Yes |
+| HSR characters | New ones 10 hours to 3 days before; reruns have their splash art already | Splash art first, the banner's own picture second | Usually. "Indelible Coterie" has no splash art under its name, so it waits for the launch |
+| HSR Light Cones | 1 to 28 hours after in most patches since September, later before that | The Light Cone's own art, usually up half a day or more before | Usually; a brand-new one can be late (two were up only just in time) |
+| ZZZ characters | With the date in its name: from just before launch to weeks after. Without: before launch for 15 of 16 | The one without a date when there's no dated one | Usually |
+| ZZZ W-Engines | 1 to 2 days before, mostly; one a day after | Nothing special | Usually |
+| Endfield | 2 to 27 hours before; one weapon issue 16 hours after | Only the more frequent runs | Often, but tight |
+| Arknights | 12 hours to 6 days before. Standard banners: not known, the check didn't find their files, but January 1's was in time | Nothing special | Yes, as far as known |
+| HI3 | Not checked. Its art is per item, from HoYoLAB's debut posts and the wiki, so reruns have it | Its own job, still once a day | Not known |
+
+**The schedule:** GitHub starts scheduled jobs late. The daily one of 12:47 UTC started between 17:51 and 23:00 on
+December 26 to 31, 5 to 10 hours late, and HI3's (11:23 UTC) the same. So since 2027-01-01 the banner job is set for every 4 hours.
+
+**Concerns and holes:**
+- How late the 4-hourly runs start, and whether some are skipped, isn't known yet. Check after a few days:
+  `gh run list --workflow banners.yml --event schedule`. Endfield and new Light Cones depend on it the most.
+- HI3's job has the same delay, and still runs once a day. Its new-patch banners also show from midnight, as its source has no hour for those.
+- A stand-in is never replaced: once a banner has a picture, a better one that comes later isn't fetched.
+- Everything except HI3 depends on volunteers at wikis: uploads can stop, and a file with another name or spelling isn't found.
+- The crops assume that the layout stays the same. Nobody looks at a picture before it goes live.
+- A missing picture is only reported after 4 days of a running banner, so a plain card at launch goes unnoticed.
+- Changes only go live if all checks pass: a failing test also holds back new art.
+- Until there's art, the card is plain. It works, but a better placeholder is in [TODO.md](../TODO.md).
 
 ## What it never does
 
