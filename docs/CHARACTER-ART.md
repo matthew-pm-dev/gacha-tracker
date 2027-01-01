@@ -93,7 +93,12 @@ Checked on fandom 2027-01-01, for all 65 agents; eight of them looked at. Use th
 
 **Everyone has theirs since 2027-01-01.** `scripts/art/agent-art.py` (explained at its top) makes it all:
 
-- **The agent** (`profiles/`): unlike Genshin's, the portraits are cut and scaled beforehand, so every face is in the same place at the same size and nobody needs a line in `faces`. Faces look different in size by style, so a few were adjusted by eye.
+- **The agent** (`profiles/`): unlike Genshin's, the portraits are cut and scaled beforehand, so nobody needs a line in `faces`.
+- **How large** (asked for by the user, 2027-01-01): as in the game's character select, everyone fills the banner's height, without an empty top third. So the whole head, from the hair to the chin, gets the same share of it, within limits that keep faces about the same size. `chin` is the face's size in the official icon; the hair is measured in the portrait. Exceptions have a `grow` in `agent-art.json`: larger for the big ones (Ben, Pan Yinhu, Manato), smaller for Zhao.
+- **The name** is at the same place for every agent, further right than in Genshin, since the art is larger.
+- **Sticking out:** whatever can sticks out above the box (asked for by the user), up to 36px: there's the link back, and the header has extra room below it. Beside the link there's space for 50px (`above`), like for Ben's weapon. Miyabi's ears may cover part of the link (the art is on top, and clicks go through it). What would be cut off flat even so (umbrellas, Norma's hat) ends at the box instead.
+- **Left to right:** with hair or a weapon on the right only, centering the face leaves a hole on the left. So whoever has more space there than before their name is moved to the left by half the difference (`lopsided`).
+- **By hand, where it looked better:** left out (`hide`) are the ghost beside Miyabi, the barrel behind Ellen, a gun beside Starlight Billy, and Remielle's wings: only their machinery would be in sight, no feathers.
 - **Mindscape Default** (`cards/`), always shown 780px wide, from the right (`.cut-out-card` in `index.css`). Where it's cut off flat at the left, it fades in.
 - **Three colors** (`zzz-backdrops.json`): the gradient's dark edges, in the hue of the art's left part, its bright middle, and the buttons. Picked from the Mindscape art; changes by hand are kept. The first six were picked by hand.
 - Together about 8 MB, as much as Genshin's. Loaded only when shown.
@@ -105,7 +110,7 @@ Checked on fandom 2027-01-01, for all 65 agents; eight of them looked at. Use th
   1. Face not found: the background and colors, with the small square portrait in front.
   2. No Mindscape art: the plain header, with the small portrait on the attribute's color.
 - **What the user hears:** one issue with links to new banners, to check whenever there's time. Failures go in the usual issue. Art that isn't on the wiki yet is only mentioned after a week.
-- **Correcting one:** change their line in `agent-art.json` (a larger `chin` makes them smaller), take out `found`, run the script with their name, and look at the result.
+- **Correcting one:** change their line in `agent-art.json` (`grow` for the size), take out `found`, run the script with their name, and look at the result.
 
 **Pyrois** is the player's stand-in, so the player chooses Belle or Wise (`looks` in `zzz.ts`, as for Genshin's Traveler). That changes the art on the page; the small portrait stays Pyrois'. Mindscape art is under `Mindscape Pyrois (Belle)` and `(Wise)`. There's no cut-out picture of them together facing us, only chibis and a poster where the sibling stands with their back to us, so the script puts two portraits together (`behind`). Until one is chosen, Pyrois stands there alone, with Belle's Mindscape.
 

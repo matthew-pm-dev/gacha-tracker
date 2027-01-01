@@ -1383,6 +1383,11 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 }
 /* Without one: the portraits are cut off at the bottom, so they stand on the box's edge, whatever wraps beside them. With these sizes the face is level with the name. */
 .character-head.art { position: relative; padding-left: calc(120px + 1.75rem); }
+/* ZZZ's are cut to size beforehand (scripts/art/agent-art.py), with the face larger and in its place. They start 50px above the box, for who sticks out far. */
+.character-head.art.cut-out-card { margin-top: 38px; padding-left: calc(142px + 1.75rem); } /* room for what sticks out, below the link back */
+.cut-out-card .profile-art { inset: -50px 0 0; }
+.cut-out-card .profile-art.cut { clip-path: inset(50px 0 0 round 11px); }
+.cut-out-card .profile-art img { left: 0; top: 0; height: 253px; }
 .character-head.art .portrait { position: absolute; left: 0.9rem; bottom: 0; width: 120px; height: 120px; border-radius: 0; background: none; }
 .character-head.art h2 { color: #fff; } /* the element's color is often the art's too */
 /* An outline: a sleeve or a weapon can be right behind the text. */

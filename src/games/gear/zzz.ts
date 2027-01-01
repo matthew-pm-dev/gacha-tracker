@@ -82,8 +82,8 @@ export const zzzGear: GearConfig = {
     cr: { file: 'stat-crit-rate' }, cd: { file: 'stat-crit-dmg' },
     impact: { file: 'stat-impact' }, er: { file: 'stat-energy-regen' },
   },
-  // The art at the top of an agent's page and the colors with it are made by scripts/art/agent-art.py, which puts every face in this place.
-  faces: { usual: [438, 491], others: {} },
+  // The art at the top of an agent's page and the colors with it are made by scripts/art/agent-art.py, with every face already in its place.
+  faces: { usual: [0, 0], others: {} },
   colors: Object.fromEntries(Object.entries(backdrops).map(([name, c]) => [name, c.button])),
   backdrops,
   cutOff,

@@ -11,7 +11,10 @@ To correct one, change the line (and take out `found`), then run this with their
     eyes       the middle between the eyes, [from the left, from the top]. With a mask or an animal's head: the middle of the face
     chin       how far it is from there to the chin
 and only where needed:
-    at, size   where the eyes go in the box and how far the chin is from them there, instead of EYES and EYES_TO_CHIN
+    grow       times the usual size, for agents who are larger or smaller than others in the game
+    at, size   where the eyes go in the picture and how far the chin is from them there, in pixels, instead of what's worked out
+    above, wide   how far it may stick out above the box, and how wide the picture is, in pixels
+    hide       parts of the portrait to leave out: [left, top, right, bottom], or the corners of another shape, [x, y, x, y, ...]
     portrait, mindscape   whose picture, if it isn't under their own name
     behind     someone standing behind them, with the same settings
 The portraits have no common framing, so each is cut and scaled to put every face in the same place, at the same size.
@@ -24,7 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import quote
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 from findface import GOOD, find_face
 
 HERE = Path(__file__).resolve().parent
@@ -36,9 +39,18 @@ WIKI = 'zenless-zone-zero.fandom.com'
 
 # As shown on the page (.profile-art and .cut-out-card in src/index.css); the files are twice as large, for sharp screens.
 SHARP = 2
-PROFILE = (340, 223)
-EYES = (74, 83)  # `faces.usual` in src/games/gear/zzz.ts is the same place
-EYES_TO_CHIN = 21
+PROFILE = (340, 253)
+# The box is 130px high and starts at 50. Whatever fits sticks out of it, up to the link above. What would be cut off flat there ends at the box instead.
+# Everyone's head, from the hair to the chin, should fill it about the same, whatever the hair. But faces shouldn't
+# differ much in size, so a hat rather sticks out.
+BOX = 50
+ABOVE = 36
+HEAD = 90
+FACE = (25, 33)  # from the eyes to the chin, at least and at most
+HAIR = BOX + 4  # where the hair starts
+EYES = (82, BOX + 68)  # the middle between the eyes, and the lowest they go
+NAME = 170  # where the name starts (.cut-out-card in src/index.css)
+USUAL_HAIR = 2.2  # above the eyes, in faces. For when it's over 4: then there's an umbrella behind them, or a tall hat
 CARD_WIDTH = 780
 SOFT = 90
 
@@ -57,14 +69,44 @@ def picture(title):
     return Image.open(io.BytesIO(banner_art.get(banner_art.wiki_url(WIKI, title) + '&format=original'))).convert('RGBA')
 
 
+def hair_above(alpha, eyes, chin):
+    """How high the head goes above the eyes, in the same unit as `chin`. Straight up in several columns: what's beside the head doesn't count."""
+    x, y = eyes
+    heights = []
+    for i in range(-4, 5):
+        column = alpha.crop((round(x + i * chin / 12), 0, round(x + i * chin / 12) + 1, y)).get_flattened_data()
+        heights.append(next((up for up, a in enumerate(reversed(column)) if a <= 128), y))
+    return sorted(heights)[4]
+
+
+def lopsided(im, left, top, scale):
+    """How far to move an agent to the left, so the space before them is as wide as the one up to their name: many have hair or a weapon on one side only."""
+    box = (left, top + BOX / scale, left + NAME / scale, top + (BOX + 130) / scale)
+    seen = im.getchannel('A').crop(tuple(round(v) for v in box)).resize((NAME, 130), Image.BOX).point(lambda a: 255 if a > 128 else 0)
+    rows = [seen.crop((0, y, NAME, y + 1)).getbbox() or (NAME, 0, 0, 0) for y in range(130)]
+    return max(0, sum(row[0] - (NAME - row[2]) for row in rows) / 130 / 2)
+
+
 def profile(name, place):
-    """The part in sight, with the face in its place. Empty where the portrait ends."""
+    """The part in sight, with the head filling the height. Empty where the portrait ends."""
     im = picture(f'Agent {place.get("portrait", name)} Portrait.png')
-    scale = place.get('size', EYES_TO_CHIN) / place['chin']
-    at = place.get('at', EYES)
-    left, top = (place['eyes'][i] - at[i] / scale for i in (0, 1))
-    box = tuple(round(v) for v in (left, top, left + PROFILE[0] / scale, top + PROFILE[1] / scale))
-    front = im.crop(box).resize(tuple(SHARP * v for v in PROFILE), Image.LANCZOS)
+    for part in place.get('hide', []):
+        corners = part if len(part) > 4 else [part[0], part[1], part[2], part[1], part[2], part[3], part[0], part[3]]
+        ImageDraw.Draw(im).polygon(corners, fill=(0, 0, 0, 0))
+    eyes, chin = place['eyes'], place['chin']
+    hair = hair_above(im.getchannel('A'), eyes, chin) / chin
+    if hair > 4:
+        hair = USUAL_HAIR
+    size = place.get('size') or min(FACE[1], max(FACE[0], HEAD / (hair + 1))) * place.get('grow', 1)
+    at = place.get('at') or (EYES[0], min(EYES[1], HAIR + hair * size))
+    scale = size / chin
+    width = place.get('wide', PROFILE[0])
+    left, top = (eyes[i] - at[i] / scale for i in (0, 1))
+    if 'at' not in place and 'behind' not in place:
+        left += lopsided(im, left, top, scale) / scale
+    box = tuple(round(v) for v in (left, top, left + width / scale, top + PROFILE[1] / scale))
+    front = im.crop(box).resize((SHARP * width, SHARP * PROFILE[1]), Image.LANCZOS)
+    front.paste(0, (0, 0, front.width, SHARP * (BOX - place.get('above', ABOVE))))
     if 'behind' not in place:
         return front
     back = profile(name, place['behind'])
@@ -72,9 +114,10 @@ def profile(name, place):
     return back
 
 
-def flat_at_top(im):
+def flat_at_top(im, above):
     """Cut off at the top edge: then it must not stick out of the box."""
-    return im.getchannel('A').crop((0, 0, im.width, 1)).getextrema()[1] > 128
+    top = SHARP * (BOX - above)
+    return im.getchannel('A').crop((0, top, im.width, top + 1)).getextrema()[1] > 128
 
 
 def flat_edge(alpha):
@@ -195,7 +238,7 @@ def main():
             front.save(targets[0], 'WEBP', quality=80, method=6)
         except Exception as e:
             return missing(name, e, 'Their small portrait stands in front of the background. To place them by hand: docs/CHARACTER-ART.md.')
-        (cut.add if flat_at_top(front) else cut.discard)(name)
+        (cut.add if flat_at_top(front, place.get('above', ABOVE)) else cut.discard)(name)
         if found:
             places[name] = {**places.get(name, {}), **found, 'found': round(score, 2)}
             added.append(name)
