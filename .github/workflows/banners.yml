@@ -1,11 +1,11 @@
 name: Update banners
 
-# Once a day: reads the banners and versions of Genshin, HSR, ZZZ, Endfield and Arknights (scripts/banners/update.ts,
+# Every 4 hours, as GitHub starts these hours late and new banners need their art before they open: reads the banners and versions of Genshin, HSR, ZZZ, Endfield and Arknights (scripts/banners/update.ts,
 # a few requests each), and if something changed, checks it, saves it to main and deploys. What doesn't
 # fit goes in one GitHub issue.
 on:
   schedule:
-    - cron: '47 12 * * *'
+    - cron: '47 */4 * * *'
   workflow_dispatch:
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add src/games/pulldata/genshin.json src/games/pulldata/hsr.json src/games/pulldata/zzz.json src/games/pulldata/endfield.json src/games/pulldata/arknights.json src/games/versions.ts src/assets/banners
-          git commit -m "Banners: daily update"
+          git commit -m "Banners: automatic update"
           git pull --rebase origin main
           git push origin HEAD:main
           gh workflow run deploy.yml --ref main

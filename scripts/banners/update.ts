@@ -1,5 +1,5 @@
 // Keeps the banner lists of Genshin, HSR, ZZZ, Endfield and Arknights up to date, and their versions (not Arknights'). Run by
-// .github/workflows/banners.yml every day, or by hand: `node scripts/banners/update.ts` (add game
+// .github/workflows/banners.yml every 4 hours, or by hand: `node scripts/banners/update.ts` (add game
 // ids to do only those). A few requests per game. The rules are in docs/BANNERS.md; HI3 has its own
 // updater, scripts/hi3/.
 //

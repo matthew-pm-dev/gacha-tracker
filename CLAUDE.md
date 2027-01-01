@@ -89,7 +89,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - `PullSession.tsx`: banner picker and live logger · `artBackground.ts`: puts a banner's art behind a card or box, and a game's behind its Overview card · `ChooseRateUps.tsx`: asks which rate-ups the player chose, on banners that let them · `SparkShop.tsx`: logs what was bought in a banner's spark shop · `OutsideUnit.tsx`: logs units that don't come from a banner (recruitment) · `FoldedCards.tsx`: shortens the picker on narrow screens · `PullStats.tsx` · `ShownPicker.tsx`: buttons that show one, several or all banner types · `FillerConfirm.tsx`: confirm-maxed dialog
 - `SummaryReport.tsx`, `OverviewSnapshot.tsx`: drawn both in the app and in shares · `ShareDialog.tsx` · `SharedPage.tsx`: shared links, outside `Layout` so it never touches the viewer's data
 
-**`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ, Endfield and Arknights (`arknights.ts`), run daily by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
+**`scripts/banners/`**: updater for the banners, items and versions of Genshin, HSR, ZZZ, Endfield and Arknights (`arknights.ts`), run every 4 hours by GitHub (`banners.yml`) or by hand: `node scripts/banners/update.ts`. Rules in [docs/BANNERS.md](docs/BANNERS.md).
 
 **`scripts/hi3/`**: updater for HI3's banners, versions and art, run daily by GitHub (`hi3-banners.yml`) or by hand: `node scripts/hi3/update.ts`. It rewrites the current patch and the next one in `src/games/pulldata/hi3.json`; hand fixes to older patches are kept. Rules: "HI3" in [docs/BANNERS.md](docs/BANNERS.md).
 

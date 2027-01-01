@@ -385,6 +385,8 @@ export function artJobs(game: string, banners: DataBanner[], found: Found[], hav
     const part = game === 'arknights' ? parts[type] : parts[WEAPON_TYPES.has(type) ? 'weapon' : 'character']
     const pictures: ArtJob['pictures'] = [part ? { title: image, part } : { title: image }]
     if (game === 'hsr' && !WEAPON_TYPES.has(b[0])) pictures.unshift({ title: `Splash Screen ${b[5]}.png` })
+    // The one with the date often comes after the launch. The announcement's is there before, with the character on the right.
+    if (game === 'zzz' && b[0] === 'character') pictures.push({ title: `${b[5]}.png` })
     return [{ game, file, wiki, pictures }]
   })
 }

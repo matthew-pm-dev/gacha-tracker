@@ -207,6 +207,12 @@ describe('banner art', () => {
     expect(files()[1].pictures).toEqual([{ title: 'Blades.png' }])
     expect(artJobs('endfield', [['rerun', '2030-03-01', '', ['Z'], [], 'Again']], [{ banner: ['rerun', '2030-03-02', '', ['Z'], [], 'Again'], drops: [], image: 'Again banner.png' }], new Set(), TODAY)[0].pictures).toEqual([{ title: 'Again banner.png', part: [0, 0.5] }])
   })
+  it('of ZZZ characters can be the announcement\'s, which has no date and needs no crop', () => {
+    const agent: Found['banner'] = ['character', '2030-03-11', '', ['X'], [], 'Neon']
+    const engine: Found['banner'] = ['weapon', '2030-03-11', '', ['Y'], [], 'Engine']
+    const jobs = artJobs('zzz', [agent, engine], [agent, engine].map((banner) => ({ banner, drops: [], image: `${banner[5]} 2030-03-11.png` })), new Set(), TODAY)
+    expect(jobs.map((j) => j.pictures)).toEqual([[{ title: 'Neon 2030-03-11.png', part: [0, 0.7] }, { title: 'Neon.png' }], [{ title: 'Engine 2030-03-11.png' }]])
+  })
   it('of a banner that is gone goes too, and one missing for days is reported', () => {
     expect(orphanArt([running], ['standard', 'character-2030-03-01-uj-x', 'character-2030-03-25-gone'])).toEqual(['character-2030-03-25-gone'])
     expect(missingArt([over, running], new Set(), TODAY)).toHaveLength(1)

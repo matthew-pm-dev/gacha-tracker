@@ -1,7 +1,7 @@
 # Banner and version updates: how they work
 
-Genshin, HSR, ZZZ, Endfield and Arknights update themselves: `scripts/banners/update.ts` runs every day on GitHub
-(`banners.yml`), and by hand with `node scripts/banners/update.ts` (add game ids to do only those). It
+Genshin, HSR, ZZZ, Endfield and Arknights update themselves: `scripts/banners/update.ts` runs every 4 hours on GitHub
+(`banners.yml`; it starts them hours late, so once a day missed launches), and by hand with `node scripts/banners/update.ts` (add game ids to do only those). It
 edits `src/games/pulldata/<game>.json` and `src/games/versions.ts`. If anything changed, the job runs
 the checks, saves to `main` and deploys. The rules are in `scripts/banners/parse.ts`, with tests. HI3
 has its own daily updater, [below](#hi3). Arknights' rules are in `scripts/banners/arknights.ts`, [below](#arknights).
@@ -31,8 +31,11 @@ Addresses and quirks: [REFERENCES.md](REFERENCES.md).
 
 The updater lists the pictures that are missing for running and coming banners in `tmp/banner-art-jobs.json`, and
 `python scripts/art/banner-art.py --jobs tmp/banner-art-jobs.json` fetches them from the wikis and saves small copies.
-A picture that isn't on the wiki yet is tried again the next day, with a plain card until then. After 4 days of a
+A picture that isn't on the wiki yet is tried again at the next run, with a plain card until then. After 4 days of a
 running banner without one, it's reported.
+
+ZZZ's character pictures with the date in their name are often added only after the launch, sometimes weeks later. Until
+then the announcement's is used, which has just the banner's name and the character on the right, so no crop.
 
 A game's pictures have the subject in the same place every time, so there's one crop per game and kind (`ART` in
 `parse.ts`). Where the subject isn't on the right already, the card ends at the subject's right edge; the picture's own
