@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DataBanner, PullData } from '../../src/games/pulldata/types.ts'
-import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found, type IssueRow } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, pastVersion, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found, type IssueRow } from './parse.ts'
 
 const TODAY = '2030-03-10'
 const page = (title: string, fields: string) => ({ title, text: `{{Wish\n${fields}\n}}` })
@@ -86,6 +86,15 @@ describe("Endfield's tables", () => {
     // With the version update: certain for reruns, and the same for the operator.
     expect(found.find((f) => f.banner[5] === 'Z')!.banner).toEqual(['weapon', '2030-03-01', '2030-04-09', ['Sword Z'], [], 'Z', '', ['2030-03-01T17:00:00Z', '2030-04-09T21:59:00Z']])
     expect(found.find((f) => f.banner[5] === 'Again')!.banner.slice(2)).toEqual(['2030-04-09', ['Z'], [], 'Again', '', ['2030-03-01T17:00:00Z', '2030-04-09T21:59:00Z']])
+  })
+
+  it('reports reruns that would go on past their version, not first runs', () => {
+    const versions = (EndTime: string) => [{ StartTime: '2030-02-10 04:00:00', EndTime }, { StartTime: '', EndTime: '' }]
+    const found = endfieldBanners(banners(chartered), issues, TODAY)
+    expect(pastVersion(found, issues, versions('2030-04-09 22:00:00'), TODAY)).toEqual([])
+    const late = pastVersion(found, issues, versions('2030-04-02 22:00:00'), TODAY)
+    expect(late.map((l) => l.split(' (')[0])).toEqual(['Again', 'Z'])
+    expect(pastVersion(found, issues, versions(''), TODAY)).toEqual([])
   })
 
   it('ends a weapon issue with the third Chartered banner, whatever the wiki guesses', () => {

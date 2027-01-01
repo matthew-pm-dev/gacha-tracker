@@ -79,6 +79,7 @@ the third banner's, and unknown until that one is on the wiki. Until then the pi
 in December 2026 they had two issues wrong that the rule had right. A rerun's issue
 ends together with its operator's banner, on the wiki's date: the version update, or earlier when another rerun follows or
 it's simply shorter (Gilberta's, Tangtang's). That's not marked as an estimate (confirmed in game for Rossi's, January 2027).
+Reruns never go on past their version; one listed that way is reported.
 
 ## When something needs a person
 

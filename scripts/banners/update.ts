@@ -11,7 +11,7 @@ import type { PullData } from '../../src/games/pulldata/types.ts'
 import { noticeText, patchNotes } from '../events/notes.ts'
 import type { Notice, WikiPage } from '../events/parse.ts'
 import { arknightsBanners, type Operator, type Pool } from './arknights.ts'
-import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found, type IssueRow, type Kind } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, pastVersion, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type ArtJob, type Found, type IssueRow, type Kind } from './parse.ts'
 
 const VERSIONS = 'src/games/versions.ts'
 const now = Date.now()
@@ -122,7 +122,7 @@ const endfield: Game = {
     const [pages, issues, versions] = await Promise.all([
       pagesNamed(ENDFIELD, years.map((y) => `Headhunting/Banners/${y}`)),
       json<{ cargoquery: { title: IssueRow }[] }>(`${ENDFIELD}?format=json&action=cargoquery&tables=Issues&fields=Name,Type,Image,WeaponsFeatured,Weapons6Star,AsiaStartTime,AsiaEndTime,AmeuStartTime,AmeuEndTime&order_by=${encodeURIComponent('AsiaStartTime DESC')}&limit=500`),
-      json<{ cargoquery: { title: { VersionNumber: string; StartTime: string } }[] }>(`${ENDFIELD}?format=json&action=cargoquery&tables=Versions&fields=VersionNumber,StartTime&order_by=${encodeURIComponent('StartTime DESC')}&limit=10`),
+      json<{ cargoquery: { title: { VersionNumber: string; StartTime: string; EndTime: string } }[] }>(`${ENDFIELD}?format=json&action=cargoquery&tables=Versions&fields=VersionNumber,StartTime,EndTime&order_by=${encodeURIComponent('StartTime DESC')}&limit=10`),
     ])
     const found = endfieldBanners(pages.map((p) => p.text).join('\n'), issues.cargoquery.map((r) => r.title), today)
     // Each comes from a place of its own, so the other one still working says nothing.
@@ -131,6 +131,7 @@ const endfield: Game = {
       if (count < 5) throw new Error(`only ${count} ${what} on the wiki: has its layout changed?`)
     }
     const problems = pages.some((p) => p.text === '' && p.title.endsWith(String(year))) && today.slice(5) > '01-20' ? [`Endfield's wiki has no banner page for ${year}: has it moved?`] : []
+    problems.push(...pastVersion(found, issues.cargoquery.map((r) => r.title), versions.cargoquery.map((v) => v.title), today))
     // UTC, after maintenance in Asia. The list has always used Asia's day.
     const out = versions.cargoquery.map((v) => v.title).find((v) => Date.parse(`${v.StartTime.replace(' ', 'T')}Z`) <= now)
     return { found, version: out?.VersionNumber ? { number: out.VersionNumber, start: out.StartTime.slice(0, 10) } : undefined, problems, log: [] }

@@ -225,6 +225,18 @@ export function endfieldBanners(banners: string, issues: IssueRow[], today: stri
   return found
 }
 
+/** Endfield's reruns, operators and weapons, that would go on after the version they're in. They never do, so the wiki is wrong. */
+export function pastVersion(found: Found[], issues: IssueRow[], versions: { StartTime: string; EndTime?: string }[], today: string): string[] {
+  const weapons = new Set(issues.filter((i) => i.Type === 'RE-Factor Issue').flatMap((i) => (i.AmeuStartTime ? [`${norm(i.Name).replace(/ Issue$/, '')}|${norm(i.WeaponsFeatured ?? '')}`] : [])))
+  return found.flatMap(({ banner: b }) => {
+    if (b[2] < today || !(b[0] === 'rerun' || (b[0] === 'weapon' && weapons.has(`${b[5]}|${b[3].join(';')}`)))) return []
+    const version = versions.filter((v) => v.StartTime && americaDay(utc(v.StartTime)) <= b[1]).sort((x, y) => y.StartTime.localeCompare(x.StartTime))[0]
+    // By day: some of the wiki's hours are from after maintenance.
+    const last = version?.EndTime && americaDay(utc(version.EndTime))
+    return last && b[2] > last ? [`${describe(b)}: a rerun never goes on past its version, which ends ${last}. Is the wiki's date right?`] : []
+  })
+}
+
 // ---- Putting them in the lists ----
 
 const describe = (b: DataBanner) => `${b[5]} (${b[3].join(', ')}), ${b[1]} to ${b[2] || '?'}`
