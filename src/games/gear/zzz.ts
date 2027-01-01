@@ -8,6 +8,7 @@ const S = 4 // as in the pull tracker's settings
 // The plan and what's known is in docs/LOADOUTS-ZZZ.md. Values: the wiki and Genshin Optimizer's ZZZ part.
 // Only S discs are worth saving, so the others have no values here. The sets, agents and pictures are written by scripts/gear/update.ts.
 export const zzzGear: GearConfig = {
+  icon: 'disc',
   words: { piece: 'disc', pieces: 'discs', aPiece: 'a disc', character: 'agent', characters: 'agents', aCharacter: 'an agent', element: 'attribute', weapon: 'specialty', unseen: "If the game asks whether to switch, answer that first." },
   rarityLabel: (stars) => `${['', '', 'B', 'A', 'S', 'I'][stars]}-Rank`,
   levelLabel: (level) => `Lv. ${level}`,

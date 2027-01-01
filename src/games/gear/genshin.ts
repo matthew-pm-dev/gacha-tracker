@@ -13,6 +13,7 @@ const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 // Roll values: the game's own data, from Genshin Optimizer (libs/gi/stats/Data/Artifacts). Main stats: the wiki's Artifact/Scaling.
 // The sets, characters and pictures are written by scripts/gear/update.ts.
 export const genshinGear: GearConfig = {
+  icon: 'flower',
   words: { piece: 'artifact', pieces: 'artifacts', aPiece: 'an artifact', character: 'character', characters: 'characters', aCharacter: 'a character', element: 'element', weapon: 'weapon' },
   rarityLabel: (stars) => '★'.repeat(stars),
   levelLabel: (level) => `+${level}`,
