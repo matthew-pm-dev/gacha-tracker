@@ -1,0 +1,71 @@
+import type { GearConfig, GearSet } from './types.ts'
+
+const SLOTS = ['1', '2', '3', '4', '5', '6']
+const PERCENT_MAINS = ['hp%', 'atk%', 'def%']
+const ATTRIBUTES = ['Physical', 'Fire', 'Ice', 'Electric', 'Ether', 'Wind']
+const S = 4 // as in the pull tracker's settings
+
+// Not used by the site yet: the plan is in docs/LOADOUTS-ZZZ.md. Values: the wiki and Genshin Optimizer's ZZZ part.
+// Only S discs are worth saving, so the others have no values here.
+export const zzzGear: GearConfig = {
+  words: { piece: 'disc', pieces: 'discs', aPiece: 'a disc', character: 'agent', characters: 'agents', aCharacter: 'an agent', element: 'attribute', weapon: 'specialty' },
+  rarityLabel: (stars) => ['', '', 'B', 'A', 'S'][stars],
+  levelLabel: (level) => `Lv. ${level}`,
+  slots: [
+    { id: '1', label: 'Disc 1', short: '1', mains: ['hp'] },
+    { id: '2', label: 'Disc 2', short: '2', mains: ['atk'] },
+    { id: '3', label: 'Disc 3', short: '3', mains: ['def'] },
+    { id: '4', label: 'Disc 4', short: '4', mains: [...PERCENT_MAINS, 'cr', 'cd', 'ap'] },
+    { id: '5', label: 'Disc 5', short: '5', mains: [...PERCENT_MAINS, 'pen%', ...ATTRIBUTES.map((a) => a.toLowerCase())] },
+    { id: '6', label: 'Disc 6', short: '6', mains: [...PERCENT_MAINS, 'am', 'impact', 'er'] },
+  ],
+  // Every roll gives the same.
+  substats: [
+    { id: 'hp', label: 'HP', percent: false, rolls: { [S]: [112] } },
+    { id: 'atk', label: 'ATK', percent: false, rolls: { [S]: [19] } },
+    { id: 'def', label: 'DEF', percent: false, rolls: { [S]: [15] } },
+    { id: 'hp%', label: 'HP', percent: true, rolls: { [S]: [3] } },
+    { id: 'atk%', label: 'ATK', percent: true, rolls: { [S]: [3] } },
+    { id: 'def%', label: 'DEF', percent: true, rolls: { [S]: [4.8] } },
+    { id: 'pen', label: 'PEN', percent: false, rolls: { [S]: [9] } },
+    { id: 'ap', label: 'Anomaly Proficiency', short: 'AP', percent: false, rolls: { [S]: [9] } },
+    { id: 'cr', label: 'CRIT Rate', percent: true, rolls: { [S]: [2.4] } },
+    { id: 'cd', label: 'CRIT DMG', percent: true, rolls: { [S]: [4.8] } },
+  ],
+  totalsOrder: ['cr', 'cd', 'atk%', 'ap', 'hp%', 'def%', 'pen'],
+  substatCount: 4,
+  teamSize: 3,
+  mains: [
+    { id: 'hp', label: 'HP', percent: false, max: { [S]: 2200 } },
+    { id: 'atk', label: 'ATK', percent: false, max: { [S]: 316 } },
+    { id: 'def', label: 'DEF', percent: false, max: { [S]: 184 } },
+    { id: 'hp%', label: 'HP', percent: true, max: { [S]: 30 } },
+    { id: 'atk%', label: 'ATK', percent: true, max: { [S]: 30 } },
+    { id: 'def%', label: 'DEF', percent: true, max: { [S]: 48 } },
+    { id: 'cr', label: 'CRIT Rate', percent: true, max: { [S]: 24 } },
+    { id: 'cd', label: 'CRIT DMG', percent: true, max: { [S]: 48 } },
+    { id: 'ap', label: 'Anomaly Proficiency', short: 'AP', percent: false, max: { [S]: 92 } },
+    { id: 'am', label: 'Anomaly Mastery', percent: true, max: { [S]: 30 } },
+    { id: 'pen%', label: 'PEN Ratio', percent: true, max: { [S]: 24 } },
+    { id: 'impact', label: 'Impact', percent: true, max: { [S]: 18 } },
+    { id: 'er', label: 'Energy Regen', percent: true, max: { [S]: 60 } },
+    ...ATTRIBUTES.map((a) => ({ id: a.toLowerCase(), label: `${a} DMG Bonus`, percent: true, max: { [S]: 30 } })),
+  ],
+  maxLevel: { [S]: 15 },
+  // Starts with 3 or 4 and gets 5 more.
+  totalRolls: { [S]: [8, 9] },
+  wearButton: { own: 'Remove', others: ['Replace', 'Equip'] },
+  // All six discs have the set's name.
+  sets: () => import('./zzz-sets.json').then((m) => (m.default as Omit<GearSet, 'pieces'>[]).map((s) => ({ ...s, pieces: Object.fromEntries(SLOTS.map((slot) => [slot, s.name])) }))),
+  // Agents, filters and pictures come with the updater (step 5 of the plan).
+  characters: async () => [],
+  elements: [],
+  weapons: [],
+  statIcons: {},
+  faces: { usual: [0, 0], others: {} },
+  colors: {},
+  cutOff: [],
+  adaptive: {},
+  ownNames: [],
+  buffs: {},
+}

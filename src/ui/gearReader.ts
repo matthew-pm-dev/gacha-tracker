@@ -300,7 +300,9 @@ export class GearReader {
     // Something large drifting by can look like another piece for a moment.
     if (this.last) {
       const { same, different } = compareLines(p.lines, this.last.lines)
-      if (!different && same >= 2) {
+      // Where values come in few sizes, two slots can have the same substats.
+      const sameSlot = !p.slot || !this.last.slot || p.slot === this.last.slot
+      if (!different && same >= 2 && sameSlot) {
         if (full || p.tries >= TRIES) {
           p.answer = this.last.answer
           p.n = this.last.n
@@ -351,6 +353,7 @@ export class GearReader {
     return {
       cfg: this.cfg,
       at: p.at,
+      picture: p.picture,
       read: (box, ink) => readers.read(cutLine(data, width, height, box, ink)),
       readPart: this.readPart,
     }
@@ -451,9 +454,9 @@ export class GearReader {
       // The later reading is from more pictures. It has to come out the same once more.
       if (!checked && again.every((l) => l)) p.lines = again
       // Without a name, nobody wears it or it couldn't be read: one more look.
-      const done = !!piece && !!main && checked && own !== null && (!!wornBy || (!own && p.detailsTries > 1))
+      const done = !!piece && !!main && checked && own !== null && (!!wornBy || wornBy === null || (!own && p.detailsTries > 1))
       p.recommended = this.recommended(p)
-      p.details = { piece, unknown, main, own, wornBy, checked, done, final: done || (checked && !!unknown?.sure) || p.detailsTries >= DETAILS_TRIES }
+      p.details = { piece, unknown, main, own, wornBy: wornBy ?? '', checked, done, final: done || (checked && !!unknown?.sure) || p.detailsTries >= DETAILS_TRIES }
       this.onDetails(p)
     } finally {
       p.reading = false

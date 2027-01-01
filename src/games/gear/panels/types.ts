@@ -28,6 +28,8 @@ export interface PieceAt {
 export interface PanelLook {
   cfg: GearConfig
   at: PieceAt
+  /** The panel, for what isn't text. */
+  picture: Picture
   /** One line in the picture of the panel. */
   read: (box: Box, ink?: Ink) => Promise<string>
   /** Lines in another part of the window, as it is now. Without `lines`, the part is one line. Null when there's no picture. */
@@ -55,8 +57,8 @@ export interface GearPanel {
   main: (look: PanelLook) => Promise<[string, string]>
   /** The set's name as shown, for a piece that isn't in the list. */
   setName: (look: PanelLook) => Promise<string | null>
-  /** Whoever wears it. Empty for nobody, or when it isn't known. */
-  wornBy: (look: PanelLook) => Promise<string>
+  /** Whoever wears it. Empty for nobody, or when it couldn't be read. Null when this game doesn't say, so there's nothing to wait for. */
+  wornBy: (look: PanelLook) => Promise<string | null>
   /** Which substats the game recommends for the character on screen. */
   recommended: (picture: Picture, at: PieceAt) => (boolean | null)[]
 }

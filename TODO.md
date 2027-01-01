@@ -28,7 +28,7 @@ Not confirmed with the real game yet: equipping a whole team one after the other
 
 ## Open
 
-- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. Decisions are made, screenshots and a recording are in. The Genshin part is split and works in the game. Next: the ZZZ reader test (step 4). The plan: [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md).
+- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. Decisions are made, screenshots and a recording are in. The Genshin part is split and works in the game. The reader reads ZZZ's disc screen in the real game. Next: lists and pictures (step 5). The plan: [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md).
 - **Custom artifact sets: own pictures, and later custom weapons** *(added 2026-12-29)*. Everything else is done (behind "Advanced features").
   - Asked for: the player's own pictures, kept only in their browser. The app itself has no beta content.
   - Notes: new stored data, so Dexie version, zod schema and `BACKUP_FORMAT`. Shrink them before saving, with a limit, since backups and restore points have them too.
@@ -156,6 +156,8 @@ Not confirmed with the real game yet: equipping a whole team one after the other
 - **Farming planner for building characters, for every game that needs one** *(added 2026-12-31, a long-term idea to consider)*. See "Character building" under "Later" in [PLAN.md](PLAN.md).
 - **Loadouts: a setting for the suggested build names** *(added 2026-12-31, not now)*. Shows the name the app suggests for each artifact set, and lets the user replace individual ones with their own.
   - Notes: the app's names are `short` in `src/games/gear/genshin-sets.json`, used by `suggestBuildName` (`src/calc/setnames.ts`). Store only the user's own ones, per game, so later changes to the rest still arrive; they should be in backups. Where it goes depends on the next entry.
+- **Loadouts: sounds from each game, maybe customizable** *(added 2027-01-01, an idea for later)*. All games share the same generic sounds for now, and that stays so until this is done.
+  - Notes: sounds taken from a game are its maker's work and the repo is public, so check what's allowed first. The player's own sound files would be stored in the browser, like "own pictures" for custom sets.
 - **Rethink where settings go** *(added 2026-12-31)*. The app has many features across many games by now. Revisit the global settings and decide how to present settings best: one global page shouldn't get too large to use, but settings also shouldn't be scattered all over the site.
   - Notes: a design discussion with the user first. Start with a list of every setting there is and where it is now: "Backups & settings", each game's "Prices & settings", and switches inside features.
 - **Loadouts: good substats for the Traveler's other elements** *(added 2026-12-29, ultra low priority: keep it at the bottom and don't bring it up)*. ATK and CRIT count as good for every element now, which is right for Cryo and Pyro. Check what the others want.

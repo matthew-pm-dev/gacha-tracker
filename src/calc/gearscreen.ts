@@ -11,10 +11,10 @@ export interface Gray {
   height: number
 }
 
-/** How a text looks: lighter than what's behind it, darker, or green. */
-export type Ink = 'white' | 'dark' | 'green'
+/** How a text looks: white, darker than what's behind it, green, or of any bright color on black. */
+export type Ink = 'white' | 'dark' | 'green' | 'bright'
 
-/** One line, enlarged, as black text on white. The text is white and what's behind it is colored, so it goes by the weakest color. `dark`: the text is darker than what's behind it instead. `green`: green text. */
+/** One line, enlarged, as black text on white. The text is white and what's behind it is colored, so it goes by the weakest color. `dark`: the text is darker than what's behind it instead. `green`: green text. `bright`: any color, on black. */
 export function cutLine(rgba: Uint8ClampedArray, width: number, height: number, box: Box, text: Ink = 'white'): Gray {
   const [tall, pad] = [40, 10]
   const zoom = tall / box.h
@@ -22,6 +22,7 @@ export function cutLine(rgba: Uint8ClampedArray, width: number, height: number, 
   const value = (x: number, y: number) => {
     const i = (Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))) * 4
     if (text === 'green') return rgba[i + 1]
+    if (text === 'bright') return Math.max(rgba[i], rgba[i + 1], rgba[i + 2])
     return text === 'dark' ? 255 - Math.max(rgba[i], rgba[i + 1], rgba[i + 2]) : Math.min(rgba[i], rgba[i + 1], rgba[i + 2])
   }
   const light = new Float32Array(w * h)

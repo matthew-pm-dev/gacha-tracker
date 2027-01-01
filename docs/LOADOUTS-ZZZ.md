@@ -1,6 +1,6 @@
 # Loadouts for ZZZ: plan
 
-Written 2026-12-31. **The Genshin part is split (steps 1 to 3, 2026-12-31), nothing of ZZZ is built.** Screenshots and a recording of the game were looked at, but nothing was read from them by the app yet. Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). No pages yet.** Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
 [LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once ZZZ works, move what lasts into those two and delete this file.
 
 ## Goal
@@ -32,10 +32,18 @@ Rules that keep it that way:
 - `find`: the black bars, and the "S" for the rarity. Nothing while it's still fading in, or while the game asks "Switch?". That question can stay longer than the half second after which the reader says "nothing in view", so it will need to hear "wait" too.
 - `slot` and `name` come from the same line. `wornBy` can compare a picture instead of reading text.
 
+**Built (2027-01-01):** `panels/zzz.ts` with tests, `zzz.ts` (settings; agents, filters and pictures are empty until step 5) and `zzz-sets.json` (names only, by hand; the updater takes over). The game's settings don't have `gear` yet, so the site doesn't show it.
+
+- All screenshots are read right at six sizes, 1600x900 to 4K. In the recording all 8 discs were right at the first try, in 0.13 s (0.22 s at worst); wrong ones were refused, and both discs put on were noticed, also the one taken from someone else.
+- **Tried in the real game (2027-01-01):** all slots, nearly all sets (not Soul Rock), and searching. Two things failed, and were fixed and confirmed there: a "[2]" on its own line was read together with the tail of a "g" or "y" above it (King of the Summit, Wuthering Salon, Moonlight Lullaby), and a short word like "PEN" now and then isn't seen at all, so there's a second try at another size. `bench.ts` counts misreadings of all pictures at nine sizes: 28 of 99 before, none after.
+- Names and values are read apart, in any color (`bright`): the white reader doesn't see orange. A small two-line name is read as two lines.
+- The bars must be black *and* the value at full brightness: while the "Switch?" question fades away, the bars are black already.
+- Try it: `tmp/loadouts-zzz/try.html` on the dev server (only on the user's PC). Replays: `tmp/loadouts-zzz/replay/`, `pics.ts [size]` and `bench.ts <sizes>` for the screenshots, `replay.ts` as for Genshin.
+
 What the shared reader does that matters for ZZZ (from rereading it, 2027-01-01):
 
-- **It combines up to 30 looks by keeping the darkest of each point** (`keepDarkest`). A look from during the fade would leave the text gray for good. So `find` has to say nothing until the bars are fully black.
-- **A piece with the same substats as the last one counts as the same piece** and gets its answer (`judge`). The slot isn't compared. In Genshin that's as good as impossible, but ZZZ has few possible values, so discs in two slots can match. Compare the slot too, and run Genshin's replay again after that.
+- **It combines up to 30 looks by keeping the darkest of each point** (`keepDarkest`). A look from during the fade would leave the text gray for good. So `find` says nothing until the bars are fully black.
+- **A piece with the same substats as the last one counts as the same piece** and gets its answer (`judge`). The slot is compared too since ZZZ, where values come in few sizes.
 - **An A disc counts as "not maxed"**, because the settings have no highest level for it. It needs its own message, that only S ones can be saved.
 - **The "Switch?" question only costs a wrong message** ("can't see ..."), if it stays open for more than half a second. The same disc is recognized again afterwards, and being put on is still noticed.
 
@@ -124,6 +132,9 @@ From screenshots and a recording at 2560x1440, 60 pictures a second.
 - **Beta mode and custom sets are needed**, in ZZZ and later in HSR. They come last, once the rest works in the real game, but they're part of the job.
 - **The worn disc is always first in the list**, also with a filter on, as in Genshin (also seen in a screenshot). So saving works the same way.
 
+- **Sounds:** the same as Genshin's, for every game. Sounds from each game, and choosing your own, may come later ([TODO.md](../TODO.md)).
+- **Only advise a filter when it's needed.** Without one, the game puts the sets it recommends for the agent first in the list, in a fixed order. So when a build's sets are those, no filter is needed. That takes the game's own recommendations per agent: look for a source in step 5. Without data for an agent, advise the filter as in Genshin.
+
 Still open, not urgent: the top of an agent's page, with Mindscape art instead of a namecard. Choose from examples in the polish step.
 
 ## Needed from the user
@@ -135,7 +146,7 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
 1. ✓ **Safety net.**
 2. ✓ **Look at ZZZ's pictures** and settle what a panel answers.
 3. ✓ **Split the Genshin part.**
-4. **ZZZ reader test:** panel and settings, on the recording and then in the real game. Nothing is built on it before it's fast and right.
+4. ✓ **ZZZ reader test**, on the recording and in the real game. Not seen yet: an A disc, and main stats other than HP, ATK, DEF, ATK%, Anomaly Proficiency, Anomaly Mastery, PEN Ratio and Fire DMG.
 5. **Lists and pictures:** sets, agents, icons, by the daily job. One game's failure must not stop the other's (`update.ts` runs them one after the other), and `gear.yml`, its commit message and the note about new sets still say Genshin and artifacts.
 6. **Save, equip, swap, teams, overlay** in ZZZ. Mostly there already; check every page with six slots.
 7. **Polish:** header art, button colors, attribute colors, agents announced for the next patch.
