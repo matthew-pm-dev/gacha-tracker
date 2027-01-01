@@ -192,7 +192,11 @@ export function endfieldBanners(banners: string, issues: IssueRow[], today: stri
   const chartered = readCells(banners, 'Chartered').sort((a, b) => endfieldDay(a, 'start').localeCompare(endfieldDay(b, 'start')))
   for (const c of chartered) add('character', c, names(c.rateup), ...ending(c))
   // Reruns have one operator. Others here let you pick one, which the app has no banner type for.
-  for (const c of readCells(banners, 'Special')) if (names(c.operators).length === 1) add('rerun', c, names(c.operators), ...ending(c))
+  // Their ends are certain, also when that's the version update (confirmed in game for Rossi's).
+  for (const c of readCells(banners, 'Special')) {
+    const end = endfieldDay(c, 'end')
+    if (names(c.operators).length === 1) add('rerun', c, names(c.operators), end, end ? undefined : 'unknown', endfieldMoment(c, 'end'))
+  }
 
   for (const i of issues) {
     const up = (i.WeaponsFeatured ?? '').split(';').map(norm).filter(Boolean)
@@ -209,8 +213,9 @@ export function endfieldBanners(banners: string, issues: IssueRow[], today: stri
     } else if (i.AmeuEndTime) {
       closes = utc(i.AmeuEndTime)
       ;[end, note] = [americaDay(closes), undefined]
-      // The same moment everywhere is the version update: a date of the wiki's until it has happened.
-      if (i.AsiaEndTime === i.AmeuEndTime && end >= today) [note, closes] = ['estimate', '']
+      // It ends together with its operator's rerun. Where the hours differ, one is from after maintenance.
+      const operator = found.find(({ banner: b }) => b[0] === 'rerun' && b[1] === start && b[2] === end && b[7]?.[1])?.banner
+      if (operator) operator[7]![1] = closes = [operator[7]![1], closes].sort()[0]
     }
     const banner: DataBanner = ['weapon', start, end, up, [], norm(i.Name).replace(/ Issue$/, '')]
     if (note) banner.push(note)

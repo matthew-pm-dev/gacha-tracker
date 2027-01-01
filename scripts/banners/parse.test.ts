@@ -59,7 +59,7 @@ describe("Endfield's tables", () => {
     cell('Banners', { name: 'Second', start: '2030/03/01 12:00:00', end: '2030/03/20 11:59:59', operators: 'B, A', rateup: 'B' }),
     cell('Banners', { name: 'First', start: '2030/02/10 12:00:00', 'start synced': 'yes', end: '2030/03/01 11:59:59', operators: 'A', rateup: 'A' }),
   ]
-  const banners = (list: string[]) => `==Chartered==\n${list.join('\n')}\n==Special==\n${cell('Banners', { name: 'Again', start: '2030/03/01 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', operators: 'Z' })}\n${cell('Banners', { name: 'Pick one', start: '2030/03/01 12:00:00', end: '2030/03/05 05:59:59', operators: 'Y, Z' })}\n`
+  const banners = (list: string[]) => `==Chartered==\n${list.join('\n')}\n==Special==\n${cell('Banners', { name: 'Again', start: '2030/03/01 12:00:00', end: '2030/04/10 11:59:59', 'end synced': 'yes', operators: 'Z' })}\n${cell('Banners', { name: 'Pick one', start: '2030/03/01 12:00:00', end: '2030/03/05 05:59:59', operators: 'Y, Z' })}\n`
   const row = (Name: string, Type: string, WeaponsFeatured: string, AsiaStartTime: string, AsiaEndTime: string, over: Partial<IssueRow> = {}): IssueRow => ({ Name, Type, WeaponsFeatured, AsiaStartTime, AsiaEndTime, AmeuStartTime: AsiaStartTime, AmeuEndTime: AsiaEndTime, ...over })
   const issues = [
     // Opens with the version, like the first banner, but the table has America's at its own clock.
@@ -83,8 +83,9 @@ describe("Endfield's tables", () => {
     const a = found.find((f) => f.banner[5] === 'A')!
     expect([a.image, a.drops.map((d) => [d.name, d.rateUp])]).toEqual(['A Issue.png', [['Sword A', true], ['Old Sword', false]]])
     expect(found.find((f) => f.banner[5] === 'Y')!.banner).toEqual(['weapon', '2030-03-01', '2030-03-20', ['Sword Y'], [], 'Y', '', ['2030-03-01T17:00:00Z', '2030-03-20T16:59:00Z']])
-    // The same moment everywhere is the version update, so it isn't certain yet.
-    expect(found.find((f) => f.banner[5] === 'Z')!.banner).toEqual(['weapon', '2030-03-01', '2030-04-09', ['Sword Z'], [], 'Z', 'estimate', ['2030-03-01T17:00:00Z', '']])
+    // With the version update: certain for reruns, and the same for the operator.
+    expect(found.find((f) => f.banner[5] === 'Z')!.banner).toEqual(['weapon', '2030-03-01', '2030-04-09', ['Sword Z'], [], 'Z', '', ['2030-03-01T17:00:00Z', '2030-04-09T21:59:00Z']])
+    expect(found.find((f) => f.banner[5] === 'Again')!.banner.slice(2)).toEqual(['2030-04-09', ['Z'], [], 'Again', '', ['2030-03-01T17:00:00Z', '2030-04-09T21:59:00Z']])
   })
 
   it('ends a weapon issue with the third Chartered banner, whatever the wiki guesses', () => {

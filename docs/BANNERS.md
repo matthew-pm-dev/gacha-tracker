@@ -76,7 +76,9 @@ everywhere, and "synced" ones at the same moment, which is the day before in Ame
 
 Endfield's weapon issues end "after 3 Chartered Headhunting banners", in the game's own words. So the end is
 the third banner's, and unknown until that one is on the wiki. Until then the picker shows the banner cycles left, the running one included (`cyclesLeft` in `src/calc/session.ts`). The wiki's own end dates for these are guesses:
-in December 2026 they had two issues wrong that the rule had right. Rerun issues have a real end date.
+in December 2026 they had two issues wrong that the rule had right. A rerun's issue
+ends together with its operator's banner, on the wiki's date: the version update, or earlier when another rerun follows or
+it's simply shorter (Gilberta's, Tangtang's). That's not marked as an estimate (confirmed in game for Rossi's, January 2027).
 
 ## When something needs a person
 
