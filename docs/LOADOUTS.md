@@ -1,7 +1,7 @@
 # Artifact builds: design
 
-Saves which artifacts a character wears, and finds them again among hundreds. Genshin first; made so other games with
-similar gear mostly need their own rules. On Genshin's Loadouts tab. Read [SCREEN-READING.md](SCREEN-READING.md) first.
+Saves which artifacts a character wears, and finds them again among hundreds. Genshin first, and ZZZ since 2027-01-01
+(what's different there: [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md)). On each game's Loadouts tab. Read [SCREEN-READING.md](SCREEN-READING.md) first.
 
 ## Rules it has to keep
 

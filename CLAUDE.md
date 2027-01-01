@@ -13,9 +13,9 @@ Read only what the task needs.
 - [docs/OVERVIEW.md](docs/OVERVIEW.md): how the Overview's views work. Read before adding or changing one.
 - [docs/BANNERS.md](docs/BANNERS.md): how banner lists and versions update themselves. Read before changing the lists or their updater.
 - [docs/UTILITIES.md](docs/UTILITIES.md): the Utilities tab and its helpers (Arknights recruitment), reading the game's screen. Read before changing or adding one.
-- [docs/LOADOUTS.md](docs/LOADOUTS.md): Genshin's artifact builds. Read before changing how they're read, saved or found.
+- [docs/LOADOUTS.md](docs/LOADOUTS.md): the Loadouts tab: saved artifact and disc builds. Read before changing how they're read, saved or found.
 - [docs/LOADOUTS-OTHER-GAMES.md](docs/LOADOUTS-OTHER-GAMES.md): bringing loadouts to another game: what carries over, what doesn't, lessons. Read before adding one.
-- [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): the plan for ZZZ's loadouts, and how far it is. Read before working on them, or on what the games share.
+- [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): ZZZ's loadouts: what's different there, and what's left (the look). Read before working on them, or on what the games share.
 - [docs/SCREEN-READING.md](docs/SCREEN-READING.md): lessons on reading a game's screen live. Read before building anything that does, like pull autofill.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
@@ -122,7 +122,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **New CSS classes get a specific name.** `index.css` applies to the whole app, so two features that style the same name break each other without any warning (Loadouts' `.owners` once shifted the text on the banner cards). Until the file is split up:
   - Start the name with the feature or component: `.loadout-owners`, not `.owners`. No new styles for bare generic words (`slot`, `mark`, `team`, `row`). Search `index.css` and `src/ui` for a name before using it.
   - Only need something different in one place? Style it inside that feature's own box (`.equip-steps .mark`), never the shared class itself. Shared ones (`muted`, `hint`, `primary`, `row`) are there to be used as they are.
-  - Don't rename or split up existing styles along the way: that's planned as a job of its own, after the ZZZ loadouts work.
+  - Don't rename or split up existing styles along the way: that's planned as a job of its own, after the ZZZ loadouts work ([TODO.md](TODO.md)).
 - **Changing the size banners are shown at? Check the art's size too.** Saved copies are only as big as the cards need (`SIZE` in `scripts/art/banner-art.py`). Any UI change that shows them larger, smaller or in another shape means revisiting the dimensions and file sizes, then running the script with `--all` (hand-picked ones; delete the others and run the updater again).
 - **Text must never stick out of its box: it wraps instead.** In cards and other narrow boxes, keep short pieces together with the `unit` class (`index.css`), not `white-space: nowrap`. Nowrap is only for places that cut off with "…" or scroll. After layout changes, run the check over every page and width: `scripts/ui/overflow-check.js` (how is in the file).
 - **Icons and tags beside text: check that they don't sit too low.** `vertical-align: middle` centers on the small letters, so with this site's font an icon dips below the line. It should be centered on the capitals and not go below the baseline. Zoom in on a screenshot, or measure it, for every new icon in a line of text. The same for small tags like "Beta": on the same baseline they hang low, so raise them (`.beta-tag`).

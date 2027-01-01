@@ -28,7 +28,11 @@ Not confirmed with the real game yet: equipping a whole team one after the other
 
 ## Open
 
-- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. On the site since 2027-01-01: saving, equipping, swapping, editing, teams and the overlay. Left: polish (step 7: sidebar icon, header art, colors, announced agents), and trying custom sets and beta mode in the real game. The plan: [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md).
+- **Loadouts for ZZZ** *(added 2026-12-31, next up)*. On the site since 2027-01-01: saving, equipping, swapping, editing, teams and the overlay. Custom sets, beta mode and role filters came the same day. Left: the look, in a session of its own. Start at "For the UI session" in [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md): what to do, where it is, and what wasn't tried in the real game yet.
+- **Loadouts for HSR** *(added 2027-01-01, after ZZZ's look)*. Saving, equipping, swapping, teams, custom sets and beta mode, like the other two. Paths and elements both as icons on the portraits and as filters, like ZZZ's roles.
+  - Notes: the guide is [docs/LOADOUTS-OTHER-GAMES.md](docs/LOADOUTS-OTHER-GAMES.md). It starts with screenshots and a recording from the user.
+- **Split up `index.css`** *(added 2027-01-01, after the ZZZ loadouts work)*. All styles are in one file and apply to the whole app, so features can break each other without a warning. Until then the rules in [CLAUDE.md](CLAUDE.md) ("New CSS classes get a specific name") apply.
+  - Notes: a job of its own, with every page compared before and after. Once it's done, update those rules.
 - **Custom artifact sets: own pictures, and later custom weapons** *(added 2026-12-29)*. Everything else is done (behind "Advanced features").
   - Asked for: the player's own pictures, kept only in their browser. The app itself has no beta content.
   - Notes: new stored data, so Dexie version, zod schema and `BACKUP_FORMAT`. Shrink them before saving, with a limit, since backups and restore points have them too.

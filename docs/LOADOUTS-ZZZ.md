@@ -1,7 +1,7 @@
 # Loadouts for ZZZ: plan
 
-Written 2026-12-31. **The Genshin part is split (steps 1 to 3), and the reader reads ZZZ's disc screen, also in the real game (step 4). The pages work in the real game and are on the site since 2027-01-01 (step 6). Next: polish (step 7).** The lists and pictures come from the daily job (step 5). Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
-[LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once ZZZ works, move what lasts into those two and delete this file.
+Written 2026-12-31. **Everything works and is on the site since 2027-01-01: saving, equipping, swapping, teams, custom sets and beta mode. What's left is the look (step 7): start at "For the UI session" at the end.** Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+[LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once step 7 is done, move what lasts into those two and delete this file.
 
 ## Goal
 
@@ -32,7 +32,7 @@ Rules that keep it that way:
 - `find`: the black bars, and the "S" for the rarity. Nothing while it's still fading in, or while the game asks "Switch?". That question can stay longer than the half second after which the reader says "nothing in view", so it will need to hear "wait" too.
 - `slot` and `name` come from the same line. `wornBy` can compare a picture instead of reading text.
 
-**Built (2027-01-01):** `panels/zzz.ts` with tests, `zzz.ts` (settings; agents, filters and pictures are empty until step 5) and `zzz-sets.json` (names only, by hand; the updater takes over). The game's settings don't have `gear` yet, so the site doesn't show it.
+**Built (2027-01-01):** `panels/zzz.ts` with tests, and `zzz.ts` (settings).
 
 - All screenshots are read right at six sizes, 1600x900 to 4K. In the recording all 8 discs were right at the first try, in 0.13 s (0.22 s at worst); wrong ones were refused, and both discs put on were noticed, also the one taken from someone else.
 - **Tried in the real game (2027-01-01):** all slots, nearly all sets (not Soul Rock), and searching. Two things failed, and were fixed and confirmed there: a "[2]" on its own line was read together with the tail of a "g" or "y" above it (King of the Summit, Wuthering Salon, Moonlight Lullaby), and a short word like "PEN" now and then isn't seen at all, so there's a second try at another size. `bench.ts` counts misreadings of all pictures at nine sizes: 28 of 99 before, none after.
@@ -44,7 +44,7 @@ What the shared reader does that matters for ZZZ (from rereading it, 2027-01-01)
 
 - **It combines up to 30 looks by keeping the darkest of each point** (`keepDarkest`). A look from during the fade would leave the text gray for good. So `find` says nothing until the bars are fully black.
 - **A piece with the same substats as the last one counts as the same piece** and gets its answer (`judge`). The slot is compared too since ZZZ, where values come in few sizes.
-- **An A disc counts as "not maxed"**, because the settings have no highest level for it. It needs its own message, that only S ones can be saved.
+- **An A disc has no highest level in the settings**, so it would count as "not maxed". It gets its own message: only S ones can be saved.
 - **The "Switch?" question only costs a wrong message** ("can't see ..."), if it stays open for more than half a second. The same disc is recognized again afterwards, and being put on is still noticed.
 
 A game can get more than one panel: the theater helper will read Genshin's weapon screen. The reader takes whichever panel it's given.
@@ -122,7 +122,7 @@ From screenshots and a recording at 2560x1440, 60 pictures a second.
 - **Rolls don't have to be worked out.** `rollSplit` with one amount per stat should already give the exact number.
 - **No character with several elements.** `adaptive` stays empty.
 - **Teams of three.**
-- **Custom sets** are built around five different piece names. Here all six have the set's name, so that part needs its own form.
+- **Custom sets** are built around five different piece names. Here all six have the set's name, so a custom set is only a name (step 8).
 
 ## Decided (user, 2026-12-31)
 
@@ -135,11 +135,9 @@ From screenshots and a recording at 2560x1440, 60 pictures a second.
 - **Sounds:** the same as Genshin's, for every game. Sounds from each game, and choosing your own, may come later ([TODO.md](../TODO.md)).
 - **Only advise a filter when it's needed.** Without one, the game puts the sets it recommends for the agent first in the list, in a fixed order. So when a build's sets are those, no filter is needed. That takes the game's own recommendations per agent (`recommended`, see step 5). Without data for an agent, advise the filter as in Genshin.
 
-Still open, not urgent: the top of an agent's page, with Mindscape art instead of a namecard. Choose from examples in the polish step.
-
 ## Needed from the user
 
-Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every slot, then two discs put on, the second one from another agent) are in `tmp/loadouts-zzz/`, only on the user's PC. Keep them for the reader test. They show the account number, so they're never committed.
+Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every slot, then two discs put on, the second one from another agent) are in `tmp/loadouts-zzz/`, only on the user's PC. Keep them for testing. They show the account number, so they're never committed.
 
 ## Steps
 
@@ -161,9 +159,33 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
    - **Orphie & Magus go without "Magnusson", for good** (decided 2027-01-01): it made the name hard to read. `SHOWN_AS` in `zzz-parse.ts`, with the whole name as `full`; `displayNames` in `src/games/zzz.ts` for the Pull tracker.
    - A disc's substats show upgrades as the game does ("+2", `upgradesShown`), without the first roll. The line under a build still counts all rolls, as the game and the community do.
    - An A disc gets its own message. It can have only two substats, a B disc maybe only one, so the panel is found with fewer bars when the letter isn't gold. While the game asks "Switch?", the overlay says to answer that first.
-7. **Polish:** the Loadouts icon in the sidebar (now Genshin's flower), header art, button colors, attribute colors, agents announced for the next patch.
+7. **Polish**, in a session of its own. Everything works, so this is about looks. See "For the UI session" below.
 8. ✓ **Custom sets and beta mode** (2027-01-01, only tried in the browser so far). Beta mode needed nothing. A custom set is only its name here: every slot gets it (`withOneName`), the forms don't ask for pieces, and its placeholder picture is a disc.
 
 Steps 3 and 6 ended with a try in the real game.
 
-HSR should then only need a panel, settings and wiki rules. If it needs changes to the shared part, that part wasn't shared well enough: fix it there.
+HSR comes after that. It should only need a panel, settings and wiki rules. If it needs changes to the shared part, that part wasn't shared well enough: fix it there.
+
+## For the UI session
+
+The final look will differ a lot from today's, so agree on it with examples before building. Each part, with where it is now:
+
+| What | Now | Where |
+|---|---|---|
+| **Sidebar icon** | Genshin's flower, for both games | `TabIcon.tsx`: one drawing per tab, not per game yet |
+| **Top of an agent's page** | A small portrait on a plain box | `CharacterBuilds.tsx`: with a picture in `cards/` and one in `profiles/`, the header looks like Genshin's by itself (`.character-head.art`). Idea: Mindscape art (about 2580x1080), choose from examples. Nothing fetches it yet: `wanted` in `scripts/gear/zzz.ts` |
+| **Button colors** | The attribute's color | `colors` in `zzz.ts` is empty. `pickColors` in `frame.ts` takes them from a picture, as for Genshin's namecards |
+| **Attribute colors** | First picks, not compared with the game | `--el-physical`, `--el-fire` and so on in `index.css` |
+| **Agents' names** | In full, sometimes on two lines | Nearly all could be shortened to fit one line (`short`). Not Yanagi, who goes by both names. Left for the final look |
+| **Announced agents** | Not shown before they're out | Genshin's rules are in `announced.ts`; ZZZ's announcements weren't looked at |
+| **Improved agents** (Awakened Potential) | Not in "Newest & buffed" | `buffed`, or `buffs` in `zzz.ts` by hand |
+
+Keep in mind:
+- Settled, keep it: the two filter bars and how they get narrower, and the "+2" on substats.
+- Shared pages serve Genshin too. A difference goes in the settings (like `roles`, `numbered`), and Genshin's pages get checked after every change.
+- `index.css` isn't split up yet ([TODO.md](../TODO.md)). Until then, the CSS rules in [CLAUDE.md](../CLAUDE.md) apply.
+- Art shown at another size means other saved sizes (`width` in `wanted`). Delete a picture to have it fetched again.
+- The equip page has to fit in the window (`useFit.ts`). Check it at 1920x900 while sharing, with a team and a build of several sets.
+- A game's screen can be imitated on the dev server: replace `navigator.mediaDevices.getDisplayMedia` with the stream of a canvas that shows a screenshot from `tmp/loadouts-zzz/`.
+
+**Not tried in the real game yet:** equipping a whole team one after the other, and beta mode (changing a live build should save a beta copy and leave the live one alone). Custom sets can only be tried once the game has a set the app doesn't know.

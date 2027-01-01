@@ -1,10 +1,10 @@
 # Loadouts for another game: guide
 
-For adding a second game to the Loadouts tab. Written 2026-12-27, right after Genshin went live. How the tab works is in
+For adding another game to the Loadouts tab. Written 2026-12-27, right after Genshin went live; ZZZ was added with it by 2027-01-01, so HSR is next. How the tab works is in
 [LOADOUTS.md](LOADOUTS.md), reading screens in general in [SCREEN-READING.md](SCREEN-READING.md). Read both first; this only adds what's different or easy to miss.
 
 **In short:** saving, builds, the roster and the screens carry over with a settings file. What has to be made new is that game's panel
-(`src/games/gear/panels/<game>.ts`) and its wiki rules (`scripts/gear/<game>.ts`). HSR looks like the easiest second game, ZZZ needs more changes. Neither has been tried.
+(`src/games/gear/panels/<game>.ts`) and its wiki rules (`scripts/gear/<game>.ts`). HSR should be easier than ZZZ was: its pieces have names of their own, like Genshin's. How ZZZ went, step by step: [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md).
 
 ## Before building
 
@@ -44,17 +44,16 @@ For adding a second game to the Loadouts tab. Written 2026-12-27, right after Ge
 
 Since 2026-12-31 the shared part and Genshin's are apart. Shared code never asks which game it is, and a game's panel and wiki rules never use another game's. What's left:
 
-- **The button's words** are compared with `matchOwn`, which needs them to differ by more than a letter.
+- **The button's words** (`wearButton` in the settings) are compared with `matchButton`, which needs them to differ by more than a letter.
 - **`gear.ts`:**
   - Values are compared to a tenth. `readSubstat` is Genshin's own (in its panel): others write a line differently and only share `findSubstat`.
-  - `matchPiece` gets set and slot from the piece's name. When all pieces of a set have the same name, it always answers with the first slot.
-  - `matchSlot` accepts three wrong letters: too many for short names like Head and Hands. Slots known by a number need something else.
+  - `matchPiece` gets set and slot from the piece's name. Where all pieces of a set have the same name, the panel uses `matchSet` and reads the slot itself, as ZZZ's does.
+  - `matchSlot` accepts three wrong letters: too many for short names like Head and Hands.
   - Names are compared by the letters a to z only.
-- **Words:** "artifact" is still written out on the settings page (`SettingsPage.tsx`) and in the name of one restore point (`db/beta.ts`).
+- **Words** come from `words` in the settings. Only the settings page names the games' gear itself ("artifact or disc"): add relics there.
   "Click through the list", "turn the filter off" and such have to match that game's screen too.
 - **Elements:** colors come from `--el-<element>` in `index.css`. Elements with the same name in two games share a color.
 - **Pictures:** a set's icon is the picture of one of its pieces. The names of the icon files are in the updater.
-- **`gear.yml`:** when one game's update fails, nothing is saved for any. Change that when the second one comes.
 - **Custom sets:** reading the set's name, and more; see "Custom sets, beta mode and advanced features" below.
 
 ## The games
@@ -140,20 +139,16 @@ Added 2026-12-29, after the first part of this guide. How they work is in [LOADO
 - **Reading the set's name off the panel** (`SET`, `setPart`, `setLines` in Genshin's panel; `readSetName`): made for Genshin's green line "Name of the Set:(4)". It makes the other pieces add themselves,
   so get pictures of it: a set with a long name, and a piece with four substats, since both move it. It belongs in the layout per game.
 - **`stars` and `released` on each set,** from the updater. Without them, picking a set isn't sorted newest first, less rare ones last.
-- **An icon per slot** for the placeholder pictures, found by the slot's label.
-- **`VITE_HIDE_SET`** is only in `genshin.ts`. Do the same in the new settings: it's the only way to try custom sets with real pieces.
+- **An icon per slot** for the placeholder pictures, found by the slot's label. Not where slots are only numbers (`numbered`).
+- **`VITE_HIDE_SET`** is only in `genshin.ts`, not in ZZZ's either. Do the same in the new settings: it's the only way to try custom sets with real pieces.
 - **The safeguard for set names** (`goneNames` in `scripts/gear/`): use it for the new list too. Pieces keep their set's name as text, so a corrected name on the wiki would turn them into empty slots, also for
   players who never use advanced features. The game itself never renames or removes a set, so a missing name is always a mistake on the way.
-- **"Artifact" is written out** in more files by now: also `ArtifactRow`, `BetaMode`, `betaText`, `CustomSets`, `UnknownArtifacts`, `GearPieces`, `GearStatus` and the text on the settings page.
 
 **HSR:** pieces have names of their own, so the idea fits. But a set has either the four cavern slots or the two planar ones:
 - `placeFor` can suggest the newest custom set without that slot when the set's name wasn't read. That could offer a planar piece a cavern set. Keep the two kinds apart there.
 - `setsWith` offers every custom set when moving artifacts, whatever its slots. Same thing.
 
-**ZZZ:** the six discs of a set share its name, so what was built around piece names doesn't fit:
-- `checkSet` refuses two pieces with the same name.
-- An unknown disc *is* an unknown set: its name is the set's name. There's nothing to fill in piece by piece, so adding one should ask for the picture only, and make all six slots at once.
-- `suggestSet` and `releasedSets` can only go by the set's name, not by half of its pieces' names.
+**ZZZ** (done): the six discs of a set share its name, so an unknown disc *is* an unknown set. Adding one asks for the name and a picture, and makes all six slots at once. `checkSet` has a way for that (`oneName`).
 
 **What we learned**
 - **The app has no content that isn't out.** Players type or read it themselves, and it stays in their browser. That holds for every game, also for test data, screenshots and commit messages.
