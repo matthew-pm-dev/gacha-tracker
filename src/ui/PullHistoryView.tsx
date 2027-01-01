@@ -26,7 +26,7 @@ import {
 } from '../calc/pulls'
 import { toJoin } from '../calc/entries'
 import { keepPicked, openingPick, shownIds } from '../calc/shown'
-import { builtInBanner, fillerNeeds, fillerPulls, maxedChoices, withEnds } from '../calc/session'
+import { builtInBanner, fillerNeeds, fillerPulls, hasOpened, isOver, maxedChoices, withEnds } from '../calc/session'
 import { ownersText, shownName } from '../calc/names'
 import { FillerConfirm, FillerHelp } from './FillerConfirm'
 import { db } from '../db/db'
@@ -222,7 +222,7 @@ export function PullHistoryView({ game, cfg }: Props) {
   const logOn = (run: Banner) => {
     const banner = data && builtInBanner(cfg, withEnds(cfg, data), run)
     const today = todayISO()
-    if (!banner || banner.startDate > today || (banner.endDate && banner.endDate < today)) return startSession(run)
+    if (!banner || !hasOpened(banner, today, Date.now()) || isOver(banner, today, Date.now())) return startSession(run)
     const next = startRun(game, cfg, banner, runs, pulls)
     startSession(next.run, next.isNew)
   }

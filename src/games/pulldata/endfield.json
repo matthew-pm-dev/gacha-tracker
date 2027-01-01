@@ -27,17 +27,17 @@
     ["rerun","2026-09-24","2026-10-14",["Yvonne"],[],"Resplendent Spectrum"],
     ["weapon","2026-09-24","2026-10-14",["Artzy Tyrannical"],[],"Tag Artist"],
     ["character","2026-10-14","2026-11-05",["Si"],[],"Rejuvenation"],
-    ["weapon","2026-10-14","2026-12-23",["Jade Vessel"],[],"Seal of Jade"],
+    ["weapon","2026-10-14","2026-12-23",["Jade Vessel"],[],"Seal of Jade","",["2026-10-15T04:00:00Z","2026-12-23T16:59:00Z"]],
     ["rerun","2026-10-29","2026-11-18",["Tangtang"],[],"Ancestral Spring Flows Anew"],
     ["weapon","2026-10-29","2026-11-19",["Brigand's Calling"],[],"Tender Sprig"],
     ["character","2026-11-05","2026-11-24",["Argent Flow"],[],"The Hearth Fire Beckons the Starry Flow"],
-    ["weapon","2026-11-05","",["Lunar Calling"],[],"Moongleam","unknown"],
-    ["character","2026-11-24","2026-12-23",["Kay"],[],"Anvil, Backpack, Plus A Pot o'Honey"],
-    ["rerun","2026-11-24","2026-12-16",["Gilberta"],[],"To Every Wish Adrift"],
-    ["weapon","2026-11-24","2026-12-16",["Delivery Guaranteed"],[],"Floaty Traveler"],
-    ["weapon","2026-11-25","",["Sweet Deal"],[],"Casual Roamer","unknown"],
-    ["rerun","2026-12-16","2027-01-06",["Rossi"],[],"Precious Scarlet","estimate"],
-    ["weapon","2026-12-16","2027-01-06",["Lupine Scarlet"],[],"Scarlet Claws","estimate"]
+    ["weapon","2026-11-05","",["Lunar Calling"],[],"Moongleam","unknown",["2026-11-05T17:00:00Z",""]],
+    ["character","2026-11-24","2026-12-23",["Kay"],[],"Anvil, Backpack, Plus A Pot o'Honey","",["2026-11-25T04:00:00Z","2026-12-23T16:59:00Z"]],
+    ["rerun","2026-11-24","2026-12-16",["Gilberta"],[],"To Every Wish Adrift","",["2026-11-25T04:00:00Z","2026-12-16T16:59:00Z"]],
+    ["weapon","2026-11-24","2026-12-16",["Delivery Guaranteed"],[],"Floaty Traveler","",["2026-11-25T04:00:00Z","2026-12-16T16:59:00Z"]],
+    ["weapon","2026-11-25","",["Sweet Deal"],[],"Casual Roamer","unknown",["2026-11-25T04:00:00Z",""]],
+    ["rerun","2026-12-16","2027-01-06",["Rossi"],[],"Precious Scarlet","estimate",["2026-12-16T17:00:00Z",""]],
+    ["weapon","2026-12-16","2027-01-06",["Lupine Scarlet"],[],"Scarlet Claws","estimate",["2026-12-16T17:00:00Z",""]]
   ],
   "items": {
     "character": {

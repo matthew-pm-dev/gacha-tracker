@@ -10,7 +10,8 @@ has its own daily updater, [below](#hi3). Arknights' rules are in `scripts/banne
 
 - **Genshin, HSR, ZZZ:** the fandom wiki's page per banner gives dates, rate-ups and what else can drop.
   The in-game notice board checks the end dates of running banners and gives the version that's out.
-- **Endfield:** the tables on endfield.wiki.gg, one page per year. The new year's page is picked up by itself.
+- **Endfield:** endfield.wiki.gg. Character banners from a page per year (the new year's is picked up by itself), weapon
+  issues from its `Issues` table, since the pages stopped listing them around the end of 2026. Fewer than 5 of either means the wiki changed: the job fails.
 
 Addresses and quirks: [REFERENCES.md](REFERENCES.md).
 
@@ -58,7 +59,19 @@ A picture made for one banner still wins over its item's.
 
 ## Dates
 
-America's day. Endfield's tables use the Asian server's clock: most banners change at the same clock time
+America's day, and the exact moment a banner opens and closes where the source has it (`times` in
+`src/games/pulldata/types.ts`, in UTC). The day is what saved pulls are matched by; the moment decides whether the
+banner is shown as running (`hasOpened` and `isOver` in `src/calc/session.ts`). Without one, it's the whole day.
+
+- **Genshin, HSR, ZZZ:** the wiki's `time_start` and `time_end`. No offset means the server's clock (UTC-5).
+  A patch's first banners are in `GMT+8`, and open the evening before their day in America.
+- **Endfield:** the wiki. Estimated ends have no time. An issue that opens with a version can have the wrong hour for
+  America in the table, so it gets the character banner's. **Arknights:** the game's data.
+- **HI3:** the hours in the article, which are the same on every server's own clock. A patch's first supplies open
+  after maintenance, and no source says when that is, so those show from midnight.
+- Banners from before 2027 mostly have no times: the updater only fills them in until 30 days after the end.
+
+Endfield's banner pages use the Asian server's clock: most banners change at the same clock time
 everywhere, and "synced" ones at the same moment, which is the day before in America.
 
 Endfield's weapon issues end "after 3 Chartered Headhunting banners", in the game's own words. So the end is

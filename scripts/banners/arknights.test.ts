@@ -25,8 +25,8 @@ describe('Arknights banner updater', () => {
   it('takes dates from the game, on the server clock, and names from the wiki', () => {
     const r = read([standard, kernel], standardCell)
     expect(r.found.map((f) => f.banner)).toEqual([
-      ['standard', '2026-03-01', '2026-03-15', ['Anná', 'Bo'], ['Młot'], 'Standard 9'],
-      ['kernel', '2026-03-03', '2026-03-17', ['Kern', 'Nel'], ['Kay'], ''],
+      ['standard', '2026-03-01', '2026-03-15', ['Anná', 'Bo'], ['Młot'], 'Standard 9', '', ['2026-03-01T11:00:00Z', '2026-03-15T10:59:59Z']],
+      ['kernel', '2026-03-03', '2026-03-17', ['Kern', 'Nel'], ['Kay'], '', '', ['2026-03-03T11:00:00Z', '2026-03-17T10:59:59Z']],
     ])
     expect(r.found[0].image).toBe('EN Standard Pool 9 banner.png')
     expect(r.problems).toEqual([])
@@ -37,7 +37,7 @@ describe('Arknights banner updater', () => {
   it('limited: the new limited operator first, the older ones apart', () => {
     const wiki = cell({ type: 'festival', name: 'Big Day', globalstart: '2026/03/04 08:00:00', globalend: '2026/03/18 03:59:59', operators: "Anna, Bo, Cy the Old, Vi", limited: '0,1,2,0' })
     const r = read([standard, kernel, pool('LIMITED', '2026-03-04', '2026-03-18', { limitParam: { freeCount: 300 } })], standardCell + wiki)
-    expect(r.found[2].banner).toEqual(['limited', '2026-03-04', '2026-03-18', ['Bo', 'Anná'], ['Vi'], 'Big Day'])
+    expect(r.found[2].banner).toEqual(['limited', '2026-03-04', '2026-03-18', ['Bo', 'Anná'], ['Vi'], 'Big Day', '', ['2026-03-04T11:00:00Z', '2026-03-18T10:59:59Z']])
     expect(r.extra.also).toEqual({ 'limited|2026-03-04': ['Cy the Old'] })
     expect(r.extra.shops).toEqual({ 'limited|2026-03-04': { 300: ['Cy the Old'] } })
     expect(r.problems).toEqual([])
@@ -70,12 +70,12 @@ describe('Arknights banner updater', () => {
 
   it('lists the next standard banner before its operators are known, and fills them in even once it runs', () => {
     const before = read([standard, kernel], '').found.map((f) => f.banner)
-    expect(before[0]).toEqual(['standard', '2026-03-01', '2026-03-15', [], [], ''])
+    expect(before[0]).toEqual(['standard', '2026-03-01', '2026-03-15', [], [], '', '', ['2026-03-01T11:00:00Z', '2026-03-15T10:59:59Z']])
     const first = mergeBanners([], before, '2026-02-20').banners
     expect(first).toHaveLength(2)
     const filled = mergeBanners(first, read([standard, kernel], standardCell).found.map((f) => f.banner), '2026-03-05')
     expect(filled.problems).toEqual([])
-    expect(filled.banners[0]).toEqual(['standard', '2026-03-01', '2026-03-15', ['Anná', 'Bo'], ['Młot'], 'Standard 9'])
+    expect(filled.banners[0]).toEqual(['standard', '2026-03-01', '2026-03-15', ['Anná', 'Bo'], ['Młot'], 'Standard 9', '', ['2026-03-01T11:00:00Z', '2026-03-15T10:59:59Z']])
     // And they stay if the wiki is behind again.
     expect(mergeBanners(filled.banners, before, '2026-03-05').banners[0][3]).toEqual(['Anná', 'Bo'])
   })

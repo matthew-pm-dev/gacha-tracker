@@ -141,15 +141,15 @@
     ["character","2026-11-04","2026-11-24",["Furina"],["Valeriy","Charlotte","Rosaria"],"Chanson of Many Waters"],
     ["character","2026-11-04","2026-11-24",["Mitya"],["Valeriy","Charlotte","Rosaria"],"Myriad Patterns Unfold"],
     ["weapon","2026-11-04","2026-11-24",["Starsealed Edict","Splendor of Tranquil Waters"],["The Dockhand's Assistant","Prospector's Drill","Dawning Frost","Rainslasher","Rust"],"Epitome Invocation"],
-    ["character","2026-11-24","2026-12-15",["Zibai"],["Illuga","Aino","Ningguang"],"Harmonious Abundance"],
-    ["character","2026-11-24","2026-12-15",["Linnea"],["Illuga","Aino","Ningguang"],"Ya-hoho! Compendium"],
-    ["weapon","2026-11-24","2026-12-15",["Lightbearing Moonshard","Golden Frostbound Oath"],["Portable Power Saw","Range Gauge","Sacrificial Sword","Favonius Lance","Eye of Perception"],"Epitome Invocation"],
-    ["character","2026-12-16","2027-01-05",["Anastasya"],["Alyosha","Layla","Sucrose"],"Darkest Night Turns to Dawn"],
-    ["character","2026-12-16","2027-01-05",["Danica"],["Alyosha","Layla","Sucrose"],"In the Pale Star's Service"],
-    ["weapon","2026-12-16","2027-01-05",["Silverdawn","Torrents of Spring"],["Breezeborne Refrain","Lion's Roar","Rainslasher","Favonius Lance","Sacrificial Fragments"],"Epitome Invocation"],
-    ["character","2027-01-05","2027-01-26",["Nicole"],["Prune","Thoma","Noelle"],"Angel's Reverie"],
-    ["character","2027-01-05","2027-01-26",["Varka"],["Prune","Thoma","Noelle"],"The Northerly Wind's Song of Triumph"],
-    ["weapon","2027-01-05","2027-01-26",["Angelos' Heptades","Gest of the Mighty Wolf"],["The Alley Flash","Wine and Song","Alley Hunter","Favonius Greatsword","Dragon's Bane"],"Epitome Invocation"]
+    ["character","2026-11-24","2026-12-15",["Zibai"],["Illuga","Aino","Ningguang"],"Harmonious Abundance","",["2026-11-24T23:00:00Z","2026-12-15T19:59:59Z"]],
+    ["character","2026-11-24","2026-12-15",["Linnea"],["Illuga","Aino","Ningguang"],"Ya-hoho! Compendium","",["2026-11-24T23:00:00Z","2026-12-15T19:59:59Z"]],
+    ["weapon","2026-11-24","2026-12-15",["Lightbearing Moonshard","Golden Frostbound Oath"],["Portable Power Saw","Range Gauge","Sacrificial Sword","Favonius Lance","Eye of Perception"],"Epitome Invocation","",["2026-11-24T23:00:00Z","2026-12-15T19:59:59Z"]],
+    ["character","2026-12-16","2027-01-05",["Anastasya"],["Alyosha","Layla","Sucrose"],"Darkest Night Turns to Dawn","",["2026-12-16T03:00:00Z","2027-01-05T22:59:59Z"]],
+    ["character","2026-12-16","2027-01-05",["Danica"],["Alyosha","Layla","Sucrose"],"In the Pale Star's Service","",["2026-12-16T03:00:00Z","2027-01-05T22:59:59Z"]],
+    ["weapon","2026-12-16","2027-01-05",["Silverdawn","Torrents of Spring"],["Breezeborne Refrain","Lion's Roar","Rainslasher","Favonius Lance","Sacrificial Fragments"],"Epitome Invocation","",["2026-12-16T03:00:00Z","2027-01-05T22:59:59Z"]],
+    ["character","2027-01-05","2027-01-26",["Nicole"],["Prune","Thoma","Noelle"],"Angel's Reverie","",["2027-01-05T23:00:00Z","2027-01-26T19:59:59Z"]],
+    ["character","2027-01-05","2027-01-26",["Varka"],["Prune","Thoma","Noelle"],"The Northerly Wind's Song of Triumph","",["2027-01-05T23:00:00Z","2027-01-26T19:59:59Z"]],
+    ["weapon","2027-01-05","2027-01-26",["Angelos' Heptades","Gest of the Mighty Wolf"],["The Alley Flash","Wine and Song","Alley Hunter","Favonius Greatsword","Dragon's Bane"],"Epitome Invocation","",["2027-01-05T23:00:00Z","2027-01-26T19:59:59Z"]]
   ],
   "items": {
     "character": {

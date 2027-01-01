@@ -13,7 +13,7 @@ export function ArtifactRow({ game, piece, picking, children }: { game: GearGame
         <StatLine game={game} piece={piece} />
         {piece.beta && <span className="beta-tag">Beta</span>}
       </button>
-      <small className="owners">{children}</small>
+      <small className="artifact-owners">{children}</small>
     </div>
   )
 }

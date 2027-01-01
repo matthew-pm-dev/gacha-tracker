@@ -1,7 +1,7 @@
 // Arknights' banners, from the game's own data (dates, kinds, who can be chosen) and the wiki (who is
 // featured, names, pictures). Rules: docs/BANNERS.md. No fetching here, so everything can be tested.
-import type { DataBanner, PullData } from '../../src/games/pulldata/types.ts'
-import { norm, type Found } from './parse.ts'
+import type { BannerTimes, DataBanner, PullData } from '../../src/games/pulldata/types.ts'
+import { moment, norm, withTimes, type Found } from './parse.ts'
 
 export interface Pool {
   gachaPoolId: string
@@ -117,17 +117,18 @@ export function arknightsBanners(pools: Pool[], characters: Record<string, Opera
   const also: Record<string, string[]> = {}
   const shops: NonNullable<PullData['shops']> = {}
   const found: Found[] = []
-  const add = (type: string, title: string, start: string, end: string, up: Operator[], image?: string) => {
+  const add = (type: string, title: string, start: string, end: string, up: Operator[], image?: string, times: BannerTimes = ['', '']) => {
     const names = (top: boolean) => sorted(up.filter((o) => (stars(o) === 6) === top).map((o) => o.name))
     const banner: DataBanner = [type, start, end, names(true), names(false), title]
     if (!end) banner.push('unknown')
-    found.push(image ? { banner, image, drops: [] } : { banner, drops: [] })
-    return banner
+    const timed = withTimes(banner, ...times)
+    found.push(image ? { banner: timed, image, drops: [] } : { banner: timed, drops: [] })
+    return timed
   }
-  const fromWiki = (w: WikiBanner, start = w.start, end = w.end, ids: Operator[] = []) => {
+  const fromWiki = (w: WikiBanner, start = w.start, end = w.end, ids: Operator[] = [], times?: BannerTimes) => {
     const old = w.names.filter((_, i) => w.limited[i] === '2')
     const up = ids.length ? ids : named(w.names.filter((n) => !old.includes(n)), w.title)
-    const banner = add(w.type, w.title, start, end, up, w.image)
+    const banner = add(w.type, w.title, start, end, up, w.image, times)
     // The limited one goes first: it's the one players come for, and the one given at 300.
     const main = byName.get(plain(w.names[w.limited.indexOf('1')] ?? ''))?.name
     if (main && banner[3].includes(main)) banner[3] = [main, ...banner[3].filter((n) => n !== main)]
@@ -143,6 +144,7 @@ export function arknightsBanners(pools: Pool[], characters: Record<string, Opera
   for (const p of pools) {
     const [start, end] = [day(p.openTime), day(p.endTime)]
     if (start < FIRST || p.gachaPoolId.startsWith(IGNORED)) continue
+    const times: BannerTimes = [moment(p.openTime * 1000), moment(p.endTime * 1000)]
     const known = KINDS[p.gachaRuleType]
     if (!known) {
       problems.push(`${p.gachaPoolName} (${start}): a new kind of banner in the game's data, ${p.gachaRuleType}.`)
@@ -158,8 +160,8 @@ export function arknightsBanners(pools: Pool[], characters: Record<string, Opera
     if (i >= 0) {
       const [w] = left.splice(i, 1)
       if (w.end && days(w.end, end) > 1 && end >= today) problems.push(`${w.title}: ends ${end} in the game's data, ${w.end} on the wiki. The app has the game's.`)
-      fromWiki(w, start, end, up)
-    } else add(known, /^(DOUBLE|CLASSIC|CLASSIC_DOUBLE|FESCLASSIC)$/.test(String(p.gachaRuleType)) ? '' : norm(p.gachaPoolName), start, end, up)
+      fromWiki(w, start, end, up, times)
+    } else add(known, /^(DOUBLE|CLASSIC|CLASSIC_DOUBLE|FESCLASSIC)$/.test(String(p.gachaRuleType)) ? '' : norm(p.gachaPoolName), start, end, up, undefined, times)
   }
   // The wiki can be ahead of the game's data, never the other way around for ones that are over.
   for (const w of left) if (!w.end || w.end >= today) fromWiki(w)

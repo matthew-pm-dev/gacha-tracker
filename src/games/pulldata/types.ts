@@ -7,8 +7,15 @@ export type PullKind = 'character' | 'weapon' | 'stigmata' | 'astralop'
  */
 export type EndNote = 'estimate' | 'unknown'
 
-/** One banner as the game ran it: [type, start, end, featured, featured lower rarity, banner name, end date note]. Dates YYYY-MM-DD (end may be ''). */
-export type DataBanner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string, endNote?: EndNote]
+/** The moments a banner opens and closes on America's server ("2027-01-01T17:00:00Z"); '' where only the day is known. */
+export type BannerTimes = [opens: string, closes: string]
+
+/**
+ * One banner as the game ran it: [type, start, end, featured, featured lower rarity, banner name, end date note, times].
+ * Dates YYYY-MM-DD (end may be ''). Saved pulls are matched by the start date, so that stays; the times only say
+ * whether it's running. A patch's first banners open the evening before their start date in America.
+ */
+export type DataBanner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string, endNote?: EndNote | '', times?: BannerTimes]
 
 /** Built-in pull data for a game (public game info): banners, items, the standard pool and filler items. */
 export interface PullData {

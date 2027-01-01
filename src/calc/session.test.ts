@@ -41,6 +41,37 @@ describe('picking a banner', () => {
     expect(bannersNow(G, data, '2026-09-22').map((b) => b.name)).toEqual(['Odette', 'Standard Wish'])
   })
 
+  // The next one opens at noon on the day the last one ends, and a patch's first one the evening before its day.
+  const timed: PullData = {
+    ...data,
+    banners: [
+      ['character', '2026-08-12', '2026-09-22', ['Odette'], [], 'Tide', '', ['2026-08-12T17:00:00Z', '2026-09-22T16:59:59Z']],
+      ['character', '2026-09-22', '2026-10-13', ['Vesna'], [], 'Ballad', '', ['2026-09-22T17:00:00Z', '2026-10-13T19:59:59Z']],
+      ['character', '2026-10-14', '2026-11-03', ['Diluc'], [], 'Patch', '', ['2026-10-14T03:00:00Z', '']],
+      ['character', '2026-10-14', '2026-11-03', ['Jean'], [], 'Patch too', '', ['2026-10-14T03:00:00Z', '']],
+    ],
+  }
+  it('goes by the time a banner opens and closes, where it is known', () => {
+    const at = (today: string, time: string) => bannersNow(G, timed, today, Date.parse(time)).map((b) => b.name).slice(0, -1)
+    expect(at('2026-09-22', '2026-09-22T05:00:00Z')).toEqual(['Odette'])
+    expect(at('2026-09-22', '2026-09-22T16:59:00Z')).toEqual(['Odette'])
+    expect(at('2026-09-22', '2026-09-22T17:00:00Z')).toEqual(['Vesna'])
+    expect(at('2026-10-13', '2026-10-13T21:00:00Z')).toEqual([])
+    expect(at('2026-10-13', '2026-10-14T03:00:00Z')).toEqual(['Diluc', 'Jean'])
+    // No closing time: the whole day.
+    expect(at('2026-11-03', '2026-11-04T04:00:00Z')).toEqual(['Diluc', 'Jean'])
+    expect(at('2026-11-04', '2026-11-04T08:00:00Z')).toEqual([])
+  })
+
+  it('carries pity over between banners pulled on the evening before their first day', () => {
+    const today = '2026-10-13'
+    const now = Date.parse('2026-10-14T04:00:00Z')
+    const [diluc, jean] = bannersNow(G, timed, today, now)
+    const first = run({ id: 'd', ...newRun(G, diluc, [], [], today, now), pulls: 30 })
+    expect(first).toMatchObject({ startDate: '2026-10-14', pulledFrom: today })
+    expect(newRun(G, jean, [first], [], today, now).startPity).toBe(30)
+  })
+
   it('a banner listed without an end date runs until the next one of its type starts', () => {
     const noEnds: PullData = { ...data, banners: data.banners.map(([t, s, , f, m, n]) => [t, s, '', f, m, n]) }
     expect(bannersNow(G, noEnds, '2026-09-22').map((b) => [b.name, b.endDate])).toEqual([

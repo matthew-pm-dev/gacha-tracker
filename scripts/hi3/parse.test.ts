@@ -68,6 +68,9 @@ describe('the French article', () => {
       ['astralop', 'Youyun', '2026-12-24', '2027-02-05', false],
     ])
     expect(a.skipped).toHaveLength(2)
+    // A patch's first ones open after its maintenance, and the article doesn't say when that is.
+    expect(a.supplies[0].times).toEqual(['', '2027-02-05T17:00:00Z'])
+    expect(a.supplies[1].times[1]).toBe('2027-02-25T09:00:00Z')
     expect(a.skipped[0]).toContain('anniversaire')
     expect(a.skipped[1]).toContain("can't read the dates")
   })
@@ -216,6 +219,7 @@ describe('end dates from HoYo', () => {
     const vita = (start: string, end: string): Banner => ['astralop', start, end, ['Vita'], [], '']
     const { banners, changed } = applyOfficialEnds([vita('2026-12-24', '2027-01-29'), vita('2027-02-10', '2027-02-20')], ends, '2026-12-24')
     expect(banners.map((b) => b[2])).toEqual(['2027-02-05', '2027-02-20'])
+    expect(banners[0][7]).toEqual(['', '2027-02-05T17:00:00Z'])
     expect(changed).toHaveLength(1)
     expect(officialEnds(text, '9.1', '2026-10-22')).toEqual([])
   })

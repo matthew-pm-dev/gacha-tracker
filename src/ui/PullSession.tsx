@@ -8,6 +8,7 @@ import {
   bannersNow,
   builtInBanner,
   cyclesLeft,
+  hasOpened,
   findRun,
   openSlots,
   pickUp,
@@ -31,9 +32,10 @@ import { bannerArt } from '../games/bannerart'
 import type { PullData } from '../games/pulldata'
 import { VERSIONS } from '../games/versions'
 import type { BannerType, GameConfig, PullConfig, PullKind } from '../games/types'
-import { formatDate, todayISO } from '../lib/dates'
+import { formatDate, todayISO, toISODate } from '../lib/dates'
 import { newId } from '../lib/id'
 import { FoldedCards } from './FoldedCards'
+import { useNow } from './hooks'
 import { KindMark } from './KindMark'
 import { ChooseRateUps } from './ChooseRateUps'
 import { withArt } from './artBackground'
@@ -74,8 +76,10 @@ export function BannerPicker({
   onOutside: (tab: string) => void
 }) {
   const today = todayISO()
-  const now = data ? bannersNow(cfg, data, today) : [...recentRuns(cfg, runs, VERSIONS[game.id], today), ...standardChoices(cfg)]
-  const older = data ? allBanners(cfg, data).filter((b) => b.startDate <= today && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
+  // So a banner shows up when it opens, also with the page already open.
+  const clock = useNow()
+  const now = data ? bannersNow(cfg, data, today, clock) : [...recentRuns(cfg, runs, VERSIONS[game.id], today), ...standardChoices(cfg)]
+  const older = data ? allBanners(cfg, data).filter((b) => hasOpened(b, today, clock) && !now.some((n) => n.type === b.type && n.startDate === b.startDate && n.name === b.name)) : []
   const [manual, setManual] = useState(now.length === 0)
   const [adding, setAdding] = useState<BannerType | null>(null)
   const [choosing, setChoosing] = useState<BannerChoice | null>(null)
@@ -92,7 +96,7 @@ export function BannerPicker({
   if (choosing) {
     return <ChooseRateUps key={`${choosing.type}|${choosing.startDate}`} cfg={cfg} choice={choosing} art={bannerArt(game.id, choosing)} onCancel={() => setChoosing(null)} onDone={(c) => start(c, true)} />
   }
-  const card = (c: BannerChoice) => <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} art={bannerArt(game.id, c)} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} onPick={() => start(c)} />
+  const card = (c: BannerChoice) => <BannerButton key={`${c.type}|${c.startDate}|${c.name}`} art={bannerArt(game.id, c)} cfg={cfg} data={data} choice={c} runs={runs} pulls={pulls} clock={clock} onPick={() => start(c)} />
   const groupOf = (c: BannerChoice) => bannerType(cfg, c.type)?.pickerGroup
   if (group) {
     return (
@@ -159,11 +163,11 @@ export function BannerPicker({
   )
 }
 
-function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: string; cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; onPick: () => void }) {
+function BannerButton({ art, cfg, data, choice, runs, pulls, clock, onPick }: { art?: string; cfg: PullConfig; data: PullData | null; choice: BannerChoice; runs: Banner[]; pulls: Pull[]; clock: number; onPick: () => void }) {
   const t = bannerType(cfg, choice.type)
   const owners = ownersText(cfg, data, choice.featured, t?.weaponArt)
-  const cycles = data ? cyclesLeft(cfg, data, choice, todayISO()) : undefined
-  const { last: run, pulls: done, pity, sure: guaranteed } = pickUp(cfg, choice, runs, pulls, todayISO())
+  const cycles = data ? cyclesLeft(cfg, data, choice, todayISO(), clock) : undefined
+  const { last: run, pulls: done, pity, sure: guaranteed } = pickUp(cfg, choice, runs, pulls, todayISO(), clock)
   // What a banner named by its title features: the player's own choice once it's made.
   const who = t?.titled && !t.dated ? (t.choose && !run ? `choose ${t.choose[0]} of ${choice.featured.length} ${rarityName(cfg, cfg.rarities[0])}` : (run ?? choice).featured.map((n) => shownName(cfg, n)).join(', ')) : ''
   return (
@@ -177,7 +181,7 @@ function BannerButton({ art, cfg, data, choice, runs, pulls, onPick }: { art?: s
       {/* On its own line, so it stays on the dark side of the art. */}
       {choice.endDate ? (
         <span className="muted small nowrap">
-          until {formatDate(choice.endDate)}
+          until {formatDate(choice.closes ? toISODate(new Date(choice.closes)) : choice.endDate)}
           {choice.endNote === 'estimate' && <span className="estimate"> (estimate)</span>}
         </span>
       ) : t?.openEnded ? (

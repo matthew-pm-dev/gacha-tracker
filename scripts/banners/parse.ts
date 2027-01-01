@@ -2,7 +2,7 @@
 // so everything can be tested.
 import type { DataBanner, EndNote, PullData } from '../../src/games/pulldata/types.ts'
 import { bannerArtKey, TITLED, WEAPON_TYPES } from '../../src/games/bannerartkey.ts'
-import type { WikiPage } from '../events/parse.ts'
+import { isoTime, patchZone, type WikiPage } from '../events/parse.ts'
 
 export type Kind = 'character' | 'weapon'
 
@@ -11,6 +11,11 @@ const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00
 const sameList = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join('|') === [...b].sort().join('|')
 /** Sorted like the lists always were: by character code, so capitals come first. */
 const sorted = (names: Iterable<string>) => [...new Set(names)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+
+/** A moment as it's saved. */
+export const moment = (ms: number) => new Date(ms).toISOString().replace('.000Z', 'Z')
+/** The banner with the moments it opens and closes, if at least one is known. */
+export const withTimes = (b: DataBanner, opens: string, closes: string): DataBanner => (opens || closes ? [b[0], b[1], b[2], b[3], b[4], b[5], b[6] ?? '', [opens, closes]] : b)
 
 // ---- The HoYo wikis: one page per banner ----
 
@@ -74,11 +79,18 @@ export function readBannerPage(page: WikiPage, type: Kind, game: WikiGame): Foun
   )
   const rateUps = (top: boolean) => drops.filter((d) => d.rateUp && d.kind === type && (d.rarity === game.top) === top).map((d) => d.name)
   const end = day('time_end')
+  // Without an offset it's the server's clock. Some hours have one digit.
+  const time = (field: string, zone?: (at: string) => string) => {
+    const at = (fields.get(field) ?? '').replace(/ (\d:)/, ' 0$1')
+    const iso = fields.get('time_known') === 'no' ? undefined : isoTime(at, fields.get(`${field}_offset`) || (zone?.(at) ?? ''))
+    return iso ? moment(Date.parse(iso)) : ''
+  }
   const title = norm(page.title.split('/')[0])
   const banner: DataBanner = [game.own?.[title] ?? game.own?.[fields.get('type') ?? ''] ?? type, start, end, rateUps(true), rateUps(false), title]
   if (!end) banner.push('unknown')
   const image = norm(fields.get('image') ?? '')
-  return image ? { banner, drops, image } : { banner, drops }
+  const timed = withTimes(banner, time('time_start'), time('time_end', patchZone))
+  return image ? { banner: timed, drops, image } : { banner: timed, drops }
 }
 
 /** Corrects end dates with the game's own notices, and says which ones they contradict. */
@@ -94,7 +106,8 @@ export function checkEnds(banners: DataBanner[], notices: { title: string; text:
     if (ends.size === 1) {
       const [end] = ends
       log.push(`${about}: ends ${end} according to the game's notice, not ${b[2] || 'unknown'}`)
-      return [b[0], b[1], end, b[3], b[4], b[5]]
+      // The notice doesn't say which clock its time is on.
+      return withTimes([b[0], b[1], end, b[3], b[4], b[5]], b[7]?.[0] ?? '', '')
     }
     problems.push(`${about}: the wiki has its end on ${b[2] || 'no date'}, the game's notice only mentions ${[...ends].sort().join(', ')}.`)
     return b
@@ -110,49 +123,70 @@ interface Cell {
 /** The rows of a section of a wiki page with banner tables. */
 export function readCells(text: string, section: string): Cell[] {
   const part = new RegExp(`==\\s*${section}\\s*==([\\s\\S]*?)(?=\\n==[^=]|$)`).exec(text.replace(/<!--[\s\S]*?-->/g, ''))?.[1] ?? ''
-  return [...part.matchAll(/\{\{(?:Banners|Issues) cell([\s\S]*?)\n\}\}/g)].map((m) =>
+  return [...part.matchAll(/\{\{Banners cell([\s\S]*?)\n\}\}/g)].map((m) =>
     Object.fromEntries([...m[1].matchAll(/^\|([\w ]+?)[ \t]*=[ \t]*(.*)$/gm)].map((x) => [x[1], x[2].trim()])),
   )
 }
 
 /**
- * A time as a day in America. The tables use the Asian server's clock. Most banners change at the same
+ * A time on the clock of America's server, as if that were UTC. The tables use the Asian server's clock. Most banners change at the same
  * clock time on every server; the "synced" ones at the same moment, 13 hours earlier in America.
  */
-function endfieldDay(cell: Cell, which: 'start' | 'end'): string {
+function endfieldClock(cell: Cell, which: 'start' | 'end'): { ms: number; hour: boolean } | undefined {
   const own = cell[`ameu ${which}`]
   const m = /^(\d{4})\/(\d\d)\/(\d\d)(?: (\d\d):(\d\d))?/.exec(own || cell[which] || '')
-  if (!m) return ''
+  if (!m) return undefined
   const time = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] ?? 0), Number(m[5] ?? 0))
-  return new Date(time - (!own && cell[`${which} synced`] === 'yes' ? 13 * 3_600_000 : 0)).toISOString().slice(0, 10)
+  return { ms: time - (!own && cell[`${which} synced`] === 'yes' ? 13 * 3_600_000 : 0), hour: !!m[4] }
+}
+/** The day in America. */
+function endfieldDay(cell: Cell, which: 'start' | 'end'): string {
+  const at = endfieldClock(cell, which)
+  return at ? new Date(at.ms).toISOString().slice(0, 10) : ''
+}
+/** The moment: America's server is 5 hours behind UTC. */
+function endfieldMoment(cell: Cell, which: 'start' | 'end'): string {
+  const at = endfieldClock(cell, which)
+  return at?.hour ? moment(at.ms + 5 * 3_600_000) : ''
 }
 
 const names = (list = '') => list.split(',').map(norm).filter(Boolean)
 /** A weapon issue stays for this many Chartered banners, its own operator's included. */
 const ISSUE_BANNERS = 3
 
-/** Endfield's banners, from the text of the wiki's banner pages and weapon issue pages. */
-export function endfieldBanners(bannerPages: string, issuePages: string, today: string): Found[] {
-  // What opens with a version is synced, but the wiki doesn't mark all of it: others at that time do tell.
-  const all = `${bannerPages}\n${issuePages}`
-  const synced = new Set([...all.matchAll(/^\|start = (.+)\n(?:\|(?!name).*\n)*?\|start synced = yes/gm)].map((m) => m[1].trim()))
-  const mark = (text: string) => text.replace(/^\|start = (.+)$/gm, (line, time: string) => (synced.has(time.trim()) ? `${line}\n|start synced = yes` : line))
-  const [banners, issues] = [mark(bannerPages), mark(issuePages)]
+/** A weapon issue in the wiki's `Issues` table. Its times are in UTC. */
+export interface IssueRow {
+  Name: string
+  Type: string
+  Image?: string
+  WeaponsFeatured?: string
+  Weapons6Star?: string
+  AsiaStartTime: string
+  AsiaEndTime?: string
+  AmeuStartTime: string
+  AmeuEndTime?: string
+}
+/** "2030-03-01 17:00:00" in UTC, as a moment. */
+const utc = (time: string) => moment(Date.parse(`${time.replace(' ', 'T')}Z`))
+const americaDay = (time: string) => new Date(Date.parse(time) - 5 * 3_600_000).toISOString().slice(0, 10)
+
+/** Endfield's banners, from the text of the wiki's banner pages and its table of weapon issues. */
+export function endfieldBanners(banners: string, issues: IssueRow[], today: string): Found[] {
+  // When banners opened that open everywhere at once, with a version.
+  const synced = new Set([...readCells(banners, 'Chartered'), ...readCells(banners, 'Special')].filter((c) => c['start synced'] === 'yes').map((c) => endfieldMoment(c, 'start')))
   const found: Found[] = []
-  const add = (type: string, cell: Cell, up: string[], end: string, note?: EndNote) => {
+  const add = (type: 'character' | 'rerun', cell: Cell, up: string[], end: string, note?: EndNote, closes = '') => {
     const start = endfieldDay(cell, 'start')
     if (!start || !up.length) return
     const banner: DataBanner = [type, start, end, up, [], norm(cell.name ?? '')]
     if (note) banner.push(note)
-    const kind = type === 'weapon' ? 'weapon' : 'character'
-    const all = kind === 'weapon' ? names(cell.weapons) : up
-    const image = `${banner[5]} ${kind === 'weapon' ? 'issue' : 'banner'}.png`
-    found.push({ banner, image, drops: [...new Set([...up, ...all])].map((name) => ({ name, kind, rarity: 6, rateUp: up.includes(name) })) })
+    const image = `${banner[5]} banner.png`
+    found.push({ banner: withTimes(banner, endfieldMoment(cell, 'start'), closes), image, drops: up.map((name) => ({ name, kind: 'character', rarity: 6, rateUp: true })) })
   }
   // "Until the version update": a date of the wiki's until it has happened.
-  const ending = (cell: Cell): [string, EndNote?] => {
+  const ending = (cell: Cell): [string, EndNote?, string?] => {
     const end = endfieldDay(cell, 'end')
-    return !end ? ['', 'unknown'] : cell['end synced'] === 'yes' && end >= today ? [end, 'estimate'] : [end]
+    return !end ? ['', 'unknown'] : cell['end synced'] === 'yes' && end >= today ? [end, 'estimate'] : [end, undefined, endfieldMoment(cell, 'end')]
   }
 
   const chartered = readCells(banners, 'Chartered').sort((a, b) => endfieldDay(a, 'start').localeCompare(endfieldDay(b, 'start')))
@@ -160,17 +194,28 @@ export function endfieldBanners(bannerPages: string, issuePages: string, today: 
   // Reruns have one operator. Others here let you pick one, which the app has no banner type for.
   for (const c of readCells(banners, 'Special')) if (names(c.operators).length === 1) add('rerun', c, names(c.operators), ...ending(c))
 
-  const reruns = readCells(issues, 'Special').map((c) => c.name)
-  const sections = [...issues.matchAll(/^==\s*([^=\n]+?)\s*==\s*$/gm)].map((m) => m[1]).filter((s) => !/^(Permanent|Navigation)$/.test(s))
-  for (const c of sections.flatMap((s) => readCells(issues, s))) {
-    if (reruns.includes(c.name)) add('weapon', c, names(c.rateup), ...ending(c))
-    else {
+  for (const i of issues) {
+    const up = (i.WeaponsFeatured ?? '').split(';').map(norm).filter(Boolean)
+    if (i.Type === 'Standard Issue' || !i.AmeuStartTime || !up.length) continue
+    // The table has some of a version's first ones at America's own clock time; they open with the rest of the version.
+    const asia = utc(i.AsiaStartTime)
+    const opens = synced.has(asia) ? asia : utc(i.AmeuStartTime)
+    const start = americaDay(opens)
+    let [end, note, closes]: [string, EndNote?, string?] = ['', 'unknown']
+    if (i.Type === 'Limited Issue') {
       // The game gives the end in words: "after 3 Chartered Headhunting banners". The wiki's date is a guess.
-      const start = endfieldDay(c, 'start')
-      const last = chartered.filter((b) => endfieldDay(b, 'start') >= addDays(start, -1))[ISSUE_BANNERS - 1]
-      const [end, note] = last ? ending(last) : (['', 'unknown'] as [string, EndNote])
-      add('weapon', c, names(c.rateup), end, note)
+      const last = chartered.filter((c) => endfieldDay(c, 'start') >= addDays(start, -1))[ISSUE_BANNERS - 1]
+      if (last) [end, note, closes] = ending(last)
+    } else if (i.AmeuEndTime) {
+      closes = utc(i.AmeuEndTime)
+      ;[end, note] = [americaDay(closes), undefined]
+      // The same moment everywhere is the version update: a date of the wiki's until it has happened.
+      if (i.AsiaEndTime === i.AmeuEndTime && end >= today) [note, closes] = ['estimate', '']
     }
+    const banner: DataBanner = ['weapon', start, end, up, [], norm(i.Name).replace(/ Issue$/, '')]
+    if (note) banner.push(note)
+    const all = [...new Set([...up, ...(i.Weapons6Star ?? '').split(';').map(norm).filter(Boolean)])]
+    found.push({ banner: withTimes(banner, opens, closes ?? ''), image: norm(i.Image ?? ''), drops: all.map((name) => ({ name, kind: 'weapon', rarity: 6, rateUp: up.includes(name) })) })
   }
   return found
 }
@@ -229,9 +274,12 @@ export function mergeBanners(old: DataBanner[], found: DataBanner[], today: stri
     }
     // Missing isn't a correction: the page may be half done.
     const end = f[2] || b[2]
-    const next: DataBanner = [b[0], f[1], end, f[3].length ? f[3] : b[3], f[4].length ? f[4] : b[4], f[5] || b[5]]
-    const note = f[2] ? f[6] : (b[6] ?? (end ? undefined : 'unknown'))
-    if (note) next.push(note)
+    const plain: DataBanner = [b[0], f[1], end, f[3].length ? f[3] : b[3], f[4].length ? f[4] : b[4], f[5] || b[5]]
+    const note = f[2] ? f[6] : b[6] || (end ? undefined : 'unknown')
+    if (note) plain.push(note)
+    // A time goes with its day: an old one only stays while the day does.
+    const time = (i: 0 | 1, sameDay: boolean): string => f[7]?.[i] || (sameDay && b[7]?.[i]) || ''
+    const next = withTimes(plain, time(0, f[1] === b[1]), time(1, end === b[2]))
     // The order of names doesn't matter, so it's not a change.
     if (sameList(next[3], b[3])) next[3] = b[3]
     if (sameList(next[4], b[4])) next[4] = b[4]

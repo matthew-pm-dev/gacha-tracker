@@ -103,12 +103,12 @@ export function useSession(gameId: GameId): [Session | null, (s: Session | null)
  * Also a new one when another banner that shares its pity was pulled on in between.
  */
 export function startRun(game: GameConfig, cfg: PullConfig, choice: BannerChoice, runs: Banner[], pulls: Pull[]): { run: Banner; isNew: boolean } {
-  const { last, goesOn } = pickUp(cfg, choice, runs, pulls, todayISO())
+  const { last, goesOn } = pickUp(cfg, choice, runs, pulls, todayISO(), Date.now())
   if (last && goesOn) return { run: last, isNew: false }
   const now = new Date().toISOString()
   const standard = isStandard(bannerType(cfg, choice.type))
   const run: Banner = {
-    ...newRun(cfg, choice, runs, pulls, todayISO()),
+    ...newRun(cfg, choice, runs, pulls, todayISO(), Date.now()),
     ...(standard ? { startDate: todayISO() } : {}),
     id: newId(),
     gameId: game.id,

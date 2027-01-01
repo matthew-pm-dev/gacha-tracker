@@ -18,6 +18,11 @@ describe('built-in banner lists', () => {
     })
   }
 
+  it('the times banners open and close are within a day and a half of their days', async () => {
+    const off = (day: string, time = '') => !!time && !(Math.abs(Date.parse(time) - Date.parse(`${day}T12:00:00Z`)) <= 36 * 3_600_000)
+    for (const game of GAMES) expect((await loadPullData(game.id))?.banners.filter((b) => off(b[1], b[7]?.[0]) || off(b[2], b[7]?.[1])) ?? []).toEqual([])
+  })
+
   it("Arknights' chosen rate-ups: the lists have enough to choose from", async () => {
     const { bannerTypes } = GAMES.find((g) => g.id === 'arknights')!.pulls!
     const banners = (await loadPullData('arknights'))!.banners.flatMap((b) => bannerTypes.filter((t) => t.id === b[0] && t.choose).map((t) => ({ b, choose: t.choose! })))

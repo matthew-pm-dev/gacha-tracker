@@ -8,6 +8,7 @@ import { db } from '../db/db'
 import type { Banner } from '../db/types'
 import type { GameConfig, PullConfig } from '../games/types'
 import { todayISO } from '../lib/dates'
+import { useNow } from './hooks'
 import { PullOdds } from './PullOdds'
 import { usePullData } from './pullSessionState'
 
@@ -30,14 +31,15 @@ export function PityStanding({
   const runs = useLiveQuery(() => db.banners.where('gameId').equals(game.id).toArray(), [game.id])
   const pulls = useLiveQuery(() => db.pulls.where('gameId').equals(game.id).toArray(), [game.id])
   const data = usePullData(game.id)
+  const clock = useNow()
   if (!runs || !pulls || data === undefined) return null
-  if (cfg.plan) return <PullOdds game={game} cfg={cfg} live={data ? bannersNow(cfg, data, todayISO()) : []} runs={runs} pulls={pulls} pullsFor={pullsFor()} />
+  if (cfg.plan) return <PullOdds game={game} cfg={cfg} live={data ? bannersNow(cfg, data, todayISO(), clock) : []} runs={runs} pulls={pulls} pullsFor={pullsFor()} />
   if (runs.length === 0) {
     return <p className="hint">Log your pulls on the Pull tracker tab to see your pity here.</p>
   }
 
   const today = todayISO()
-  const live = data ? bannersNow(cfg, data, today) : []
+  const live = data ? bannersNow(cfg, data, today, clock) : []
   const top = rarityName(cfg, cfg.rarities[0])
   const firstGroup = game.bank?.groups[0]?.id ?? ''
 

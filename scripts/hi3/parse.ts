@@ -1,5 +1,7 @@
 // Reading the pages the HI3 banner updater uses (see update.ts). Pure functions, tested on made-up pages.
 import { itemArtKey } from '../../src/games/bannerartkey.ts'
+import type { BannerTimes, DataBanner } from '../../src/games/pulldata/types.ts'
+import { moment, withTimes } from '../banners/parse.ts'
 
 /** The equipment made for a battlesuit: its own at debut, or a later Divine Key set ("DLC"). */
 export interface Gear {
@@ -11,7 +13,13 @@ export interface Gear {
   source: 'wiki' | 'hoyolab' | 'user'
 }
 
-export type Banner = [type: string, start: string, end: string, featured: string[], featuredMinor: string[], name: string]
+export type Banner = DataBanner
+
+/** The clock of America's server; the sources give each server's own clock, with the same hours. */
+const serverTime = (date: string, hour: string) => moment(Date.parse(`${date}T${hour.padStart(2, '0')}:00:00-05:00`))
+/** A banner on these days, with the times of the one it replaces where the day is the same. */
+const onDays = (b: Banner, was: Banner | undefined, closes = ''): Banner =>
+  withTimes([b[0], b[1], b[2], b[3], b[4], b[5]], (was?.[1] === b[1] && was[7]?.[0]) || '', closes || (was?.[2] === b[2] && was[7]?.[1]) || '')
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -100,6 +108,8 @@ export interface Supply {
   title: string
   start: string
   end: string
+  /** When it opens and closes. A patch's first ones open after its maintenance, and the article doesn't say when that is. */
+  times: BannerTimes
   /** A date whose weekday doesn't fit, so probably a typo. */
   doubt: string | undefined
 }
@@ -129,7 +139,7 @@ export function parseArticle(html: string, known: string | { after: string; befo
     const year = Number(from.slice(0, 4))
     const date = [year, year + 1].map((y) => `${y}-${m}-${d}`).find((x) => x >= from)!
     const fits = WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()].toLowerCase() === weekday.toLowerCase()
-    return { date: Number(hour) < 6 ? addDays(date, -1) : date, fits }
+    return { date: Number(hour) < 6 ? addDays(date, -1) : date, fits, at: serverTime(date, hour) }
   }
   for (const section of text.split(/^# /m).slice(1)) {
     const [heading, ...lines] = section.split('\n')
@@ -157,11 +167,11 @@ export function parseArticle(html: string, known: string | { after: string; befo
         else title ||= line
         continue
       }
-      const from = d[1] ? day(d[1], d[2], d[3], '12') : { date: start, fits: true }
+      const from = d[1] ? day(d[1], d[2], d[3], d[4]) : { date: start, fits: true, at: '' }
       const to = day(d[5], d[6], d[7], d[8])
       const type = kind === 'ascension' && /^Arme\b/i.test(title) ? 'armament' : kind
       if (!title || to.date <= from.date) skipped.push(`"${title}" (${line}): the dates don't make sense.`)
-      else supplies.push({ type, title, start: from.date, end: to.date, doubt: from.fits && to.fits ? undefined : line })
+      else supplies.push({ type, title, start: from.date, end: to.date, times: [from.at, to.at], doubt: from.fits && to.fits ? undefined : line })
       title = ''
     }
   }
@@ -211,11 +221,12 @@ interface Known {
 export function toBanners(supplies: Supply[], version: string, known: Known): { banners: Banner[]; skipped: string[] } {
   const banners: Banner[] = []
   const skipped: string[] = []
+  const add = (s: Supply, up: string[], minor: string[] = []) => banners.push(withTimes([s.type, s.start, s.end, up, minor, ''], ...s.times))
   for (const s of supplies) {
     const what = `${version} ${s.type}: "${s.title}" (${s.start} to ${s.end})`
     if (s.type === 'astralop') {
       const name = fullName(s.title, known.astralops)
-      if (name) banners.push([s.type, s.start, s.end, [name], [], ''])
+      if (name) add(s, [name])
       else skipped.push(`${what}: unknown AstralOp.`)
       continue
     }
@@ -224,9 +235,9 @@ export function toBanners(supplies: Supply[], version: string, known: Known): { 
       skipped.push(`${what}: unknown battlesuit. It's added once HoYo's post about it is out, or its French name is in scripts/hi3/names.json.`)
     } else if (s.type === 'equipment' || s.type === 'armament') {
       const g = findGear(suit, /cl[ée] divine/i.test(s.title), version, known.gear)
-      if (g) banners.push([s.type, s.start, s.end, [g.weapon], g.stigmata, ''])
+      if (g) add(s, [g.weapon], g.stigmata)
       else skipped.push(`${what}: no weapon found for ${suit}.`)
-    } else banners.push([s.type, s.start, s.end, [suit], [], ''])
+    } else add(s, [suit])
   }
   return { banners, skipped }
 }
@@ -333,7 +344,7 @@ export function applyOfficial(found: Banner[], official: Official[]): { banners:
     return { banners, changed: [`${wrong.length} of ${compared} dates differ from HoYo's Chinese posts moved by ${CHINA_AHEAD} days, so those weren't used. Is this patch closer to or further from the Chinese one than usual?`], confirmed }
   }
   for (const { o, b } of pairs) {
-    const now: Banner = [o.type, o.start, o.end, [o.name], b?.[4] ?? o.minor, '']
+    const now = onDays([o.type, o.start, o.end, [o.name], b?.[4] ?? o.minor, ''], b)
     if (!b) {
       banners.push(now)
       changed.push(`${o.name} (${o.type}): not in the article, added from HoYo's Chinese post: ${o.start} to ${o.end}.`)
@@ -364,7 +375,7 @@ export function replacePatch(old: Banner[], found: Banner[], today: string): { b
     const [was] = left.splice(i, 1)
     if (was[1] === b[1] || was[1] > today) return b
     notes.push(`${b[3][0]} (${b[0]}): the sources now start it on ${b[1]}. Kept ${was[1]}, because it's already running.`)
-    return [b[0], was[1], b[2], b[3], b[4], b[5]]
+    return onDays([b[0], was[1], b[2], b[3], b[4], b[5]], b)
   })
   for (const o of left) {
     // Not out yet and listed on other days now: it moved.
@@ -448,7 +459,7 @@ export function applyOfficialEnds(banners: Banner[], ends: { line: string; end: 
     const said = ends.find((e) => what[b[0]].test(e.line) && plain(e.line).includes(plain(b[3][0])))
     if (!said || said.end === b[2]) return b
     changed.push(`${b[3][0]}: HoYo's global post says it ends ${said.end}, the list said ${b[2]}. Used HoYo's.`)
-    return [b[0], b[1], said.end, b[3], b[4], b[5]]
+    return onDays([b[0], b[1], said.end, b[3], b[4], b[5]], b, serverTime(said.end, '12'))
   })
   return { banners: out, changed }
 }

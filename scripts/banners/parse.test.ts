@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DataBanner, PullData } from '../../src/games/pulldata/types.ts'
-import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found } from './parse.ts'
+import { addVersion, artJobs, checkEnds, endfieldBanners, findOwner, format, mergeBanners, mergeItems, missingArt, orphanArt, ownerless, readBannerPage, versionInTitle, weaponType, WIKI_GAMES, type Found, type IssueRow } from './parse.ts'
 
 const TODAY = '2030-03-10'
 const page = (title: string, fields: string) => ({ title, text: `{{Wish\n${fields}\n}}` })
@@ -9,8 +9,17 @@ describe("a banner's wiki page", () => {
   it('gives the dates, rate-ups and what else can drop', () => {
     const p = page('Bright Night/2030-03-01 2', '|time_start = 2030-03-01 06:00:00\n<!--|time_start_offset = GMT+8-->\n|time_end = 2030-03-20 17:59:59\n|character_5_F = Hero’s Friend\n|character_4_F = Ann; Bob;Cy\n|character_5 = Old One\n|weapon_4 = Plain Bow')
     const f = readBannerPage(p, 'character', WIKI_GAMES.genshin)!
-    expect(f.banner).toEqual(['character', '2030-03-01', '2030-03-20', ["Hero's Friend"], ['Ann', 'Bob', 'Cy'], 'Bright Night'])
+    expect(f.banner).toEqual(['character', '2030-03-01', '2030-03-20', ["Hero's Friend"], ['Ann', 'Bob', 'Cy'], 'Bright Night', '', ['2030-03-01T11:00:00Z', '2030-03-20T22:59:59Z']])
     expect(f.drops.filter((d) => !d.rateUp).map((d) => [d.name, d.kind, d.rarity])).toEqual([['Old One', 'character', 5], ['Plain Bow', 'weapon', 4]])
+  })
+
+  it('gives the moments it opens and closes: the server\'s clock, or the one the page names', () => {
+    const times = (fields: string) => readBannerPage(page('New', `${fields}\n|agent_S_F = X`), 'character', WIKI_GAMES.zzz)!.banner[7]
+    expect(times('|time_start = 2030-03-01 12:00:00\n|time_end = 2030-03-20 14:59:59')).toEqual(['2030-03-01T17:00:00Z', '2030-03-20T19:59:59Z'])
+    expect(times('|time_start = 2030-03-02 11:00:00\n|time_start_offset = GMT+8\n|time_end = 2030-03-20 3:59:59\n|time_end_offset = GMT+8')).toEqual(['2030-03-02T03:00:00Z', '2030-03-19T19:59:59Z'])
+    expect(times('|time_start = 2030-03-01 12:00:00\n|time_end = none')).toEqual(['2030-03-01T17:00:00Z', ''])
+    expect(times('|time_start = 2030-03-01\n|time_end = 2030-03-20')).toBeUndefined()
+    expect(times('|time_known = no\n|time_start = 2030-03-01 00:00:00\n|time_end = 2030-03-20 00:00:00')).toBeUndefined()
   })
 
   it('without a start is skipped, without an end is marked', () => {
@@ -51,22 +60,36 @@ describe("Endfield's tables", () => {
     cell('Banners', { name: 'First', start: '2030/02/10 12:00:00', 'start synced': 'yes', end: '2030/03/01 11:59:59', operators: 'A', rateup: 'A' }),
   ]
   const banners = (list: string[]) => `==Chartered==\n${list.join('\n')}\n==Special==\n${cell('Banners', { name: 'Again', start: '2030/03/01 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', operators: 'Z' })}\n${cell('Banners', { name: 'Pick one', start: '2030/03/01 12:00:00', end: '2030/03/05 05:59:59', operators: 'Y, Z' })}\n`
-  // The second opens with the version too, but isn't marked.
-  const issues = `==Arsenal==\n${cell('Issues', { name: 'A Issue', start: '2030/02/10 12:00:00', end: '2030/03/30 11:59:59', weapons: 'Sword A, Old Sword', rateup: 'Sword A' })}\n==Special==\n${cell('Issues', { name: 'Z Issue', start: '2030/03/01 12:00:00', end: '2030/04/10 05:59:59', 'end synced': 'yes', weapons: 'Sword Z', rateup: 'Sword Z' })}\n==Permanent==\n${cell('Issues', { name: 'Always', start: '2030/01/01 12:00:00', rateup: 'X' })}\n`
+  const row = (Name: string, Type: string, WeaponsFeatured: string, AsiaStartTime: string, AsiaEndTime: string, over: Partial<IssueRow> = {}): IssueRow => ({ Name, Type, WeaponsFeatured, AsiaStartTime, AsiaEndTime, AmeuStartTime: AsiaStartTime, AmeuEndTime: AsiaEndTime, ...over })
+  const issues = [
+    // Opens with the version, like the first banner, but the table has America's at its own clock.
+    row('A Issue', 'Limited Issue', 'Sword A', '2030-02-10 04:00:00', '2030-03-30 03:59:00', { AmeuStartTime: '2030-02-10 17:00:00', Weapons6Star: 'Sword A;Old Sword', Image: 'A Issue.png' }),
+    row('Z Issue', 'RE-Factor Issue', 'Sword Z', '2030-03-01 04:00:00', '2030-04-09 21:59:00', { AmeuStartTime: '2030-03-01 17:00:00' }),
+    row('Y Issue', 'RE-Factor Issue', 'Sword Y', '2030-03-01 04:00:00', '2030-03-20 03:59:00', { AmeuStartTime: '2030-03-01 17:00:00', AmeuEndTime: '2030-03-20 16:59:00' }),
+    row('Always Issue', 'Standard Issue', 'X', '2030-01-01 04:00:00', ''),
+  ]
   const list = (b: string[]) => endfieldBanners(banners(b), issues, TODAY).map((f) => f.banner)
 
   it("gives America's days, and one-operator reruns", () => {
     const l = list(chartered)
-    expect(l.find((b) => b[5] === 'First')).toEqual(['character', '2030-02-09', '2030-03-01', ['A'], [], 'First'])
-    expect(l.find((b) => b[5] === 'Third')).toEqual(['character', '2030-03-20', '2030-04-09', ['C'], [], 'Third', 'estimate'])
+    expect(l.find((b) => b[5] === 'First')).toEqual(['character', '2030-02-09', '2030-03-01', ['A'], [], 'First', '', ['2030-02-10T04:00:00Z', '2030-03-01T16:59:00Z']])
+    expect(l.find((b) => b[5] === 'Third')).toEqual(['character', '2030-03-20', '2030-04-09', ['C'], [], 'Third', 'estimate', ['2030-03-20T17:00:00Z', '']])
     expect(l.find((b) => b[5] === 'Again')?.[0]).toBe('rerun')
     expect(l.some((b) => b[5] === 'Pick one' || b[5] === 'Always')).toBe(false)
   })
 
+  it('weapon issues: their picture, what they can give, and when reruns end', () => {
+    const found = endfieldBanners(banners(chartered), issues, TODAY)
+    const a = found.find((f) => f.banner[5] === 'A')!
+    expect([a.image, a.drops.map((d) => [d.name, d.rateUp])]).toEqual(['A Issue.png', [['Sword A', true], ['Old Sword', false]]])
+    expect(found.find((f) => f.banner[5] === 'Y')!.banner).toEqual(['weapon', '2030-03-01', '2030-03-20', ['Sword Y'], [], 'Y', '', ['2030-03-01T17:00:00Z', '2030-03-20T16:59:00Z']])
+    // The same moment everywhere is the version update, so it isn't certain yet.
+    expect(found.find((f) => f.banner[5] === 'Z')!.banner).toEqual(['weapon', '2030-03-01', '2030-04-09', ['Sword Z'], [], 'Z', 'estimate', ['2030-03-01T17:00:00Z', '']])
+  })
+
   it('ends a weapon issue with the third Chartered banner, whatever the wiki guesses', () => {
-    expect(list(chartered).find((b) => b[5] === 'A Issue')).toEqual(['weapon', '2030-02-09', '2030-04-09', ['Sword A'], [], 'A Issue', 'estimate'])
-    expect(list(chartered.slice(1)).find((b) => b[5] === 'A Issue')).toEqual(['weapon', '2030-02-09', '', ['Sword A'], [], 'A Issue', 'unknown'])
-    expect(list(chartered).find((b) => b[5] === 'Z Issue')?.[2]).toBe('2030-04-09')
+    expect(list(chartered).find((b) => b[5] === 'A')).toEqual(['weapon', '2030-02-09', '2030-04-09', ['Sword A'], [], 'A', 'estimate', ['2030-02-10T04:00:00Z', '']])
+    expect(list(chartered.slice(1)).find((b) => b[5] === 'A')).toEqual(['weapon', '2030-02-09', '', ['Sword A'], [], 'A', 'unknown', ['2030-02-10T04:00:00Z', '']])
   })
 })
 
@@ -85,6 +108,14 @@ describe('merging banners', () => {
     expect(merge([full], [['weapon', '2030-03-01', '', ['Y', 'X'], [], 'Now', 'unknown']]).banners).toEqual([full])
     expect(merge([full], [['weapon', '2030-03-01', '2030-03-20', ['Y', 'X'], ['b', 'a'], 'Now']])).toEqual({ banners: [full], log: [], problems: [] })
     expect(merge([running], [coming]).banners).toEqual([running, coming])
+  })
+
+  it('adds the times, and keeps one only as long as its day', () => {
+    const timed: DataBanner = ['character', '2030-03-01', '2030-03-20', ['X'], [], 'Now', '', ['2030-03-01T17:00:00Z', '2030-03-20T19:59:59Z']]
+    expect(merge([running], [timed]).banners).toEqual([timed])
+    expect(merge([timed], [running]).banners).toEqual([timed])
+    expect(merge([timed], [['character', '2030-03-01', '2030-03-25', ['X'], [], 'Now']]).banners[0].slice(2)).toEqual(['2030-03-25', ['X'], [], 'Now', '', ['2030-03-01T17:00:00Z', '']])
+    expect(merge([timed], [['character', '2030-03-01', '', ['X'], [], 'Now', 'unknown', ['2030-03-01T17:00:00Z', '']]]).banners).toEqual([timed])
   })
 
   it('never moves a banner that started, but reports it; a day off is only the time zone', () => {

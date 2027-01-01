@@ -146,14 +146,14 @@
     ["character","2026-11-11","2026-12-01",["Norma Hollowell"],["Pulchra Fellini","Nicole Demara"],"Outlier of Prodigies"],
     ["weapon","2026-11-11","2026-12-01",["Chief Sidekick"],["Box Cutter","The Vault"],"Chief Sidekick"],
     ["weapon","2026-11-11","2026-12-01",["Incarcerating Grip"],["Box Cutter","The Vault"],"Incarcerating Grip"],
-    ["character","2026-12-02","2027-01-12",["Sunbringer"],["Luciana de Montefio","Ben Bigger"],"Burning Night Into Day"],
-    ["character","2026-12-02","2027-01-12",["Robin"],["Luciana de Montefio","Ben Bigger"],"Radiant Timbre"],
-    ["weapon","2026-12-02","2027-01-12",["Dragonfire Mirage"],["Kaboom the Cannon","Big Cylinder"],"Dragonfire Mirage"],
-    ["weapon","2026-12-02","2027-01-12",["Iridescent Starsong"],["Kaboom the Cannon","Big Cylinder"],"Iridescent Starsong"],
-    ["character","2027-01-01","2027-01-21",["Kafka"],[],"Final Act's Nocturne"],
-    ["character","2027-01-01","2027-01-12",["Alice Thymefield"],[],"Sworn to Noble Courage"],
-    ["weapon","2027-01-01","2027-01-12",["Practiced Perfection"],[],"Practiced Perfection"],
-    ["weapon","2027-01-01","2027-01-21",["Requiem Araneae"],[],"Requiem Araneae"]
+    ["character","2026-12-02","2027-01-12",["Sunbringer"],["Luciana de Montefio","Ben Bigger"],"Burning Night Into Day","",["2026-12-02T03:00:00Z","2027-01-12T19:59:59Z"]],
+    ["character","2026-12-02","2027-01-12",["Robin"],["Luciana de Montefio","Ben Bigger"],"Radiant Timbre","",["2026-12-02T03:00:00Z","2027-01-12T19:59:59Z"]],
+    ["weapon","2026-12-02","2027-01-12",["Dragonfire Mirage"],["Kaboom the Cannon","Big Cylinder"],"Dragonfire Mirage","",["2026-12-02T03:00:00Z","2027-01-12T19:59:59Z"]],
+    ["weapon","2026-12-02","2027-01-12",["Iridescent Starsong"],["Kaboom the Cannon","Big Cylinder"],"Iridescent Starsong","",["2026-12-02T03:00:00Z","2027-01-12T19:59:59Z"]],
+    ["character","2027-01-01","2027-01-21",["Kafka"],[],"Final Act's Nocturne","",["2027-01-01T17:00:00Z","2027-01-21T19:59:59Z"]],
+    ["character","2027-01-01","2027-01-12",["Alice Thymefield"],[],"Sworn to Noble Courage","",["2027-01-01T17:00:00Z","2027-01-12T19:59:59Z"]],
+    ["weapon","2027-01-01","2027-01-12",["Practiced Perfection"],[],"Practiced Perfection","",["2027-01-01T17:00:00Z","2027-01-12T19:59:59Z"]],
+    ["weapon","2027-01-01","2027-01-21",["Requiem Araneae"],[],"Requiem Araneae","",["2027-01-01T17:00:00Z","2027-01-21T19:59:59Z"]]
   ],
   "items": {
     "character": {

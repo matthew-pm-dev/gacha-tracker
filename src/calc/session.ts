@@ -16,6 +16,9 @@ export interface BannerChoice {
   endDate: string
   /** The end date is an estimate, or not known yet. */
   endNote?: EndNote
+  /** The moments it opens and closes, where more than the day is known (see DataBanner). */
+  opens?: string
+  closes?: string
   featured: string[]
   featuredMinor: string[]
   /** Banner name as the game calls it ("Ballad in Goblets"), for display. */
@@ -28,9 +31,15 @@ export function runName(cfg: PullConfig, b: Pick<BannerChoice, 'type' | 'feature
   return b.featured.length ? b.featured.join(' & ') : (bannerType(cfg, b.type)?.name ?? b.type)
 }
 
-export function choiceFromData(cfg: PullConfig, [type, start, end, featured, featuredMinor, title, endNote]: DataBanner): BannerChoice {
-  return { type, name: runName(cfg, { type, featured, title }), startDate: start, endDate: end, featured, featuredMinor, title, ...(endNote ? { endNote } : {}) }
+export function choiceFromData(cfg: PullConfig, [type, start, end, featured, featuredMinor, title, endNote, times]: DataBanner): BannerChoice {
+  return { type, name: runName(cfg, { type, featured, title }), startDate: start, endDate: end, featured, featuredMinor, title, ...(endNote ? { endNote } : {}), ...(times?.[0] ? { opens: times[0] } : {}), ...(times?.[1] ? { closes: times[1] } : {}) }
 }
+
+// Whether a banner is running goes by the moment (`now`, in ms) where its times are known, and by the day
+// where they aren't. Without `now` it's only the day. Always pass it in the app: banners don't change at midnight.
+
+export const hasOpened = (b: BannerChoice, today: string, now?: number): boolean => (now != null && b.opens ? now >= Date.parse(b.opens) : b.startDate <= today)
+export const isOver = (b: BannerChoice, today: string, now?: number): boolean => (now != null && b.closes ? now > Date.parse(b.closes) : !!b.endDate && b.endDate < today)
 
 /**
  * Every built-in banner with an end date: a banner listed without one runs until the day before
@@ -49,13 +58,13 @@ export function withEnds(cfg: PullConfig, data: PullData): BannerChoice[] {
  * For a banner with no end date yet that lasts a number of other banners (BannerType.lasts): how
  * many are left, the one running now included.
  */
-export function cyclesLeft(cfg: PullConfig, data: PullData, b: BannerChoice, today: string): number | undefined {
+export function cyclesLeft(cfg: PullConfig, data: PullData, b: BannerChoice, today: string, now?: number): number | undefined {
   const lasts = bannerType(cfg, b.type)?.lasts
   if (!lasts || b.endNote !== 'unknown') return undefined
   // Two that start together can be listed a day apart (time zones).
   const over = withEnds(cfg, data)
     .filter((o) => o.type === lasts.of && o.startDate >= addDays(b.startDate, -1))
-    .filter((o) => o.endDate && o.endDate < today)
+    .filter((o) => isOver(o, today, now))
   return Math.max(1, lasts.banners - over.length)
 }
 
@@ -63,12 +72,12 @@ export function cyclesLeft(cfg: PullConfig, data: PullData, b: BannerChoice, tod
  * Banners running on `today`, then the banner types without featured units (standard). Newest
  * first, after any never-featured-before ones where the type asks for that (see BannerType.newFirst).
  */
-export function bannersNow(cfg: PullConfig, data: PullData, today: string): BannerChoice[] {
+export function bannersNow(cfg: PullConfig, data: PullData, today: string, now?: number): BannerChoice[] {
   const list = withEnds(cfg, data)
   const isNew = (b: BannerChoice) =>
     !!bannerType(cfg, b.type)?.newFirst && !list.some((o) => o.startDate < b.startDate && o.featured.some((n) => b.featured.includes(n)))
   const live = list
-    .filter((b) => b.startDate <= today && (!b.endDate || today <= b.endDate))
+    .filter((b) => hasOpened(b, today, now) && !isOver(b, today, now))
     .sort((a, b) => Number(isNew(b)) - Number(isNew(a)) || b.startDate.localeCompare(a.startDate))
   return [...live, ...standardChoices(cfg)]
 }
@@ -115,8 +124,8 @@ export function findRun(cfg: PullConfig, runs: Banner[], b: BannerChoice): Banne
 }
 
 /** Whether a banner is running on `today`, as far as the built-in list knows (one added by hand has no end date). */
-function isRunning(b: BannerChoice, today: string): boolean {
-  return b.startDate <= today && (b.endDate ? today <= b.endDate : b.endNote === 'unknown')
+function isRunning(b: BannerChoice, today: string, now?: number): boolean {
+  return hasOpened(b, today, now) && (b.endDate ? !isOver(b, today, now) : b.endNote === 'unknown')
 }
 
 /** Where a banner is picked up: what the picker shows, and whether that takes a new entry. */
@@ -132,20 +141,20 @@ export interface PickUp {
   sure: boolean
 }
 
-export function pickUp(cfg: PullConfig, b: BannerChoice, runs: Banner[], pulls: Pull[], today: string): PickUp {
+export function pickUp(cfg: PullConfig, b: BannerChoice, runs: Banner[], pulls: Pull[], today: string, now?: number): PickUp {
   const last = findRun(cfg, runs, b)
   if (!last) {
-    const run = newRun(cfg, b, runs, pulls, today)
+    const run = newRun(cfg, b, runs, pulls, today, now)
     return { last, goesOn: false, pulls: 0, pity: run.startPity, sure: run.startGuaranteed || !!bannerType(cfg, b.type)?.firstSure }
   }
   const total = pullsBefore(cfg, runs, last) + last.pulls
   // An older banner is being filled in, not gone back to.
-  const latest = isRunning(b, today) && bannerType(cfg, b.type)?.carries !== false ? lastPulledRun(cfg, b.type, runs, pulls) : undefined
+  const latest = isRunning(b, today, now) && bannerType(cfg, b.type)?.carries !== false ? lastPulledRun(cfg, b.type, runs, pulls) : undefined
   if (latest && !sameBanner(cfg, latest, last)) {
-    const now = startFor(cfg, b.type, runs, pulls)
+    const start = startFor(cfg, b.type, runs, pulls)
     // As a run with nothing on it yet, so it goes by the pity from the other banner and the pulls on this one.
-    const again: Banner = { ...last, id: '', joined: undefined, startPity: now.pity, startGuaranteed: now.guaranteed, pulls: 0, createdAt: '9999' }
-    return { last, goesOn: false, pulls: total, pity: now.pity, sure: nextIsFeatured(cfg, again, pulls, [...runs, again]) }
+    const again: Banner = { ...last, id: '', joined: undefined, startPity: start.pity, startGuaranteed: start.guaranteed, pulls: 0, createdAt: '9999' }
+    return { last, goesOn: false, pulls: total, pity: start.pity, sure: nextIsFeatured(cfg, again, pulls, [...runs, again]) }
   }
   return { last, goesOn: true, pulls: total, pity: runEnd(cfg, last, pulls).pity, sure: nextIsFeatured(cfg, last, pulls, runs) }
 }
@@ -160,10 +169,13 @@ export function newRun(
   runs: Banner[],
   pulls: Pull[],
   today?: string,
+  now?: number,
 ): Omit<Banner, 'id' | 'gameId' | 'createdAt' | 'updatedAt'> {
   // Only runs before this banner count (when logging an older banner after newer ones).
-  const live = today != null && isRunning(b, today)
-  const before = live ? runs.filter((r) => firstDay(r, pulls) <= today) : runs.filter((r) => r.startDate <= b.startDate)
+  const live = today != null && isRunning(b, today, now)
+  // It can open the evening before its first day: then others that opened with it count too.
+  const until = live && today > b.startDate ? today : b.startDate
+  const before = live ? runs.filter((r) => firstDay(r, pulls) <= until) : runs.filter((r) => r.startDate <= b.startDate)
   const start = startFor(cfg, b.type, before, pulls)
   // Another entry for the same banner keeps what the first one has (the rate-ups the player chose).
   const same = findRun(cfg, runs, b) ?? b

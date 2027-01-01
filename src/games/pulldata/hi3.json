@@ -147,11 +147,11 @@
     ["equipment","2026-12-04","2026-12-23",["Vermillion Liuli"],["Heraclitus (T)","Heraclitus (M)","Heraclitus (B)"],""],
     ["ascension","2026-12-04","2026-12-23",["Behold! Fate-Defying Dragon"],[],""],
     ["armament","2026-12-04","2026-12-23",["Draconic Sky-Scorching Fury"],["Coralie: Super Guardian (T)","Coralie: Hero's Journey (M)","Coralie: Legendary Evil Dragon (B)"],""],
-    ["battlesuit","2026-12-24","2027-02-24",["Behold! Fate-Defying Dragon"],[],""],
-    ["equipment","2026-12-24","2027-02-24",["Draconic Sky-Scorching Fury"],["Coralie: Super Guardian (T)","Coralie: Hero's Journey (M)","Coralie: Legendary Evil Dragon (B)"],""],
-    ["equipment","2026-12-24","2027-02-05",["Feather-Decked Terminal"],["William Herschel (T)","William Herschel (M)","William Herschel (B)"],""],
-    ["astralop","2026-12-24","2027-02-05",["Vita"],[],""],
-    ["ascension","2026-12-24","2027-02-05",["Lone Planetfarer"],[],""]
+    ["battlesuit","2026-12-24","2027-02-24",["Behold! Fate-Defying Dragon"],[],"","",["","2027-02-25T09:00:00Z"]],
+    ["equipment","2026-12-24","2027-02-24",["Draconic Sky-Scorching Fury"],["Coralie: Super Guardian (T)","Coralie: Hero's Journey (M)","Coralie: Legendary Evil Dragon (B)"],"","",["","2027-02-25T09:00:00Z"]],
+    ["equipment","2026-12-24","2027-02-05",["Feather-Decked Terminal"],["William Herschel (T)","William Herschel (M)","William Herschel (B)"],"","",["","2027-02-05T17:00:00Z"]],
+    ["astralop","2026-12-24","2027-02-05",["Vita"],[],"","",["","2027-02-05T17:00:00Z"]],
+    ["ascension","2026-12-24","2027-02-05",["Lone Planetfarer"],[],"","",["","2027-02-05T17:00:00Z"]]
   ],
   "items": {
     "character": {"5":["Ba-Dum! Fiery Wishing Star","Behold! Fate-Defying Dragon","Deepspace Anchor: First Light","Fenghuang of Vicissitude","Herrscher of Finality","Herrscher of Human: Ego","Herrscher of Rebirth","Herrscher of Time","Hi♪ Love Elf♥","Jovial Deception: Shadowdimmer","Lone Destruction: Shadowchaser","Lone Planetfarer","Lunar Vow: Crimson Love","Mad Pleasure: Shadowbringer","Miss Espionage","Peregrine Sword","Planar Armament: Warped Spacetime","Reign Solaris","Schicksal's Imperative","Silverwing: N-EX","Thousand-Faced Maestro: Cameo!","Wings of Panacea","Xentinel · Dawnbearing Crescent"]},
