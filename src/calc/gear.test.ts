@@ -53,6 +53,9 @@ describe('checks against what the game can show', () => {
     expect(matchMain(cfg, 'ATK', '46.6%', 'sands', 5)).toBe('atk%')
     expect(matchMain(cfg, 'ATK', '45.6%', 'sands', 5)).toBeNull()
     expect(matchMain(cfg, 'CRIT Rate', '23.2%', 'circlet', 4)).toBe('cr')
+    // Only two letters from Pyro's, which comes first.
+    expect(matchMain(cfg, 'Hydro DMG Bonus', '46.6%', 'goblet', 5)).toBe('hydro')
+    expect(matchMain(cfg, 'Ydro DMG Bonus', '46.6%', 'goblet', 5)).not.toBe('pyro')
   })
 })
 

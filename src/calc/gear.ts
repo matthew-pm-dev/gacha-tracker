@@ -220,9 +220,13 @@ export function matchSet<T extends GearSet>(sets: T[], text: string): T | null {
 export function matchMain(cfg: GearConfig, label: string, value: string, slot: string, rarity: number): string | null {
   const read = letters(label)
   const can = cfg.slots.find((s) => s.id === slot)?.mains ?? []
-  const main = cfg.mains.find((m) => can.includes(m.id) && distance(read, letters(m.label)) <= Math.floor(m.label.length / 7))
-  if (!main) return null
+  // The closest one: Hydro is near enough to Pyro, and Ice to Fire, to pass for it.
+  const [best, second] = cfg.mains
+    .filter((m) => can.includes(m.id))
+    .map((m) => ({ main: m, off: distance(read, letters(m.label)) }))
+    .sort((a, b) => a.off - b.off)
+  if (!best || best.off > Math.floor(best.main.label.length / 7) || (second?.off === best.off && second.main.label !== best.main.label)) return null
   // A slot with only one main stat needs no more proof.
   const digits = (s: string) => s.replace(/\D/g, '')
-  return can.length === 1 || digits(value) === digits(String(main.max[rarity])) ? main.id : null
+  return can.length === 1 || digits(value) === digits(String(best.main.max[rarity])) ? best.main.id : null
 }
