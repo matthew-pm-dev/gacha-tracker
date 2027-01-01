@@ -149,6 +149,11 @@ it('remembers when beta mode was first turned on, until the beta data is deleted
   expect(await getGameSetting('genshin', 'betaSince')).toBeNull()
 })
 
+it('shows advanced features to new users, with beta mode off', async () => {
+  expect(await getGlobalSetting('advanced')).toBe(true)
+  expect(await getGameSetting('genshin', 'betaMode')).toBe(false)
+})
+
 it('ends beta mode with advanced features, and keeps the data', async () => {
   await setAdvanced(true)
   await setBetaMode('genshin', true)

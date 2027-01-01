@@ -294,7 +294,7 @@ export function SettingsPage() {
           Show advanced features
         </label>
         <p className="muted">
-          Tools most players don't need. For now, on the Loadouts tab: adding your own artifact and disc sets, for ones the app
+          Tools not everyone needs. For now, on the Loadouts tab: adding your own artifact and disc sets, for ones the app
           doesn't have yet, and beta mode, for a second account on the beta. Turning this off hides everything you made
           with them. It's back when you turn this on again. Hidden custom
           pieces will be permanently overwritten if you edit a build that has them.

@@ -159,7 +159,7 @@ export interface GlobalSettings {
   cardGraphics: CardGraphicsSetting
   /** The Pull tracker may ask whether to show a banner's several entries as one. */
   askToMerge: boolean
-  /** Shows tools most players don't need, like custom artifact sets. What was made with them is hidden when it's off (calc/advanced.ts). */
+  /** Shows tools not everyone needs, like custom artifact sets. On until it's turned off, or nobody would find them. What was made with them is hidden when it's off (calc/advanced.ts). */
   advanced: boolean
   /** Loadouts: for how many hours equipping warns about taking an artifact that was just put on someone else. 0: never. */
   wornHours: number
@@ -179,7 +179,7 @@ export const GLOBAL_DEFAULTS: GlobalSettings = {
   eventCardSize: { rows: CARD_ROWS, fixed: false },
   cardGraphics: { on: true, dim: ART_DIM.min },
   askToMerge: true,
-  advanced: false,
+  advanced: true,
   wornHours: 3,
 }
 

@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { betaPlan, taggable } from '../calc/beta'
 import { ownerOf, ownersOf } from '../calc/loadouts'
-import { deleteBeta, setBetaMode, tagPieces } from '../db/beta'
+import { deleteBeta, setAdvanced, setBetaMode, tagPieces } from '../db/beta'
 import { db } from '../db/db'
 import { useGameSettings } from '../db/settings'
 import type { GearWords } from '../games/gear/types'
@@ -11,6 +11,7 @@ import { formatDate, toISODate } from '../lib/dates'
 import { ArtifactRow } from './ArtifactRow'
 import { staysLive } from './betaText'
 import { pieceName, type GearGame } from './gearText'
+import { setNotice } from './notices'
 import { usePicking } from './usePicking'
 
 /** The switch for beta mode, with an explanation. What it does is in calc/beta.ts. */
@@ -42,6 +43,18 @@ export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearW
             <b>When the beta is over:</b> open “Manage beta” and choose “Delete everything beta” to remove all that's tagged as beta at once. <b>All your live data stays</b>, including anything live you've added since you first turned on beta mode.
           </li>
         </ul>
+        <div className="beta-disable">
+          <button
+            type="button"
+            onClick={async () => {
+              await setAdvanced(false)
+              setNotice('Beta mode and custom sets are now hidden. To get them back, turn on “Advanced features” in “Backups & settings”.')
+            }}
+          >
+            Disable this feature
+          </button>
+          <small className="muted">Also hides “Custom sets”. You can turn it back on later.</small>
+        </div>
       </div>
     </span>
   )
