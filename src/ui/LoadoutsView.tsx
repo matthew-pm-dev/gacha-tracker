@@ -77,7 +77,8 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
   const find = (name: string, element?: string): RosterCharacter => {
     const c = game.characters.find((x) => x.name === name) ?? { name }
     const adaptive = cfg.adaptive[name]
-    return adaptive ? { ...c, adaptive, look: rows.get(name)?.look, element: element ?? rows.get(name)?.element } : c
+    const look = rows.get(name)?.look
+    return { ...c, ...(look && { look }), ...(adaptive && { adaptive, element: element ?? rows.get(name)?.element }) }
   }
 
   const teams = (beta ? betaOnTop(data.teams) : data.teams).map((t) => ({ ...t, members: t.members.map(nameOf) }))

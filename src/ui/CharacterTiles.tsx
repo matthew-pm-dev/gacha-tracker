@@ -5,8 +5,11 @@ import { gearArt } from '../games/gear/art'
 import type { GameId } from '../games/types'
 import { capital, elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
+/** Whose small portrait to show: the chosen look's, if it changes with that. */
+const portraitOf = ({ cfg }: GearGame, c: RosterCharacter) => (c.look && cfg.looks[c.name]?.portraits ? c.look : c.name)
+
 export function Portrait({ game, character: c }: { game: GearGame; character: RosterCharacter }) {
-  const src = gearArt(game.gameId, 'characters', c.look ?? c.name)
+  const src = gearArt(game.gameId, 'characters', portraitOf(game, c))
   return src ? <img className="portrait" src={src} alt="" loading="lazy" /> : <span className="portrait letter">{c.name[0]}</span>
 }
 
@@ -15,8 +18,8 @@ export function Wearers({ game, who }: { game: GearGame; who: RosterCharacter[] 
   return (
     <span className="wearers">
       {who.map((c) => {
-        const side = gearArt(game.gameId, 'sides', c.look ?? c.name)
-        const src = side ?? gearArt(game.gameId, 'characters', c.look ?? c.name)
+        const side = gearArt(game.gameId, 'sides', portraitOf(game, c))
+        const src = side ?? gearArt(game.gameId, 'characters', portraitOf(game, c))
         return (
           <span key={c.name} className={side ? 'wearer' : 'wearer front'}>
             {src ? <img src={src} alt="" /> : c.name[0]}

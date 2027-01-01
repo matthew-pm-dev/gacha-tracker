@@ -84,9 +84,9 @@ export const genshinGear: GearConfig = {
       released: { Cryo: '2026-08-12', Pyro: '2025-01-01', Hydro: '2023-08-16', Dendro: '2022-08-24', Electro: '2021-07-21', Geo: '2020-09-28', Anemo: '2020-09-28' },
       // Right for Cryo and Pyro, the ones people play. The others may want something else.
       goodSubstats: ['atk%', 'cr', 'cd'],
-      looks: ['Aether', 'Lumine'],
     },
   },
+  looks: { Traveler: { names: ['Aether', 'Lumine'], portraits: true } },
   ownNames: ['Traveler', 'Wanderer'],
   buffs: {},
 }

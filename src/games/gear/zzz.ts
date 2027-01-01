@@ -1,4 +1,6 @@
 import type { GearCharacter, GearConfig, GearSet } from './types.ts'
+import backdrops from './zzz-backdrops.json' with { type: 'json' }
+import cutOff from './zzz-cutoff.json' with { type: 'json' }
 
 const SLOTS = ['1', '2', '3', '4', '5', '6']
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%']
@@ -80,11 +82,14 @@ export const zzzGear: GearConfig = {
     cr: { file: 'stat-crit-rate' }, cd: { file: 'stat-crit-dmg' },
     impact: { file: 'stat-impact' }, er: { file: 'stat-energy-regen' },
   },
-  // The art at the top of an agent's page and its colors are chosen later (docs/LOADOUTS-ZZZ.md).
-  faces: { usual: [0, 0], others: {} },
-  colors: {},
-  cutOff: [],
+  // The art at the top of an agent's page and the colors with it are made by scripts/art/agent-art.py, which puts every face in this place.
+  faces: { usual: [438, 491], others: {} },
+  colors: Object.fromEntries(Object.entries(backdrops).map(([name, c]) => [name, c.button])),
+  backdrops,
+  cutOff,
   adaptive: {},
+  // The player's stand-in. In the game their small portrait is the same for both.
+  looks: { Pyrois: { names: ['Belle', 'Wise'] } },
   ownNames: [],
   buffs: {},
 }

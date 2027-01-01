@@ -103,12 +103,18 @@ export async function updateZzz(): Promise<Findings> {
     console.log(`Recommended sets stay as they were: ${String(e)}`)
   }
 
+  const places = JSON.parse(readFileSync(new URL('../art/agent-art.json', import.meta.url), 'utf8')) as Record<string, unknown>
+  const plain = agents.filter((a) => !places[a.name]).map((a) => a.name)
+  if (plain.length) problems.push(`No art at the top of their page yet: ${plain.join(', ')}. Their face has to be placed by hand, in \`scripts/art/agent-art.json\` (how: docs/CHARACTER-ART.md).`)
+
   // Twice as wide as they're shown, or nearly. Special attributes have an icon of their own.
   const SMALL = 48
   const icon = (name: string, file = name) => ({ file: `icons/${gearArtKey(file)}`, title: `Icon ${name}.png`, width: SMALL })
   const specials = [...new Set(agents.flatMap((a) => a.special ?? []))]
   const wanted: WantedPicture[] = [
     ...agents.map(({ name, full = name }) => ({ file: `characters/${gearArtKey(name)}`, title: `Agent ${full} Icon.png`, width: 160 })),
+    // Only to choose between them: as an agent, they look the same.
+    ...Object.values(zzzGear.looks).flatMap((l) => l.names).map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `Agent ${name} Icon.png`, width: 160 })),
     ...agents.map(({ name, full = name }) => ({ file: `sides/${gearArtKey(name)}`, title: `Agent ${full} Circle Icon.png`, width: 80 })),
     ...sets.map(({ name }) => ({ file: `pieces/${gearArtKey(name)}`, title: `Drive Disc ${name} Icon.png`, width: 128 })),
     ...[...zzzGear.elements, ...specials, ...zzzGear.weapons].map((n) => icon(n)),

@@ -82,16 +82,28 @@ Checked on fandom 2027-01-01, for all 65 agents; eight of them looked at. Use th
 | File | Who has it | What it is |
 |---|---|---|
 | `Agent <name> Portrait.png` | All 65 | Full body, cut out. From about 1,200 to 4,400px high, and **no common framing**: face size and position differ for everyone |
-| `Mindscape <name> Default.png` | All but Pyrois | Cut out, 1080px high (one 836), 1,512 to 2,584 wide. **All in one color**, dark, close to the agent's own |
+| `Mindscape <name> Default.png` | All; Pyrois has two, `Pyrois (Belle)` and `Pyrois (Wise)` | Cut out, 1080px high (one 836), 1,512 to 2,584 wide. **All in one color**, dark, close to the agent's own |
 | `Mindscape <name> Partial.png` | The same | The same pose, mostly black and white with some color, dressed |
 | `Mindscape <name> Full.png` | The same | The same pose in full color, **often barely dressed** |
-| `Namecard Background "<title>".png` | By title, not by agent | About 7:1 to 10:1, too wide and low. Which belongs to whom wasn't looked at |
+| `Namecard Background <short name>'s Namecard.png` | All 65 (Sunbringer: "Sunbringers'", Pyrois: one with Wise, one with Belle) | 7:1 to 10:1. **The agent again, on plain dark gray.** A second one, named in the infobox (`namecard`), is the same in color on white |
+| `W-Engine <name>.png` | All 65: the infobox names their signature one (`w-engine`) | Cut out, 400x400. An object that stands for the agent: a shark, a shrine, a birdcage |
+| `Faction <name> Icon.png` | All 65 (`faction` in the infobox; Cunning Hares: "Gentle House") | Emblem, 220 to 450px, shared by everyone in it. A few are plain white or have a background |
 
-**Suggestion to start from, not decided:** the Portrait in front, and Mindscape Default behind it. It's wide, and already in one color, like a backdrop. It's cut out too, so it needs a color or pattern below it, and Pyrois needs something else. Alternatives: Partial behind, or no figure behind at all, only the attribute's color with a pattern.
+**Decided by the user (2027-01-01), from mockups:** the Portrait in front, Mindscape Default behind it, on a gradient in the agent's colors. The gradient colors the whole picture, which is what makes it work; that the figure is dark and hard to read is fine, since players know the silhouettes. Also mocked up, not chosen: the faction's emblem, the signature W-Engine in one color, and in full color with the name in big letters.
 
+**Everyone has theirs since 2027-01-01.** `scripts/art/agent-art.py` (run by hand, explained at its top) makes it all:
+
+- **The agent** (`profiles/`): unlike Genshin's, the portraits are cut and scaled beforehand, so every face is in the same place at the same size and nobody needs a line in `faces`. Faces look different in size by style, so a few were adjusted by eye.
+- **Mindscape Default** (`cards/`), always shown 780px wide, from the right (`.cut-out-card` in `index.css`). Where it's cut off flat at the left, it fades in.
+- **Three colors** (`zzz-backdrops.json`): the gradient's dark edges, in the hue of the art's left part, its bright middle, and the buttons. Picked from the Mindscape art; changes by hand are kept. The first six were picked by hand.
+- Together about 8 MB, as much as Genshin's. Loaded only when shown.
+
+**A new agent:** the daily updater reports whoever has no art yet; until then they have the plain header. Look up their portrait on the wiki, find the eyes and the chin in pixels of the original, add a line to `agent-art.json`, run the script, and look at the result. `zzzart.test.ts` checks that nobody has only half of it.
+
+**Pyrois** is the player's stand-in, so the player chooses Belle or Wise (`looks` in `zzz.ts`, as for Genshin's Traveler). That changes the art on the page; the small portrait stays Pyrois'. Mindscape art is under `Mindscape Pyrois (Belle)` and `(Wise)`. There's no cut-out picture of them together facing us, only chibis and a poster where the sibling stands with their back to us, so the script puts two portraits together (`behind`). Until one is chosen, Pyrois stands there alone, with Belle's Mindscape.
+
+What was learned on the way:
 - **Mindscape doesn't work as the character in front:** several lie down, face away or are upside down.
 - **Full isn't a good fit for this site**, because of the clothes.
-- **The main work is placing the portraits.** Each needs the position *and* size of the face. Ideas: find the eyes by hand on a sheet with a grid (65 once, then one or two per version), or search each portrait for the agent's small round icon at several sizes and check the result by eye. New agents need an answer too: until someone has looked, show the small portrait.
 - Agents with masks, helmets or animal heads have no eyes to go by: use the middle of the face and compare the size by eye.
-- The button colors could come from Mindscape Default, since it's one color. Try them next to the attribute colors first.
-- Only eight were looked at, so check all 65 for cut-off heads and backgrounds that aren't transparent.
+- Finding 60 faces took two rounds: everyone on a sheet with a coarse grid to find the heads, then each head enlarged with a fine one.

@@ -134,7 +134,7 @@ Two characters can't wear the same artifact. The rules are in `src/calc/conflict
 - `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it, the same for every game
 - `src/games/gear/panels/`: what one game's panel looks like and how its lines are written (`genshin.ts`), what the reader asks it (`types.ts`), and tests every panel has to pass · `src/calc/gearscreen.ts`: cutting out text, removing what drifts by · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
 - `CustomSets.tsx`, `AddSet.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
-- `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
+- `AdaptiveCharacter.tsx`: choosing the Traveler's element and look, and whose Pyrois it is in ZZZ (`looks` in the game's settings)
 - `src/calc/conflicts.ts`: shared and just equipped artifacts, builds attached to teams
 - `Teams.tsx`: the teams, their editor, and the row of members · `src/calc/teams.ts`: changing the list of teams
 - `src/calc/loadouts.ts`, `src/db/loadouts.ts`: builds · `src/lib/sounds.ts`: the beeps

@@ -3,7 +3,7 @@ import { gearArt } from '../games/gear/art'
 import { Portrait } from './CharacterTiles'
 import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
-// For characters who can change their element (Genshin's Traveler): they have builds for each, and a look to choose.
+// For characters who can change their element (Genshin's Traveler), with builds for each, and for those who stand for the player, with a look to choose.
 
 /** Whose builds are listed. `current`: undefined until one is picked. */
 export function ElementPicker({ game, character, builds, current, onPick }: { game: GearGame; character: RosterCharacter; builds: Loadout[]; current?: string; onPick: (element: string) => void }) {
@@ -25,7 +25,7 @@ export function LookPicker({ game, character, onPick }: { game: GearGame; charac
   return (
     <div className="look-picker" role="group" aria-label={`Which ${character.name} do you play?`}>
       <b>Who do you play?</b>
-      {character.adaptive!.looks.map((look) => (
+      {game.cfg.looks[character.name].names.map((look) => (
         <button key={look} type="button" onClick={() => onPick(look)}>
           <Portrait game={game} character={{ name: look }} />
           {look}

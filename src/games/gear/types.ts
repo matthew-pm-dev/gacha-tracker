@@ -68,6 +68,8 @@ export interface GearConfig {
   roles?: boolean
   /** Characters who can change their element, and have builds for each. */
   adaptive: Record<string, Adaptive>
+  /** Characters who stand for the player, who picks one of two: Genshin's Traveler, or whose Pyrois it is in ZZZ. */
+  looks: Record<string, Looks>
   /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
   ownNames: string[]
   /** Where the eyes are in a character's profile art, in pixels from the left and the top of the 1320px high original.
@@ -75,6 +77,8 @@ export interface GearConfig {
   faces: { usual: [number, number]; others: Record<string, [number, number]> }
   /** The color of the buttons on a character's page, picked from their namecard. Written by the updater. */
   colors: Record<string, string>
+  /** For cards that are cut out (ZZZ's Mindscape art): the two colors behind them, dark at the edges and bright in the middle. */
+  backdrops?: Record<string, { dark: string; bright: string }>
   /** Whose profile art is cut off flat at the top. Written by the updater. */
   cutOff: string[]
   /** How many characters play together. */
@@ -90,8 +94,13 @@ export interface Adaptive {
   released: Record<string, string>
   /** Good substats, whichever element. Set by hand: what the game recommends could be for the element they have in the game. */
   goodSubstats: string[]
-  /** Who the player can choose to be, each with a picture of their own. */
-  looks: string[]
+}
+
+export interface Looks {
+  /** Each is the name of their pictures. */
+  names: string[]
+  /** The small portraits change with the choice too, not only the art on their page. */
+  portraits?: boolean
 }
 
 /** A set, and what its pieces are called, by slot. */

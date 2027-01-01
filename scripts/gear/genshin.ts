@@ -88,9 +88,9 @@ export async function updateGenshin(): Promise<Findings> {
   const SIDE = 80
   const cardFile = (title: string) => `Namecard Background ${title.replace(':', '')}.png`
   const wanted: WantedPicture[] = [
-    ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `${name} Icon.png`, width: 160 })),
+    ...[...characters.map((c) => c.name), ...Object.values(genshinGear.looks).flatMap((l) => l.names)].map((name) => ({ file: `characters/${gearArtKey(name)}`, title: `${name} Icon.png`, width: 160 })),
     // The game's own small portraits for who wears something, in the corner of an artifact.
-    ...[...characters.map((c) => c.name), ...Object.values(genshinGear.adaptive).flatMap((a) => a.looks)].map((name) => ({ file: `sides/${gearArtKey(name)}`, title: `${name} Side Icon.png`, width: SIDE })),
+    ...[...characters.map((c) => c.name), ...Object.values(genshinGear.looks).flatMap((l) => l.names)].map((name) => ({ file: `sides/${gearArtKey(name)}`, title: `${name} Side Icon.png`, width: SIDE })),
     ...[...cards].map(([name, title]) => ({ file: `cards/${gearArtKey(name)}`, title: cardFile(title), width: 840 })),
     // The Traveler has none there: theirs were made by hand (docs/LOADOUTS.md). By height: how wide they are differs.
     ...characters.filter((c) => !(c.name in genshinGear.adaptive)).map(({ name }) => ({ file: `profiles/${gearArtKey(name)}`, title: `${name} Profile.png`, height: PROFILE, profileOf: name })),

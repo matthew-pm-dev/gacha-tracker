@@ -168,13 +168,10 @@ HSR comes after that. It should only need a panel, settings and wiki rules. If i
 
 ## For the UI session
 
-The final look will differ a lot from today's, so agree on it with examples before building. Each part, with where it is now:
+The final look will differ a lot from today's, so agree on it with examples before building. Done (2027-01-01): the disc in the sidebar, and the top of an agent's page with its button colors ([CHARACTER-ART.md](CHARACTER-ART.md)). The rest, with where it is now:
 
 | What | Now | Where |
 |---|---|---|
-| **Sidebar icon** | Genshin's flower, for both games | `TabIcon.tsx`: one drawing per tab, not per game yet |
-| **Top of an agent's page** | A small portrait on a plain box | `CharacterBuilds.tsx`: with a picture in `cards/` and one in `profiles/`, the header looks like Genshin's by itself (`.character-head.art`). **Read [CHARACTER-ART.md](CHARACTER-ART.md) first**: how Genshin's was made, what was tried and dropped, which art ZZZ has for whom, and what in the code only fits Genshin. Nothing fetches it yet: `wanted` in `scripts/gear/zzz.ts` |
-| **Button colors** | The attribute's color | `colors` in `zzz.ts` is empty. `pickColors` in `frame.ts` takes them from a picture, as for Genshin's namecards |
 | **Attribute colors** | First picks, not compared with the game | `--el-physical`, `--el-fire` and so on in `index.css` |
 | **Agents' names** | In full, sometimes on two lines | Nearly all could be shortened to fit one line (`short`). Not Yanagi, who goes by both names. Left for the final look |
 | **Announced agents** | Not shown before they're out | Genshin's rules are in `announced.ts`; ZZZ's announcements weren't looked at |

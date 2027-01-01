@@ -1364,6 +1364,13 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
     linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
     var(--art) center / cover no-repeat;
 }
+/* A card without a background of its own (ZZZ's Mindscape art): on the agent's colors, which make the whole thing glow. Always the same size, from the right edge. */
+.character-head.art.cut-out-card {
+  background:
+    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
+    var(--art) right -10px top 32% / 780px auto no-repeat,
+    linear-gradient(100deg, var(--card-dark), var(--card-bright) 60%, var(--card-dark));
+}
 /* Their profile art: 1320px high originals, shown 223px high, with the eyes (--x, --y) 74px from the left and 63px from the top.
    It's placed from the top, so its upper edge stays out of sight when the box gets taller. Behind the text and the button. */
 .character-head.art { isolation: isolate; }

@@ -107,18 +107,20 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   }
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
-  const card = gearArt(gameId, 'cards', character.name)
+  const looks = cfg.looks[character.name]
   const shown = character.look ?? character.name // the Traveler is both twins until one is picked
-  const otherLook = character.look && adaptive?.looks.find((l) => l !== character.look)
+  const otherLook = character.look && looks?.names.find((l) => l !== character.look)
+  const card = gearArt(gameId, 'cards', shown) ?? gearArt(gameId, 'cards', character.name)
+  const backdrop = card ? cfg.backdrops?.[character.name] : undefined
   return (
-    <section className={`builds character-page${game.beta ? ' beta-mode' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name] } as CSSProperties}>
+    <section className={`builds character-page${game.beta ? ' beta-mode' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name], '--card-dark': backdrop?.dark, '--card-bright': backdrop?.bright } as CSSProperties}>
       <p>
         <button type="button" className="link" onClick={open ? close : onBack}>
           ← {open ? `${character.name}'s builds` : backTo}
         </button>
       </p>
       {team}
-      <header {...withArt(open && !card ? 'character-head small' : 'character-head', card)}>
+      <header {...withArt(open && !card ? 'character-head small' : backdrop ? 'character-head cut-out-card' : 'character-head', card)}>
         {card && gearArt(gameId, 'profiles', shown) ? <ProfileArt game={game} name={shown} /> : <Portrait game={game} character={character} />}
         <div className="who">
           <h2>{open?.kind === 'save' ? `New build for ${title}` : opened ? `${{ equip: 'Equip', edit: 'Edit', swap: 'Swap', save: '' }[open!.kind]}: ${opened.name}` : character.name}</h2>
@@ -142,7 +144,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         )}
       </header>
       {!open && teamLinks}
-      {!open && adaptive && !character.look && <LookPicker game={game} character={character} onPick={(look) => void setLook(gameId, character.name, look)} />}
+      {!open && looks && !character.look && <LookPicker game={game} character={character} onPick={(look) => void setLook(gameId, character.name, look)} />}
       {!open && adaptive && (
         <ElementPicker
           game={game}
