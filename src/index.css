@@ -402,6 +402,10 @@ button.help {
 @supports (anchor-name: --a) {
   .popover.beta-help { right: anchor(right); left: auto; top: anchor(bottom); bottom: auto; margin: 8px 0 0; position-try-fallbacks: flip-inline; }
 }
+/* Never taller than the space below the button: it scrolls instead. A bit wider, so it rarely has to on a phone. */
+@supports (position-area: bottom) {
+  .popover.beta-help { position-area: bottom span-left; inset: auto; max-width: min(350px, 100vw - 1rem); max-height: calc(100% - 16px); overflow-y: auto; }
+}
 .beta-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 .beta-filter .seg { margin: 0; }
 .beta-filter input { flex: 1 1 12rem; min-width: 0; }

@@ -10,7 +10,7 @@ import type { GameId } from '../games/types'
 import { formatDate, toISODate } from '../lib/dates'
 import { ArtifactRow } from './ArtifactRow'
 import { staysLive } from './betaText'
-import { capital, pieceName, type GearGame } from './gearText'
+import { pieceName, type GearGame } from './gearText'
 import { usePicking } from './usePicking'
 
 /** The switch for beta mode, with an explanation. What it does is in calc/beta.ts. */
@@ -27,6 +27,7 @@ export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearW
       <div id="beta-help" popover="auto" className="popover beta-help">
         <b>Beta mode</b>
         <p>For a beta account that's a copy of your live one.</p>
+        <p>It lets you manage both accounts in one place. Whatever you only have on the beta gets a tag, so it doesn't get mixed in with your live data and is easy to clean up when the beta ends. Beta builds can use your live {words.pieces} too, but live builds can't use beta ones.</p>
         <ul>
           <li>
             <b>On:</b> new {words.pieces}, builds, teams, sets and {words.characters} are tagged as beta. Changing a live build or team saves a beta copy, and the live one stays as it is.
@@ -35,10 +36,7 @@ export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearW
             <b>Off:</b> anything beta is grayed out and can't be equipped or picked. It's all kept for when you turn this back on.
           </li>
           <li>
-            <b>Saved again while off:</b> a beta {words.piece} you read from the game for another build becomes live.
-          </li>
-          <li>
-            <b>Changing tags:</b> use the switch on {words.aPiece} in a beta build, the button on a whole build or team, or “Manage beta” for many {words.pieces}. {capital(words.pieces)} in a live build always stay live.
+            <b>Fixing mistakes:</b> {words.pieces} in beta builds have a Live/Beta switch, in case you saved one with the wrong tag.
           </li>
           <li>
             <b>When the beta is over:</b> open “Manage beta” and choose “Delete everything beta” to remove all that's tagged as beta at once. <b>All your live data stays</b>, including anything live you've added since you first turned on beta mode.
