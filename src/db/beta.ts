@@ -97,7 +97,7 @@ export async function deleteBeta(gameId: GameId) {
 
 /** For a set that's out: its beta artifacts didn't come along to the live game, so they go. Beta builds with nothing left go too, and the rest is merged. */
 export async function deleteReleasedBeta(gameId: GameId, released: Released) {
-  await createSnapshot(`Before deleting beta artifacts of ${released.to.name}`)
+  await createSnapshot(`Before deleting what's beta of ${released.to.name}`)
   await db.transaction('rw', db.settings, db.loadouts, db.gear, async () => {
     const gone = await db.gear.where({ gameId }).filter((p) => !!p.beta && released.from.includes(p.set)).primaryKeys()
     const had = new Set(gone)

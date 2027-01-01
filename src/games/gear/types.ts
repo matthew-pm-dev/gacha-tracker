@@ -37,8 +37,6 @@ export interface GearConfig {
   upgradesShown?: boolean
   /** The game doesn't say by name who else wears a piece. */
   wearerHidden?: boolean
-  /** Custom sets and beta mode don't work for this game yet. */
-  noAdvanced?: boolean
   /** In the order of the game's own tabs, with the main stats each can have. */
   slots: { id: string; label: string; /** For narrow places. */ short: string; mains: string[] }[]
   /** `rolls`: what one roll can give, by the piece's rarity. */
@@ -64,6 +62,8 @@ export interface GearConfig {
   /** In the order of the game's own filter. */
   elements: string[]
   weapons: string[]
+  /** `weapons` are the characters' roles (ZZZ's specialties): what teams are made by, so they're on every portrait and can be filtered by everywhere. */
+  roles?: boolean
   /** Characters who can change their element, and have builds for each. */
   adaptive: Record<string, Adaptive>
   /** Characters the player can give a name of their own, so the game doesn't show the one in the list. */
@@ -108,6 +108,8 @@ export interface GearSet {
 
 export interface GearCharacter {
   name: string
+  /** Their whole name, when the site shows a shorter one on purpose. The wiki's pictures and the game's data go by it. */
+  full?: string
   /** What the game and players call them, where that's shorter: "Rina" for Alexandrina Sebastiane. */
   short?: string
   /** Missing when it can change. */

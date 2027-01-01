@@ -44,6 +44,9 @@ export const tidySet = (s: CustomSet): CustomSet => ({
   pieces: Object.fromEntries(Object.entries(s.pieces).flatMap(([slot, name]) => (tidy(name) ? [[slot, tidy(name)]] : []))),
 })
 
+/** Where all pieces of a set just have its name (`numbered` in the settings), that's all there is to know: one for every slot. */
+export const withOneName = (set: CustomSet, slots: string[]): CustomSet => ({ ...set, pieces: Object.fromEntries(slots.map((slot) => [slot, set.name])) })
+
 /** The same name but for spaces, signs and capitals. */
 export const sameName = (a: string, b: string) => !!letters(a) && letters(a) === letters(b)
 
@@ -84,13 +87,19 @@ const same = (a: string, b: string) => tidy(a).toLowerCase() === tidy(b).toLower
 
 /**
  * What keeps a set from being saved, and what may be a mistake. The reader goes by the pieces' names, so each has to be
- * different from all others. `others`: every other set, the game's and the player's.
+ * different from all others. `others`: every other set, the game's and the player's. `oneName`: it goes by the set's name alone.
  */
-export function checkSet(set: CustomSet, others: GearSet[]): { error?: string; notes: string[] } {
+export function checkSet(set: CustomSet, others: GearSet[], oneName = false): { error?: string; notes: string[] } {
   const { name, pieces } = tidySet(set)
   const names = Object.values(pieces)
   if (!name) return { error: 'Give the set a name.', notes: [] }
   if (others.some((o) => same(o.name, name))) return { error: `There's already a set called “${name}”.`, notes: [] }
+  if (oneName) {
+    if (letters(name).length < MIN_LETTERS) return { error: `“${name}” is too short to be recognized.`, notes: [] }
+    const close = matchSet(others, name)
+    if (close && sameName(close.name, name)) return { error: `There's already a set called “${close.name}”.`, notes: [] }
+    return { notes: close ? [`“${name}” is close to “${close.name}”. Check that it isn't the same one.`] : [] }
+  }
   if (!names.length) return { error: 'Add the name of at least one piece.', notes: [] }
   const short = names.find((n) => letters(n).length < MIN_LETTERS)
   if (short) return { error: `“${short}” is too short to be recognized.`, notes: [] }

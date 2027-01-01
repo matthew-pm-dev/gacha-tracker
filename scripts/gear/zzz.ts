@@ -108,8 +108,8 @@ export async function updateZzz(): Promise<Findings> {
   const icon = (name: string, file = name) => ({ file: `icons/${gearArtKey(file)}`, title: `Icon ${name}.png`, width: SMALL })
   const specials = [...new Set(agents.flatMap((a) => a.special ?? []))]
   const wanted: WantedPicture[] = [
-    ...agents.map(({ name }) => ({ file: `characters/${gearArtKey(name)}`, title: `Agent ${name} Icon.png`, width: 160 })),
-    ...agents.map(({ name }) => ({ file: `sides/${gearArtKey(name)}`, title: `Agent ${name} Circle Icon.png`, width: 80 })),
+    ...agents.map(({ name, full = name }) => ({ file: `characters/${gearArtKey(name)}`, title: `Agent ${full} Icon.png`, width: 160 })),
+    ...agents.map(({ name, full = name }) => ({ file: `sides/${gearArtKey(name)}`, title: `Agent ${full} Circle Icon.png`, width: 80 })),
     ...sets.map(({ name }) => ({ file: `pieces/${gearArtKey(name)}`, title: `Drive Disc ${name} Icon.png`, width: 128 })),
     ...[...zzzGear.elements, ...specials, ...zzzGear.weapons].map((n) => icon(n)),
     ...['HP', 'ATK', 'DEF', 'CRIT Rate', 'CRIT DMG', 'Anomaly Proficiency', 'Anomaly Mastery', 'PEN', 'PEN Ratio', 'Impact', 'Energy Regen'].map((s) => icon(`Stat ${s}`, `stat-${s}`)),

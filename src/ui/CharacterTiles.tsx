@@ -44,7 +44,10 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
     <button type="button" className="character-tile" style={elementStyle(c)} aria-pressed={picked} disabled={disabled} onClick={onClick}>
       <span className="picture">
         <Portrait game={game} character={c} />
-        {c.element && <img className="element" src={gearArt(game.gameId, 'icons', c.special ?? c.element)} alt={c.special ?? c.element} />}
+        <span className="tile-kinds">
+          {game.cfg.roles && c.weapon && <img src={gearArt(game.gameId, 'icons', c.weapon)} alt={c.weapon} />}
+          {c.element && <img src={gearArt(game.gameId, 'icons', c.special ?? c.element)} alt={c.special ?? c.element} />}
+        </span>
         {c.upcoming && <span className="upcoming-tag">Upcoming</span>}
       </span>
       <b>{c.name}</b>
@@ -62,7 +65,7 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
   )
 }
 
-/** Search, and a button per element (and weapon) that says how many characters it has. Several can be on, as in the game. */
+/** Search, and a button per element (and weapon or role) that says how many characters it has. Several can be on, as in the game: any of those elements, with any of those weapons. */
 export function CharacterFilters({ game, list, filter, onChange, placeholder, weapons, children }: {
   game: GearGame
   list: RosterCharacter[]
@@ -87,9 +90,24 @@ export function CharacterFilters({ game, list, filter, onChange, placeholder, we
       })}
     </div>
   )
+  const search = <input type="search" value={filter.text} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange({ ...filter, text: e.target.value })} />
+  // Roles are right below the elements, in the same columns. The box around it is there to measure the width.
+  if (game.cfg.roles)
+    return (
+      <div className="role-filters">
+        <div className="character-filters">
+          {search}
+          <div className="role-filter-bars" style={{ '--columns': Math.max(game.cfg.elements.length, game.cfg.weapons.length) } as CSSProperties}>
+            {buttons('elements', game.cfg.elements)}
+            {buttons('weapons', game.cfg.weapons)}
+          </div>
+          <div className="role-filter-more">{children}</div>
+        </div>
+      </div>
+    )
   return (
     <div className="character-filters">
-      <input type="search" value={filter.text} placeholder={placeholder} aria-label={placeholder} onChange={(e) => onChange({ ...filter, text: e.target.value })} />
+      {search}
       {buttons('elements', game.cfg.elements)}
       {weapons && buttons('weapons', game.cfg.weapons)}
       {children}

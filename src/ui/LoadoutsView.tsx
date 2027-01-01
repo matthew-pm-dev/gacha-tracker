@@ -46,7 +46,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
     const [builds, gear, roster, teams, view, customSets, betaMode, advanced] = await Promise.all([db.loadouts.where(of).toArray(), db.gear.where(of).toArray(), db.roster.where(of).toArray(), getGameSetting(gameId, 'teams'), getGameSetting(gameId, 'loadoutsView'), getGameSetting(gameId, 'customSets'), getGameSetting(gameId, 'betaMode'), getGlobalSetting('advanced')])
     return { builds, gear, roster, teams: inColumns(teams), view, customSets, betaMode, advanced }
   }, [gameId])
-  const advanced = !!saved?.advanced && !cfg.noAdvanced
+  const advanced = !!saved?.advanced
   const [editSets, setEditSets] = useState(false)
   const [editBeta, setEditBeta] = useState(false)
   const customSets = saved?.customSets

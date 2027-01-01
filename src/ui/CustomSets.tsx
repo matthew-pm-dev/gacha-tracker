@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { checkSet, setsWith, suggestSet, tidySet, type CustomSet } from '../calc/customsets'
+import { checkSet, setsWith, suggestSet, tidySet, withOneName, type CustomSet } from '../calc/customsets'
 import { ownerOf } from '../calc/loadouts'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
@@ -61,7 +61,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
   }
   useEffect(() => dialog.current?.showModal(), [])
 
-  const { error, notes } = draft ? checkSet(draft, [...real, ...sets.filter((s) => s.id !== draft.id)]) : { notes: [] }
+  const { error, notes } = draft ? checkSet(draft, [...real, ...sets.filter((s) => s.id !== draft.id)], cfg.numbered) : { notes: [] }
   const label = (slot: string) => cfg.slots.find((s) => s.id === slot)?.label ?? slot
   const close = () => dialog.current?.close()
   return (
@@ -71,7 +71,8 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
         onSubmit={async (e) => {
           e.preventDefault()
           if (!draft || error) return
-          await saveCustomSet(gameId, tidySet(draft))
+          const set = tidySet(draft)
+          await saveCustomSet(gameId, cfg.numbered ? withOneName(set, cfg.slots.map((s) => s.id)) : set)
           setDraft(null)
         }}
       >
@@ -102,7 +103,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
                     <PlaceholderIcon game={game} style={s.style} slot={cfg.slots[0].id} />
                     <span>
                       <b>{s.name}</b> {s.beta && <span className="beta-tag">Beta</span>}
-                      <small className="muted">{`${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · ${n ? `${n} saved ${n === 1 ? words.piece : words.pieces}` : 'not used yet'}`}</small>
+                      <small className="muted">{`${cfg.numbered ? '' : `${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · `}${n ? `${n} saved ${n === 1 ? words.piece : words.pieces}` : 'not used yet'}`}</small>
                       {now && <small className="muted">{now.name === s.name ? 'The app has this set now.' : `Looks like “${now.name}”, which is in the app now.`}</small>}
                     </span>
                     <div className="set-buttons">
@@ -143,8 +144,8 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
               <input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </label>
             <StylePicker game={game} slot={cfg.slots[0].id} value={draft.style} onChange={(style) => setDraft({ ...draft, style })} />
-            <p className="hint">Type the names exactly as the game shows them: that is how the app recognizes a piece. Empty ones are added by themselves when you click them in the game.</p>
-            {cfg.slots.map(({ id }) => (
+            <p className="hint">{cfg.numbered ? 'Type the name exactly as the game shows it: that is how the app recognizes the set.' : 'Type the names exactly as the game shows them: that is how the app recognizes a piece. Empty ones are added by themselves when you click them in the game.'}</p>
+            {!cfg.numbered && cfg.slots.map(({ id }) => (
               <label key={id}>
                 {label(id)}
                 <input value={draft.pieces[id] ?? ''} onChange={(e) => setDraft({ ...draft, pieces: { ...draft.pieces, [id]: e.target.value } })} />

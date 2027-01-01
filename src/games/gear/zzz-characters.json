@@ -32,7 +32,7 @@
   {"name":"Nekomiya Mana","short":"Nekomata","element":"Physical","weapon":"Attack","stars":4,"released":"2024-07-04"},
   {"name":"Nicole Demara","short":"Nicole","element":"Ether","weapon":"Support","stars":3,"released":"2024-07-04"},
   {"name":"Norma Hollowell","short":"Norma","element":"Fire","weapon":"Stun","stars":4,"released":"2026-07-08"},
-  {"name":"Orphie Magnusson & Magus","short":"Orphie & Magus","element":"Fire","weapon":"Attack","stars":4,"released":"2025-09-24"},
+  {"name":"Orphie & Magus","full":"Orphie Magnusson & Magus","element":"Fire","weapon":"Attack","stars":4,"released":"2025-09-24"},
   {"name":"Pan Yinhu","short":"Yinhu","element":"Physical","weapon":"Defense","stars":3,"released":"2025-06-06"},
   {"name":"Phoenix Reffaella","short":"Phoenix","element":"Fire","weapon":"Anomaly","stars":4,"released":"2026-10-21"},
   {"name":"Piper Wheel","short":"Piper","element":"Physical","weapon":"Anomaly","stars":3,"released":"2024-07-04"},

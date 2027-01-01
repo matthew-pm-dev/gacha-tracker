@@ -72,6 +72,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 | Piece names | Each its own | Each its own | The set's name for all six |
 
 **HSR**
+- **Paths and elements, like ZZZ's specialties and attributes** (decided 2027-01-01): the path's icon on every portrait, left of the element's, and every list filtered by path, element or both. Paths go in `weapons`, with `roles: true`; the updater has to fetch their icons.
 - Two sets with two or more pieces is the normal case, and the filter plan handles it. Cavern and planar pieces are never in the same slot.
 - SPD is a flat stat with a decimal: 2 / 2.3 / 2.6 per roll. See how the game rounds it, and the others, before trusting `rollCounts`: a value cut off instead of rounded would be refused.
 - 12 substats: Effect Hit Rate, Effect RES and Break Effect are new; there's no elemental mastery or energy recharge among them.
@@ -126,7 +127,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 
 ## Custom sets, beta mode and advanced features
 
-Added 2026-12-29, after the first part of this guide. How they work is in [LOADOUTS.md](LOADOUTS.md) ("Custom sets", "Beta mode"). Nothing of this was tried with a second game.
+Added 2026-12-29, after the first part of this guide. How they work is in [LOADOUTS.md](LOADOUTS.md) ("Custom sets", "Beta mode"). ZZZ has both since 2027-01-01: beta mode worked as it was, and a custom set there is only a name (`numbered`, `withOneName`), so the work on piece names below is only for games whose pieces have their own.
 **Do it last:** get saving, equipping and swapping right in the real game first. All of it builds on the reader.
 
 **Carries over as it is**

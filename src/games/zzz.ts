@@ -41,6 +41,8 @@ export const zzz: GameConfig = {
     ],
   },
   pulls: {
+    // Without the surname for good: it made the name hard to read.
+    displayNames: { 'Orphie Magnusson and Magus': 'Orphie & Magus' },
     rarities: [4, 3, 2],
     rarityNames: { 4: 'S', 3: 'A', 2: 'B' },
     kinds: {

@@ -85,7 +85,7 @@ export function copyName(name: string, taken: string[]): string {
 
 /** The character a build is for. Names read off the screen can have a wrong letter, and some characters were announced with a longer name than they have in the game. */
 export function characterFor(list: GearCharacter[], name: string): GearCharacter | undefined {
-  const same = list.find((c) => c.name === name)
+  const same = list.find((c) => c.name === name || c.full === name)
   if (same) return same
   const close = list.filter((c) => similarNames(c.name, name))
   if (close.length) return close.length === 1 ? close[0] : undefined
@@ -111,7 +111,7 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
   const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
   const text = plain(f.text.trim())
   const any = (wanted: string[] | undefined, is: string | undefined) => !wanted?.length || (!!is && wanted.includes(is))
-  return list.filter((c) => [c.name, c.short ?? ''].some((n) => plain(n).includes(text)) && any(f.elements, c.element) && any(f.weapons, c.weapon))
+  return list.filter((c) => [c.name, c.short ?? '', c.full ?? ''].some((n) => plain(n).includes(text)) && any(f.elements, c.element) && any(f.weapons, c.weapon))
 }
 
 /** Everyone the player can choose from: characters who aren't out only when they want to see them. */

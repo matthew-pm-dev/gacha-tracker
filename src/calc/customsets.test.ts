@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { GearSet } from '../games/gear/types'
-import { addSets, checkSet, newestSets, placeFor, putSet, readName, readSetName, releasedSets, setsWith, suggestSet, tidySet, withFound, type CustomSet } from './customsets'
+import { addSets, checkSet, newestSets, placeFor, putSet, readName, readSetName, releasedSets, setsWith, suggestSet, tidySet, withFound, withOneName, type CustomSet } from './customsets'
 
 const set = (name: string, pieces: Record<string, string>, id = name): CustomSet => ({ id, name, pieces, style: 'ember' })
 const others = [{ name: 'Real Set', pieces: { flower: 'Blossom of Testing', plume: 'Feather of Testing' } }]
@@ -25,6 +25,17 @@ describe('checking a set', () => {
     expect(checkSet(set('Mine', { flower: 'Blossom of Tasting' }), others)).toEqual({ notes: [expect.stringMatching('Blossom of Testing')] })
     expect(checkSet(set('Mine', { flower: 'Completely Different' }), others)).toEqual({ notes: [] })
   })
+})
+
+it('goes by the name alone where all pieces have it', () => {
+  const named = (name: string) => withOneName(set(name, {}), ['1', '2'])
+  const real = [named('Testing Metal')]
+  expect(named('Mine').pieces).toEqual({ 1: 'Mine', 2: 'Mine' })
+  expect(checkSet(named('Madeup Blues'), real, true)).toEqual({ notes: [] })
+  expect(checkSet(named('Testing Metel'), real, true).notes).toEqual([expect.stringMatching('Testing Metal')])
+  expect(checkSet(named('testing-metal'), real, true).error).toMatch('already a set')
+  expect(checkSet(named('ab'), real, true).error).toMatch('too short')
+  expect(checkSet(named(' '), real, true).error).toMatch('a name')
 })
 
 it('puts a found piece in the set with that name, or a new one', () => {

@@ -20,6 +20,8 @@ export function setsOf(pages: WikiPage[], versions: [string, string][] = []): Om
 
 /** Attributes of a single agent count as another one, for damage and discs. Lumiflux isn't here: it's one of its own. */
 const COUNTS_AS: Record<string, string> = { Frost: 'Ice', 'Auric Ink': 'Ether', 'Honed Edge': 'Physical', 'Genesis Flare': 'Fire' }
+/** Names the site shows shorter than the wiki, for good: with the surname, it's hard to see that they're two. */
+const SHOWN_AS: Record<string, string> = { 'Orphie Magnusson & Magus': 'Orphie & Magus' }
 const RANKS: Record<string, number> = { A: 3, S: 4, I: 5 }
 
 /** Who is in which category, by its name without the ending: "Fire" → everyone in "Fire Attribute Agents". */
@@ -44,7 +46,8 @@ export function agentsOf(pages: WikiPage[], groups: { attributes: Groups; specia
       return []
     }
     const short = field(text, 'brief_name')
-    return [{ name: page.title, ...(short && short !== page.title && { short }), element, ...(own !== element && { special: own }), weapon, stars: RANKS[rank], ...released(text) }]
+    const name = SHOWN_AS[page.title] ?? page.title
+    return [{ name, ...(name !== page.title && { full: page.title }), ...(short && short !== name && { short }), element, ...(own !== element && { special: own }), weapon, stars: RANKS[rank], ...released(text) }]
   })
   return { agents: agents.sort((a, b) => a.name.localeCompare(b.name, 'en')), odd }
 }
@@ -57,7 +60,7 @@ export interface AgentData {
 }
 
 /** Who someone in the game's data is on our list: it has "Jane", with "Jane Doe" in another place, which some don't have. */
-export const agentNamed = (agents: GearCharacter[], name: string, full?: string) => agents.find((a) => a.name === full) ?? agents.find((a) => a.name === name) ?? agents.find((a) => a.short === name)
+export const agentNamed = (agents: GearCharacter[], name: string, full?: string) => agents.find((a) => (a.full ?? a.name) === full) ?? agents.find((a) => a.name === name) ?? agents.find((a) => a.short === name)
 
 /**
  * The sets the game lists first for an agent: those of the first build in its data. `slot4` and `slot2` beside it look like

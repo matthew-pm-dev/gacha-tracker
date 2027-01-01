@@ -25,7 +25,7 @@ Check the terms of each game before adding it.
 - **Overlay** (`src/lib/floating.ts`, `FloatSlots`): a small window over the game with the message and all slots, for playing on one monitor. Works with the
   game in borderless (tried 2026-12-29); true fullscreen isn't supported. Nothing to click in it: that would take the player out of the game. It stays from one
   build to the next.
-  - **"Use overlay"** is a switch next to the share button, saved per game (`useOverlay`). On: the overlay comes and goes with the sharing, or opens at once when it's
+  - **"Use overlay"** is a switch next to the share button, saved per game (`useOverlay`), on until the player turns it off. On: the overlay comes and goes with the sharing, or opens at once when it's
     switched on while sharing. Closed with its own X, or when the browser didn't open it: a "Reopen overlay" button until the sharing ends.
     Browsers want a click for it, and picking what to share counts as one.
   - **The room is for the slots.** Everything scales with the window, all in the CSS. Large enough, a slot shows what the page does (while saving, its substats too);
@@ -74,7 +74,7 @@ Check the terms of each game before adding it.
   character's builds are on their page, and some can be attached to the team (see [Shared artifacts](#shared-artifacts)). Someone can be in several teams.
   - A click on a member, or anywhere else on the team's box for the first one, opens their page with the whole team on top, to go from one to the next while equipping. Sharing and the overlay stay on. The team is in the address
     (`?team=`), and the browser's "back" goes to the first page, not through the members one by one. Opened from the list, a page has a button per team they're in, below its header (`TeamLinks`; not in it, where "Add build" beside them looked like it was for the team; from the fifth team on, behind "more"). It stays on their page and shows that team.
-  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists everyone in that order; those who aren't added yet are added when the team is saved. A switch hides them (`addedOnly`, remembered). Enter in the search picks the only one left and clears it,
+  - The editor sorts like the Characters view (one setting for both, `rosterSort`). It lists the player's own characters in that order, so they're easy to find. Turning off a switch (`addedOnly`, remembered, on by default) lists everyone; those who aren't added yet are added when the team is saved. Enter in the search picks the only one left and clears it,
     so a team can be typed; not explained in the app.
   - The order of the members is changed in the editor, by dragging their portraits (on touch screens too) or with the arrow keys on one (`SortableCards`, `noGrip`).
     A click takes them out.

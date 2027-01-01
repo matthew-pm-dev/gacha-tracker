@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { checkSet, placeFor, SET_STYLES, tidySet, withFound, type CustomSet, type SetStyle, type UnknownPiece } from '../calc/customsets'
+import { checkSet, placeFor, SET_STYLES, tidySet, withFound, withOneName, type CustomSet, type SetStyle, type UnknownPiece } from '../calc/customsets'
 import { saveCustomSet } from '../db/customsets'
 import { newId } from '../lib/id'
 import { PlaceholderIcon } from './GearPieces'
@@ -36,11 +36,14 @@ function AddForm({ game, found, onClose }: { game: GearGame; found: UnknownPiece
   useEffect(() => {
     if (!box.current?.value) box.current?.focus()
   }, [])
-  const draft = withFound(mine, found, { id, name, style })
+  const { numbered, slots, words } = game.cfg
+  const added = withFound(mine, found, { id, name, style })
+  const draft = numbered ? withOneName(added, slots.map((s) => s.id)) : added
   const old = mine.find((s) => s.id === draft.id)
   const before = old?.pieces[found.slot]
-  const { error, notes } = checkSet(draft, game.sets.filter((s) => s !== old))
-  const slot = game.cfg.slots.find((s) => s.id === found.slot)?.label ?? found.slot
+  const { error, notes } =
+    numbered && old ? { error: `You have this set already. Click another ${words.piece} and then this one to read it again.`, notes: [] } : checkSet(draft, game.sets.filter((s) => s !== old), numbered)
+  const slot = slots.find((s) => s.id === found.slot)?.label ?? found.slot
   return (
     <form
       className="purchase-form"
@@ -52,28 +55,30 @@ function AddForm({ game, found, onClose }: { game: GearGame; found: UnknownPiece
       }}
     >
       <div className="form-head">
-        <h2>Add to a custom set</h2>
+        <h2>{numbered ? 'Add a custom set' : 'Add to a custom set'}</h2>
         <button type="button" className="icon" onClick={() => onClose(false)} aria-label="Close">
           ✕
         </button>
       </div>
-      <p className="found-piece">
-        {slot}: <b>{found.name}</b>
-      </p>
+      {!numbered && (
+        <p className="found-piece">
+          {slot}: <b>{found.name}</b>
+        </p>
+      )}
       <label>
         Set name
         <input ref={box} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <StylePicker game={game} slot={found.slot} value={draft.style} onChange={setStyle} />
-      <p className="hint">Each slot takes a bit longer the first time it's read.</p>
-      {[...(before && before !== found.name ? [`This replaces “${before}” in your set.`] : []), ...notes].map((n) => (
+      <p className="hint">{numbered ? 'Exactly as in the game: the app recognizes the set by it.' : "Each slot takes a bit longer the first time it's read."}</p>
+      {[...(!numbered && before && before !== found.name ? [`This replaces “${before}” in your set.`] : []), ...notes].map((n) => (
         <p key={n} className="hint warn">
           {n}
         </p>
       ))}
       <div className="recruit-actions">
         <button className="primary" disabled={!!error}>
-          {old ? 'Add to this set' : 'Save set'}
+          {old && !numbered ? 'Add to this set' : 'Save set'}
         </button>
         <button type="button" onClick={() => onClose(false)}>
           Cancel
@@ -119,12 +124,12 @@ export function AddSetOverlay({ game, pieces: { adding, close } }: { game: GearG
   )
 }
 
-/** With the message about a piece the app doesn't know. */
-export function AddUnknown({ pieces, place }: { pieces: UnknownPieces; place: 'page' | 'overlay' }) {
+/** With the message about a piece the app doesn't know. `one`: a set has only one name, so there's nothing to add to one that's there. */
+export function AddUnknown({ pieces, place, one }: { pieces: UnknownPieces; place: 'page' | 'overlay'; one?: boolean }) {
   if (!pieces.unknown) return null
   return (
     <button type="button" className="primary add-unknown" onClick={() => pieces.add(place)}>
-      Add to a custom set
+      {one ? 'Add a custom set' : 'Add to a custom set'}
     </button>
   )
 }

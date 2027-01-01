@@ -29,6 +29,14 @@ it('reads the agents, with attributes of their own counted as the one they belon
   })
 })
 
+it('shows Orphie & Magus without the surname, and still knows who that is', () => {
+  const wikiName = 'Orphie Magnusson & Magus'
+  const { agents } = agentsOf([agent(wikiName, 'Orphie & Magus')], { attributes: { Fire: [wikiName] }, specialties: { Attack: [wikiName] }, ranks: { S: [wikiName] } }, ['Fire'], ['Attack'])
+  expect(agents).toMatchObject([{ name: 'Orphie & Magus', full: wikiName }])
+  expect(agents[0].short).toBeUndefined()
+  expect(agentNamed(agents, 'x', wikiName)).toBe(agents[0])
+})
+
 it("finds the sets the game recommends, and who they're for", () => {
   const names = { 1: 'A', 2: 'B', 3: 'C' }
   const of = (...builds: number[][]) => recommendedOf({ name: 'x', fairy_recommend: { alt_build: builds.map((suit_list) => ({ suit_list })) } }, names, ['A', 'B'])

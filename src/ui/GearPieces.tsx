@@ -96,8 +96,15 @@ function SlotIcon({ game, slot, className }: { game: GearGame; slot: string; cla
   )
 }
 
-/** For a set the player added: the slot's own icon on a colored tile. `plain`: without a color. */
+/** For a set the player added: the slot's own icon on a colored tile, or a disc where slots are only numbers. `plain`: without a color. */
 export function PlaceholderIcon({ game, style, slot }: { game: GearGame; style: string; slot: string }) {
+  if (game.cfg.numbered)
+    return (
+      <svg className={`set-icon custom ${style} placeholder-disc`} viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" />
+        <circle cx="32" cy="32" r="9" />
+      </svg>
+    )
   return <SlotIcon game={game} slot={slot} className={`set-icon custom ${style}`} />
 }
 

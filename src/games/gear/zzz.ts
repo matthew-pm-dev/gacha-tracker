@@ -14,7 +14,6 @@ export const zzzGear: GearConfig = {
   numbered: true,
   upgradesShown: true,
   wearerHidden: true,
-  noAdvanced: true,
   slots: [
     { id: '1', label: 'Disc 1', short: '1', mains: ['hp'] },
     { id: '2', label: 'Disc 2', short: '2', mains: ['atk'] },
@@ -69,6 +68,7 @@ export const zzzGear: GearConfig = {
   // Lumiflux is Remielle's own and counts as no other; there are no discs for it.
   elements: [...ATTRIBUTES, 'Lumiflux'],
   weapons: ['Attack', 'Stun', 'Anomaly', 'Support', 'Defense', 'Rupture', 'Armorer'],
+  roles: true,
   statIcons: {
     ...Object.fromEntries(ATTRIBUTES.map((a) => [a.toLowerCase(), { file: a }])),
     hp: { file: 'stat-hp' }, 'hp%': { file: 'stat-hp' },

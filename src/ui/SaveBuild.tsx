@@ -143,12 +143,12 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
           <>
             {useIt}
             {addIt}
-            <AddUnknown pieces={unknown} place="overlay" />
+            <AddUnknown one={cfg.numbered} pieces={unknown} place="overlay" />
           </>
         }
         floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />}
       >
-        <AddUnknown pieces={unknown} place="page" />
+        <AddUnknown one={cfg.numbered} pieces={unknown} place="page" />
         {addIt && <div className="recruit-actions">{addIt}</div>}
         {asked && (
           <div className="recruit-actions">

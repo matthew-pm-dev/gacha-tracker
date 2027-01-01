@@ -1155,6 +1155,25 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .character-filter button { display: flex; align-items: center; gap: 0.3rem; padding: 0.3rem 0.5rem; font-variant-numeric: tabular-nums; }
 .character-filter button[aria-pressed='true'] { --on: var(--el, var(--accent)); border-color: var(--on); background: color-mix(in srgb, var(--on) 25%, var(--surface)); }
 .character-filter img { width: 22px; height: 22px; object-fit: contain; }
+.role-filters { container: role-filters / inline-size; }
+.role-filters .character-filters { align-items: flex-start; }
+.role-filter-bars { display: grid; gap: 0.3rem; }
+.role-filter-bars .character-filter { display: grid; grid-template-columns: repeat(var(--columns), minmax(0, 3.5rem)); }
+.role-filter-bars button { justify-content: center; padding-inline: 0; }
+.role-filter-more { display: flex; flex-direction: column; gap: 0.3rem; }
+.role-filter-more:empty { display: none; }
+/* No room for all three side by side: the bars stay together, below the search and the sorting. */
+@container role-filters (max-width: 800px) {
+  .role-filters .character-filters { align-items: center; }
+  .role-filter-bars { order: 1; flex: 1 0 100%; }
+  .role-filter-more { flex-flow: row wrap; align-items: center; gap: 0.3rem 1rem; }
+}
+/* Phones: two digits still have to fit beside the icon. */
+@container role-filters (max-width: 420px) {
+  .role-filters input { flex-basis: 8rem; }
+  .role-filter-bars button { gap: 0.1rem; font-size: 0.75rem; }
+  .role-filter-bars img { width: 15px; height: 15px; }
+}
 .character-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); grid-auto-rows: max-content; gap: 0.7rem; }
 .character-tile { --el: var(--muted); display: flex; flex-direction: column; min-width: 0; padding: 0; overflow: hidden; text-align: center; background: var(--surface); border-radius: 10px; }
 .character-tile:hover { border-color: var(--el); }
@@ -1162,7 +1181,8 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .character-tile .portrait { width: 100%; height: 100%; object-fit: cover; }
 .portrait { display: block; }
 .portrait.letter { display: grid; place-items: center; font-size: 2.5rem; color: var(--muted); }
-.character-tile .element { position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px; padding: 3px; background: color-mix(in srgb, var(--bg) 80%, transparent); border-radius: 50%; }
+.tile-kinds { position: absolute; right: 5px; bottom: 5px; display: flex; gap: 3px; }
+.tile-kinds img { width: 26px; height: 26px; padding: 3px; background: color-mix(in srgb, var(--bg) 80%, transparent); border-radius: 50%; }
 .upcoming-tag { padding: 0.1rem 0.4rem; border-radius: 999px; background: var(--warn); color: var(--accent-text); font-size: 0.7rem; font-weight: 600; }
 .upcoming-note { margin: 0.3rem 0 0; font-size: 0.85rem; }
 .character-tile .upcoming-tag { position: absolute; top: 5px; right: 5px; }
@@ -1409,10 +1429,12 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box .art { position: relative; flex: 0 0 82px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .set-icon { object-fit: contain; }
 .set-icon.disc { border-radius: 50%; } /* some pictures have a faint square behind them */
-.slot-number circle { fill: none; stroke: currentColor; stroke-width: 4; }
+:is(.slot-number, .placeholder-disc) circle { fill: none; stroke: currentColor; stroke-width: 4; }
 .slot-number text { font-size: 34px; font-weight: 700; fill: currentColor; }
 .piece-box.empty .slot-number { width: 34px; opacity: 0.6; }
 .piece-number { position: absolute; top: 4px; left: 4px; display: grid; place-items: center; width: 20px; height: 20px; font-size: 0.75rem; font-weight: 700; line-height: 1; color: var(--gear-text); background: color-mix(in srgb, var(--bg) 72%, transparent); border-radius: 50%; }
+/* Under the beta tag, which has the corner. */
+:is(.has-switch .piece-number, .art:has(.beta-tag) .piece-number) { top: auto; bottom: 28px; }
 /* A set the player added: its slot's icon on a tile, with a color and a pattern per style. `.set-icon` twice, to win over the places that size it. */
 .set-icon.set-icon.custom { box-sizing: border-box; padding: 6px; border-radius: 10px; background: var(--pattern), var(--tile); }
 .piece-card .set.muted { color: var(--muted); }
@@ -1489,6 +1511,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
   .many-slots .piece-box .art { flex: 0 0 84px; }
   .many-slots .tagged-piece > .wearers { left: auto; right: -3px; translate: none; }
   .many-slots .tagged-piece .swap-mark { right: auto; left: 28px; }
+  .many-slots .has-switch .swap-mark { top: 24px; }
   .many-slots .piece-box .subs { flex: 1; justify-content: center; padding: 0.35rem 0.2rem; }
 }
 @container page (max-width: 500px) { .piece-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
