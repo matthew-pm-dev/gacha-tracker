@@ -18,7 +18,7 @@ import { ManageBeta, BetaSwitch } from './BetaMode'
 import { CharacterBuilds } from './CharacterBuilds'
 import { CharacterFilters, CharacterTile, SortPicker } from './CharacterTiles'
 import { CustomSets } from './CustomSets'
-import { canOpen, type GearGame, type RosterCharacter } from './gearText'
+import { canOpen, capital, type GearGame, type RosterCharacter } from './gearText'
 import { Members, TeamLinks, Teams } from './Teams'
 import { MergeReleased } from './UnknownArtifacts'
 import { useGearScreen } from './useGearScreen'
@@ -115,7 +115,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
         <div className="loadout-views">
           {(roster.length > 0 || teams.length > 0) && (
             <div className="seg" role="group" aria-label="Shown">
-              {view('characters', 'Characters', roster.length)}
+              {view('characters', capital(cfg.words.characters), roster.length)}
               {view('teams', 'Teams', teams.length)}
             </div>
           )}
@@ -132,7 +132,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
                   Manage beta
                 </button>
               )}
-              <BetaSwitch gameId={gameId} on={beta} />
+              <BetaSwitch words={cfg.words} gameId={gameId} on={beta} />
               <button type="button" onClick={() => setEditSets(true)}>
                 Custom sets
               </button>
@@ -170,8 +170,8 @@ function TeamBar({ game, team, current, find, onOpen, onQuiet }: { game: GearGam
         <b>
           {team.name} {team.beta && <span className="beta-tag">Beta</span>}
         </b>
-        <button type="button" role="switch" aria-checked={!team.quiet} className="switch" title="Marks artifacts that others in this team use too" onClick={() => onQuiet(!team.quiet)}>
-          Show shared artifacts
+        <button type="button" role="switch" aria-checked={!team.quiet} className="switch" title={`Marks ${game.cfg.words.pieces} that others in this team use too`} onClick={() => onQuiet(!team.quiet)}>
+          Show shared {game.cfg.words.pieces}
           <span className="track" aria-hidden="true" />
         </button>
       </div>
@@ -188,21 +188,21 @@ function Roster({ game, roster, onOpen }: { game: GearGame; roster: (RosterChara
   return (
     <>
       {roster.length > 0 && (
-        <CharacterFilters game={game} list={roster} filter={filter} onChange={setFilter} placeholder="Search your characters">
+        <CharacterFilters game={game} list={roster} filter={filter} onChange={setFilter} placeholder={`Search your ${game.cfg.words.characters}`}>
           <SortPicker gameId={game.gameId} />
         </CharacterFilters>
       )}
-      {!roster.length && <p>Save which artifacts your characters wear, and find them again when you want to switch. Start by adding a character.</p>}
+      {!roster.length && <p>Save which {game.cfg.words.pieces} your {game.cfg.words.characters} wear, and find them again when you want to switch. Start by adding {game.cfg.words.aCharacter}.</p>}
       <div className="character-tiles">
         <button type="button" className="character-tile add" onClick={() => setAdding(true)}>
           <span aria-hidden="true">+</span>
-          Add character
+          Add {game.cfg.words.character}
         </button>
         {shown.map((c) => (
           <CharacterTile key={c.name} game={game} character={c} note={c.count ? `${c.count} ${c.count === 1 ? 'build' : 'builds'}` : 'No builds yet'} pinned={c.pinned} onPin={() => void setPinned(game.gameId, c.name, !c.pinned)} onClick={() => onOpen(c.name, c.adaptive && filter.elements?.length ? c.element : undefined)} />
         ))}
       </div>
-      {roster.length > 0 && !shown.length && <p className="hint">None of your characters match.</p>}
+      {roster.length > 0 && !shown.length && <p className="hint">None of your {game.cfg.words.characters} match.</p>}
       {adding && (
         <AddCharacter
           game={game}
@@ -240,24 +240,24 @@ function AddCharacter({ game, list, onAdd, onClose }: { game: GearGame; list: (R
         }}
       >
         <div className="form-head">
-          <h2>Add character</h2>
+          <h2>Add {game.cfg.words.character}</h2>
           <button type="button" className="icon" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
-        <CharacterFilters game={game} list={choices} filter={filter} onChange={setFilter} placeholder="Search all characters" weapons>
+        <CharacterFilters game={game} list={choices} filter={filter} onChange={setFilter} placeholder={`Search all ${game.cfg.words.characters}`} weapons>
           {list.some((c) => c.upcoming) && (
             <button type="button" role="switch" aria-checked={showUpcoming} className="switch" title="Announced for the next version" onClick={() => void setGameSetting(game.gameId, 'showUpcoming', !showUpcoming)}>
-              Show upcoming characters
+              Show upcoming {game.cfg.words.characters}
               <span className="track" aria-hidden="true" />
             </button>
           )}
         </CharacterFilters>
         <div className="character-tiles">
           {shown.map((c) => (
-            <CharacterTile key={c.name} game={game} character={c} note={c.stars ? '★'.repeat(c.stars) : 'Rarity not known yet'} onClick={() => void onAdd(c.name)} />
+            <CharacterTile key={c.name} game={game} character={c} note={c.stars ? game.cfg.rarityLabel(c.stars) : 'Rarity not known yet'} onClick={() => void onAdd(c.name)} />
           ))}
-          {!shown.length && <p className="hint">Nobody matches. Characters you already added aren't listed.</p>}
+          {!shown.length && <p className="hint">Nobody matches. {capital(game.cfg.words.characters)} you already added aren't listed.</p>}
         </div>
       </form>
     </dialog>

@@ -6,7 +6,7 @@ import { learnRecommended } from '../db/loadouts'
 import { sounds } from '../lib/sounds'
 import type { GearState, SeenPiece } from './gearReader'
 import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
-import { pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
+import { pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage } from './gearText'
 import { EmptySlot, FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import type { GearScreen } from './useGearScreen'
@@ -31,8 +31,8 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   const name = typed ?? suggested
   const [message, setMessage] = useState<GearMessage>(
     edit
-      ? { title: 'Click a new artifact', text: 'In the game, click the one to use in this build, in any slot. Nothing is replaced until you confirm it.' }
-      : { title: 'Open any slot', text: `In the game, open ${character}'s artifacts and click any of them. Go to another slot at every beep.` },
+      ? { title: `Click a new ${cfg.words.piece}`, text: 'In the game, click the one to use in this build, in any slot. Nothing is replaced until you confirm it.' }
+      : { title: 'Open any slot', text: `In the game, open ${character}'s ${cfg.words.pieces} and click any of them. Go to another slot at every beep.` },
   )
   const nameBox = useRef<HTMLInputElement>(null)
   const label = (slot: string) => cfg.slots.find((s) => s.id === slot)?.label ?? slot
@@ -61,7 +61,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
     if (s.kind === 'answered') unknown.clear()
-    const problem = readingProblem(s)
+    const problem = readingProblem(cfg, s)
     if (!problem) return
     setSaving({ ...saving, asked: undefined })
     sounds.problem()
@@ -106,6 +106,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
   return (
     <>
       <GearStatus
+        words={cfg.words}
         screen={screen}
         beta={game.beta}
         message={message}
@@ -142,7 +143,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
         </div>
       )}
       <div className="build">
-        <div className="piece-row">
+        <div className="piece-row" style={slotColumns(cfg)}>
           {cfg.slots.map(({ id: slot, label }) => {
             const pick = saving.slots[slot]
             const open = slot === saving.open
@@ -166,7 +167,7 @@ export function SaveBuild({ game, character, names, edit, screen, onSave, onCanc
             )
           })}
         </div>
-        <p className="hint">{edit ? 'Nothing is final until you save.' : 'Nothing is final until you save: click another artifact in any slot, and it replaces the one here.'} {character} doesn't have to wear them.</p>
+        <p className="hint">{edit ? 'Nothing is final until you save.' : `Nothing is final until you save: click another ${cfg.words.piece} in any slot, and it replaces the one here.`} {character} doesn't have to wear them.</p>
       </div>
       <form
         className="loadout-form"

@@ -3,8 +3,8 @@
 For adding a second game to the Loadouts tab. Written 2026-12-27, right after Genshin went live. How the tab works is in
 [LOADOUTS.md](LOADOUTS.md), reading screens in general in [SCREEN-READING.md](SCREEN-READING.md). Read both first; this only adds what's different or easy to miss.
 
-**In short:** saving, builds, the roster and most of the screens carry over with a settings file. What has to be made new is finding and cutting out the text on
-that game's panel. HSR looks like the easiest second game, ZZZ needs more changes. Neither has been tried.
+**In short:** saving, builds, the roster and the screens carry over with a settings file. What has to be made new is that game's panel
+(`src/games/gear/panels/<game>.ts`) and its wiki rules (`scripts/gear/<game>.ts`). HSR looks like the easiest second game, ZZZ needs more changes. Neither has been tried.
 
 ## Before building
 
@@ -34,30 +34,27 @@ that game's panel. HSR looks like the easiest second game, ZZZ needs more change
 | Roster, builds, order, filter plan (`src/calc/loadouts.ts`, `savebuild.ts`) | As it is |
 | Teams (`src/calc/teams.ts`, `Teams.tsx`) | As it is: `teamSize` in the settings |
 | A main character with several forms (`adaptive`, `AdaptiveCharacter.tsx`) | Most of it; see "The Trailblazer" below |
-| The tab and its pages | Shows up once the game's settings have `gear`. A few Genshin words, below |
+| The tab and its pages | Shows up once the game's settings have `gear`. Words, rarities, levels and the number of slots come from there too |
 | Sharing, text readers, sounds, combining pictures | As it is |
-| Finding lines (`src/calc/gearscreen.ts`) | **New for every game** |
-| The updater (`scripts/gear/`) | The parts that read wiki pages are new |
+| The reading loop (`gearReader.ts`), cutting out text (`gearscreen.ts`) | As it is |
+| The panel: where things are, how lines are written (`src/games/gear/panels/`) | **New for every game.** `types.ts` says what it has to answer, `panels.test.ts` checks it |
+| The updater: asking the wiki, saving lists, pictures and colors (`scripts/gear/frame.ts`) | As it is. What reads a game's wiki pages is new (`genshin.ts`, `genshin-parse.ts`) |
 
 ## Still made for Genshin only
 
-- **`gearscreen.ts`:** every position, the stars, the size of the recommended bar. `gearReader.ts` imports it directly. Turn it into one layout per game that the settings point to
-  (where the panel is, find the anchor, the lines, the recommended ones), with Genshin's as the first. Do that before writing the second one.
-- **`gearReader.ts`:**
-  - The rarity comes from counting stars.
-  - A level above 20 is thrown away, and one like "12/15" can't be read.
-  - Whoever wears a piece is found by the word "Equipped".
+Since 2026-12-31 the shared part and Genshin's are apart. Shared code never asks which game it is, and a game's panel and wiki rules never use another game's. What's left:
+
+- **The button's words** are compared with `matchOwn`, which needs them to differ by more than a letter.
 - **`gear.ts`:**
-  - `readSubstat` needs a "+" between name and value.
-  - It drops the point from values without "%": a speed of 2.3 would become 23. Whole numbers with "%" are refused.
+  - Values are compared to a tenth. `readSubstat` is Genshin's own (in its panel): others write a line differently and only share `findSubstat`.
   - `matchPiece` gets set and slot from the piece's name. When all pieces of a set have the same name, it always answers with the first slot.
   - `matchSlot` accepts three wrong letters: too many for short names like Head and Hands. Slots known by a number need something else.
   - Names are compared by the letters a to z only.
-- **Words:** "artifact" is written out in `CharacterBuilds`, `SaveBuild`, `EquipBuild`, `SwapPiece`, `LoadoutsView` and `gearText`. Add the game's word to the settings.
+- **Words:** "artifact" is still written out on the settings page (`SettingsPage.tsx`) and in the name of one restore point (`db/beta.ts`).
   "Click through the list", "turn the filter off" and such have to match that game's screen too.
-- **Elements:** colors come from `--el-<element>` in `index.css`. Elements with the same name in two games share a color. The filter labels say "Element" and "Weapon".
+- **Elements:** colors come from `--el-<element>` in `index.css`. Elements with the same name in two games share a color.
 - **Pictures:** a set's icon is the picture of one of its pieces. The names of the icon files are in the updater.
-- **`scripts/gear/update.ts` and `gear.yml`:** one wiki, one folder.
+- **`gear.yml`:** when one game's update fails, nothing is saved for any. Change that when the second one comes.
 - **Custom sets:** reading the set's name, and more; see "Custom sets, beta mode and advanced features" below.
 
 ## The games
@@ -70,7 +67,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 | Fixed main stats | Flower HP, plume ATK | Head HP, hands ATK | 1 HP, 2 ATK, 3 DEF |
 | Max level | 5★ 20, 4★ 16 | 5★ 15, 4★ 12 | S 15, A 12 |
 | One substat roll | 4 possible values | 3 possible values | 1 fixed value |
-| Rolls on a maxed piece | 8 or 9; 4★ 6 or 7 | 8 or 9; 4★ 6 or 7 | S 8 or 9; A not clear |
+| Rolls on a maxed piece | 8 or 9; 4★ 6 or 7 | 8 or 9; 4★ 6 or 7 | S 8 or 9; A 6 or 7 |
 | Usual build | 4+1 or 2+2+1 | 4+2 or 2+2+2 | 4+2 or 2+2+2 |
 | Piece names | Each its own | Each its own | The set's name for all six |
 
@@ -95,14 +92,14 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 - Check for others who have more than one path (March 7th, as far as known), and whether the game counts them as one character.
 - Light cones: the app saves no weapons so far. Decide that for HSR as a whole, not for the Trailblazer.
 
-**ZZZ**
-- The slot can't come from the name. Read it off the panel, or go by which slot is open.
+**ZZZ** (the plan, with newer facts: [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md))
+- The slot is a number behind the set's name, "Woodpecker Electro [4]", going by Genshin Optimizer's scanner.
 - Rarity is a letter, not stars, so rarity and anchor both need another way.
 - Rolls are exact: value divided by the fixed amount. Give `rolls` one number per rarity.
 - **Twins:** in a simulation, 1,000 S discs of the same set, slot and main stat had about 2.5 pairs that looked the same; Genshin's rolls had none. Harmless, because
   the two are equally good. If the order of the substats varies and is ignored, it's about 60 pairs, so keep comparing in order.
 - Wrong discs share single lines more often, so "only one line differs" comes up more, and that one costs a second reading.
-- The fandom wiki (`zenless-zone-zero`) has `Category:Drive Discs` (41, not all of them sets) and `Category:Playable Agents` (64, with `releaseDate`). The values are on `Drive Disc`, with doubts marked for B rank. It contradicts itself on how many substats an A disc has.
+- The fandom wiki (`zenless-zone-zero`) has `Category:Drive Discs` (41, not all of them sets) and `Category:Playable Agents` (64, with `releaseDate`). The values are on `Drive Disc`, with doubts marked for B rank.
 
 **The others:** HI3's stigmata, Endfield's gear: not looked at. Start with question 3 above. Arknights has no gear like this.
 
@@ -139,7 +136,7 @@ Added 2026-12-29, after the first part of this guide. How they work is in [LOADO
 - Merging once a set is out, as long as the updater writes the new game's sets.
 
 **Needs work**
-- **Reading the set's name off the panel** (`SET`, `setPart`, `setLines` in `gearscreen.ts`; `readSetName`): made for Genshin's green line "Name of the Set:(4)". It makes the other pieces add themselves,
+- **Reading the set's name off the panel** (`SET`, `setPart`, `setLines` in Genshin's panel; `readSetName`): made for Genshin's green line "Name of the Set:(4)". It makes the other pieces add themselves,
   so get pictures of it: a set with a long name, and a piece with four substats, since both move it. It belongs in the layout per game.
 - **`stars` and `released` on each set,** from the updater. Without them, picking a set isn't sorted newest first, less rare ones last.
 - **An icon per slot** for the placeholder pictures, found by the slot's label.

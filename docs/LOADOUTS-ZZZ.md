@@ -1,0 +1,146 @@
+# Loadouts for ZZZ: plan
+
+Written 2026-12-31. **The Genshin part is split (steps 1 to 3, 2026-12-31), nothing of ZZZ is built.** Screenshots and a recording of the game were looked at, but nothing was read from them by the app yet. Read [LOADOUTS.md](LOADOUTS.md) (how the tab works) and
+[LOADOUTS-OTHER-GAMES.md](LOADOUTS-OTHER-GAMES.md) (what carries over, lessons) first. Once ZZZ works, move what lasts into those two and delete this file.
+
+## Goal
+
+The same as in Genshin: save what an agent wears, find those discs again, swap, teams. And a structure where a fix to the shared part reaches every game, while
+a game's own part can change without touching another game.
+
+## Shared and per game
+
+| Shared, written once | Per game |
+|---|---|
+| Sharing the window, overlay, sounds, text readers | **Settings** (`src/games/gear/<game>.ts`): slots, stats, roll values, levels, rarities and their labels, team size, filters, words |
+| The reading loop: when to look, combining pictures, reading twice, match / miss / unsure, noticing a piece was put on | **Panel** (`src/games/gear/panels/<game>.ts`): where things are on that game's screen, and how its lines are written |
+| Builds, teams, order, conflicts, beta mode, backups | **Lists and pictures**, written by the updater |
+| All pages of the tab | **Wiki rules** for the updater (`scripts/gear/<game>.ts`) |
+| The updater's frame: fetching, saving safely, pictures, colors, problems | |
+
+Rules that keep it that way:
+- Shared code never asks which game it is. It asks the settings or the panel.
+- A game's panel and wiki rules are never imported by another game's. What two games need goes in the shared part.
+- Every panel passes the same set of tests (`panels.test.ts`): finds nothing on an empty picture, one line per substat, only stats from its settings, and so on.
+- The panel is loaded with the game's Loadouts tab, not with the site.
+- **New CSS classes get a specific name**, like `.loadout-...` or `.disc-...`: every style applies to the whole app, and a clash gives no warning. Rules in [CLAUDE.md](../CLAUDE.md), "Conventions". `index.css` gets split up after this work, so leave existing styles where they are.
+
+### What a panel answers
+
+`src/games/gear/panels/types.ts`. Settled with Genshin's code and ZZZ's pictures side by side. For ZZZ:
+
+- `find`: the black bars, and the "S" for the rarity. Nothing while it's still fading in, or while the game asks "Switch?". That question can stay longer than the half second after which the reader says "nothing in view", so it will need to hear "wait" too.
+- `slot` and `name` come from the same line. `wornBy` can compare a picture instead of reading text.
+
+What the shared reader does that matters for ZZZ (from rereading it, 2027-01-01):
+
+- **It combines up to 30 looks by keeping the darkest of each point** (`keepDarkest`). A look from during the fade would leave the text gray for good. So `find` has to say nothing until the bars are fully black.
+- **A piece with the same substats as the last one counts as the same piece** and gets its answer (`judge`). The slot isn't compared. In Genshin that's as good as impossible, but ZZZ has few possible values, so discs in two slots can match. Compare the slot too, and run Genshin's replay again after that.
+- **An A disc counts as "not maxed"**, because the settings have no highest level for it. It needs its own message, that only S ones can be saved.
+- **The "Switch?" question only costs a wrong message** ("can't see ..."), if it stays open for more than half a second. The same disc is recognized again afterwards, and being put on is still noticed.
+
+A game can get more than one panel: the theater helper will read Genshin's weapon screen. The reader takes whichever panel it's given.
+
+## What changed in the Genshin part (done 2026-12-31)
+
+No stored data changed. How each change was checked:
+
+| Change | Checked |
+|---|---|
+| `gearReader.ts` split into the shared loop and Genshin's panel | The recording played into the old and new reader: the same pictures of lines, texts and answers in all 701 looks, for saving and for finding. Same speed (about 140 ms until an answer) |
+| Columns, words, rarities and levels come from the settings | Position and text of everything on six pages at five widths, and the overlay at four sizes: the same |
+| `scripts/gear/update.ts` split into `frame.ts` and `genshin.ts` | Both versions on a copy with lists and pictures missing: the same files |
+
+**Confirmed in the real game** (2027-01-01): saving, equipping and swapping work as before, just as fast. Not tried there: an unknown set, which only tests cover.
+
+The replay is `tmp/loadouts/replay/` (only on the user's PC): `node tmp/loadouts/replay/replay.ts <folder with src> <file to write> keep` or `find`, with `live` at the end for the speed. Old code to compare with: `git archive <commit> src | tar -x -C tmp/base`.
+
+## What's known about ZZZ
+
+From the wiki and Genshin Optimizer's ZZZ part (MIT), 2026-12-31.
+
+- **Six slots, by number.** 1 HP, 2 ATK, 3 DEF. 4: HP%, ATK%, DEF%, CRIT Rate, CRIT DMG, Anomaly Proficiency. 5: HP%, ATK%, DEF%, PEN Ratio, DMG of one attribute (Wind since 3.0).
+  6: HP%, ATK%, DEF%, Anomaly Mastery, Impact, Energy Regen.
+- **The slot is written behind the set's name:** "Woodpecker Electro [4]". Genshin Optimizer reads both from there. So name and slot come from one line, as in Genshin.
+- **Level is "Lv. 15/15"** in the panel, and the second number gives the rarity: 15 is S, 12 is A.
+- **Substats, one roll, S rank:** HP 112, ATK 19, DEF 15, HP% 3, ATK% 3, DEF% 4.8, CRIT Rate 2.4, CRIT DMG 4.8, Anomaly Proficiency 9, PEN 9. Always the same amount, 8 or 9 rolls on a maxed disc.
+- **The game shows the extra rolls** as "+2" behind a substat's name. With fixed amounts, the value must be the amount times one more than that: every line checks itself.
+- **Main stats at the highest level, S:** HP 2200, ATK 316, DEF 184, 30% for HP, ATK, attribute DMG and Anomaly Mastery, DEF 48%, CRIT Rate 24%, CRIT DMG 48%, Anomaly Proficiency 92, PEN Ratio 24%, Impact 18%, Energy Regen 60%.
+- **32 sets**, two new ones about every second or third version. All have an icon; one picture per set, not per slot.
+- **About 60 agents.** Attribute, specialty and rank are categories on the wiki, not in the infobox. Seven specialties. Special attributes (Frost, Auric Ink, Honed Edge, Genesis Flare) are grouped under their parent in the game's own filter; Lumiflux has its own. Pyrois is I rank, the only one.
+- **Pictures:** portraits, small round icons (like Genshin's side portraits), stat, attribute and specialty icons. Namecards are very wide strips (about 7:1), so they don't suit a page's header. Mindscape art (about 2580x1080) does; checked for three agents.
+- **Does the game have loadouts by now?** Nothing in the wiki's notes for 2.0 to 3.4 (3.5 isn't filled in yet).
+- **Terms** (updated 2026-03-24, searched by keyword, not read in full): as in Genshin. Nothing found on reading the screen. "Cheats" are what may give an unfair competitive advantage, and HoYoverse decides.
+
+### The disc screen
+
+From screenshots and a recording at 2560x1440, 60 pictures a second.
+
+- **List on the left, the disc's panel in the middle, the six slots in a wheel on the right.** From the top left, counterclockwise: 1, 2, 3, then 4, 5, 6 up the right side. An empty slot shows its number.
+- **Each stat sits in its own black bar**, name on the left and value far to the right. The bars are pure black, so the text should be easy to read. Only the set's name and the headings are on a dark, blurred picture of the agent.
+- **A long set name takes two lines** ("Notes From the Chained [2]"), and everything below moves down by 42 pixels. The panel has to be found by its bars, not by fixed positions.
+- **"Anomaly Proficiency +3" takes two lines inside its bar**, in smaller letters. Without a "+" it's one line of normal size.
+- **Substats have no fixed order**: HP% above HP on one disc, CRIT Rate above ATK% on another. Names don't say flat or percent, only the value does.
+- **Orange names look like the recommended substats** for the agent on screen: the same stat is orange for one agent and white for another. The "+2" is always orange, so only the name's color counts.
+- **Main stats are written** "Fire DMG Bonus", "PEN Ratio", "2,200" with a comma.
+- **Discs that aren't maxed:** "Lv. 0/15", "Lv. 9/15". At Lv. 0 there are three or four substats. With three, everything below moves up by one bar, and the next bar is the set's name under "Set Effect", which must not be taken for a substat. With four it looks like a maxed disc, so
+  only the level tells them apart: read it first, and skip the rest if it isn't 15/15.
+- **The button tells whether the agent wears the disc:** "Remove" when they do, "Replace" for another disc in a filled slot, "Equip" in an empty one.
+- **In an empty slot the game selects the first disc in the list**, which the agent doesn't wear. So "first in the list" never means worn; only "Remove" does.
+- **The border around the selected disc and slot pulses strongly between yellow and green.** Don't use its color or brightness for anything, and leave it out when checking whether the picture changed.
+- **Whoever wears it is shown only as a small round portrait**, without a name. See below.
+- All values seen fit the table above: amount times one more than the "+", 8 or 9 rolls, and the six main stats seen.
+
+**What moves** (from the recording)
+
+- **Another disc or slot: the panel is empty at once, then fades in from top to bottom**, without sliding. Done after 0.13 s for a slot, 0.2 s for a disc. So a change is easy to notice: all bright text is gone for a moment. During the fade the values are readable
+  but gray, and the black bars come last: wait until they're black before reading.
+- **After that the panel holds still.** Only the blurred agent behind it moves, outside the bars. Combining many pictures, as in Genshin, is probably not needed.
+- **Equipping has no hotkey**, unlike Genshin: the mouse goes down to the button every time. In the recording 0.8 and 1.2 s passed between a disc showing up and the click, so there's about half a second to say match or wrong before the click.
+- **The mouse pointer ends up on the button's word**, and the button turns yellow with black letters while it's pressed. "Replace" and "Remove" start alike, so read the button only while it's black, and allow for the pointer covering a letter.
+- **After equipping, "Replace" becomes "Remove"** about 0.1 s after the button goes dark again. The panel stays as it is, the disc in the wheel flashes white, and the list keeps its order, so the worn disc isn't first until the slot is opened again.
+- **A disc someone else wears: the game asks first**, "... is currently equipped by [name]. Switch?", with everything else dark and blurred. That's not a new disc, nor a closed screen: wait. After "Confirm" the same disc fades in again, for a moment still with "Replace", then "Remove".
+  Confirming trades the two discs: the other agent gets the one this agent wore.
+- **That question is the only place with the wearer's name in text.** It comes too late for the match, but could confirm a portrait.
+- **The disc screen has no way to another agent** (confirmed by the user): changing agents means leaving it. When the screen was gone, don't assume it's still the same agent.
+
+### What differs from Genshin
+
+- **No name for whoever wears a disc.** In Genshin "Equipped: ..." also tells the app whose page is open, so it can warn when a build is being saved from the wrong character, and learn recommended substats only for the right one. Here the portrait has to be compared with the
+  agents' icons. **Nice to have, not critical (user):** when it isn't recognized, it's "worn by someone else", and nothing may wait for it or fail without it. Never guess a name. One icon per agent is probably enough, outfits don't seem to change the portrait;
+  check that with an agent who has one (Lucy, for example) when fetching the icons. The panel's answer is therefore "who wears it, if known", not a line of text.
+- **Two discs can be exactly alike** (in a simulation, 2 or 3 pairs among 1,000 of the same set, slot and main stat). Harmless: they're equally good. But "worn by" can then name someone else, so nothing may depend on it.
+- **A wrong disc differs in fewer lines**, because there are fewer possible values. The "+2" helps: it's a second thing to compare.
+- **Rolls don't have to be worked out.** `rollSplit` with one amount per stat should already give the exact number.
+- **No character with several elements.** `adaptive` stays empty.
+- **Teams of three.**
+- **Custom sets** are built around five different piece names. Here all six have the set's name, so that part needs its own form.
+
+## Decided (user, 2026-12-31)
+
+- **It's needed:** ZZZ has no loadouts at all, not even limited ones like Genshin's.
+- **Only maxed S discs.** Unlike Genshin's 4★ sets, no A set is worth using: they're upgrade material. So no A values in the settings, and an A disc gets a message that only S ones can be saved.
+- **No W-Engines.** Weapons aren't part of builds in any game, and that isn't planned. Reading weapons comes to Genshin separately, for the Imaginarium Theater helper ([TODO.md](../TODO.md)). ZZZ has no mode that needs much swapping of W-Engines.
+- **Beta mode and custom sets are needed**, in ZZZ and later in HSR. They come last, once the rest works in the real game, but they're part of the job.
+- **The worn disc is always first in the list**, also with a filter on, as in Genshin (also seen in a screenshot). So saving works the same way.
+
+Still open, not urgent: the top of an agent's page, with Mindscape art instead of a namecard. Choose from examples in the polish step.
+
+## Needed from the user
+
+Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every slot, then two discs put on, the second one from another agent) are in `tmp/loadouts-zzz/`, only on the user's PC. Keep them for the reader test. They show the account number, so they're never committed.
+
+## Steps
+
+1. ✓ **Safety net.**
+2. ✓ **Look at ZZZ's pictures** and settle what a panel answers.
+3. ✓ **Split the Genshin part.**
+4. **ZZZ reader test:** panel and settings, on the recording and then in the real game. Nothing is built on it before it's fast and right.
+5. **Lists and pictures:** sets, agents, icons, by the daily job. One game's failure must not stop the other's (`update.ts` runs them one after the other), and `gear.yml`, its commit message and the note about new sets still say Genshin and artifacts.
+6. **Save, equip, swap, teams, overlay** in ZZZ. Mostly there already; check every page with six slots.
+7. **Polish:** header art, button colors, attribute colors, agents announced for the next patch.
+8. **Custom sets and beta mode**, with a form for sets whose pieces all share one name.
+
+Steps 3 and 6 end with a try in the real game. ZZZ's tab stays hidden on the live site until step 6 is done.
+
+HSR should then only need a panel, settings and wiki rules. If it needs changes to the shared part, that part wasn't shared well enough: fix it there.

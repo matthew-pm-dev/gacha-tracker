@@ -5,15 +5,16 @@ import { ownerOf, ownersOf } from '../calc/loadouts'
 import { deleteBeta, setBetaMode, tagPieces } from '../db/beta'
 import { db } from '../db/db'
 import { useGameSettings } from '../db/settings'
+import type { GearWords } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { formatDate, toISODate } from '../lib/dates'
 import { ArtifactRow } from './ArtifactRow'
 import { staysLive } from './betaText'
-import { pieceName, type GearGame } from './gearText'
+import { capital, pieceName, type GearGame } from './gearText'
 import { usePicking } from './usePicking'
 
 /** The switch for beta mode, with an explanation. What it does is in calc/beta.ts. */
-export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
+export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearWords; on: boolean }) {
   return (
     <span className="beta-switch">
       <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => void setBetaMode(gameId, !on)}>
@@ -28,16 +29,16 @@ export function BetaSwitch({ gameId, on }: { gameId: GameId; on: boolean }) {
         <p>For a beta account that's a copy of your live one.</p>
         <ul>
           <li>
-            <b>On:</b> new artifacts, builds, teams, sets and characters are tagged as beta. Changing a live build or team saves a beta copy, and the live one stays as it is.
+            <b>On:</b> new {words.pieces}, builds, teams, sets and {words.characters} are tagged as beta. Changing a live build or team saves a beta copy, and the live one stays as it is.
           </li>
           <li>
             <b>Off:</b> anything beta is grayed out and can't be equipped or picked. It's all kept for when you turn this back on.
           </li>
           <li>
-            <b>Saved again while off:</b> a beta artifact you read from the game for another build becomes live.
+            <b>Saved again while off:</b> a beta {words.piece} you read from the game for another build becomes live.
           </li>
           <li>
-            <b>Changing tags:</b> use the switch on an artifact in a beta build, the button on a whole build or team, or “Manage beta” for many artifacts. Artifacts in a live build always stay live.
+            <b>Changing tags:</b> use the switch on {words.aPiece} in a beta build, the button on a whole build or team, or “Manage beta” for many {words.pieces}. {capital(words.pieces)} in a live build always stay live.
           </li>
           <li>
             <b>When the beta is over:</b> “Manage beta” deletes everything beta at once.
@@ -61,6 +62,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
     const [gear, builds, roster] = await Promise.all([db.gear.where({ gameId }).toArray(), db.loadouts.where({ gameId }).toArray(), db.roster.where({ gameId }).toArray()])
     return { gear, builds, roster }
   }, [gameId])
+  const { words } = game.cfg
   const [show, setShow] = useState<'beta' | 'live' | 'all'>('beta')
   const [text, setText] = useState('')
   const [rows, setRows] = useState(ROWS)
@@ -88,7 +90,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
   const tag = async (beta: boolean) => {
     const live = await tagPieces(picked, beta)
     const kept = picked.filter((id) => live.some((l) => Object.values(l.pieces).includes(id)))
-    setRefused(kept.length ? staysLive(kept.length, live) : '')
+    setRefused(kept.length ? staysLive(game.cfg, kept.length, live) : '')
     setPicked([])
   }
   const nothing = !plan.pieces.length && !plan.builds.length && !plan.sets.length && !plan.characters.length && !plan.teams.length
@@ -107,11 +109,11 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
             <ul className="beta-plan">
               {plan.builds.length > 0 && <Going count={plan.builds.length} one="build" names={plan.builds.map((l) => `${ownerOf(l)}: ${l.name}`)} />}
               {plan.teams.length > 0 && <Going count={plan.teams.length} one="team" names={plan.teams.map((t) => t.name)} />}
-              {plan.pieces.length > 0 && <Going count={plan.pieces.length} one="artifact" />}
+              {plan.pieces.length > 0 && <Going count={plan.pieces.length} one={words.piece} many={words.pieces} />}
               {plan.sets.length > 0 && <Going count={plan.sets.length} one="custom set" names={plan.sets.map((s) => s.name)} />}
-              {plan.characters.length > 0 && <Going count={plan.characters.length} one="character" names={plan.characters.map((r) => r.character)} />}
+              {plan.characters.length > 0 && <Going count={plan.characters.length} one={words.character} many={words.characters} names={plan.characters.map((r) => r.character)} />}
             </ul>
-            {plan.emptied.length > 0 && <p className="hint warn">Live builds that have beta artifacts lose those: {plan.emptied.map((l) => `${ownerOf(l)}: ${l.name}`).join(', ')}.</p>}
+            {plan.emptied.length > 0 && <p className="hint warn">Live builds that have beta {words.pieces} lose those: {plan.emptied.map((l) => `${ownerOf(l)}: ${l.name}`).join(', ')}.</p>}
             <p className="hint">Everything else stays, and beta mode is turned off. A restore point is made first.</p>
             <div className="recruit-actions">
               <button
@@ -131,7 +133,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
           </>
         ) : (
           <>
-            <p className="hint">Click artifacts to change whether they're beta. Live ones are only listed if they were saved after you first turned on beta mode. Whole builds, and single artifacts in beta builds, can also be changed on the character's page.</p>
+            <p className="hint">Click {words.pieces} to change whether they're beta. Live ones are only listed if they were saved after you first turned on beta mode. Whole builds, and single {words.pieces} in beta builds, can also be changed on the {words.character}'s page.</p>
             <div className="beta-filter">
               <div className="seg" role="group" aria-label="Shown">
                 {(['beta', 'live', 'all'] as const).map((id) => (
@@ -140,7 +142,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
                   </button>
                 ))}
               </div>
-              <input type="search" value={text} placeholder="Search by set, character or build" aria-label="Search by set, character or build" onChange={(e) => list(() => setText(e.target.value))} />
+              <input type="search" value={text} placeholder={`Search by set, ${words.character} or build`} aria-label={`Search by set, ${words.character} or build`} onChange={(e) => list(() => setText(e.target.value))} />
             </div>
             {days.map(({ day, pieces }) => {
               const ids = pieces.map((p) => p.id)
@@ -162,7 +164,7 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
                 </div>
               )
             })}
-            {data && !found.length && <p>{listed.length ? 'No artifact matches.' : show === 'live' ? 'No live artifacts saved since you turned on beta mode.' : show === 'beta' ? 'No beta artifacts.' : 'Nothing to list yet.'}</p>}
+            {data && !found.length && <p>{listed.length ? `No ${words.piece} matches.` : show === 'live' ? `No live ${words.pieces} saved since you turned on beta mode.` : show === 'beta' ? `No beta ${words.pieces}.` : 'Nothing to list yet.'}</p>}
             {found.length > shown.length && (
               <button type="button" onClick={() => setRows(rows + ROWS)}>
                 Show older ones ({found.length - shown.length})
@@ -192,11 +194,11 @@ export function ManageBeta({ game, onClose }: { game: GearGame; onClose: () => v
   )
 }
 
-function Going({ count, one, names = [] }: { count: number; one: string; names?: string[] }) {
+function Going({ count, one, many = `${one}s`, names = [] }: { count: number; one: string; many?: string; names?: string[] }) {
   return (
     <li>
       <b>
-        {count} {count === 1 ? one : `${one}s`}
+        {count} {count === 1 ? one : many}
       </b>
       {names.length > 0 && `: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ` and ${names.length - 8} more` : ''}`}
     </li>

@@ -142,15 +142,11 @@ function distance(a: string, b: string): number {
 /** What names are compared by. */
 export const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '')
 
-/** One line like "CRIT Rate+7.4%". Null unless it's something the game can show. */
-export function readSubstat(cfg: GearConfig, text: string, rarity: number): Substat | null {
-  const m = /^(.*?[a-z])\W*\+\s*(\d[\d.,]*)\s*(%?)/i.exec(text.trim())
-  if (!m) return null
-  const name = letters(m[1])
-  const value = Number(m[3] ? m[2].replace(',', '.') : m[2].replace(/[.,]/g, ''))
-  if (!Number.isFinite(value) || (m[3] && !/^\d+[.,]\d$/.test(m[2]))) return null
+/** The substat with this name, if it can have that value. Null unless it's something the game can show. */
+export function findSubstat(cfg: GearConfig, label: string, value: number, percent: boolean, rarity: number): Substat | null {
+  const name = letters(label)
   // Short names have to be exact; long ones can have a wrong letter or two.
-  const stat = cfg.substats.find((s) => s.percent === !!m[3] && distance(name, letters(s.label)) <= Math.floor(s.label.length / 7))
+  const stat = cfg.substats.find((s) => s.percent === percent && distance(name, letters(s.label)) <= Math.floor(s.label.length / 7))
   return stat && rollCounts(cfg, stat, rarity, value).length ? { id: stat.id, value } : null
 }
 

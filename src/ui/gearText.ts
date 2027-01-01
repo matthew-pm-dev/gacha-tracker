@@ -19,6 +19,15 @@ export interface GearGame {
   beta?: boolean
 }
 
+/** For the start of a sentence. */
+export const capital = (word: string) => word[0].toUpperCase() + word.slice(1)
+
+/** As many columns as the game has slots, for the rows of pieces in index.css. */
+export const slotColumns = (cfg: GearConfig) => ({ '--gear-slots': cfg.slots.length }) as CSSProperties
+
+/** "1 artifact", "3 artifacts". */
+export const countPieces = ({ words }: GearConfig, n: number) => `${n} ${n === 1 ? words.piece : words.pieces}`
+
 /** Someone on the roster. A name the game's list doesn't have is just a name. */
 export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacter> & {
   /** They can change their element; `element` is the one to show them with. */
@@ -39,9 +48,9 @@ export const isKnown = (game: Pick<GearGame, 'sets'>, set: string) => game.sets.
 export const canUse = (game: Pick<GearGame, 'sets' | 'beta'>, p: Pick<PieceFacts, 'set' | 'beta'>) => isKnown(game, p.set) && (!p.beta || !!game.beta)
 export const setName = (game: Pick<GearGame, 'sets'>, set: string) => (isKnown(game, set) ? set : 'Unknown set')
 
-export function pieceName(game: Pick<GearGame, 'sets'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
+export function pieceName(game: Pick<GearGame, 'sets' | 'cfg'>, p: Pick<PieceFacts, 'set' | 'slot'>) {
   const set = game.sets.find((s) => s.name === p.set)
-  return set ? (set.pieces[p.slot] ?? set.name) : 'Unknown artifact'
+  return set ? (set.pieces[p.slot] ?? set.name) : `Unknown ${game.cfg.words.piece}`
 }
 
 export interface GearMessage {
@@ -53,11 +62,11 @@ export interface GearMessage {
 }
 
 /** What to say about a piece that couldn't be read or can't be saved. Null when it's fine so far. */
-export function readingProblem(s: GearState): GearMessage | null {
+export function readingProblem(cfg: GearConfig, s: GearState): GearMessage | null {
   if (s.kind !== 'answered') return null
   if (s.piece.answer === 'gave up')
     return { title: "Can't read it", text: s.late ? 'It was gone too quickly. Go back to it.' : 'Something may be covering it. Click another piece, then this one again.', look: 'warn' }
-  if (s.piece.answer === 'not maxed') return { title: 'Not maxed', text: `This one is +${s.piece.level}. Only fully leveled artifacts can be saved.`, look: 'warn' }
+  if (s.piece.answer === 'not maxed') return { title: 'Not maxed', text: `This one is ${cfg.levelLabel(s.piece.level ?? 0)}. Only fully leveled ${cfg.words.pieces} can be saved.`, look: 'warn' }
   return null
 }
 
@@ -82,7 +91,7 @@ export const unknownMessage = ({ name }: UnknownPiece): GearMessage => ({
   short: "The app doesn't know this one.",
 })
 
-export const SET_SAVED: GearMessage = { title: 'Set saved', text: 'Reading the artifact again. If nothing happens, click another one and then this one.', short: 'Reading the artifact again.' }
+export const setSaved = ({ words }: GearConfig): GearMessage => ({ title: 'Set saved', text: `Reading the ${words.piece} again. If nothing happens, click another one and then this one.`, short: `Reading the ${words.piece} again.` })
 
 /** Beta teams only open in beta mode. */
 export const canOpen = (game: GearGame, t: { beta?: boolean }) => !!game.beta || !t.beta

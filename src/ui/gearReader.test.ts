@@ -3,15 +3,19 @@ import { genshinGear } from '../games/gear/genshin'
 import type { GearConfig } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
 import { shareWindow } from '../lib/screen'
-import { cutLine, findStars, panelLines, textReplaced } from '../calc/gearscreen'
+import { cutLine } from '../calc/gearscreen'
+import { genshinPanel, panelLines } from '../games/gear/panels/genshin'
 import { GearReader, type SeenPiece } from './gearReader'
 
-vi.mock('../calc/gearscreen', async (real) => ({ ...(await real<object>()), findStars: vi.fn(), cutLine: vi.fn(), textReplaced: vi.fn(() => false) }))
+vi.mock('../calc/gearscreen', async (real) => ({ ...(await real<object>()), cutLine: vi.fn() }))
 vi.mock('../lib/ocr', () => ({ openReaders: vi.fn() }))
 vi.mock('../lib/screen', () => ({ shareWindow: vi.fn() }))
 
+/** Genshin's, but the tests say what's in view. */
+const panel = { ...genshinPanel, find: vi.fn<typeof genshinPanel.find>(), replaced: vi.fn(() => false) }
+
 const cancel = () => Promise.reject(new DOMException('', 'NotAllowedError'))
-const reader = () => new GearReader({} as GearConfig, () => {}, () => {})
+const reader = () => new GearReader({} as GearConfig, panel, () => {}, () => {})
 
 describe('the text readers', () => {
   const close = vi.fn()
@@ -52,12 +56,12 @@ it('says when no artifact is in view, and when one is again', async () => {
     return { stop: () => {}, paused: () => false, grabPart: () => ({ picture, windowWidth: 1920, windowHeight: 1080 }) } as never
   })
   const said: string[] = []
-  const r = new GearReader({ substatCount: 4, slots: [], substats: [] } as unknown as GearConfig, (s) => said.push(s.kind), () => {})
+  const r = new GearReader({ substatCount: 4, slots: [], substats: [] } as unknown as GearConfig, panel, (s) => said.push(s.kind), () => {})
   await r.start()
   r.do({ kind: 'keep' })
   said.length = 0
   const looks = (n: number, stars: boolean) => {
-    vi.mocked(findStars).mockReturnValue(stars ? ({ y: 300, count: 5 } as never) : null)
+    panel.find.mockReturnValue(stars ? { y: 300, rarity: 5 } : null)
     for (let i = 0; i < n; i++) look()
   }
   looks(3, true)
@@ -72,7 +76,7 @@ it('says when no artifact is in view, and when one is again', async () => {
 
 it('says what a piece is called that is in no set, and knows it once the player added one', async () => {
   let look = () => {}
-  const panel = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
+  const view = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
   const at = panelLines(300, 1)
   const lines = ['CRIT Rate+10.5%', 'CRIT DMG+21.0%', 'Elemental Mastery+42', 'DEF+5.1%']
   vi.mocked(cutLine).mockImplementation(((data: unknown, _w: number, _h: number, box: { y: number }, look?: string) => {
@@ -85,15 +89,15 @@ it('says what a piece is called that is in no set, and knows it once the player 
   vi.mocked(openReaders).mockImplementation(async () => ({ read: async (t: unknown) => t as string, close: () => {} }) as never)
   vi.mocked(shareWindow).mockImplementation(async (_, onLook) => {
     look = onLook as () => void
-    const grabPart = ({ h }: { h: number }) => ({ picture: h < 0.1 ? { data: { word: 'Remove' }, width: 195, height: 42 } : panel, windowWidth: 2560, windowHeight: 1440 })
+    const grabPart = ({ h }: { h: number }) => ({ picture: h < 0.1 ? { data: { word: 'Remove' }, width: 195, height: 42 } : view, windowWidth: 2560, windowHeight: 1440 })
     return { stop: () => {}, paused: () => false, grabPart } as never
   })
-  vi.mocked(findStars).mockReturnValue({ y: 300, count: 5 } as never)
+  panel.find.mockReturnValue({ y: 300, rarity: 5 })
   const now = vi.spyOn(performance, 'now')
   let time = 0
   now.mockImplementation(() => time)
   let last: SeenPiece['details']
-  const r = new GearReader(genshinGear, () => {}, (p) => (last = p.details))
+  const r = new GearReader(genshinGear, panel, () => {}, (p) => (last = p.details))
   await r.start()
   r.do({ kind: 'keep' })
   const looks = async () => {
@@ -124,7 +128,7 @@ describe('a match that goes off the screen', () => {
   async function run(first: string, last: string) {
     let look = () => {}
     let button = first
-    const panel = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
+    const view = { data: new Uint8ClampedArray(570 * 625 * 4), width: 570, height: 625 }
     // In place of a picture of a line: what's written there.
     vi.mocked(cutLine).mockImplementation(((data: unknown, _w: number, _h: number, box: { y: number }, dark?: boolean) => {
       if (dark) return (data as { word: string }).word
@@ -135,12 +139,12 @@ describe('a match that goes off the screen', () => {
     vi.mocked(openReaders).mockImplementation(async () => ({ read: async (t: unknown) => t as string, close: () => {} }) as never)
     vi.mocked(shareWindow).mockImplementation(async (_, onLook) => {
       look = onLook as () => void
-      const grabPart = ({ h }: { h: number }) => ({ picture: h < 0.1 ? { data: { word: button }, width: 195, height: 42 } : panel, windowWidth: 2560, windowHeight: 1440 })
+      const grabPart = ({ h }: { h: number }) => ({ picture: h < 0.1 ? { data: { word: button }, width: 195, height: 42 } : view, windowWidth: 2560, windowHeight: 1440 })
       return { stop: () => {}, paused: () => false, grabPart } as never
     })
-    vi.mocked(findStars).mockReturnValue({ y: 300, count: 5 } as never)
+    panel.find.mockReturnValue({ y: 300, rarity: 5 })
     const said: string[] = []
-    const r = new GearReader(genshinGear, (s) => s.kind === 'answered' && said.push(s.piece.answer!), (p) => said.push(`${p.left ? 'left ' : ''}${p.own ? 'worn' : 'not worn'}${p.putOn ? ', put on' : ''}`))
+    const r = new GearReader(genshinGear, panel, (s) => s.kind === 'answered' && said.push(s.piece.answer!), (p) => said.push(`${p.left ? 'left ' : ''}${p.own ? 'worn' : 'not worn'}${p.putOn ? ', put on' : ''}`))
     await r.start()
     r.do({ kind: 'find', wanted: [{ slot: genshinGear.slots[0].id, set: 'A', substats }] })
     look()
@@ -150,7 +154,7 @@ describe('a match that goes off the screen', () => {
     button = last
     // Straight from being put on to the next piece, before the button is checked again.
     look()
-    vi.mocked(textReplaced).mockReturnValueOnce(true)
+    panel.replaced.mockReturnValueOnce(true)
     look()
     await settle()
     r.close()

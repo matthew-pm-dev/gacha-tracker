@@ -13,12 +13,15 @@ const PERCENT_MAINS = ['hp%', 'atk%', 'def%', 'em']
 // Roll values: the game's own data, from Genshin Optimizer (libs/gi/stats/Data/Artifacts). Main stats: the wiki's Artifact/Scaling.
 // The sets, characters and pictures are written by scripts/gear/update.ts.
 export const genshinGear: GearConfig = {
+  words: { piece: 'artifact', pieces: 'artifacts', aPiece: 'an artifact', character: 'character', characters: 'characters', aCharacter: 'a character', element: 'element', weapon: 'weapon' },
+  rarityLabel: (stars) => '★'.repeat(stars),
+  levelLabel: (level) => `+${level}`,
   slots: [
-    { id: 'flower', label: 'Flower of Life', mains: ['hp'] },
-    { id: 'plume', label: 'Plume of Death', mains: ['atk'] },
-    { id: 'sands', label: 'Sands of Eon', mains: [...PERCENT_MAINS, 'er'] },
-    { id: 'goblet', label: 'Goblet of Eonothem', mains: [...PERCENT_MAINS, 'pyro', 'hydro', 'electro', 'cryo', 'anemo', 'geo', 'dendro', 'physical'] },
-    { id: 'circlet', label: 'Circlet of Logos', mains: [...PERCENT_MAINS, 'cr', 'cd', 'heal'] },
+    { id: 'flower', label: 'Flower of Life', short: 'Flower', mains: ['hp'] },
+    { id: 'plume', label: 'Plume of Death', short: 'Plume', mains: ['atk'] },
+    { id: 'sands', label: 'Sands of Eon', short: 'Sands', mains: [...PERCENT_MAINS, 'er'] },
+    { id: 'goblet', label: 'Goblet of Eonothem', short: 'Goblet', mains: [...PERCENT_MAINS, 'pyro', 'hydro', 'electro', 'cryo', 'anemo', 'geo', 'dendro', 'physical'] },
+    { id: 'circlet', label: 'Circlet of Logos', short: 'Circlet', mains: [...PERCENT_MAINS, 'cr', 'cd', 'heal'] },
   ],
   substats: [
     { id: 'hp', label: 'HP', percent: false, rolls: { 5: [209.13, 239, 268.88, 298.75], 4: [167.3, 191.2, 215.1, 239] } },

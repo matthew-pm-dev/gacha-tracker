@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { cardTitles, charactersOf, cutAtTop, goneNames, outBy, setsOf, versionsOf, withBuffs } from './parse.ts'
+import { cardTitles, charactersOf, setsOf, withBuffs } from './genshin-parse.ts'
+import { cutAtTop, goneNames, outBy, versionsOf } from './parse.ts'
 
 const page = (title: string, content: string) => ({ title, revisions: [{ slots: { main: { content } } }] })
 

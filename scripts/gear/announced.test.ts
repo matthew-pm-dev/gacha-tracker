@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { introduced, isWho, nextAnnounced } from './announced.ts'
-import { announcedDetails } from './parse.ts'
+import { announcedDetails } from './genshin-parse.ts'
 
 const patch = { version: '9.1', start: '2030-01-01' }
 const post = { name: 'Newcomer', element: 'Hydro', day: '2030-01-05', art: 'https://x.hoyolab.com/a.jpg' }

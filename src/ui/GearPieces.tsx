@@ -5,7 +5,7 @@ import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
 import { Wearers } from './CharacterTiles'
-import { canUse, isKnown, pieceName, setName, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, isKnown, pieceName, setName, slotColumns, type GearGame, type RosterCharacter } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -112,9 +112,9 @@ export interface FloatSlot {
 /** The slots in the overlay. How large and how detailed goes by the size of the window, all in the CSS (`.float-slots`). */
 export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[] }) {
   return (
-    <ul className="float-slots">
+    <ul className="float-slots" style={slotColumns(game.cfg)}>
       {slots.map(({ slot, piece, main: mainId, look, mark, off, substats, wearers }) => {
-        const label = game.cfg.slots.find((s) => s.id === slot)?.label ?? slot
+        const { label, short } = game.cfg.slots.find((s) => s.id === slot) ?? { label: slot, short: slot }
         const main = game.cfg.mains.find((m) => m.id === (mainId ?? (substats ? piece?.main : undefined)))
         return (
           <li key={slot} className={look} aria-current={look === 'open' ? 'step' : undefined}>
@@ -127,7 +127,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
             )}
             <b className={off ? 'brief off' : 'brief'}>
               {mark && (look === 'missed' ? '! ' : look && '✓ ')}
-              {label.split(' ')[0]}
+              {short}
             </b>
             <span className="full">
               <b>{label}</b>
@@ -168,11 +168,11 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
         <small className="main-name">{main.label}</small>
         <b className="main-value">{main.value}</b>
         <span className="stars" aria-label={`${piece.stars} stars`}>
-          {'★'.repeat(piece.stars)}
+          {game.cfg.rarityLabel(piece.stars)}
         </span>
       </div>
       <div className="bottom">
-        <span className="level">+{game.cfg.maxLevel[piece.stars]}</span>
+        <span className="level">{game.cfg.levelLabel(game.cfg.maxLevel[piece.stars])}</span>
         <ul>
           {subs.map((s) => (
             <li key={s.id} className={s.look}>

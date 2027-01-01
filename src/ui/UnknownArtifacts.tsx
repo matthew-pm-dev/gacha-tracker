@@ -5,10 +5,8 @@ import type { GearPiece, Loadout } from '../db/types'
 import type { GearSet } from '../games/gear/types'
 import { ArtifactRow } from './ArtifactRow'
 import { SetIcon } from './GearPieces'
-import { isKnown, setName, type GearGame } from './gearText'
+import { capital, countPieces, isKnown, setName, type GearGame } from './gearText'
 import { usePicking } from './usePicking'
-
-const plural = (n: number) => (n === 1 ? '1 artifact' : `${n} artifacts`)
 
 const SHOWN = 3
 
@@ -59,7 +57,7 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
   }
   return (
     <section className="unknown-artifacts">
-      <h3>Artifacts of an unknown set</h3>
+      <h3>{capital(game.cfg.words.pieces)} of an unknown set</h3>
       <p className="hint">They're left over from sets you deleted, and can't be equipped. Click the ones to put in another set or delete. If a set with the old name gets added to the app, they belong to that one.</p>
       {owner !== null && (
         <p className="only-owner">
@@ -107,7 +105,7 @@ export function UnknownArtifacts({ game, pieces, builds, picked, onPick, onMove,
         <button type="button" className="danger" disabled={!picked.length} onClick={onDelete}>
           Delete
         </button>
-        <small className="muted why">{picked.length ? `${plural(picked.length)} selected` : 'Select some first'}</small>
+        <small className="muted why">{picked.length ? `${countPieces(game.cfg, picked.length)} selected` : 'Select some first'}</small>
       </div>
     </section>
   )
@@ -130,8 +128,8 @@ export function PickSet({ game, sets, likely, onPick, onCancel }: { game: GearGa
         ref={box}
         type="search"
         value={text}
-        placeholder="Search by set or artifact"
-        aria-label="Search by set or artifact"
+        placeholder={`Search by set or ${game.cfg.words.piece}`}
+        aria-label={`Search by set or ${game.cfg.words.piece}`}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           // Enter picks the only one left.
@@ -198,11 +196,11 @@ export function ConfirmMove({ game, count, from, to, gone = [], out, onMove, onC
       </div>
       <p className="hint">
         {gone.length > 0 && `Your own ${gone.map((g) => `“${g}”`).join(' and ')} ${gone.length === 1 ? 'is' : 'are'} deleted afterwards. `}
-        {count > 0 && `The builds with ${count === 1 ? 'the artifact' : `the ${count} artifacts`} stay as they are. `}A restore point is made first.
+        {count > 0 && `The builds with the ${count === 1 ? game.cfg.words.piece : countPieces(game.cfg, count)} stay as they are. `}A restore point is made first.
       </p>
       <div className="recruit-actions">
         <button type="button" className="primary" autoFocus={!out} onClick={onMove}>
-          {out || !count ? 'Merge' : `Move ${plural(count)}`}
+          {out || !count ? 'Merge' : `Move ${countPieces(game.cfg, count)}`}
         </button>
         <button type="button" onClick={onCancel}>
           {out ? 'Not now' : 'Pick another set'}
@@ -230,15 +228,15 @@ export function MergeReleased({ game, released, count, beta, onMerge, onDelete, 
         {beta > 0 && !merging && (
           <>
             <p>
-              The app has this set now, and you have {plural(beta)} of it from the beta. {beta === 1 ? "It doesn't" : "They don't"} carry over to the live game, so you probably want to delete {beta === 1 ? 'it' : 'them'}.
+              The app has this set now, and you have {countPieces(game.cfg, beta)} of it from the beta. {beta === 1 ? "It doesn't" : "They don't"} carry over to the live game, so you probably want to delete {beta === 1 ? 'it' : 'them'}.
             </p>
             <p className="hint">
               Beta builds with nothing left are deleted too.{own.length > 0 && ` Your own ${own.map((s) => `“${s.name}”`).join(' and ')} ${own.length === 1 ? 'goes' : 'go'} either way.`}
-              {count > beta && ` The ${plural(count - beta)} that ${count - beta === 1 ? "isn't" : "aren't"} beta ${count - beta === 1 ? 'goes' : 'go'} into the real set.`} A restore point is made first.
+              {count > beta && ` The ${countPieces(game.cfg, count - beta)} that ${count - beta === 1 ? "isn't" : "aren't"} beta ${count - beta === 1 ? 'goes' : 'go'} into the real set.`} A restore point is made first.
             </p>
             <div className="recruit-actions">
               <button type="button" className="danger" onClick={() => void onDelete()}>
-                Delete {plural(beta)}
+                Delete {countPieces(game.cfg, beta)}
               </button>
               <button type="button" onClick={() => setMerging(true)}>
                 Merge instead…
@@ -251,7 +249,7 @@ export function MergeReleased({ game, released, count, beta, onMerge, onDelete, 
         )}
         {(!beta || merging) && (
           <>
-            <p>The app has this set now. {own.length ? 'Merge yours into it?' : 'Put your artifacts in it?'}</p>
+            <p>The app has this set now. {own.length ? 'Merge yours into it?' : `Put your ${game.cfg.words.pieces} in it?`}</p>
             <ConfirmMove game={game} count={count} from={from} to={to} gone={own.map((s) => s.name)} out onMove={() => void onMerge()} onCancel={onLater} />
           </>
         )}

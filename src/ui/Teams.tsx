@@ -19,7 +19,7 @@ export function Teams({ game, teams, editing, setEditing, roster, find, onOpen }
   const change = (to: (teams: Team[]) => Team[]) => updateGameSetting(game.gameId, 'teams', (all) => to(inColumns(all)))
   return (
     <>
-      {!teams.length && <p>Group the characters you play together. Opening one of them then keeps the others one click away, to equip the whole team in a row.</p>}
+      {!teams.length && <p>Group the {game.cfg.words.characters} you play together. Opening one of them then keeps the others one click away, to equip the whole team in a row.</p>}
       <SortableCards
         className="teams"
         byButtons
@@ -273,11 +273,11 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
             ))}
           </div>
         </div>
-        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder={onlyOwn ? 'Search your characters' : 'Search all characters'}>
+        <CharacterFilters game={game} list={list} filter={filter} onChange={setFilter} placeholder={`Search ${onlyOwn ? 'your' : 'all'} ${game.cfg.words.characters}`}>
           <SortPicker gameId={game.gameId} />
           {roster.length > 0 && (
             <button type="button" role="switch" aria-checked={addedOnly} className="switch" onClick={() => void setGameSetting(game.gameId, 'addedOnly', !addedOnly)}>
-              Show only added characters
+              Show only added {game.cfg.words.characters}
               <span className="track" aria-hidden="true" />
             </button>
           )}
@@ -287,7 +287,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
             const on = members.includes(c.name)
             return <CharacterTile key={c.name} game={game} character={on ? find(c.name, elements[c.name]) : c} note={noteOf(c)} picked={on} disabled={!on && members.length >= size} onClick={() => pick(c)} />
           })}
-          {!shown.length && <p className="hint">{onlyOwn ? 'None of your characters match.' : 'Nobody matches.'}</p>}
+          {!shown.length && <p className="hint">{onlyOwn ? `None of your ${game.cfg.words.characters} match.` : 'Nobody matches.'}</p>}
         </div>
         <div className="recruit-actions">
           <button className="primary" disabled={!members.length}>

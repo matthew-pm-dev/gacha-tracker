@@ -9,7 +9,7 @@ import type { GearState, SeenPiece } from './gearReader'
 import { FloatSlots, PieceBox, PieceCard } from './GearPieces'
 import { GearStatus } from './GearStatus'
 import { AddSetDialog, AddSetOverlay, AddUnknown } from './AddSet'
-import { pieceName, pieceRead, readingProblem, type GearGame, type GearMessage } from './gearText'
+import { pieceName, pieceRead, readingProblem, slotColumns, type GearGame, type GearMessage } from './gearText'
 import type { GearScreen } from './useGearScreen'
 import { useUnknownPiece } from './useUnknownPiece'
 
@@ -33,12 +33,12 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const [chosen, setChosen] = useState<PieceFacts | null>(null)
   const [text, setText] = useState('')
   const compare = useRef<HTMLDivElement>(null)
-  const [message, setMessage] = useState<GearMessage>({ title: `Click the new ${label(slot)}`, text: `In the game, open ${character}'s artifacts, then the screen for switching them.` })
+  const [message, setMessage] = useState<GearMessage>({ title: `Click the new ${label(slot)}`, text: `In the game, open ${character}'s ${game.cfg.words.pieces}, then the screen for switching them.` })
 
   const unknown = useUnknownPiece(game, screen.floating, setMessage)
   const onState = useEffectEvent((s: GearState) => {
     if (s.kind === 'answered') unknown.clear()
-    const problem = readingProblem(s)
+    const problem = readingProblem(game.cfg, s)
     if (!problem) return
     sounds.problem()
     setMessage(problem)
@@ -74,7 +74,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
   const shown = sorted.filter((p) => [p.set, pieceName(game, p), ...usedIn(p.id).flatMap((l) => [ownerOf(l), l.name])].some((t) => t.toLowerCase().includes(wanted)))
   return (
     <>
-      <GearStatus screen={screen} beta={game.beta} message={message} floatButton={<AddUnknown pieces={unknown} place="overlay" />} floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
+      <GearStatus words={game.cfg.words} screen={screen} beta={game.beta} message={message} floatButton={<AddUnknown pieces={unknown} place="overlay" />} floatForm={unknown.adding?.place === 'overlay' && <AddSetOverlay game={game} pieces={unknown} />} slots={<FloatSlots game={game} slots={[{ slot, piece: chosen ?? old, look: chosen ? 'done' : undefined, mark: chosen ? 'new' : old && 'now', substats: true }]} />}>
         <AddUnknown pieces={unknown} place="page" />
       </GearStatus>
       <AddSetDialog game={game} pieces={unknown} />
@@ -109,8 +109,8 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
       {saved.length > 0 && (
         <details className="swap-saved" open={!canShareScreen()}>
           <summary>Pick one you already saved ({saved.length})</summary>
-          {saved.length > 5 && <input type="search" className="swap-search" value={text} placeholder="Search by set, character or build" aria-label="Search by set, character or build" onChange={(e) => setText(e.target.value)} />}
-          <div className="piece-row">
+          {saved.length > 5 && <input type="search" className="swap-search" value={text} placeholder={`Search by set, ${game.cfg.words.character} or build`} aria-label={`Search by set, ${game.cfg.words.character} or build`} onChange={(e) => setText(e.target.value)} />}
+          <div className="piece-row" style={slotColumns(game.cfg)}>
             {shown.map((p) => (
               <PieceBox
                 key={p.id}
@@ -125,7 +125,7 @@ export function SwapPiece({ game, character, slot, old, saved, usedIn, build, sc
               />
             ))}
           </div>
-          {!shown.length && <p className="hint">No artifact matches.</p>}
+          {!shown.length && <p className="hint">No {game.cfg.words.piece} matches.</p>}
         </details>
       )}
       <button type="button" onClick={onCancel}>

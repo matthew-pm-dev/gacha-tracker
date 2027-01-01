@@ -1,7 +1,8 @@
-import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, matchSlot, readSubstat, verdict, type Lines, type Substat } from '../calc/gear'
-import { readName, readSetName } from '../calc/customsets'
-import { cutLine, findStars, FULL_HEIGHT, keepDarkest, PANEL, panelLines, recommendedLines, setLines, setPart, textReplaced, WEAR_BUTTON, WORN_BY } from '../calc/gearscreen'
+import { compareLines, fitsTogether, matchMain, matchOwn, verdict, type Lines, type Substat } from '../calc/gear'
+import { readName } from '../calc/customsets'
+import { cutLine, FULL_HEIGHT, keepDarkest, type Ink } from '../calc/gearscreen'
 import type { Box } from '../calc/recruitscreen'
+import type { GearPanel, PanelLook, Part, PieceAt } from '../games/gear/panels/types'
 import type { GearConfig, GearSet } from '../games/gear/types'
 import { openReaders } from '../lib/ocr'
 import { shareWindow, type SharedWindow } from '../lib/screen'
@@ -83,8 +84,7 @@ export type GearState =
   | { kind: 'answered'; piece: SeenPiece; late: boolean }
 
 interface Current extends SeenPiece {
-  starsY: number
-  scale: number
+  at: PieceAt
   blended: number
   /** The substat line that differed from the wanted piece on its own, and how often. */
   odd: number
@@ -115,12 +115,14 @@ export class GearReader {
   private current: Current | null = null
   private last: Current | null = null // the last one answered
   private cfg: GearConfig
+  private panel: GearPanel
   private custom: GearSet[] = []
   private onState: (s: GearState) => void
   private onDetails: (p: SeenPiece) => void
 
-  constructor(cfg: GearConfig, onState: (s: GearState) => void, onDetails: (p: SeenPiece) => void) {
+  constructor(cfg: GearConfig, panel: GearPanel, onState: (s: GearState) => void, onDetails: (p: SeenPiece) => void) {
     this.cfg = cfg
+    this.panel = panel
     this.onState = onState
     this.onDetails = onDetails
   }
@@ -224,12 +226,12 @@ export class GearReader {
       return
     }
     const began = performance.now()
-    const got = this.shared.grabPart(PANEL)
+    const got = this.shared.grabPart(this.panel.part)
     if (!got) return
     const { picture } = got
     const scale = got.windowHeight / FULL_HEIGHT
-    const stars = findStars(picture.data, picture.width, picture.height, scale)
-    if (!stars) {
+    const found = this.panel.find(picture, scale)
+    if (!found) {
       if (++this.missing === GONE_AFTER) {
         void this.lastLook(this.current)
         this.current = null
@@ -240,25 +242,24 @@ export class GearReader {
     if (this.missing >= GONE_AFTER) this.onState({ kind: 'back' })
     this.missing = 0
     const cur = this.current
-    const { width, height } = picture
-    const moved = !cur || Math.abs(cur.starsY - stars.y) > 4 * scale || cur.picture.width !== width
-    if (moved || textReplaced(cur.picture.data, picture.data, width, height, panelLines(cur.starsY, scale).substats)) {
+    const moved = !cur || Math.abs(cur.at.y - found.y) > 4 * scale || cur.picture.width !== picture.width
+    if (moved || this.panel.replaced(cur.picture, picture, { ...cur.at, scale })) {
       const next: Current = {
-        n: 0, stars: stars.count, level: null, slot: null, lines: Array.from({ length: this.cfg.substatCount }, () => null), since: began, tries: 0,
-        picture, starsY: stars.y, scale, blended: 1, odd: 0, reading: false, detailsAt: 0, detailsTries: 0,
+        n: 0, stars: found.rarity, level: null, slot: null, lines: Array.from({ length: this.cfg.substatCount }, () => null), since: began, tries: 0,
+        picture, at: { ...found, scale }, blended: 1, odd: 0, reading: false, detailsAt: 0, detailsTries: 0,
       }
       void this.lastLook(cur)
       this.current = next
       this.used = began
       void this.read(next)
     } else {
-      // Never fewer stars than there are: something bright can only hide them.
-      cur.stars = Math.max(cur.stars, stars.count)
+      // Never lower than it is: something bright can only hide a part of it.
+      cur.stars = cur.at.rarity = Math.max(cur.stars, found.rarity)
       if (cur.blended++ < BLEND) keepDarkest(cur.picture.data, picture.data)
       if (!cur.answer && !cur.reading) void this.read(cur)
       if (cur.answer === 'read' && !cur.details?.final && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS)
         void this.readDetails(cur)
-      if (cur.answer === 'match' && !cur.own) cur.button = this.shared.grabPart(WEAR_BUTTON)?.picture
+      if (cur.answer === 'match' && !cur.own) cur.button = this.shared.grabPart(this.panel.button)?.picture
       if (cur.answer === 'match' && !cur.own && !cur.reading && began - cur.detailsAt > DETAILS_EVERY_MS) void this.checkWorn(cur)
       // Reading the name takes the readers' time, so while the filter seems right it waits until the player stops at a piece.
       if (cur.answer === 'miss' && !cur.is && !cur.reading && cur.detailsTries < SET_TRIES && began - cur.detailsAt > DETAILS_EVERY_MS && (cur.slot !== this.rightSetIn || began - cur.since > SET_AFTER_MS))
@@ -269,24 +270,18 @@ export class GearReader {
   /** Reads what's still missing of a piece, then answers if that's enough. */
   private async read(p: Current) {
     const run = this.run
-    const { cfg } = this
+    const { panel } = this
     p.reading = true
     p.tries++
     try {
-      const readers = await this.readers!
-      const { data, width, height } = p.picture
-      const at = panelLines(p.starsY, p.scale)
-      const text = (box: (typeof at)['level']) => readers.read(cutLine(data, width, height, box))
+      const look = await this.look(p)
       await Promise.all([
-        ...at.substats.map(async (box, i) => {
-          if (!p.lines[i]) p.lines[i] = readSubstat(cfg, await text(box), p.stars)
+        ...panel.substats(look, p.lines.map((l) => !l)).map(async (line, i) => {
+          const read = await line
+          p.lines[i] ??= read
         }),
-        p.slot === null && text(at.slot).then((t) => (p.slot = matchSlot(cfg, t))),
-        p.level === null &&
-          text(at.level).then((t) => {
-            const m = /^\W*(\d{1,2})$/.exec(t.trim())
-            if (m && Number(m[1]) <= 20) p.level = Number(m[1])
-          }),
+        p.slot === null && panel.slot(look).then((slot) => (p.slot = slot)),
+        p.level === null && panel.level(look).then((level) => (p.level = level)),
       ])
       if (run !== this.run) return
       this.judge(p)
@@ -349,29 +344,30 @@ export class GearReader {
     this.onState({ kind: 'answered', piece: p, late: this.current !== p })
   }
 
-  /** Reads one line outside the panel. */
-  private async readPart(part: typeof WORN_BY, dark = false): Promise<string> {
-    const got = this.shared?.grabPart(part)?.picture
-    return got ? (await this.readers!).read(cutLine(got.data, got.width, got.height, { x: 0, y: 0, w: got.width, h: got.height }, dark ? 'dark' : 'white')) : ''
-  }
-
-  private readOwn = async () => matchOwn(this.cfg, await this.readPart(WEAR_BUTTON, true))
-  private readWearer = async () => /Equipped\W+(.*\w)/.exec(await this.readPart(WORN_BY))?.[1] ?? ''
-
-  private async readName(p: Current) {
-    const [readers, sets] = await Promise.all([this.readers!, this.cfg.sets()])
+  /** What the panel reads a piece with. */
+  private async look(p: Current): Promise<PanelLook> {
+    const readers = await this.readers!
     const { data, width, height } = p.picture
-    const lines = panelLines(p.starsY, p.scale).name.filter((b) => b.y + b.h / 2 > 0)
-    const text = (await Promise.all(lines.map((b) => readers.read(cutLine(data, width, height, b))))).join(' ')
-    return { piece: matchPiece([...sets, ...this.custom], text), text }
+    return {
+      cfg: this.cfg,
+      at: p.at,
+      read: (box, ink) => readers.read(cutLine(data, width, height, box, ink)),
+      readPart: this.readPart,
+    }
   }
 
-  /** The set's name as the panel shows it, for a piece that isn't in the list. */
-  private async readSetLine(p: Current) {
-    const got = this.shared?.grabPart(setPart(p.starsY, p.scale))?.picture
+  private readPart = async (part: Part, ink?: Ink, lines?: Box[]): Promise<string[] | null> => {
+    const got = this.shared?.grabPart(part)?.picture
     if (!got) return null
     const readers = await this.readers!
-    return readSetName(await Promise.all(setLines(p.scale).map((b) => readers.read(cutLine(got.data, got.width, got.height, b, 'green')))))
+    return Promise.all((lines ?? [{ x: 0, y: 0, w: got.width, h: got.height }]).map((b) => readers.read(cutLine(got.data, got.width, got.height, b, ink))))
+  }
+
+  private readOwn = async () => matchOwn(this.cfg, (await this.readPart(this.panel.button, this.panel.buttonInk))?.[0] ?? '')
+
+  private async readName(p: Current) {
+    const [look, sets] = await Promise.all([this.look(p), this.cfg.sets()])
+    return this.panel.name(look, [...sets, ...this.custom])
   }
 
   /** Which set a wrong piece is of, in case the filter isn't set. */
@@ -392,8 +388,7 @@ export class GearReader {
   }
 
   private recommended(p: Current): Record<string, boolean> {
-    const { data, width, height } = p.picture
-    const marks = recommendedLines(data, width, height, p.starsY, p.scale)
+    const marks = this.panel.recommended(p.picture, p.at)
     return Object.fromEntries(p.lines.flatMap((l, i) => (l && marks[i] !== null ? [[l.id, marks[i]]] : [])))
   }
 
@@ -421,7 +416,7 @@ export class GearReader {
     const { run, job } = this
     p.button = undefined
     const { width, height } = button
-    const own = matchOwn(this.cfg, await (await this.readers!).read(cutLine(button.data, width, height, { x: 0, y: 0, w: width, h: height }, 'dark')))
+    const own = matchOwn(this.cfg, await (await this.readers!).read(cutLine(button.data, width, height, { x: 0, y: 0, w: width, h: height }, this.panel.buttonInk)))
     if (run !== this.run || job !== this.job || own === null) return
     p.putOn = own && p.own === false
     p.own = own
@@ -431,27 +426,23 @@ export class GearReader {
 
   /** The rest of the panel, and the substats a second time. Not needed to tell pieces apart, so it comes after the answer. */
   private async readDetails(p: Current) {
-    const { run, cfg } = this
+    const { run, cfg, panel } = this
     p.reading = true
     p.detailsAt = performance.now()
     p.detailsTries++
     try {
-      const readers = await this.readers!
-      const { data, width, height } = p.picture
-      const at = panelLines(p.starsY, p.scale)
-      const text = (box: Box) => readers.read(cutLine(data, width, height, box))
+      const look = await this.look(p)
       const old = p.details
-      const [again, name, label, value, own, wornBy] = await Promise.all([
-        old?.checked ? p.lines : Promise.all(at.substats.map(async (box) => readSubstat(cfg, await text(box), p.stars))),
+      const [again, name, [label, value], own, wornBy] = await Promise.all([
+        old?.checked ? p.lines : Promise.all(panel.substats(look)),
         old?.piece ? { piece: old.piece, text: '' } : this.readName(p),
-        old?.main ? '' : text(at.mainName),
-        old?.main ? '' : text(at.mainValue),
+        old?.main ? ['', ''] : panel.main(look),
         old?.own ?? this.readOwn(),
-        old?.wornBy || this.readWearer(),
+        old?.wornBy || panel.wornBy(look),
       ])
       const { piece } = name
       const unread = piece ? null : readName(name.text)
-      const set = unread && (await this.readSetLine(p))
+      const set = unread && (await panel.setName(look))
       if (run !== this.run || this.current !== p) return
       const unknown = unread ? { name: unread, set, sure: !!set && old?.unknown?.name === unread && old.unknown.set === set } : null
       const main = old?.main ?? (piece && matchMain(cfg, label, value, piece.slot, p.stars))

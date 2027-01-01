@@ -1095,15 +1095,15 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .float-status > small { flex: none; padding-top: 0.8vmin; color: var(--muted); font-size: clamp(0.62rem, min(3.6vh, 1.9vw), 1.1rem); line-height: 1.2; }
 .float-status > small.unseen { color: var(--warn); }
 .float-body { flex: 1; min-height: 0; container: slots / size; }
-.float-slots { --text: clamp(0.62rem, min(2.6cqw, 13cqh), 1.1rem); display: grid; grid-template: minmax(0, 27cqw) / repeat(5, minmax(0, 1fr)); align-content: center; gap: 1cqw; height: 100%; margin: 0; padding: 0; font-size: var(--text); line-height: 1.25; list-style: none; }
+.float-slots { --text: clamp(0.62rem, min(2.6cqw, 13cqh), 1.1rem); display: grid; grid-template: minmax(0, calc(135cqw / var(--gear-slots))) / repeat(var(--gear-slots), minmax(0, 1fr)); align-content: center; gap: 1cqw; height: 100%; margin: 0; padding: 0; font-size: var(--text); line-height: 1.25; list-style: none; }
 .float-slots li { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; overflow: hidden; text-align: center; border: 2px solid var(--border); border-radius: min(8px, 2cqw); }
-.float-slots li:only-child { grid-column: 3; }
+.float-slots li:only-child { grid-column: 1 / -1; justify-self: center; width: calc((100% - (var(--gear-slots) - 1) * 1cqw) / var(--gear-slots)); }
 .float-slots li.open { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .float-slots li.done { border-color: var(--good); }
 .float-slots li.missed { border-color: var(--warn); }
 .float-slots li.done .brief, .float-slots .mark { color: var(--good); }
 .float-slots li:not(.done) .off, .float-slots small.off, .float-slots .missed :is(.brief, .mark) { color: var(--warn); }
-.float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 1.25 * var(--text) - 8px); flex: none; width: var(--size); height: var(--size); object-fit: contain; }
+.float-slots :is(.set-icon, .slot-icon) { --size: min(calc(80cqw / var(--gear-slots)), 100cqh - 1.25 * var(--text) - 8px); flex: none; width: var(--size); height: var(--size); object-fit: contain; }
 .float-slots .slot-icon { padding: 14%; opacity: 0.5; }
 .float-slots .stat-icon { width: 1.2em; height: 1.2em; vertical-align: -0.2em; }
 .float-slots .wearers { --size: clamp(18px, 6cqw, 44px); position: absolute; top: calc(var(--size) * 0.3); left: 3px; }
@@ -1111,7 +1111,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .float-slots :is(.full, .subs) { display: none; }
 @container slots (max-height: 58px) {
   .float-slots .brief { display: none; }
-  .float-slots :is(.set-icon, .slot-icon) { --size: min(16cqw, 100cqh - 6px); }
+  .float-slots :is(.set-icon, .slot-icon) { --size: min(calc(80cqw / var(--gear-slots)), 100cqh - 6px); }
 }
 /* Next to the message, and the form it opens, which scrolls when the window is small. */
 .float-head > button { flex: none; margin: 0; padding: 0.3em 0.8em; font-size: clamp(0.75rem, min(5vh, 2.6vw), 1.4rem); }
@@ -1121,9 +1121,9 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 .float-add .set-styles .set-icon { width: 40px; height: 40px; }
 /* Room for what the page shows: names, main stat and set. */
 @container slots (min-width: 560px) and (min-height: 185px) {
-  .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, 40cqw); }
+  .float-slots { --text: clamp(0.75rem, min(2cqw, 6cqh), 1.5rem); grid-template-rows: minmax(0, calc(200cqw / var(--gear-slots))); }
   .float-slots li { padding: 0 0.3em; }
-  .float-slots :is(.set-icon, .slot-icon) { --size: min(17cqw, 100cqh - 9.5 * var(--text)); }
+  .float-slots :is(.set-icon, .slot-icon) { --size: min(calc(85cqw / var(--gear-slots)), 100cqh - 9.5 * var(--text)); }
   .float-slots :is(.brief, .corner) { display: none; }
   .float-slots .full { display: block; }
   .float-slots .full > * { display: block; }
@@ -1133,7 +1133,7 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 /* And the substats, while saving. The set makes room for them: its icon is there. */
 @container slots (min-width: 560px) and (min-height: 225px) {
   .float-slots li:has(.subs) .full small:not(.mark) { display: none; }
-  .float-slots li:has(.subs) .set-icon { --size: min(14cqw, 100cqh - 12.5 * var(--text)); }
+  .float-slots li:has(.subs) .set-icon { --size: min(calc(70cqw / var(--gear-slots)), 100cqh - 12.5 * var(--text)); }
   .float-slots .subs { display: grid; margin-top: 0.3em; text-align: left; font-variant-numeric: tabular-nums; }
 }
 .gear-status .recruit-actions { margin-top: 0.7rem; }
@@ -1393,7 +1393,8 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .build-head .name-edit button { display: grid; flex: none; place-items: center; width: 1.9rem; padding: 0; }
 .build-head small { display: block; color: var(--muted); }
 .build-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.piece-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
+/* `--gear-slots`: how many the game has (`slotColumns`). */
+.piece-row { display: grid; grid-template-columns: repeat(var(--gear-slots), minmax(0, 1fr)); gap: 0.5rem; }
 .piece-slot { display: flex; flex-direction: column; min-width: 0; }
 .piece-box { position: relative; display: flex; width: 100%; min-width: 0; min-height: 92px; padding: 0; overflow: hidden; text-align: left; color: var(--text); background: var(--surface-2); border-radius: 9px; }
 .piece-box:is(button):hover, .piece-box:is(button):focus-visible { border-color: var(--accent); }
@@ -1445,7 +1446,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .piece-box:hover .swap-mark, .piece-box:focus-visible .swap-mark { opacity: 1; }
 /* Without a mouse it's always there, but out of the way. */
 @media (hover: none) { .swap-mark { opacity: 0.6; width: 18px; height: 18px; } .swap-mark svg { width: 12px; } }
-/* Narrower: smaller pieces first, then their picture above the stats, so all five stay in one row, then two or three in a row. */
+/* Narrower: smaller pieces first, then their picture above the stats, so all slots stay in one row, then two or three in a row. */
 @container page (max-width: 920px) {
   .piece-box .art { flex-basis: 62px; }
   .piece-box .set-icon { width: 54px; height: 54px; }
@@ -1506,7 +1507,7 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 .filter-off > div { display: flex; align-items: center; gap: 0.7rem; }
 .filter-off .set-icon { flex: none; width: 48px; height: 48px; border-radius: 8px; background: linear-gradient(160deg, var(--gear-dark), var(--gear-light)); }
 .filter-off small { flex-basis: 100%; color: var(--muted); }
-.equip-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.equip-steps { display: grid; grid-template-columns: repeat(var(--gear-slots), minmax(0, 1fr)); gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
 .equip-steps li { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.6rem; font-size: 0.9rem; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .equip-steps li.now { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .equip-steps li.missed { border-color: var(--warn); }

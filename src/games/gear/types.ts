@@ -9,9 +9,28 @@ export interface GearStat {
   percent: boolean
 }
 
+/** What the game and its players call things, for the texts on the pages. Lower case, as in the middle of a sentence. */
+export interface GearWords {
+  piece: string
+  pieces: string
+  /** With "a" or "an". */
+  aPiece: string
+  character: string
+  characters: string
+  aCharacter: string
+  /** What characters are filtered by: `elements` and `weapons` in the settings. */
+  element: string
+  weapon: string
+}
+
 export interface GearConfig {
+  words: GearWords
+  /** A rarity as the game shows it. */
+  rarityLabel: (stars: number) => string
+  /** A level as the game shows it. */
+  levelLabel: (level: number) => string
   /** In the order of the game's own tabs, with the main stats each can have. */
-  slots: { id: string; label: string; mains: string[] }[]
+  slots: { id: string; label: string; /** For narrow places. */ short: string; mains: string[] }[]
   /** `rolls`: what one roll can give, by the piece's rarity. */
   substats: (GearStat & { rolls: Record<number, number[]> })[]
   /** The order of a build's totals, most looked at first. Ones that aren't listed come last. */

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { setGameSetting, useGameSettings, useGlobalSetting } from '../db/settings'
+import { gearPanels } from '../games/gear/panels'
 import type { GearConfig } from '../games/gear/types'
 import type { GameId } from '../games/types'
 import { canFloat, FloatingWindow } from '../lib/floating'
@@ -61,6 +62,7 @@ export function useGearScreen(gameId: GameId, cfg: GearConfig) {
   useEffect(() => {
     const r = new GearReader(
       cfg,
+      gearPanels[gameId]!,
       (s) => {
         setState(s)
         if (s.kind === 'idle' || s.kind === 'error') setSharing(r.sharing)
@@ -70,7 +72,7 @@ export function useGearScreen(gameId: GameId, cfg: GearConfig) {
     )
     reader.current = r
     return () => r.close('because you left the Loadouts tab')
-  }, [cfg])
+  }, [gameId, cfg])
   useEffect(() => reader.current?.setCustom(advanced ? customSets : []), [cfg, customSets, advanced])
 
   useEffect(() => {
@@ -116,11 +118,11 @@ export function useGearScreen(gameId: GameId, cfg: GearConfig) {
       if (!blob) return
       const link = document.createElement('a')
       link.href = URL.createObjectURL(blob)
-      link.download = 'artifact.png'
+      link.download = `${cfg.words.piece}.png`
       link.click()
       URL.revokeObjectURL(link.href)
     })
-  }, [])
+  }, [cfg])
   return { state, sharing, share, stop, work, savePicture, floating, useOverlay, setUseOverlay, openOverlay, overlayGone }
 }
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { genshinGear as cfg } from '../games/gear/genshin'
-import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, readSubstat, rollCounts, substatTotals, verdict, type Substat } from './gear'
-import { cutLine, findStars, keepDarkest, panelLines, textReplaced } from './gearscreen'
+import { findStars, panelLines, readSubstat } from '../games/gear/panels/genshin'
+import { compareLines, fitsTogether, matchMain, matchOwn, matchPiece, rollCounts, substatTotals, verdict, type Substat } from './gear'
+import { cutLine, keepDarkest, textReplaced } from './gearscreen'
 
 describe('readSubstat', () => {
   it('reads names and values', () => {

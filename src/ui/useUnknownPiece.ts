@@ -4,7 +4,7 @@ import { fillCustomSet } from '../db/customsets'
 import { useGlobalSetting } from '../db/settings'
 import { sounds } from '../lib/sounds'
 import type { SeenPiece } from './gearReader'
-import { SET_SAVED, unknownMessage, unknownPiece, type GearGame, type GearMessage } from './gearText'
+import { setSaved, unknownMessage, unknownPiece, type GearGame, type GearMessage } from './gearText'
 
 /**
  * For pieces the app doesn't know, while reading them to keep. One of a custom set gets its name added to that by itself,
@@ -44,7 +44,7 @@ export function useUnknownPiece(game: GearGame, floating: HTMLElement | null, sa
       setAdding(null)
       if (!saved) return
       setUnknown(null)
-      say(SET_SAVED)
+      say(setSaved(game.cfg))
     },
   }
 }

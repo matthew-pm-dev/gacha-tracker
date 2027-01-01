@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { rollSplit, substatTotals, totalRolls } from './gear'
-import { recommendedLines } from './gearscreen'
+import { recommendedLines } from '../games/gear/panels/genshin'
 
 it('works out how many rolls each substat got', () => {
   const split = (stars: number, ...list: [string, number][]) => rollSplit(cfg, list.map(([id, value]) => ({ id, value })), stars)

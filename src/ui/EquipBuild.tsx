@@ -9,7 +9,7 @@ import type { GearState, SeenPiece } from './gearReader'
 import { Wearers } from './CharacterTiles'
 import { FloatSlots, SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
-import { readingProblem, type GearGame, type GearMessage, type RosterCharacter } from './gearText'
+import { readingProblem, slotColumns, type GearGame, type GearMessage, type RosterCharacter } from './gearText'
 import { useFit } from './useFit'
 import type { GearScreen } from './useGearScreen'
 
@@ -23,7 +23,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   const [work, setWork] = useState<Search>(NEW_SEARCH)
   // Only told, never asked: the player may well want to take it.
   const [taken, setTaken] = useState(given)
-  const inShort = (slots: string[]) => slots.map((s) => label(s).split(' ')[0]).join(', ')
+  const inShort = (slots: string[]) => slots.map((id) => cfg.slots.find((s) => s.id === id)?.short ?? 'slot').join(', ')
   const byName = (of: (id: string) => string[]) => {
     const names = new Map<string, string[]>()
     for (const slot of order) for (const name of of(pieces[slot].id)) names.set(name, [...(names.get(name) ?? []), slot])
@@ -32,7 +32,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   const takenFrom = byName((id) => (taken.has(id) ? [taken.get(id)!] : []))
   const sharedWith = byName((id) => (mates.get(id) ?? []).filter((name) => taken.get(id) !== name))
   const wearers = (slot: string) => [...new Set([...(taken.has(pieces[slot].id) ? [taken.get(pieces[slot].id)!] : []), ...(mates.get(pieces[slot].id) ?? [])])].map(find)
-  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: 'Click the first artifact in its list, and the next one at every beep.', short: takenFrom.map(([name, slots]) => `Just put on ${name}: ${inShort(slots)}`).join('. ') })
+  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: `Click the first ${cfg.words.piece} in its list, and the next one at every beep.`, short: takenFrom.map(([name, slots]) => `Just put on ${name}: ${inShort(slots)}`).join('. ') })
   const lastBack = useRef(-Infinity)
   /** The main stat, in slots where it can differ. Only information: the page doesn't advise filtering for it. */
   const mainOf = (slot: string) => ((cfg.slots.find((s) => s.id === slot)?.mains.length ?? 0) > 1 ? cfg.mains.find((m) => m.id === pieces[slot].main) : undefined)
@@ -64,7 +64,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   const onState = useEffectEvent((s: GearState) => {
     if (s.kind !== 'answered') return
     const p = s.piece
-    const problem = readingProblem(s)
+    const problem = readingProblem(cfg, s)
     if (problem) {
       sounds.problem()
       setMessage(problem)
@@ -195,12 +195,13 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
               </div>
             ))}
             <small>
-              {plan.sets.length ? 'These come last. Turn' : 'Turn'} the filter off and only click artifacts that look like {plan.off.length > 1 ? 'these' : 'this one'}, or filter for the set.
+              {plan.sets.length ? 'These come last. Turn' : 'Turn'} the filter off and only click {cfg.words.pieces} that look like {plan.off.length > 1 ? 'these' : 'this one'}, or filter for the set.
             </small>
           </div>
         )}
       </div>
       <GearStatus
+        words={cfg.words}
         screen={screen}
         beta={game.beta}
         message={message}
@@ -229,7 +230,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
           </p>
         )}
       </GearStatus>
-      <ul className="equip-steps">
+      <ul className="equip-steps" style={slotColumns(cfg)}>
         {order.map((slot) => {
           const main = mainOf(slot)
           return (

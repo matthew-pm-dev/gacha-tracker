@@ -5,10 +5,10 @@ import { ownerOf } from '../calc/loadouts'
 import { createSnapshot } from '../db/backup'
 import { db } from '../db/db'
 import { deleteCustomSet, mergeCustomSet, movePieces, removePieces, saveCustomSet } from '../db/customsets'
-import type { GearSet } from '../games/gear/types'
+import type { GearConfig, GearSet } from '../games/gear/types'
 import { StylePicker } from './AddSet'
 import { PlaceholderIcon } from './GearPieces'
-import { isKnown, type GearGame } from './gearText'
+import { countPieces, isKnown, type GearGame } from './gearText'
 import { ConfirmMove, PickSet, UnknownArtifacts } from './UnknownArtifacts'
 
 /** Manages the player's own artifact sets, for ones the app doesn't have yet. They're added in AddSet.tsx. `real`: all of the game's. */
@@ -16,6 +16,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
   const { gameId, cfg } = game
   const sets = game.sets.filter((s): s is CustomSet => !!s.style)
   const dialog = useRef<HTMLDialogElement>(null)
+  const { words } = game.cfg
   const [draft, setDraft] = useState<CustomSet | null>(null)
   const saves = useLiveQuery(async () => {
     const [gear, builds] = await Promise.all([db.gear.where({ gameId }).toArray(), db.loadouts.where({ gameId }).toArray()])
@@ -44,7 +45,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
   const likely = moving === 'picked' ? (oldNames.length === 1 ? suggestSet(targets, { name: oldNames[0] }) : undefined) : moving ? suggestSet(targets, moving) : undefined
   const move = async ({ name: to }: GearSet) => {
     if (!moving) return
-    await createSnapshot(`Before moving artifacts to ${to}`)
+    await createSnapshot(`Before moving ${words.pieces} to ${to}`)
     if (moving === 'picked') await movePieces(gameId, picked, to)
     else await mergeCustomSet(gameId, moving, to)
     setPicked([])
@@ -53,8 +54,8 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
   }
   const removePicked = async () => {
     const n = buildsWith(picked).length
-    if (!confirm(`Delete ${picked.length === 1 ? 'this artifact' : `these ${picked.length} artifacts`}? ${n ? `The slots in ${n === 1 ? '1 build' : `${n} builds`} become empty. ` : ''}A restore point is made first.`)) return
-    await createSnapshot('Before deleting artifacts')
+    if (!confirm(`Delete ${picked.length === 1 ? `this ${words.piece}` : `these ${countPieces(cfg, picked.length)}`}? ${n ? `The slots in ${n === 1 ? '1 build' : `${n} builds`} become empty. ` : ''}A restore point is made first.`)) return
+    await createSnapshot(`Before deleting ${words.pieces}`)
     await removePieces(gameId, picked)
     setPicked([])
   }
@@ -75,7 +76,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
         }}
       >
         <div className="form-head">
-          <h2>{deleting ? `Delete “${deleting.name}”?` : moving && target && !movingIds.length ? 'Merge this set?' : moving ? `Move ${movingIds.length === 1 ? '1 artifact' : `${movingIds.length} artifacts`}${target ? '?' : ' to…'}` : !draft ? 'Custom sets' : 'Edit set'}</h2>
+          <h2>{deleting ? `Delete “${deleting.name}”?` : moving && target && !movingIds.length ? 'Merge this set?' : moving ? `Move ${countPieces(cfg, movingIds.length)}${target ? '?' : ' to…'}` : !draft ? 'Custom sets' : 'Edit set'}</h2>
           <button type="button" className="icon" onClick={close} aria-label="Close">
             ✕
           </button>
@@ -83,15 +84,15 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
         {moving && target && <ConfirmMove game={game} count={movingIds.length} from={oldNames.length || moving === 'picked' ? oldNames : [moving.name]} to={target} gone={moving === 'picked' ? undefined : [moving.name]} onMove={() => void move(target)} onCancel={() => setTarget(null)} />}
         {moving && !target && (
           <>
-            {moving !== 'picked' && <p className="hint">All artifacts of “{moving.name}” go to the set you pick, and “{moving.name}” is deleted.</p>}
+            {moving !== 'picked' && <p className="hint">All {words.pieces} of “{moving.name}” go to the set you pick, and “{moving.name}” is deleted.</p>}
             <PickSet game={game} sets={targets} likely={likely} onPick={setTarget} onCancel={() => setMoving(null)} />
           </>
         )}
-        {deleting && saves && <DeleteSet count={idsOf(deleting).length} builds={buildsWith(idsOf(deleting))} onDelete={(withPieces) => void remove(deleting, withPieces)} onCancel={() => setDeleting(null)} />}
+        {deleting && saves && <DeleteSet cfg={cfg} count={idsOf(deleting).length} builds={buildsWith(idsOf(deleting))} onDelete={(withPieces) => void remove(deleting, withPieces)} onCancel={() => setDeleting(null)} />}
         {!draft && !deleting && !moving && (
           <>
-            <p className="hint">For artifact sets the app doesn't have yet. Sets that are in the game get added to the app by themselves, and it then asks whether to merge yours into them. Yours stay in this browser and in your backups.</p>
-            {!sets.length && <p>None yet. When you add a build and click an artifact the app doesn't know, it offers to add its set.</p>}
+            <p className="hint">For {words.piece} sets the app doesn't have yet. Sets that are in the game get added to the app by themselves, and it then asks whether to merge yours into them. Yours stay in this browser and in your backups.</p>
+            {!sets.length && <p>None yet. When you add a build and click {words.aPiece} the app doesn't know, it offers to add its set.</p>}
             <ul className="set-list">
               {sets.map((s) => {
                 const n = idsOf(s).length
@@ -101,7 +102,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
                     <PlaceholderIcon game={game} style={s.style} slot={cfg.slots[0].id} />
                     <span>
                       <b>{s.name}</b> {s.beta && <span className="beta-tag">Beta</span>}
-                      <small className="muted">{`${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · ${n ? `${n} saved ${n === 1 ? 'artifact' : 'artifacts'}` : 'not used yet'}`}</small>
+                      <small className="muted">{`${Object.keys(s.pieces).length} of ${cfg.slots.length} pieces · ${n ? `${n} saved ${n === 1 ? words.piece : words.pieces}` : 'not used yet'}`}</small>
                       {now && <small className="muted">{now.name === s.name ? 'The app has this set now.' : `Looks like “${now.name}”, which is in the app now.`}</small>}
                     </span>
                     <div className="set-buttons">
@@ -120,7 +121,7 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
                         </button>
                       )}
                       {n > 0 && !now && (
-                        <button type="button" title="Moves its artifacts to another set" onClick={() => setMoving(s)}>
+                        <button type="button" title={`Moves its ${words.pieces} to another set`} onClick={() => setMoving(s)}>
                           Move to…
                         </button>
                       )}
@@ -175,16 +176,16 @@ export function CustomSets({ game, real, onClose }: { game: GearGame; real: Gear
 }
 
 /** Asks before deleting a set, and what to do with its artifacts when builds have some. */
-function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; builds: string[]; onDelete: (withPieces: boolean) => void; onCancel: () => void }) {
+function DeleteSet({ cfg, count, builds, onDelete, onCancel }: { cfg: GearConfig; count: number; builds: string[]; onDelete: (withPieces: boolean) => void; onCancel: () => void }) {
   return (
     <>
       {count > 0 && (
         <>
           <p>
-            {count === 1 ? '1 artifact' : `${count} artifacts`} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.slice(0, 5).join(', ')}{builds.length > 5 && ` and ${builds.length - 5} more`}.
+            {countPieces(cfg, count)} of this set {count === 1 ? 'is' : 'are'} in {builds.length === 1 ? 'a build' : `${builds.length} builds`}: {builds.slice(0, 5).join(', ')}{builds.length > 5 && ` and ${builds.length - 5} more`}.
           </p>
           <p className="hint">
-            <b>Keep them:</b> the builds stay as they are. The artifacts become “Unknown set” and can't be equipped until you put them in another set.
+            <b>Keep them:</b> the builds stay as they are. The {cfg.words.pieces} become “Unknown set” and can't be equipped until you put them in another set.
             <br />
             <b>Remove them:</b> their slots in those builds become empty. A restore point is made first.
           </p>
@@ -192,11 +193,11 @@ function DeleteSet({ count, builds, onDelete, onCancel }: { count: number; build
       )}
       <div className="recruit-actions">
         <button type="button" className={count ? 'primary' : 'danger'} onClick={() => onDelete(false)}>
-          {count ? 'Delete set, keep artifacts' : 'Delete'}
+          {count ? `Delete set, keep ${cfg.words.pieces}` : 'Delete'}
         </button>
         {count > 0 && (
           <button type="button" className="danger" onClick={() => onDelete(true)}>
-            Delete set and artifacts
+            Delete set and {cfg.words.pieces}
           </button>
         )}
         <button type="button" onClick={onCancel}>

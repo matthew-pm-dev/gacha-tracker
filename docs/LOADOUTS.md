@@ -127,8 +127,8 @@ Two characters can't wear the same artifact. The rules are in `src/calc/conflict
 - `src/ui/LoadoutsView.tsx`: the tab, the characters and adding one · `CharacterBuilds.tsx`: a character's page · `RemoveCharacter.tsx`
 - `SaveBuild.tsx`, `EquipBuild.tsx`, `SwapPiece.tsx`: the three things that read the game · `GearStatus.tsx`: their big box
 - `GearPieces.tsx`: pieces and their card · `CharacterTiles.tsx`: portraits and filters · `gearText.ts`: what they share
-- `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it
-- `src/calc/gearscreen.ts`: finds the lines on the panel · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
+- `useGearScreen.ts`: the shared window and the small one on top · `gearReader.ts`: the loop that reads it, the same for every game
+- `src/games/gear/panels/`: what one game's panel looks like and how its lines are written (`genshin.ts`), what the reader asks it (`types.ts`), and tests every panel has to pass · `src/calc/gearscreen.ts`: cutting out text, removing what drifts by · `src/calc/gear.ts`: turns text into stats, checks and compares · `src/calc/equipping.ts`: what was found and put on
 - `CustomSets.tsx`, `AddSet.tsx`, `UnknownArtifacts.tsx`, `useUnknownPiece.ts`, `src/calc/customsets.ts`, `src/db/customsets.ts`: sets the player adds
 - `AdaptiveCharacter.tsx`: choosing the Traveler's element and look
 - `src/calc/conflicts.ts`: shared and just equipped artifacts, builds attached to teams
@@ -148,7 +148,7 @@ Two characters can't wear the same artifact. The rules are in `src/calc/conflict
 
 - **Who:** characters with an announcement on HoYoLAB ("drip marketing") since the current patch came out. The wiki's "Upcoming Characters" isn't used: it has Dainsleif, announced in 2020.
 - **Weapon and rarity** aren't in the announcement. They come from the wiki once it has them, usually around the livestream; until then the app says it doesn't know the rarity, and the weapon filter leaves them out.
-- **Portrait:** cut out of the announcement's picture (`FACE` in `update.ts`), in `src/assets/gear/genshin/upcoming/`. The crop is the same for everyone; if it misses the face, replace the file by hand and it's kept.
+- **Portrait:** cut out of the announcement's picture (`FACE` in `scripts/gear/genshin.ts`), in `src/assets/gear/genshin/upcoming/`. The crop is the same for everyone; if it misses the face, replace the file by hand and it's kept.
 - **Released:** when the wiki lists them as playable *and* their release date has come (`outBy`), since its editors set that by hand. Then the wiki's portrait is used.
 - **Names:** some are announced with a full name and released with a part of it (Kyryll Chudomirovich Flins, Columbina Hyposelenia). `isWho` and `characterFor` take them for the same.
 - **Something wrong:** the list stays as it was, and it goes in the GitHub issue "New characters need a look": the posts can't be read, nobody was announced 14 days into a patch, or someone isn't playable

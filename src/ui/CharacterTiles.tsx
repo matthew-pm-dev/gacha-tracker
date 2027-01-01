@@ -3,7 +3,7 @@ import { filterCharacters, type CharacterFilter, type RosterSort } from '../calc
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { gearArt } from '../games/gear/art'
 import type { GameId } from '../games/types'
-import { elementStyle, type GearGame, type RosterCharacter } from './gearText'
+import { capital, elementStyle, type GearGame, type RosterCharacter } from './gearText'
 
 export function Portrait({ game, character: c }: { game: GearGame; character: RosterCharacter }) {
   const src = gearArt(game.gameId, 'characters', c.look ?? c.name)
@@ -73,7 +73,7 @@ export function CharacterFilters({ game, list, filter, onChange, placeholder, we
   children?: ReactNode
 }) {
   const buttons = (kind: 'elements' | 'weapons', options: string[]) => (
-    <div className="character-filter" role="group" aria-label={kind === 'elements' ? 'Element' : 'Weapon'}>
+    <div className="character-filter" role="group" aria-label={capital(game.cfg.words[kind === 'elements' ? 'element' : 'weapon'])}>
       {options.map((o) => {
         const picked = filter[kind] ?? []
         const on = picked.includes(o)

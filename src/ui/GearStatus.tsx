@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import type { GearWords } from '../games/gear/types'
 import { canFloat } from '../lib/floating'
 import { canShareScreen } from '../lib/screen'
 import type { GearMessage } from './gearText'
@@ -54,7 +55,7 @@ export function OverlaySwitch({ screen }: { screen: GearScreen }) {
 }
 
 /** The big box to glance at while playing, also in the browser tab's title. `beta`: says that beta mode is on. `children`: more about the message, only shown with it. `slots`, `note` and `floatButton`: for the overlay, the slots, what's wrong with the piece that's open, and a button about the message. `floatForm`: takes the place of all that. */
-export function GearStatus({ screen, message, beta, slots, note, floatButton, floatForm, children }: { screen: GearScreen; message: GearMessage; beta?: boolean; slots: ReactNode; note?: ReactNode; floatButton?: ReactNode; floatForm?: ReactNode; children?: ReactNode }) {
+export function GearStatus({ screen, words, message, beta, slots, note, floatButton, floatForm, children }: { screen: GearScreen; words: GearWords; message: GearMessage; beta?: boolean; slots: ReactNode; note?: ReactNode; floatButton?: ReactNode; floatForm?: ReactNode; children?: ReactNode }) {
   const status = describe(screen, message)
   useEffect(() => {
     const before = document.title
@@ -83,7 +84,7 @@ export function GearStatus({ screen, message, beta, slots, note, floatButton, fl
             <div className="float-body">{slots}</div>
             <small className={screen.state.kind === 'nothing' ? 'unseen' : undefined}>
               {beta && <span className="beta-tag">Beta</span>}{' '}
-              {screen.state.kind === 'nothing' ? "Can't see an artifact's stats. If one is open, move this window off them." : "Don't cover the artifact's stats or the Equip button, or the app can't read them."}
+              {screen.state.kind === 'nothing' ? `Can't see ${words.aPiece}'s stats. If one is open, move this window off them.` : `Don't cover the ${words.piece}'s stats or the Equip button, or the app can't read them.`}
             </small>
           </div>
           ),

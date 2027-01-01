@@ -15,7 +15,7 @@ import { Portrait, ProfileArt } from './CharacterTiles'
 import { EquipBuild } from './EquipBuild'
 import { EmptySlot, GoodSubstats, PieceBox } from './GearPieces'
 import { staysLive } from './betaText'
-import { canUse, elementStyle, isKnown, pieceName, setName, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, capital, elementStyle, isKnown, pieceName, setName, slotColumns, type GearGame, type RosterCharacter } from './gearText'
 import { setNotice } from './notices'
 import { OverlaySwitch, ShareButton } from './GearStatus'
 import { refuse } from './refuse'
@@ -94,7 +94,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   /** Changes one artifact's tag, or says why not. */
   const tag = async (piece: GearPiece) => {
     const live = await tagPieces([piece.id], !piece.beta)
-    if (live.length) setNotice(staysLive(pieceName(game, piece), live))
+    if (live.length) setNotice(staysLive(cfg, pieceName(game, piece), live))
   }
   const store = async (build: { id?: string; name: string }, pieces: PieceFacts[]) => {
     const old = builds.find((b) => b.id === build.id)
@@ -156,7 +156,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         />
       )}
       {!open && adaptive && !element && (
-        <p>{character.name} has builds for each element. Pick one to see its builds or add one.</p>
+        <p>{character.name} has builds for each {cfg.words.element}. Pick one to see its builds or add one.</p>
       )}
 
       {open?.kind === 'save' && <SaveBuild game={game} character={character.name} names={names} screen={screen} onSave={(name, pieces) => store({ name }, pieces)} onCancel={close} />}
@@ -201,7 +201,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
       {!open && shared.length > 0 && (
         <div className="gear-status warn">
           <p>
-            {shared.length === 1 ? 'The artifact you replaced is' : `${shared.length} artifacts you replaced are`} also in {[...new Set(shared.flatMap((c) => c.in.map((l) => `${ownerOf(l)}: ${l.name}`)))].join(', ')}. Use the new {shared.length === 1 ? 'one' : 'ones'} there too?
+            {shared.length === 1 ? `The ${cfg.words.piece} you replaced is` : `${shared.length} ${cfg.words.pieces} you replaced are`} also in {[...new Set(shared.flatMap((c) => c.in.map((l) => `${ownerOf(l)}: ${l.name}`)))].join(', ')}. Use the new {shared.length === 1 ? 'one' : 'ones'} there too?
           </p>
           <div className="recruit-actions">
             <button
@@ -264,7 +264,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                       </button>
                     )}
                     {canShareScreen() && !off && (
-                      <button type="button" title="Change several artifacts by clicking them in the game" onClick={() => start({ kind: 'edit', id: b.id }, true)}>
+                      <button type="button" title={`Change several ${cfg.words.pieces} by clicking them in the game`} onClick={() => start({ kind: 'edit', id: b.id }, true)}>
                         Edit
                       </button>
                     )}
@@ -272,7 +272,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                       Duplicate
                     </button>
                     {(game.beta || b.beta) && (
-                      <button type="button" title={b.beta ? 'The build and its artifacts become live ones' : "Tags the build, and its artifacts that aren't in a live build"} onClick={() => void tagBuild(b, !b.beta)}>
+                      <button type="button" title={b.beta ? `The build and its ${cfg.words.pieces} become live ones` : `Tags the build, and its ${cfg.words.pieces} that aren't in a live build`} onClick={() => void tagBuild(b, !b.beta)}>
                         {b.beta ? 'Make live' : 'Tag as beta'}
                       </button>
                     )}
@@ -281,7 +281,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                     </button>
                   </div>
                 </div>
-                <div className="piece-row">
+                <div className="piece-row" style={slotColumns(cfg)}>
                   {cfg.slots.map(({ id: slot, label }) => {
                     const piece = pieces[slot]
                     const click = (el: HTMLElement) => (off ? refuse(el, 'Turn on beta mode to change beta builds.') : start({ kind: 'swap', id: b.id, slot }, false))
@@ -295,8 +295,8 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
                   })}
                 </div>
                 <GoodSubstats game={game} pieces={ready} />
-                {off ? <p className="hint">From the beta. Turn on beta mode to use it.</p> : have.some((p) => isKnown(game, p.set) && !canUse(game, p)) && <p className="hint">Artifacts from the beta can't be equipped while beta mode is off.</p>}
-                {have.some((p) => !isKnown(game, p.set)) && <p className="hint">Artifacts of an unknown set can't be equipped. Click one to replace it, or put them in a set under “Custom sets” on the first page.</p>}
+                {off ? <p className="hint">From the beta. Turn on beta mode to use it.</p> : have.some((p) => isKnown(game, p.set) && !canUse(game, p)) && <p className="hint">{capital(cfg.words.pieces)} from the beta can't be equipped while beta mode is off.</p>}
+                {have.some((p) => !isKnown(game, p.set)) && <p className="hint">{capital(cfg.words.pieces)} of an unknown set can't be equipped. Click one to replace it, or put them in a set under “Custom sets” on the first page.</p>}
               </article>
             )
             return { id: b.id, name: b.name || 'build', card }
@@ -305,7 +305,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
       )}
       {!open && !own.length && (!adaptive || element) && (
         <>
-          <p>No {element && `${element} `}builds yet. “Add build” reads what {character.name} is wearing off your screen: you share the game's window and click through the artifact slots. The picture never leaves your device. The game has to be in English.</p>
+          <p>No {element && `${element} `}builds yet. “Add build” reads what {character.name} is wearing off your screen: you share the game's window and click through the {cfg.words.piece} slots. The picture never leaves your device. The game has to be in English.</p>
           {!canShareScreen() && <p className="hint">This browser can't share a window, so builds have to be made on a computer.</p>}
         </>
       )}
