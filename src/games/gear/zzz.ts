@@ -92,4 +92,6 @@ export const zzzGear: GearConfig = {
   looks: { Pyrois: { names: ['Belle', 'Wise'] } },
   ownNames: [],
   buffs: {},
+  // Yanagi goes by both names, and the game itself says "Astra Yao" and "Pan Yinhu".
+  fullNames: ['Tsukishiro Yanagi', 'Astra Yao', 'Pan Yinhu'],
 }

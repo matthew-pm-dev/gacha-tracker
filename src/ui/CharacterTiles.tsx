@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { filterCharacters, type CharacterFilter, type RosterSort } from '../calc/loadouts'
+import { filterCharacters, shownName, type CharacterFilter, type RosterSort } from '../calc/loadouts'
 import { setGameSetting, useGameSettings } from '../db/settings'
 import { gearArt } from '../games/gear/art'
 import type { GameId } from '../games/types'
@@ -53,7 +53,7 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
         </span>
         {c.upcoming && <span className="upcoming-tag">Upcoming</span>}
       </span>
-      <b>{c.name}</b>
+      <b>{shownName(c, game.cfg)}</b>
       <small>{note}</small>
     </button>
   )

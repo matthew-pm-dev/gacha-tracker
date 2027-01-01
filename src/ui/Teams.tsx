@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
+import { filterCharacters, offered, shownName, sortRoster, type CharacterFilter } from '../calc/loadouts'
 import { arrangeOnTop, arrangeTeams, columnsOf, inColumns, restoreTeam, toggleMember, type Team } from '../calc/teams'
 import { saveTeam, tagTeam } from '../db/beta'
 import { setGameSetting, updateGameSetting, useGameSettings } from '../db/settings'
@@ -130,7 +130,7 @@ export function TeamLinks({ game, teams, current, find, onOpen }: { game: GearGa
     <nav className="team-links" aria-label="Teams">
       <span className="muted small">Teams</span>
       {shown.map((t) => (
-        <button key={t.id} type="button" className={t.beta ? 'beta' : undefined} title={`${t.name}${t.beta ? ' (beta)' : ''}: ${t.members.join(', ')}`} onClick={() => onOpen(t.id)}>
+        <button key={t.id} type="button" className={t.beta ? 'beta' : undefined} title={`${t.name}${t.beta ? ' (beta)' : ''}: ${t.members.map((m) => shownName(find(m), game.cfg)).join(', ')}`} onClick={() => onOpen(t.id)}>
           <span className="name">{t.name}</span>
           {t.members.filter((m) => m !== current).map((m) => {
             const c = find(m, t.elements?.[m])
@@ -158,7 +158,7 @@ export function Members({ game, members, current, onOpen }: { game: GearGame; me
       {members.map((c) => (
         <button key={c.name} type="button" style={elementStyle(c)} aria-current={c.name === current ? 'true' : undefined} aria-disabled={!onOpen || undefined} onClick={() => onOpen?.(c.name)}>
           <Portrait game={game} character={c} />
-          <span>{c.name}</span>
+          <span>{shownName(c, game.cfg)}</span>
         </button>
       ))}
     </div>
@@ -262,7 +262,7 @@ function EditTeam({ game, team, isNew, roster, find, onSave, onDelete, onClose }
                 id: c.name,
                 name: c.name,
                 card: (
-                  <button type="button" style={elementStyle(c)} aria-label={`Remove ${c.name}`} aria-description="Arrow keys move" title={`${c.name}: click to remove, drag to move`} onClick={() => setMembers(members.filter((m) => m !== c.name))}>
+                  <button type="button" style={elementStyle(c)} aria-label={`Remove ${shownName(c, game.cfg)}`} aria-description="Arrow keys move" title={`${shownName(c, game.cfg)}: click to remove, drag to move`} onClick={() => setMembers(members.filter((m) => m !== c.name))}>
                     <Portrait game={game} character={c} />
                   </button>
                 ),

@@ -155,7 +155,7 @@ Nothing at the moment. The screenshots and the recording (`rec.mp4`, 20 s: every
    - **No filter when it isn't needed:** if all sets with two or more discs are among the two the game lists first, the page only says "Look for these sets", and single discs of those sets are looked for along with them. If even one isn't, it advises filtering for all of them as in Genshin (`filterPlan`, `listedFirst`).
    - Six discs in a row: stats below the picture at every width, two in a row on phones.
    - **Specialties are roles** (`roles` in the settings): their icon is on every portrait, left of the attribute's, and every list of agents can be filtered by attribute, specialty or both. The specialties are right below the attributes, in the same columns, with the sorting on the right; when it gets narrow, both bars stay together and go below the search and the sorting. Genshin only has weapons, and a filter for those under "Add character".
-   - Agents have their full names, as in the Pull tracker; searching also finds the short one ("Rina"). Left as it is until the final look.
+   - Agents have their short names ("Rina") on tiles and in teams, and are sorted by them (`shownName`); their own page has the full one, like the Pull tracker. Searching finds both. The short ones are `brief_name` on the wiki, the same as in the game's data except Astra Yao and Pan Yinhu, who have the full one there. Those two and Yanagi keep it here too (`fullNames` in `zzz.ts`, agreed with the user).
    - **Orphie & Magus go without "Magnusson", for good** (decided 2027-01-01): it made the name hard to read. `SHOWN_AS` in `zzz-parse.ts`, with the whole name as `full`; `displayNames` in `src/games/zzz.ts` for the Pull tracker.
    - A disc's substats show upgrades as the game does ("+2", `upgradesShown`), without the first roll. The line under a build still counts all rolls, as the game and the community do.
    - An A disc gets its own message. It can have only two substats, a B disc maybe only one, so the panel is found with fewer bars when the letter isn't gold. While the game asks "Switch?", the overlay says to answer that first.
@@ -168,12 +168,10 @@ HSR comes after that. It should only need a panel, settings and wiki rules. If i
 
 ## For the UI session
 
-The final look will differ a lot from today's, so agree on it with examples before building. Done (2027-01-01): the disc in the sidebar, and the top of an agent's page with its button colors ([CHARACTER-ART.md](CHARACTER-ART.md)). The rest, with where it is now:
+The final look will differ a lot from today's, so agree on it with examples before building. Done (2027-01-01): the disc in the sidebar, the top of an agent's page with its button colors, closer portraits ([CHARACTER-ART.md](CHARACTER-ART.md)), the game's own attribute colors, short names, and the hole in the discs. The rest, with where it is now:
 
 | What | Now | Where |
 |---|---|---|
-| **Attribute colors** | First picks, not compared with the game | `--el-physical`, `--el-fire` and so on in `index.css` |
-| **Agents' names** | In full, sometimes on two lines | Nearly all could be shortened to fit one line (`short`). Not Yanagi, who goes by both names. Left for the final look |
 | **Announced agents** | Not shown before they're out | Genshin's rules are in `announced.ts`; ZZZ's announcements weren't looked at |
 | **Improved agents** (Awakened Potential) | Not in "Newest & buffed" | `buffed`, or `buffs` in `zzz.ts` by hand |
 

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, elementOf, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, elementOf, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, shownName, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
@@ -177,6 +177,12 @@ describe('characters', () => {
     expect((await db.loadouts.toArray()).map((l) => l.character)).toEqual(['Amber'])
     expect((await db.gear.toArray()).map((g) => g.slot)).toEqual(['flower'])
   })
+  it('are shown and sorted by their short name, except who keeps the whole one', () => {
+    const roster = [{ name: 'Alexandra Long', short: 'Rina' }, { name: 'Mona' }, { name: 'Zoe Whole', short: 'Abe' }]
+    const settings = { elements: [], buffs: {}, fullNames: ['Zoe Whole'] }
+    expect(sortRoster(roster, 'name', settings).map((c) => shownName(c, settings))).toEqual(['Mona', 'Rina', 'Zoe Whole'])
+  })
+
   it('come favorites first, then the newest or last improved', () => {
     const roster = [
       { name: 'Old', released: '2020-01-01' },

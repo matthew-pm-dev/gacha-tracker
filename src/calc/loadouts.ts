@@ -117,17 +117,20 @@ export function filterCharacters<T extends Pick<GearCharacter, 'name'> & Partial
 /** Everyone the player can choose from: characters who aren't out only when they want to see them. */
 export const offered = <T extends { upcoming?: boolean }>(all: T[], showUpcoming: boolean) => (showUpcoming ? all : all.filter((c) => !c.upcoming))
 
+/** What someone is called where there's little room, and what they're sorted by: "Rina" for Alexandrina Sebastiane. Their own page has the whole name. */
+export const shownName = (c: Pick<GearCharacter, 'name' | 'short'>, { fullNames }: Pick<GearConfig, 'fullNames'>) => (c.short && !fullNames?.includes(c.name) ? c.short : c.name)
+
 export type RosterSort = 'new' | 'name' | 'element' | 'recent'
 
 /** Favorites first. `new`: by when they came out or were last improved, since those are the ones played most.
  * A buff counts from the first day of its patch, so on the same day the new character goes first. Who isn't out yet is newer than everyone. Who can change their element is as new as the one shown. `last`: when their builds changed. */
-export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string; adaptive?: Adaptive }>(list: T[], by: RosterSort, { elements, buffs }: Pick<GearConfig, 'elements' | 'buffs'>): T[] {
+export function sortRoster<T extends Pick<GearCharacter, 'name'> & Partial<GearCharacter> & { pinned?: boolean; last?: string; adaptive?: Adaptive }>(list: T[], by: RosterSort, { elements, buffs, fullNames }: Pick<GearConfig, 'elements' | 'buffs' | 'fullNames'>): T[] {
   const released = (c: T) => c.adaptive?.released[c.element ?? ''] ?? c.released
   const since = (c: T) => c.upcoming ? '9999' : [released(c), c.buffed, buffs[c.name]].reduce<string>((a, b) => (b && b > a ? b : a), '')
   const isNew = (c: T) => Number(!!released(c) && released(c) === since(c))
   const element = (c: T) => (c.element ? elements.indexOf(c.element) : elements.length)
   const order = (a: T, b: T) => (by === 'new' ? since(b).localeCompare(since(a)) || isNew(b) - isNew(a) : by === 'element' ? element(a) - element(b) : by === 'recent' ? (b.last ?? '').localeCompare(a.last ?? '') : 0)
-  return [...list].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || order(a, b) || a.name.localeCompare(b.name))
+  return [...list].sort((a, b) => Number(b.pinned ?? false) - Number(a.pinned ?? false) || order(a, b) || shownName(a, { fullNames }).localeCompare(shownName(b, { fullNames })))
 }
 
 export interface SharedChange {

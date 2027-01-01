@@ -85,6 +85,8 @@ export interface GearConfig {
   teamSize: number
   /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */
   buffs: Record<string, string>
+  /** Who keeps their whole name on tiles and in teams, where others have their `short` one. */
+  fullNames?: string[]
 }
 
 export interface Adaptive {
