@@ -153,7 +153,7 @@ function GameLinks({ go }: { go: (direction: Direction) => void }) {
               .filter((t) => t.quick)
               .map((t) => (
                 <NavLink key={t.id} to={gamePath(g, t.id)} end={t.id === 'summary'} title={t.label} aria-label={`${g.name}: ${t.label}`}>
-                  <TabIcon tab={t.id} gear={g.gear} />
+                  <TabIcon tab={t.id} gear={g.gear ?? g.gearSoon} />
                 </NavLink>
               ))}
           </div>

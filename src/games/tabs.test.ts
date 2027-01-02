@@ -15,6 +15,14 @@ describe('gameTabs', () => {
   })
 })
 
+describe('the Loadouts tab', () => {
+  it('is also there while loadouts are still being built', () => {
+    const soon = { ...bare, gearSoon: { icon: 'gem' as const, title: 'Soon' } }
+    expect(gameTabs(soon).map((t) => t.id)).toEqual(['summary', 'history', 'loadouts', 'prices'])
+    expect(gamePath(soon, 'loadouts')).toBe('/game/genshin/loadouts')
+  })
+})
+
 describe('the Utilities tab', () => {
   it('is there only for games with utilities', () => {
     expect(gameTabs(getGame('arknights')!).map((t) => t.id)).toEqual(['summary', 'pulls', 'pull-history', 'history', 'events', 'utilities', 'prices'])

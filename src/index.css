@@ -1653,3 +1653,16 @@ main:has(.equip-page) { padding-bottom: 0.5rem; }
 .swap-saved { margin-bottom: 1rem; }
 .swap-saved summary { width: fit-content; margin-bottom: 0.7rem; cursor: pointer; color: var(--accent); }
 .swap-search { width: min(22rem, 100%); margin-bottom: 0.7rem; }
+
+/* A Loadouts tab that isn't built yet: a box in the middle of the page, between two strips of caution tape. */
+main:has(.loadouts-soon) { max-width: none; } /* centered in the whole page, not only in the usual column */
+.loadouts-soon { display: grid; place-items: center; min-height: calc(100dvh - 16rem - var(--bottom-bar) - var(--sharing-bar)); }
+.loadouts-soon-box { position: relative; overflow: hidden; box-sizing: border-box; width: 100%; max-width: 920px; padding: 5.5rem 1.5rem; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.loadouts-soon-box::before, .loadouts-soon-box::after { content: ''; position: absolute; left: -2rem; right: -2rem; height: 2.25rem; background: repeating-linear-gradient(-45deg, var(--warn) 0 1.25rem, var(--bg) 1.25rem 2.5rem); }
+.loadouts-soon-box::before { top: 1.25rem; rotate: -1.5deg; }
+.loadouts-soon-box::after { bottom: 1.25rem; rotate: 1.5deg; }
+/* 250px is as large as Himeko's sticker stays sharp: it's the smallest of the three files. */
+.loadouts-soon-crew { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); justify-content: center; align-items: end; gap: clamp(0.5rem, 3cqi, 2rem); }
+.loadouts-soon-crew img { display: block; width: 100%; height: auto; }
+.loadouts-soon-box h2 { margin: 1.75rem 0 0.4rem; font-size: clamp(1.25rem, 4cqi, 1.9rem); text-wrap: balance; }
+.loadouts-soon-box p { margin: 0; text-wrap: balance; }

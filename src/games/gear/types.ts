@@ -27,7 +27,7 @@ export interface GearWords {
 
 export interface GearConfig {
   /** The Loadouts tab's icon in the sidebar. */
-  icon: 'flower' | 'disc'
+  icon: 'flower' | 'disc' | 'gem'
   words: GearWords
   /** A rarity as the game shows it. */
   rarityLabel: (stars: number) => string

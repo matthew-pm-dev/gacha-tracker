@@ -308,6 +308,8 @@ export interface GameConfig {
   utilities?: UtilitiesConfig
   /** Saving and finding gear, on the Loadouts tab. */
   gear?: GearConfig
+  /** Loadouts are planned but not built: the tab is there, with an "under construction" page. */
+  gearSoon?: { icon: GearConfig['icon']; title: string }
   /** Starting sales tax rate (0.05 = 5%) until the user changes it on the Prices page. */
   defaultSalesTaxRate?: number
 }

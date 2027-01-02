@@ -9,6 +9,7 @@ export const hsr: GameConfig = {
   shortName: 'HSR',
   available: true,
   events: hsrEvents,
+  gearSoon: { icon: 'gem', title: 'Relic loadouts: under construction' },
   primaryCurrency: 'jade',
   currencies: [
     { id: 'jade', name: 'Stellar Jade', value: 1 },

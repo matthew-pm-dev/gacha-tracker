@@ -9,6 +9,7 @@ import { formatMoney } from '../lib/money'
 import { BankView } from './BankView'
 import { EventsView } from './EventsView'
 import { HistoryView } from './HistoryView'
+import { LoadoutsSoon } from './LoadoutsSoon'
 import { usePurchases, useItems } from './hooks'
 import { PricesView } from './PricesView'
 import { PullHistoryView } from './PullHistoryView'
@@ -152,6 +153,7 @@ function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item
           <LoadoutsView key={game.id} gameId={game.id} cfg={game.gear} path={gamePath(game, 'loadouts')} character={item} />
         </Suspense>
       )}
+      {tab === 'loadouts' && !game.gear && game.gearSoon && <LoadoutsSoon title={game.gearSoon.title} />}
       {tab === 'utilities' && game.utilities && <UtilitiesView gameId={game.id} cfg={game.utilities} />}
       {tab === 'prices' && <PricesView game={game} items={items} />}
 

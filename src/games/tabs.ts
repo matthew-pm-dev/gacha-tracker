@@ -11,7 +11,7 @@ export interface GameTab {
 }
 
 /** The tabs a game has, in the order they are shown. */
-export function gameTabs(game: Pick<GameConfig, 'available' | 'bank' | 'pulls' | 'events' | 'gear' | 'utilities'>): GameTab[] {
+export function gameTabs(game: Pick<GameConfig, 'available' | 'bank' | 'pulls' | 'events' | 'gear' | 'gearSoon' | 'utilities'>): GameTab[] {
   if (!game.available) return []
   const tabs: (GameTab | false)[] = [
     { id: 'summary', label: 'Summary', quick: true },
@@ -19,7 +19,7 @@ export function gameTabs(game: Pick<GameConfig, 'available' | 'bank' | 'pulls' |
     !!game.pulls && { id: 'pull-history', label: 'Pull tracker', quick: true },
     { id: 'history', label: 'Purchases' },
     !!game.events && { id: 'events', label: 'Events', quick: true },
-    !!game.gear && { id: 'loadouts', label: 'Loadouts', quick: true },
+    !!(game.gear ?? game.gearSoon) && { id: 'loadouts', label: 'Loadouts', quick: true },
     !!game.utilities && { id: 'utilities', label: 'Utilities', quick: true },
     { id: 'prices', label: 'Prices & settings' },
   ]
@@ -27,7 +27,7 @@ export function gameTabs(game: Pick<GameConfig, 'available' | 'bank' | 'pulls' |
 }
 
 /** A game's address on the given tab, or on Summary if it doesn't have that tab. */
-export function gamePath(game: Pick<GameConfig, 'id' | 'available' | 'bank' | 'pulls' | 'events' | 'gear' | 'utilities'>, tab?: string): string {
+export function gamePath(game: Pick<GameConfig, 'id' | 'available' | 'bank' | 'pulls' | 'events' | 'gear' | 'gearSoon' | 'utilities'>, tab?: string): string {
   const base = `/game/${game.id}`
   return tab && tab !== 'summary' && gameTabs(game).some((t) => t.id === tab) ? `${base}/${tab}` : base
 }
