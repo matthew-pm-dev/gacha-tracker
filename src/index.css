@@ -1213,6 +1213,15 @@ body.floating { min-width: 0; margin: 0; overflow: hidden; }
 /* The star Genshin has on its own favorite button and for rarities: gray until it's on. */
 .pin-tile .pin svg { width: 17px; height: 17px; fill: currentColor; }
 .pin-tile .pin[aria-pressed='true'] { color: var(--gear-stars); }
+/* Mouse over: the star swells and lights up, but stays pale: yellow means it's a favorite. The click itself is the game's: it shrinks and pops back
+   (`pop` in CharacterTiles.tsx). The game has nothing for mouse over, so this is the same movement the other way. */
+.pin-tile .pin:hover { color: color-mix(in srgb, var(--gear-stars) 15%, #fff); background: color-mix(in srgb, var(--bg) 90%, transparent); }
+.pin-tile .pin[aria-pressed='true']:hover { color: color-mix(in srgb, var(--gear-stars) 88%, #fff); }
+.pin-tile .pin:hover svg { scale: 1.3; }
+@media (prefers-reduced-motion: no-preference) {
+  .pin-tile .pin { transition: color 0.2s, background-color 0.2s; }
+  .pin-tile .pin svg { transition: scale 0.2s cubic-bezier(0.3, 1.8, 0.6, 1); } /* a little too far, then back */
+}
 .pin-tile .pin[aria-pressed='true'], .pin-tile .pin:focus-visible, .pin-tile:hover .pin { opacity: 1; }
 @media (hover: none) { .pin-tile .pin { opacity: 0.75; } }
 .character-tile.add { align-items: center; justify-content: center; gap: 0.3rem; min-height: 9rem; border-style: dashed; background: none; color: var(--accent); }

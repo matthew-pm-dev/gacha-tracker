@@ -115,14 +115,15 @@
     content: ''; flex: 1 0 100%; height: 9px; margin: 0.05rem 0 -0.15rem; background: var(--look-line);
     mask: var(--look-end) left / 30px 9px no-repeat, var(--look-end-right) right / 30px 9px no-repeat, linear-gradient(#000, #000) center / calc(100% - 58px) 1px no-repeat;
   }
-  /* One bright button per page: on the builds it's an outline. */
+  /* One bright button per page: on the builds it's an outline. The star is close to the word, so they read as one, and both are 1px higher
+     than the middle: the q and p make the word look low, right above the button's curve. */
   main .build .primary {
-    color: var(--look-gold); background: #1c222d; border-color: color-mix(in srgb, var(--look-gold) 60%, transparent);
-    &::before { content: ''; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.5em; vertical-align: 0.045em; background: #a88c55; mask: var(--look-star) center / contain no-repeat; }
+    padding-block: calc(0.45rem - 1px) calc(0.45rem + 1px); color: var(--look-gold); background: #1c222d; border-color: color-mix(in srgb, var(--look-gold) 60%, transparent);
+    &::before { content: ''; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.24em; vertical-align: 0.045em; background: #a88c55; mask: var(--look-star) center / contain no-repeat; }
     &:hover { color: var(--look-ink); background: var(--look-cream); }
   }
   /* The checkmark that saves a name: only its own sign. */
-  main .build .name-edit .primary::before { display: none; }
+  main .build .name-edit .primary { padding: 0; &::before { display: none; } }
 }
 @container page (max-width: 640px) { :root[data-look='genshin'] main .build { padding: 0.9rem 0.8rem; } }
 
