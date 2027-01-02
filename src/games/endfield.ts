@@ -30,6 +30,11 @@ export const endfield: GameConfig = {
   id: 'endfield',
   name: 'Arknights: Endfield',
   shortName: 'Endfield',
+  notice: {
+    // Its guidelines ask for no notice, only that nothing looks official.
+    text: 'Derived from Arknights: Endfield. © Hypergryph / GRYPHLINE.',
+    rules: 'https://endfield.gryphline.com/en-us/news/4497',
+  },
   available: true,
   events: endfieldEvents,
   primaryCurrency: 'oroberyl',

@@ -7,6 +7,10 @@ export const genshin: GameConfig = {
   id: 'genshin',
   name: 'Genshin Impact',
   shortName: 'Genshin',
+  notice: {
+    text: '© All rights reserved by COGNOSPHERE. Other properties belong to their respective owners.',
+    rules: 'https://www.hoyolab.com/article/143107',
+  },
   available: true,
   primaryCurrency: 'primogem',
   currencies: [

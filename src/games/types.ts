@@ -273,10 +273,23 @@ export interface UtilitiesConfig {
   recruit?: RecruitConfig
 }
 
+/**
+ * What a game's publisher wants shown wherever its name or art is used. Required, so a game can't be added without
+ * reading its fan content rules first: docs/FAN-CONTENT.md.
+ */
+export interface FanNotice {
+  /** The publisher's own wording where it has one. Don't rephrase it. */
+  text: string
+  /** The official page with the rules it comes from. */
+  rules: string
+}
+
 export interface GameConfig {
   id: GameId
   name: string
   shortName: string
+  /** Shown at the bottom of every page with this game on it (`LegalNotice.tsx`). */
+  notice: FanNotice
   /** Shown in the sidebar while a game has no config yet. */
   available: boolean
   /** Work in progress: usable, but only part of the store is set up (shows a WIP tag). */

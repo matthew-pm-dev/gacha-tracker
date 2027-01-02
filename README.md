@@ -6,6 +6,8 @@ All data is stored locally in your browser. Nothing is sent to a server.
 
 See [PLAN.md](PLAN.md) for the project plan.
 
+A free, non-commercial fan project, not made, endorsed by or affiliated with the games' publishers. Game names, art and other materials belong to their respective owners; the notices are at the bottom of every page in the app.
+
 ## Development
 
 ```

@@ -13,6 +13,11 @@ export const arknights: GameConfig = {
   id: 'arknights',
   name: 'Arknights',
   shortName: 'Arknights',
+  notice: {
+    // Yostar asks to say where it comes from and that commercial use is prohibited, without giving a wording.
+    text: 'Derived from Arknights. Commercial use is prohibited. © Hypergryph / Yostar.',
+    rules: 'https://www.arknights.global/fankit/guidelines',
+  },
   available: true,
   wip: true,
   primaryCurrency: 'orundum',

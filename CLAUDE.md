@@ -19,6 +19,7 @@ Read only what the task needs.
 - [docs/CHARACTER-ART.md](docs/CHARACTER-ART.md): the banner at the top of a character's page: where its art comes from, how it was made, what ZZZ has. Read before changing it or making one for another game.
 - [docs/SCREEN-READING.md](docs/SCREEN-READING.md): lessons on reading a game's screen live. Read before building anything that does, like pull autofill.
 - [docs/GAME-RULES.md](docs/GAME-RULES.md): how each game's shop and currencies work.
+- [docs/FAN-CONTENT.md](docs/FAN-CONTENT.md): what each publisher allows fan sites to use (art, logos, fonts) and the copyright notice it asks for. Read before adding a game, a page outside `Layout`, or a game's logo, font or art.
 - [docs/REFERENCES.md](docs/REFERENCES.md): sources for game facts (banners, rates, versions). Check it before searching the web, and add useful new sources.
 - `private/NOTES.md` (git-ignored, only on the user's PC): personal details, open questions for the user, import status.
 
@@ -47,7 +48,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 ## Layout
 
-**`src/games/`**: per-game settings (`GameConfig`). Adding a game should mostly mean a settings file registered in `index.ts`.
+**`src/games/`**: per-game settings (`GameConfig`). Adding a game should mostly mean a settings file registered in `index.ts`, after researching its publisher's fan content rules (see Conventions).
 - `<game>.ts`: currencies, store items with CAD list prices, channels, pull rules. `hoyo.ts`: what the HoYo games share
 - `versions.ts`: versions and launch dates; the updaters add new ones as they launch
 - `tabs.ts`: which tabs a game has, the Overview's views, and their addresses
@@ -79,6 +80,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 
 **`src/ui/`**: React components.
 - `Layout.tsx`: sidebar (bars at the top and bottom on narrow screens) and frame · `TabIcon.tsx`: the sidebar's quick-link icons (placeholders) · `switchGames.ts`: swipes and arrow or A/D keys to the next game · `TabBar.tsx`: a row of tabs that scrolls when it doesn't fit · `PassNotice.tsx`: "pass ran out" notice on every page · `HomePage.tsx`: Overview, with its views · `OverviewEvents.tsx`: its Events view · `EventTip.tsx`: an event's row there, with its tooltip · `CardSizeButton.tsx`: how long its cards get · `CardArt.tsx`: the art behind a card, which holds still when the card gets shorter · `CardGraphics.tsx`: the switch and slider for the art behind the cards · `SortableCards.tsx`: cards that can be dragged into another order (also a character's builds) · `UndoBar.tsx`: undo bar that closes by itself · `SettingsPage.tsx`: Backups & settings
+- `LegalNotice.tsx`: the publishers' copyright notices, at the bottom of every page
 - `GamePage.tsx` and its tabs: `SummaryView`, `BankView` (Pull savings, with `PityStanding`, or `PullOdds` for Arknights), `PullHistoryView` (Pull tracker), `HistoryView` (Purchases), `PricesView`. Addresses and file names keep the tabs' old names
 - `MergeNotice.tsx`: offers, on the Pull tracker, to merge the entries of a banner that's over
 - `EventsView.tsx`: the Events tab · `TaskBoxes.tsx`: progress in content with one task a week · `OlderContent.tsx`: panel of content that isn't current but can still be played · `CustomEventForm.tsx`: adds and edits the user's own entries · `DuplicateNotice.tsx`: asks, on every page, whether one is the same as a listed event
@@ -119,6 +121,7 @@ Pushing to `main` runs `.github/workflows/deploy.yml`: lint, test, build, then d
 - **Dates are local `YYYY-MM-DD` strings**, never timestamps (`lib/dates.ts`).
 - **Home currency is CAD.** Discount = official CAD list price (tax included) − what was actually paid in CAD.
 - **A purchase stores its own list price per line** (`unitPrice`), so later price changes never rewrite old discounts. Editing an old purchase keeps its original price unless the item changes.
+- **Every page shows the publishers' copyright notices, and a new game needs its publisher's rules researched first.** `Layout` adds them (`LegalNotice.tsx`); a page outside it adds them itself. Before adding any game or other IP: research what its publisher allows and requires, the way [docs/FAN-CONTENT.md](docs/FAN-CONTENT.md) describes, write it down there, put its notice in the game's settings, and follow any other requirements. Tell the user what was found before using its art or logo.
 - **Game rules belong in game settings, not code.** No game-specific constants in components or calculations.
 - **Every calculation gets a unit test**, with made-up purchases (see Privacy). Wrong spreadsheet formulas are a big part of why this app exists.
 - **Changing the stored data format** needs a Dexie version bump with an upgrade step, plus an update to the zod schema and `BACKUP_FORMAT` in `db/backup.ts`, so existing user data and old backup files keep working.

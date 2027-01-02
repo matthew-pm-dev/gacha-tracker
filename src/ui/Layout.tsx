@@ -9,6 +9,7 @@ import { getGlobalSetting, setGlobalSetting } from '../db/settings'
 import { GAMES, getGame } from '../games'
 import { gamePath, gameTabs, OVERVIEW_VIEWS, overviewPath, overviewView } from '../games/tabs'
 import { DuplicateNotice } from './DuplicateNotice'
+import { LegalNotice } from './LegalNotice'
 import { Notice } from './Notice'
 import { PassNotice } from './PassNotice'
 import { SharingBar } from './SharingBar'
@@ -192,6 +193,7 @@ function GamePicker() {
 export function Layout() {
   useAutoBackup()
   const { gameId, tab } = useOpenPage()
+  const openGame = getGame(gameId)
   const { go, page } = useSwitchGames(gameId, tab)
   useEffect(() => {
     void requestPersistence()
@@ -218,6 +220,7 @@ export function Layout() {
           <div ref={page}>
             <Outlet />
           </div>
+          <LegalNotice games={openGame ? [openGame] : GAMES} />
         </main>
         <div className="corner-notices">
           <DuplicateNotice />

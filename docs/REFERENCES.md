@@ -165,7 +165,7 @@ each), so opening the site never fetches art from anywhere else.
 - HoYoLAB search, for older posts: `https://bbs-api-os.hoyolab.com/community/search/wapi/search/post?keyword=<words>&game_id=<1 HI3, 2 Genshin, 6 HSR, 8 ZZZ>&page_size=20` (only `game_id=1` tested). Keep to official accounts (HI3: 147839994).
 - Fandom's picture server failed Python's certificate check on 2026-12-24 (the certificate itself is valid), so the script downloads with curl.
 - Arkpedia serves its own stored copies (`assets.arkpedia.net`, file names like the wiki's banner names). Where it got them isn't shown.
-- Using official art and logos was decided on 2026-12-24. The publishers' fan content rules haven't been read.
+- Using official art and logos was decided on 2026-12-24. What the publishers allow and ask for (read 2027-01-01): [FAN-CONTENT.md](FAN-CONTENT.md).
 
 ## Gacha rules and rates
 

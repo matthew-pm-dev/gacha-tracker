@@ -45,6 +45,7 @@ This file is the goals, decisions, status and what's agreed for later. Keep it s
 | Prices | Built-in, editable price list per game |
 | One payment, several items | Split across them by list price |
 | Gifts and free promos | Gift: currency counts, spend doesn't. Free promo: a 100% discount |
+| Official art and logos | Only as far as each publisher's fan content rules go, with its copyright notice on every page. Researched before a new game is added: [docs/FAN-CONTENT.md](docs/FAN-CONTENT.md) |
 | Pull tracking | Logging live while pulling is the point; history-file import is a later extra |
 
 **Backup layers:** (1) persistent storage request, (2) automatic dated backups to a folder (File System Access API; Brave has it off by default, under brave://flags), (3) manual export/import with a "last backup" warning (yellow after 7 days, red after 30 until dismissed), (4) restore points before risky actions, (5) versioned data format with upgrade steps.

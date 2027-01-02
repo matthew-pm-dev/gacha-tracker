@@ -1,5 +1,5 @@
 import { hsrEvents } from './events/hsr'
-import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoTopUps } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoBannerTypes, hoyoNotice, hoyoTopUps } from './hoyo'
 import type { GameConfig } from './types'
 
 // Same store structure as Genshin. CAD prices for the passes and bundles confirmed by the user (2026).
@@ -7,6 +7,7 @@ export const hsr: GameConfig = {
   id: 'hsr',
   name: 'Honkai: Star Rail',
   shortName: 'HSR',
+  notice: hoyoNotice('Honkai: Star Rail', 'https://www.hoyolab.com/article/17883171'),
   available: true,
   events: hsrEvents,
   gearSoon: { icon: 'gem', title: 'Relic loadouts: under construction' },

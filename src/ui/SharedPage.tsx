@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { decodeShare, isOverview, type SharedData, type SharedSummary } from '../calc/share'
-import { getGame } from '../games'
+import { GAMES, getGame } from '../games'
 import { formatDate } from '../lib/dates'
+import { LegalNotice } from './LegalNotice'
 import { OverviewSnapshot } from './OverviewSnapshot'
 import { ReportKpis, ReportTables } from './SummaryReport'
 
@@ -33,6 +34,7 @@ export function SharedPage() {
       <p className="shared-foot muted small">
         Made with Gacha Tracker · <Link to="/">Open the app</Link>
       </p>
+      <LegalNotice games={game ? [game] : GAMES} />
     </div>
   )
 }

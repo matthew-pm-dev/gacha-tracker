@@ -1,5 +1,5 @@
 import { hi3Events } from './events/hi3'
-import { HOYO_CHANNELS, HOYO_PRICE } from './hoyo'
+import { HOYO_CHANNELS, HOYO_PRICE, hoyoNotice } from './hoyo'
 import type { CatalogItem, GameConfig } from './types'
 
 // Honkai Impact 3rd: real money only buys Crystals, B-Chips and the Monthly Card. Battle
@@ -46,6 +46,7 @@ export const hi3: GameConfig = {
   id: 'hi3',
   name: 'Honkai Impact 3rd',
   shortName: 'HI3',
+  notice: hoyoNotice('Honkai Impact 3rd', 'https://www.hoyolab.com/article/1463874'),
   available: true,
   events: hi3Events,
   primaryCurrency: 'crystal',

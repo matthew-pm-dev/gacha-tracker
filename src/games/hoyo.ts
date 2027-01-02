@@ -1,4 +1,4 @@
-import type { BannerType, CatalogItem, Channel, Grants } from './types'
+import type { BannerType, CatalogItem, Channel, FanNotice, Grants } from './types'
 
 // HoYoverse games share store structure: six top-up tiers with a first-purchase
 // double bonus, a monthly pass and a battle pass. CAD prices are tax-inclusive.
@@ -11,6 +11,14 @@ export const HOYO_CHANNELS: Channel[] = [
   { id: 'ldshop', name: 'LDShop', defaultCurrency: 'CAD' },
   { id: 'other', name: 'Other', defaultCurrency: 'CAD' },
 ]
+
+/** The notice HSR's, ZZZ's and HI3's fan content guides ask for, word for word. Genshin's has its own. */
+export function hoyoNotice(game: string, rules: string): FanNotice {
+  return {
+    text: `© All rights reserved by miHoYo. Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from ${game} belong to their respective owners.`,
+    rules,
+  }
+}
 
 /** [base amount, normal bonus, JPY, USD cents] for the six standard tiers. */
 const TIERS: [number, number, number, number][] = [

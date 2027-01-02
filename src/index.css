@@ -140,6 +140,12 @@ a { color: var(--accent); }
 @keyframes urgent-pulse { 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .backup-urgent::after, .timer-note.wrong::after { animation: none; } }
 main { flex: 1; min-width: 0; padding: 1.5rem 2rem 4rem; max-width: 1200px; container: page / inline-size; }
+/* The publishers' copyright notices: at the bottom of the window on short pages, below everything on long ones. */
+main { display: flex; flex-direction: column; }
+main > :first-child { min-width: 0; }
+.legal-notice { margin-top: auto; padding-top: 3rem; font-size: 0.75rem; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
+.legal-notice p { margin: 0 0 0.25rem; }
+.legal-notice a { color: inherit; }
 main.swiping { overflow-x: clip; } /* the page slides sideways with the finger (switchGames.ts) */
 
 /* Title, tabs and buttons on one row where they fit; otherwise the tabs get their own row below, and
@@ -1656,7 +1662,7 @@ main:has(.equip-page) { padding-bottom: 0.5rem; }
 
 /* A Loadouts tab that isn't built yet: a box in the middle of the page, between two strips of caution tape. */
 main:has(.loadouts-soon) { max-width: none; } /* centered in the whole page, not only in the usual column */
-.loadouts-soon { display: grid; place-items: center; min-height: calc(100dvh - 16rem - var(--bottom-bar) - var(--sharing-bar)); }
+.loadouts-soon { display: grid; place-items: center; min-height: calc(100dvh - 23.5rem - var(--bottom-bar) - var(--sharing-bar)); }
 .loadouts-soon-box { position: relative; overflow: hidden; box-sizing: border-box; width: 100%; max-width: 920px; padding: 5.5rem 1.5rem; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
 .loadouts-soon-box::before, .loadouts-soon-box::after { content: ''; position: absolute; left: -2rem; right: -2rem; height: 2.25rem; background: repeating-linear-gradient(-45deg, var(--warn) 0 1.25rem, var(--bg) 1.25rem 2.5rem); }
 .loadouts-soon-box::before { top: 1.25rem; rotate: -1.5deg; }
