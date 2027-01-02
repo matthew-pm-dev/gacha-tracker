@@ -68,6 +68,13 @@ jobs:
             echo "- Genshin: the script for the tops of the characters' art (scripts/art/genshin-tops.py) didn't work." > tmp/genshin-tops-problems.md
           fi
           if [ -f tmp/genshin-tops-problems.md ]; then cat tmp/genshin-tops-problems.md >> tmp/gear-problems.md; fi
+      # Last of the pictures: where the link back has to make room for them. Without it, it does for new ones.
+      - name: Measure how far the art sticks out
+        run: |
+          if ! tmp/venv/bin/python scripts/art/outlines.py; then
+            git checkout -- src/games/gear/genshin-outlines.json src/games/gear/zzz-outlines.json
+            echo "- The script that measures how far characters' art sticks out (scripts/art/outlines.py) didn't work." >> tmp/gear-problems.md
+          fi
       - id: changes
         run: |
           git add src/games/gear src/assets/gear scripts/art/agent-art.json scripts/art/agent-tiles.json

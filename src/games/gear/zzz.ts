@@ -2,6 +2,7 @@ import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './t
 import { withUpcoming } from './upcoming.ts'
 import backdrops from './zzz-backdrops.json' with { type: 'json' }
 import cutOff from './zzz-cutoff.json' with { type: 'json' }
+import outlines from './zzz-outlines.json' with { type: 'json' }
 
 const SLOTS = ['1', '2', '3', '4', '5', '6']
 const PERCENT_MAINS = ['hp%', 'atk%', 'def%']
@@ -89,6 +90,7 @@ export const zzzGear: GearConfig = {
   colors: Object.fromEntries(Object.entries(backdrops).map(([name, c]) => [name, c.button])),
   backdrops,
   cutOff,
+  outlines,
   adaptive: {},
   // The player's stand-in. In the game their small portrait is the same for both.
   looks: { Pyrois: { names: ['Belle', 'Wise'] } },

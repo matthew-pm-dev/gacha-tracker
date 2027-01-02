@@ -9,6 +9,7 @@ import { getGameSetting, getGlobalSetting } from '../db/settings'
 import type { GearPiece, Loadout, RosterEntry } from '../db/types'
 import { canShareScreen } from '../lib/screen'
 import { gearArt } from '../games/gear/art'
+import { linkMakesRoom } from '../games/gear/outline'
 import { ElementPicker, LookPicker } from './AdaptiveCharacter'
 import { withArt } from './artBackground'
 import { Portrait, ProfileArt } from './CharacterTiles'
@@ -129,7 +130,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const card = gearArt(gameId, 'cards', shown) ?? gearArt(gameId, 'cards', character.name)
   const backdrop = card ? cfg.backdrops?.[character.name] : undefined
   return (
-    <section className={`builds character-page${game.beta ? ' beta-mode' : ''}${card ? ' beside-art' : ''}${team ? ' in-team' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name], '--card-dark': backdrop?.dark, '--card-bright': backdrop?.bright, '--room': `${cfg.sticksOut?.[shown]?.room ?? 0}px` } as CSSProperties}>
+    <section className={`builds character-page${game.beta ? ' beta-mode' : ''}${card ? ' beside-art' : ''}${card && !team && linkMakesRoom(cfg, shown) ? ' link-aside' : ''}${team ? ' in-team' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name], '--card-dark': backdrop?.dark, '--card-bright': backdrop?.bright, '--room': `${cfg.sticksOut?.[shown]?.room ?? 0}px` } as CSSProperties}>
       <div className="character-top">
         <button type="button" className="link" onClick={open ? close : onBack}>
           <span className="text-sign">←</span> {open ? `${character.name}'s builds` : backTo}

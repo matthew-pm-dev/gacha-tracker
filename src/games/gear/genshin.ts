@@ -1,6 +1,7 @@
 import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
 import colors from './genshin-colors.json' with { type: 'json' }
 import cutOff from './genshin-cutoff.json' with { type: 'json' }
+import outlines from './genshin-outlines.json' with { type: 'json' }
 import tops from './genshin-tops.json' with { type: 'json' }
 import { withUpcoming } from './upcoming.ts'
 
@@ -47,6 +48,7 @@ export const genshinGear: GearConfig = {
   colors,
   cutOff,
   tops,
+  outlines,
   // Hair, hats and ornaments stick out, and these stay in: an arm or hand (Chongyun, Cyno, Odette, Tartaglia), a weapon (Candace, Clorinde,
   // Collei), hair or flames that go on to the right (Iansan, Kinich, Mavuika), the rings around Yelan's hand. Sethos' hair may go a bit further than usual.
   // With more room: what's over 58px high would reach the page's tabs.

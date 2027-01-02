@@ -85,6 +85,8 @@ export interface GearConfig {
   cutOff: string[]
   /** How much was added at the top of whose profile art, in pixels of the file. Written by scripts/art/genshin-tops.py. */
   tops?: Record<string, number>
+  /** How far everyone's profile art sticks out, by file name. Written by scripts/art/outlines.py, read by outline.ts. */
+  outlines?: Record<string, number[]>
   /** Who sticks out only in part, in pixels on the page: `from` and `until` from the box's left edge, `high` above it. Or who needs
       `room`: more space above the box, when there's no team above it. Set by hand. */
   sticksOut?: Record<string, { from?: number; until?: number; high?: number; room?: number }>

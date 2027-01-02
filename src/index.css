@@ -1424,9 +1424,9 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); /* some are cut off at the right */
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 7px rgba(0, 0, 0, 0.6)); /* sets them apart from a namecard in their own colors */
 }
-/* The team, or the link back without one, starts beside what sticks out, and is in front of whatever reaches further right. */
+/* The team, or without one the link back if the art reaches it (src/games/gear/outline.ts), starts beside what sticks out, and is in front of whatever reaches further right. */
 .beside-art :is(.character-top, .team-bar) { position: relative; z-index: 1; }
-.beside-art .team-bar, .beside-art:not(.in-team) .character-top { margin-left: calc(var(--name-at) + 1px); }
+.beside-art .team-bar, .link-aside .character-top { margin-left: calc(var(--name-at) + 1px); }
 .beside-art .team-bar :is(.team-bar-head, .members) { max-width: none; }
 /* Who sticks out far has more space above, or they'd cover the page's tabs. */
 .beside-art:not(.in-team) .character-head.art { margin-top: calc(1rem + var(--room)); }
