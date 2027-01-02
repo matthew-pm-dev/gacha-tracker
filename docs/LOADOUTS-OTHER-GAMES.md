@@ -4,7 +4,7 @@ For adding another game to the Loadouts tab. Written 2026-12-27, right after Gen
 [LOADOUTS.md](LOADOUTS.md), reading screens in general in [SCREEN-READING.md](SCREEN-READING.md). Read both first; this only adds what's different or easy to miss.
 
 **In short:** saving, builds, the roster and the screens carry over with a settings file. What has to be made new is that game's panel
-(`src/games/gear/panels/<game>.ts`) and its wiki rules (`scripts/gear/<game>.ts`). HSR should be easier than ZZZ was: its pieces have names of their own, like Genshin's. How ZZZ went, step by step: [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md).
+(`src/games/gear/panels/<game>.ts`) and its wiki rules (`scripts/gear/<game>.ts`). HSR should be easier than ZZZ was: its pieces have names of their own, like Genshin's. How ZZZ went, step by step: [LOADOUTS-ZZZ.md](LOADOUTS-ZZZ.md). Making it look like its game comes after that: [GAME-LOOKS.md](GAME-LOOKS.md).
 
 ## Before building
 

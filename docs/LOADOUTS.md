@@ -150,7 +150,7 @@ Two characters can't wear the same artifact. The rules are in `src/calc/conflict
 
 ## Genshin's look
 
-Built 2027-01-02, only for this tab. `look` in the game's gear settings switches it on; `src/ui/looks/genshin.css` has all of it and is loaded with the tab (`looks.tsx`). It only counts while `data-look` is on the page's root. Another game's look gets a stylesheet of its own next to it.
+Built 2027-01-02, only for this tab. `look` in the game's gear settings switches it on; `src/ui/looks/genshin.css` has all of it and is loaded with the tab (`looks.tsx`). It only counts while `data-look` is on the page's root. Another game's look gets a stylesheet of its own next to it: guide and lessons in [GAME-LOOKS.md](GAME-LOOKS.md).
 
 - **Slate windows, and the game's gold for lines, corners and headings. The gold never changes.** The character's element only shows as light: the page's background, a soft shine at the top of a window, a thin outer edge, and the portraits' backgrounds.
 - **The gold line with notched corners** is on builds, the filter box, and artifact slots until they're found (brighter on the open one). Not on teams or the sharing box: on everything, it stops meaning anything.
