@@ -109,14 +109,14 @@ export async function savePictures(wiki: Wiki, art: URL, cfg: Pick<GearConfig, '
         const data = await copy('webp')
         if (data.toString('latin1', 8, 12) !== 'WEBP') throw new Error(`${w.title}: not a picture`)
         if (w.profileOf && w.height) {
-          // Only what's in sight counts: the box starts 435px left of the face. As a PNG, since Node can't read WebP.
+          // Only what's in sight counts: the box starts 379px left of the face. As a PNG, since Node can't read WebP.
           const { usual, others } = cfg.faces
           const scale = w.height / FULL_PROFILE
           const [x] = others[w.profileOf] ?? usual
           const png = await copy('png')
           let cut = true // also when it can't be read: then it stays inside the box, which is never wrong
           try {
-            cut = cutAtTop(readPng(png), Math.round((x - 435) * scale), Math.round(18 * scale))
+            cut = cutAtTop(readPng(png), Math.round((x - 379) * scale), Math.round(18 * scale))
           } catch (e) {
             console.log(`${w.title}: ${String(e)}`)
           }

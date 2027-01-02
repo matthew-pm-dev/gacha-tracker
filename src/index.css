@@ -1278,12 +1278,19 @@ article.team:not(.off):hover { border-color: var(--muted); }
 .members .portrait { width: 100%; aspect-ratio: 1; object-fit: cover; background: linear-gradient(160deg, color-mix(in srgb, var(--el) 12%, var(--surface-2)), color-mix(in srgb, var(--el) 50%, var(--surface))); }
 .members span:not(.portrait) { max-width: 100%; margin: auto 0; padding: 0 1px; overflow-wrap: anywhere; color: var(--el); }
 .team-bar { margin-bottom: 1rem; }
-.team-bar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 1rem; max-width: 760px; margin-bottom: 0.4rem; }
+.team-bar-head { display: flex; align-items: center; gap: 1rem; max-width: 760px; margin-bottom: 0.4rem; }
+/* A team that isn't full has its free places at the left: its cards end below the switches, and its name starts with the first card.
+   The space before the name gives way first when it gets tight. */
+.team-bar .members button:first-child { grid-column-start: calc(var(--team-empty) + 1); }
+.team-bar-head::before { content: ''; flex: 0 999999 calc((100% + 0.3rem) * var(--team-empty) / var(--team-size)); margin-right: -1rem; }
+.team-bar-head > b { min-width: 0; overflow-wrap: anywhere; }
+.team-bar-head > .switch { flex: none; margin-left: auto; }
 .attach.on { border-color: var(--accent); color: var(--accent); }
 .team-bar .members { max-width: 760px; }
 .team-bar .members button { flex-direction: row; gap: 0.6rem; padding: 0; font-size: 0.95rem; text-align: left; }
 .team-bar .portrait { flex: none; width: 56px; }
-@container page (max-width: 640px) {
+/* By the window's width, not the page's: that one grows again when the sidebar moves to the top (810px), and the cards would go back and forth. */
+@media (max-width: 945px) {
   .team-bar .members button { flex-direction: column; gap: 0.2rem; padding: 0.3rem 0; font-size: 0.78rem; text-align: center; }
   .team-bar .portrait { width: 48px; border-radius: 6px; }
 }
@@ -1390,36 +1397,52 @@ dialog.name-build { width: min(420px, calc(100vw - 2rem)); }
 /* On the art, a light edge and a shadow set the button apart: it has the same hue. */
 .character-head.art button.primary { border-color: color-mix(in srgb, var(--accent) 65%, #fff); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bg) 45%, transparent), 0 2px 8px rgba(0, 0, 0, 0.5); }
 .character-page button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 80%, #fff); }
+/* The fade: a game's look can have its own. */
 .character-head.art {
+  --banner-fade: linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent));
   min-height: 130px;
   background:
-    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
+    var(--banner-fade),
     var(--art) center / cover no-repeat;
 }
 /* A card without a background of its own (ZZZ's Mindscape art): on the agent's colors, which make the whole thing glow. Always the same size, from the right edge. */
 .character-head.art.cut-out-card {
   background:
-    linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--surface) 24%, transparent) 55%, color-mix(in srgb, var(--surface) 62%, transparent)),
+    var(--banner-fade),
     var(--art) right -10px top 32% / 780px auto no-repeat,
     linear-gradient(100deg, var(--card-dark), var(--card-bright) 60%, var(--card-dark));
 }
-/* Their profile art: 1320px high originals, shown 223px high, with the eyes (--x, --y) 74px from the left and 63px from the top.
-   It's placed from the top, so its upper edge stays out of sight when the box gets taller. Behind the text and the button. */
-.character-head.art { isolation: isolate; }
-.profile-art { position: absolute; z-index: -1; inset: -20px 0 0; overflow: hidden; border-radius: 0 0 11px 11px; pointer-events: none; }
-.profile-art.cut { clip-path: inset(20px 0 0 round 11px); }
+/* Their profile art, large, with the head filling the height of the box. Hats and hair stick out of it, into the free space left of the
+   team and the link back: those start where the name does. Behind the text and the button. Genshin's: 1320px high originals, shown 286px
+   high, with the eyes (--x, --y) 82px from the left and 68px from the top. Some have more on top (--top, scripts/art/genshin-tops.py). */
+.character-page { --name-at: calc(142px + 1.75rem); }
+.character-head.art { position: relative; isolation: isolate; padding-left: var(--name-at); }
+.profile-art { --above: 110px; position: absolute; z-index: -1; inset: calc(-1 * var(--above)) 0 0; overflow: hidden; border-radius: 0 0 11px 11px; pointer-events: none; }
+.profile-art.cut { clip-path: inset(var(--above) 0 0 round 11px); }
 .profile-art img {
-  position: absolute; left: calc(74px - var(--x) * 223px / 1320); top: calc(83px - var(--y) * 223px / 1320); height: 223px; max-width: none;
+  position: absolute; left: calc(82px - var(--x) * 286px / 1320); top: calc(var(--above) + 68px - var(--y) * 286px / 1320 - var(--top, 0px)); height: calc(286px + var(--top, 0px)); max-width: none;
   -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 70px), transparent); /* some are cut off at the right */
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.55)) drop-shadow(0 1px 7px rgba(0, 0, 0, 0.6)); /* sets them apart from a namecard in their own colors */
 }
-/* Without one: the portraits are cut off at the bottom, so they stand on the box's edge, whatever wraps beside them. With these sizes the face is level with the name. */
-.character-head.art { position: relative; padding-left: calc(120px + 1.75rem); }
-/* ZZZ's are cut to size beforehand (scripts/art/agent-art.py), with the face larger and in its place. They start 50px above the box, for who sticks out far. */
-.character-head.art.cut-out-card { margin-top: 38px; padding-left: calc(142px + 1.75rem); } /* room for what sticks out, below the link back */
-.cut-out-card .profile-art { inset: -50px 0 0; }
-.cut-out-card .profile-art.cut { clip-path: inset(50px 0 0 round 11px); }
+/* The team, or the link back without one, starts beside what sticks out, and is in front of whatever reaches further right. */
+.beside-art :is(.character-top, .team-bar) { position: relative; z-index: 1; }
+.beside-art .team-bar, .beside-art:not(.in-team) .character-top { margin-left: calc(var(--name-at) + 1px); }
+.beside-art .team-bar :is(.team-bar-head, .members) { max-width: none; }
+/* Who sticks out far has more space above, or they'd cover the page's tabs. */
+.beside-art:not(.in-team) .character-head.art { margin-top: calc(1rem + var(--room)); }
+/* An outline: what reaches further right is behind it. */
+.beside-art .character-top .link { text-shadow: 1px 0 var(--bg), -1px 0 var(--bg), 0 1px var(--bg), 0 -1px var(--bg), 1px 1px var(--bg), -1px -1px var(--bg), 0 0 6px var(--bg); }
+/* Less wide: smaller, or long names break in the middle of a word. */
+@media (min-width: 946px) and (max-width: 1110px) {
+  .beside-art .team-bar .members button { gap: 0.4rem; font-size: 0.8rem; }
+  .beside-art .team-bar .portrait { width: 44px; }
+}
+/* Too narrow to be beside it, even with the names below: the team takes the whole width and covers what sticks out. */
+@media (max-width: 540px) { .beside-art .team-bar { margin-left: 0; } }
+/* ZZZ's are cut to size beforehand (scripts/art/agent-art.py), with the face in its place. */
+.cut-out-card .profile-art { --above: 50px; }
 .cut-out-card .profile-art img { left: 0; top: 0; height: 253px; }
+/* Without one: the portraits are cut off at the bottom, so they stand on the box's edge, whatever wraps beside them. With these sizes the face is level with the name. */
 .character-head.art .portrait { position: absolute; left: 0.9rem; bottom: 0; width: 120px; height: 120px; border-radius: 0; background: none; }
 .character-head.art h2 { color: #fff; } /* the element's color is often the art's too */
 /* An outline: a sleeve or a weapon can be right behind the text. */

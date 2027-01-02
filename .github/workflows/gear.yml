@@ -2,7 +2,7 @@ name: Update loadouts data
 
 # Once a day: reads each game's gear sets and characters from its wiki, with their pictures (scripts/gear/update.ts), and
 # both games' next characters once HoYoverse announced them. If there's anything new, checks it, saves it to main and
-# deploys. New ZZZ agents get the art at the top of their page too (scripts/art/agent-art.py). If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
+# deploys. New ZZZ agents get the art at the top of their page too (scripts/art/agent-art.py), and new Genshin characters the top of theirs (scripts/art/genshin-tops.py). If one game fails, the others' news still goes through, and the run fails at the end. When the announcements can't be read or something doesn't fit, that goes in one GitHub issue. New sets get one with the short names picked for them.
 on:
   schedule:
     - cron: '17 13 * * *'
@@ -59,6 +59,15 @@ jobs:
             git checkout -- scripts/art/agent-tiles.json
             echo "- ZZZ: the script for the agents' tiles (scripts/art/agent-tiles.py) didn't work." >> tmp/gear-problems.md
           fi
+      # Without it, their art stays inside the box, and the next run tries again.
+      - name: Complete the art of new Genshin characters at the top
+        run: |
+          rm -f tmp/genshin-tops-*.md
+          if ! timeout 240 tmp/venv/bin/python scripts/art/genshin-tops.py; then
+            rm -f tmp/genshin-tops-*.md
+            echo "- Genshin: the script for the tops of the characters' art (scripts/art/genshin-tops.py) didn't work." > tmp/genshin-tops-problems.md
+          fi
+          if [ -f tmp/genshin-tops-problems.md ]; then cat tmp/genshin-tops-problems.md >> tmp/gear-problems.md; fi
       - id: changes
         run: |
           git add src/games/gear src/assets/gear scripts/art/agent-art.json scripts/art/agent-tiles.json
@@ -86,6 +95,13 @@ jobs:
           if [ -s tmp/agent-art-new.md ]; then
             { echo "Made by themselves and already on the site. If a face is off, fix its line in \`scripts/art/agent-art.json\` (how: docs/CHARACTER-ART.md). Otherwise just close this."; echo; cat tmp/agent-art-new.md; } > tmp/agent-art-issue.md
             gh issue create --title "New agents' banners need a look" --body-file tmp/agent-art-issue.md
+          fi
+      - if: steps.changes.outputs.any == 'true'
+        name: Ask to check what sticks out of new characters' banners
+        run: |
+          if [ -s tmp/genshin-tops-new.md ]; then
+            { echo "Already on the site. Who stays inside the box could stick out with a line by hand, and what sticks out could be limited: \"What sticks out\" in docs/CHARACTER-ART.md. Otherwise just close this."; echo; cat tmp/genshin-tops-new.md; } > tmp/genshin-tops-issue.md
+            gh issue create --title "New characters' banners need a look" --body-file tmp/genshin-tops-issue.md
           fi
       - name: List what needs a look
         run: |

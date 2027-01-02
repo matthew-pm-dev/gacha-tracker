@@ -81,8 +81,13 @@ export interface GearConfig {
   colors: Record<string, string>
   /** For cards that are cut out (ZZZ's Mindscape art): the two colors behind them, dark at the edges and bright in the middle. */
   backdrops?: Record<string, { dark: string; bright: string }>
-  /** Whose profile art is cut off flat at the top. Written by the updater. */
+  /** Whose profile art stays inside the box: it's cut off flat at the top, or what sticks out is too much. Written by the updater. */
   cutOff: string[]
+  /** How much was added at the top of whose profile art, in pixels of the file. Written by scripts/art/genshin-tops.py. */
+  tops?: Record<string, number>
+  /** Who sticks out only in part, in pixels on the page: `from` and `until` from the box's left edge, `high` above it. Or who needs
+      `room`: more space above the box, when there's no team above it. Set by hand. */
+  sticksOut?: Record<string, { from?: number; until?: number; high?: number; room?: number }>
   /** How many characters play together. */
   teamSize: number
   /** Buffs the updater doesn't find, by character: they sort like new ones from that day. Use the first day of the patch. */

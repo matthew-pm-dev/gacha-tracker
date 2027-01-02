@@ -18,12 +18,12 @@ import { usePicking } from './usePicking'
 export function BetaSwitch({ gameId, words, on }: { gameId: GameId; words: GearWords; on: boolean }) {
   return (
     <span className="beta-switch">
+      <button type="button" className="help" aria-label="About beta mode" popoverTarget="beta-help">
+        i
+      </button>
       <button type="button" role="switch" aria-checked={on} className="switch" onClick={() => void setBetaMode(gameId, !on)}>
         Beta mode
         <span className="track" aria-hidden="true" />
-      </button>
-      <button type="button" className="help" aria-label="About beta mode" popoverTarget="beta-help">
-        i
       </button>
       <div id="beta-help" popover="auto" className="popover beta-help">
         <b>Beta mode</b>

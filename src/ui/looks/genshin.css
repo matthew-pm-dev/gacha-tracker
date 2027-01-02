@@ -107,6 +107,12 @@
   .add-character::after { inset: 2px; } /* inside, or the window gets scrollbars */
   main .character-head { position: relative; border-radius: 4px; border-color: #556078; }
   main .profile-art { border-radius: 0 0 3px 3px; }
+  /* Only what's near the character sticks out: further right the pictures fade out, which looked like a smudge above the box (Skirk's and Vesna's wings). */
+  main .profile-art:not(.cut) { --line: var(--above); --peak: calc(var(--above) - var(--high, var(--above))); clip-path: polygon(0 var(--line), var(--from, 0px) var(--line), var(--from, 0px) var(--peak), var(--until, 236px) var(--peak), var(--until, 236px) var(--line), 100% var(--line), 100% 100%, 0 100%); }
+  main .profile-art.cut { clip-path: inset(var(--above) 0 0 round 3px); }
+  /* The cream button stands out by itself on most namecards, but about 15 are as light as it is. So the art only darkens near it, and to
+     near-black: fading to this page's gray-blue looked like fog over half of it. */
+  main .character-head.art { --banner-fade: linear-gradient(90deg, transparent 55%, rgb(14 18 26 / 0.14) 78%, rgb(14 18 26 / 0.42)); }
 
   main .build { padding: 1rem 1.1rem; }
   main .build-head b { color: var(--look-gold); font-weight: 600; }

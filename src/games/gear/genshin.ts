@@ -1,6 +1,7 @@
 import type { AnnouncedCharacter, GearCharacter, GearConfig, GearSet } from './types.ts'
 import colors from './genshin-colors.json' with { type: 'json' }
 import cutOff from './genshin-cutoff.json' with { type: 'json' }
+import tops from './genshin-tops.json' with { type: 'json' }
 import { withUpcoming } from './upcoming.ts'
 
 /** For trying custom sets without one that isn't out: the dev server doesn't know the set named in `.env.local`. */
@@ -41,10 +42,19 @@ export const genshinGear: GearConfig = {
   substatCount: 4,
   teamSize: 4,
   // Moved by hand: Vodyanitsa floats upside down, the others stand further to one side. Danica carries her
-  // name on her tray: her picture was edited for that, without the teapot and cup.
-  faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1844, 614], 'Yae Miko': [1430, 431], Danica: [941, 340] } },
+  // name on her tray: her picture was edited for that, without the teapot and cup (scripts/art/genshin-profiles.py).
+  faces: { usual: [1223, 431], others: { Mitya: [940, 431], Valeriy: [986, 470], Vodyanitsa: [1800, 715], Anastasya: [1087, 431], 'Yae Miko': [1430, 431], Danica: [941, 386] } },
   colors,
   cutOff,
+  tops,
+  // Hair, hats and ornaments stick out, and these stay in: an arm or hand (Chongyun, Cyno, Odette, Tartaglia), a weapon (Candace, Clorinde,
+  // Collei), hair or flames that go on to the right (Iansan, Kinich, Mavuika), the rings around Yelan's hand. Sethos' hair may go a bit further than usual.
+  // With more room: what's over 58px high would reach the page's tabs.
+  sticksOut: {
+    Aloy: { room: 21 }, Kachina: { room: 20 }, Navia: { room: 7 }, 'Raiden Shogun': { room: 16 },
+    Candace: { until: 125 }, Chongyun: { from: 62, until: 160 }, Clorinde: { until: 100, room: 18 }, Collei: { until: 130 }, Cyno: { until: 112 }, Iansan: { until: 160, room: 19 }, Kinich: { until: 112 },
+    Mavuika: { until: 108 }, Odette: { from: 45, until: 160 }, Sethos: { until: 250 }, Tartaglia: { until: 117 }, Yelan: { from: 168, until: 218, high: 20 },
+  },
   mains: [
     { id: 'hp', label: 'HP', percent: false, max: { 5: 4780, 4: 3571 } },
     { id: 'atk', label: 'ATK', percent: false, max: { 5: 311, 4: 232 } },

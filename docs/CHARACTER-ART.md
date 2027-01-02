@@ -2,17 +2,52 @@
 
 How Genshin's were sourced, built and tuned, and what another game needs for the same. Written 2027-01-01, with ZZZ next. Facts about Genshin's pictures are in [LOADOUTS.md](LOADOUTS.md) ("Files": Namecards, Profile art, Button color), addresses in [REFERENCES.md](REFERENCES.md) ("Banner art"). This is the method, and what's easy to get wrong.
 
+**The plan for every game with character pages (2027-01-02):** the large size, where its art allows it. The head, from hair to chin, fills the height of the box, and hats, horns and ears stick out above it. ZZZ had it first; tried on Genshin from mockups, it was clearly better than the smaller size there.
+
 ## What it's made of
 
 From back to front, in a box at least 130px high and at most 960px wide:
 
 1. **Background** (`cards/<name>.webp`): wide art that belongs to the character. Fills the box, centered, the rest is cropped.
-2. **Fade:** none on the left, darker toward the right, where the button is. One setting for everyone.
-3. **The character** (`profiles/<name>.webp`): cut out, no background, head and chest in sight. Eyes 74px from the left and 63px from the top, about 21px from eyes to chin. Hats and hair may stick out up to 10px above the box.
-4. **Name and number of builds**, always starting at the same place (148px), on every page. White with a dark outline, since a sleeve or weapon can be behind it.
+2. **Fade:** none on the left, darker toward the right, where the button is. One setting for everyone in a game (`--banner-fade`; a game's look can have its own).
+3. **The character** (`profiles/<name>.webp`): cut out, no background, head and chest in sight. Eyes 82px from the left and 68px from the top, about 27px from eyes to chin, so the hair starts about 4px below the box's edge. Hats, horns and ears stick out above it, whole: "What sticks out" below.
+4. **Name and number of builds**, always starting at the same place (`--name-at`, 170px), on every page. White with a dark outline, since a sleeve or weapon can be behind it.
 5. **The button**, in a color taken from the background.
 
 The same box is on the pages for saving, equipping and swapping, so nothing jumps.
+
+## What sticks out
+
+**Decided by the user (2027-01-02), from mockups:** what sticks out is never cut or faded at the tip, and has its own space: the team's cards and the link back start where the character's name does, so left of them it's free. No extra gap above the box.
+
+- **In a team:** the cards fill the rest of the width, with "Show shared artifacts" below the beta switch. A team that isn't full has its free places at the left, so the cards still end below the switches, and its name starts with the first card. They're in front of the art, so whatever reaches further right (a hand, a weapon) goes behind them.
+- **Without a team:** the link back is there instead, also in front, with an outline so it stays readable on the art. About 60px fit below the page's tabs. Who's taller has `room` in `sticksOut`: that much more space above the box, only for them and only here.
+- **Narrower windows:** below 945px the names go below the portraits, still beside the art. Below 540px the cards take the whole width and cover what sticks out. These go by the window's width, not the page's: the page gets wider again when the sidebar moves to the top (810px), and the cards jumped back and forth.
+- **Not all or nothing:** hair and ornaments can stick out while an arm or weapon stays in. `sticksOut` in `genshin.ts` has `from` and `until` (pixels from the box's left edge) and `high` (pixels above it). Odette's hairpiece is out and her arm behind her head is in, which looks natural.
+
+**Where Genshin's whole tops come from:** `<name> Profile.png` is cut off at the top, about 25px above the box. But it's cut out of `<name> Portrait.png`, the whole drawing (some on white, in all sizes). `scripts/art/genshin-tops.py` finds the one in the other and adds the missing part: 143 pixels of the file for everyone it did, written in `genshin-tops.json`. All 40 that were cut off matched with 0.93 or more, without a visible seam.
+
+**New characters**, daily (`gear.yml`), by careful rules. They stick out by themselves only if all of this is true, and otherwise stay inside the box (`genshin-cutoff.json`). Either way there's an issue to look at them:
+- The whole drawing matches (0.9 or more).
+- It isn't cut off in there too.
+- It's at most 60px above the box.
+- It doesn't go on past 236px from the left, where it would be cut off at the side.
+
+To let someone out by hand: take them out of `genshin-cutoff.json`, and if needed add a line in `sticksOut`. To keep someone in: add them there.
+
+### The other layouts, in case this one has a problem
+
+Mocked up the same day with the 26 who stick out most. Heights above the box: Kachina, Iansan, Aloy and Clorinde 76 to 79px, Raiden 74, Navia 65, Lauma, Gaming and Itto about 62, Tighnari, Columbina and Cyno 52 to 56, everyone else 40 or less.
+
+| Layout | How it was |
+|---|---|
+| Cards and link at the left as before, normal gap (16px) | The art covers letters of the first member's name for about five characters, all of it for Kachina and Iansan. Under the link, nearly everyone covers part of it |
+| The same with a 44px gap for everyone | Free for all but seven, who only touch the card's lower edge, except Kachina, Iansan (would stay inside) and Clorinde. Limit for new ones: the lower edge of a two-line name on the card, 60px above the box. Costs space on every page |
+| With a gold line in that gap | One of the ruled lines with ornaments, as wide as the cards, centered in the gap and behind the character. Made the gap look deliberate |
+| Clorinde behind the cards and the link | Good behind the cards. Behind the link, its text was hard to read on the white feather: needs an outline |
+| The seven tall ones placed 8 to 18px lower | Fits, but not wanted: the face being right matters more |
+| No gap at all | Covers the first member's name |
+| Tips faded out | Not wanted: whatever sticks out is whole |
 
 ## Where it is in the code
 
@@ -20,9 +55,9 @@ The same box is on the pages for saving, equipping and swapping, so nothing jump
 |---|---|
 | The box | `<header>` in `src/ui/CharacterBuilds.tsx`. It appears by itself when a character has a picture in `cards/`; without one in `profiles/`, the small portrait stands there |
 | The character in it | `ProfileArt` in `src/ui/CharacterTiles.tsx` |
-| Looks | `.character-head.art`, `.profile-art`, `.character-page` in `src/index.css` |
+| Looks | `.character-head.art`, `.profile-art`, `.character-page`, `.beside-art` in `src/index.css` |
 | Finding pictures by name | `src/games/gear/art.ts`, file names by `artkey.ts` |
-| Placement, cut-off ones, colors | `faces`, `cutOff`, `colors` in the game's settings (`src/games/gear/<game>.ts`, explained in `types.ts`) |
+| Placement, who stays in, added tops, colors | `faces`, `cutOff`, `tops`, `sticksOut`, `colors` in the game's settings (`src/games/gear/<game>.ts`, explained in `types.ts`) |
 | What gets fetched | `wanted` in `scripts/gear/<game>.ts` |
 | Fetching, the cut-off check, colors | `savePictures` and `pickColors` in `scripts/gear/frame.ts`, `cutAtTop` in `parse.ts`, `color.ts` |
 
@@ -30,7 +65,7 @@ Daily, by `gear.yml`. Only missing pictures are fetched, so hand-edited ones sta
 
 ### Made for Genshin's pictures: change this first for another game
 
-- **One size for everyone.** Genshin's originals are all 1320px high, with the face at the same size and nearly the same spot. So `faces` only has a position, no size, and the 1320 is written into `index.css` (`223px / 1320`) and `frame.ts` (`FULL_PROFILE`, and the 435 in the cut-off check). Art without common framing needs a size per character too. Put it in the settings, with Genshin's numbers as they are now, and check that Genshin's pages look the same afterwards.
+- **One size for everyone.** Genshin's originals are all 1320px high, with the face at the same size and nearly the same spot. So `faces` only has a position, no size, and the 1320 is written into `index.css` (`286px / 1320`) and `frame.ts` (`FULL_PROFILE`, and the 379 in the cut-off check: how far left of the face the box starts). Art without common framing needs a size per character too. Put it in the settings, with Genshin's numbers as they are now, and check that Genshin's pages look the same afterwards.
 - `zzz.ts` has `faces: { usual: [0, 0] }`, a placeholder: profile art would be misplaced until that's filled in.
 - `updateZzz` doesn't call `pickColors`, and ignores the cut-off list `savePictures` returns. `genshin.ts` shows both.
 
@@ -43,9 +78,9 @@ Daily, by `gear.yml`. Only missing pictures are fetched, so hand-edited ones sta
 5. **Look at all of them** on one sheet, and fix the odd ones: a line in `faces`, or an edited picture.
 6. **Colors, the updater, tests, docs.** Then the overflow check over the pages (`scripts/ui/overflow-check.js`), also at phone width.
 
-**Sizes:** twice as large as shown, for sharp screens, and not more. Genshin: backgrounds 840px wide (all there is), characters 446px high for 223px. The wiki scales them down itself (`/scale-to-width-down/840` or `/scale-to-height-down/446`, `format=webp`). Add up the total before fetching: Genshin's characters came to nearly 8 MB. Each is loaded only when shown.
+**Sizes:** twice as large as shown, for sharp screens, and not more. Genshin: backgrounds 840px wide (all there is), characters 572px high for 286px. The wiki scales them down itself (`/scale-to-width-down/840` or `/scale-to-height-down/572`, `format=webp`). Add up the total before fetching: Genshin's characters came to nearly 12 MB. Each is loaded only when shown.
 
-**To compute a placement:** find the eyes and the chin in the original. The scale is 21 divided by the distance between them, times two in a file saved at double size. Then put the eyes at 74 and 63.
+**To compute a placement:** find the eyes and the chin in the original. The scale is 27 divided by the distance between them, times two in a file saved at double size. Then put the eyes at 82 and 68.
 
 ## What was tried, and how it ended
 
@@ -57,8 +92,10 @@ Don't offer these again without a new reason.
 | Character fading out at the bottom | Worse than standing on the box's edge |
 | Mirroring the background to fill more width | Great on some, terrible on others |
 | Stretching the background past 960px | Gets soft, so the page is kept narrower |
+| The smaller size (face 21px, Genshin until 2027-01-02) | Faces hard to make out, and mostly clutter gained at the bottom |
 | Stronger fade | Dull on some characters |
-| No fade | The button blends in |
+| Fading to the page's color, from early on | Fog over half the art, once Genshin's page was gray-blue. Near-black, only near the button, keeps the art's colors |
+| No fade | The button blends in: about 15 of Genshin's 125 namecards are as light as its cream button |
 | Fading to cream, like the game | Too bright on a dark page |
 | Settings per character for the fade | Not wanted: one setting that works for all |
 | Stronger shadow around the character, or a light edge | A smudge on light cards, a halo around hair |
@@ -68,12 +105,13 @@ Don't offer these again without a new reason.
 **Easy to miss:**
 - Node can't read WebP: the updater measures a PNG copy.
 - An unusual picture must not stop the daily job. Then it counts as cut off, or the color stays the element's.
-- A picture that's flat at the top must not stick out of the box. That's what `cutOff` is for.
+- A picture that's flat at the top must not stick out of the box. That's what `cutOff` is for. It can also be set by hand, like for Prune: only a bit of her hammer stuck out, over the gold corner.
+- Pictures fade out at their right end. Above the box that looks like a smudge, so Genshin's only stick out in the first 236px (`genshin.css`).
 - Details under the name look like glitches (a sparkle, fingertips at the edge). Move the character so it looks intended, or remove them.
 - On phones the button moves below the name and covers what's there.
 - New characters: look at theirs once.
 
-**Made by hand**, for when a game has an odd one: Danica's tray was emptied so it carries her name, by cutting along the tray's outline. The Traveler's three pictures come from one wish picture with both twins: they don't touch, so each connected shape is one of them. A character with a choice of looks gets a picture per look, by the look's name, and one by the character's name until it's chosen.
+**Made by hand**, for when a game has an odd one. Genshin's are all in `scripts/art/genshin-profiles.py`; after changing the size, run it again. What's behind the name or cut by the box's edge can often go without anyone noticing, and then there's room to center the character: Ineffa's spear (also 10% larger), Escoffier's forearm and knife, Aether's raised arm. Danica's tray was emptied so it carries her name, by cutting along the tray's outline. Where the name starts and how large she is decide whether it sits on the tray, so look at her after changing either. The Traveler's three pictures come from one wish picture with both twins: they don't touch, so each connected shape is one of them. Lumine's sparkles are above the name on all three. A character with a choice of looks gets a picture per look, by the look's name, and one by the character's name until it's chosen.
 
 ## ZZZ: what art there is
 
@@ -95,8 +133,8 @@ Checked on fandom 2027-01-01, for all 65 agents; eight of them looked at. Use th
 
 - **The agent** (`profiles/`): unlike Genshin's, the portraits are cut and scaled beforehand, so nobody needs a line in `faces`.
 - **How large** (asked for by the user, 2027-01-01): as in the game's character select, everyone fills the banner's height, without an empty top third. So the whole head, from the hair to the chin, gets the same share of it, within limits that keep faces about the same size. `chin` is the face's size in the official icon; the hair is measured in the portrait. Exceptions have a `grow` in `agent-art.json`: larger for the big ones (Ben, Pan Yinhu, Manato), smaller for Zhao.
-- **The name** is at the same place for every agent, further right than in Genshin, since the art is larger.
-- **Sticking out:** whatever can sticks out above the box (asked for by the user), up to 36px: there's the link back, and the header has extra room below it. Beside the link there's space for 50px (`above`), like for Ben's weapon. Miyabi's ears may cover part of the link (the art is on top, and clicks go through it). What would be cut off flat even so (umbrellas, Norma's hat) ends at the box instead.
+- **The name** is at the same place for every agent, the same as in Genshin.
+- **Sticking out:** whatever can sticks out above the box (asked for by the user), up to 36px, or 50 (`above`) like for Ben's weapon. What would be cut off flat even so (umbrellas, Norma's hat) ends at the box instead. Those limits are from when the link back was above the art: since 2027-01-02 about 60px would fit ("What sticks out").
 - **Left to right:** with hair or a weapon on the right only, centering the face leaves a hole on the left. So whoever has more space there than before their name is moved to the left by half the difference (`lopsided`).
 - **By hand, where it looked better:** left out (`hide`) are the ghost beside Miyabi, the barrel behind Ellen, a gun beside Starlight Billy, and Remielle's wings: only their machinery would be in sight, no feathers.
 - **Mindscape Default** (`cards/`), always shown 780px wide, from the right (`.cut-out-card` in `index.css`). Where it's cut off flat at the left, it fades in.

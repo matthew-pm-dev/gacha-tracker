@@ -30,12 +30,17 @@ export function Wearers({ game, who }: { game: GearGame; who: RosterCharacter[] 
   )
 }
 
-/** The character's profile art, standing in the box at the top of their page with the face level with the name. Hats and hair may
-    stick out above the box, unless the picture itself is cut off there. */
+/** The character's profile art, standing in the box at the top of their page with the face level with the name. Hats and hair stick
+    out above the box, unless the picture is cut off there. For some only a part does (`sticksOut`). */
 export function ProfileArt({ game, name }: { game: GearGame; name: string }) {
-  const [x, y] = game.cfg.faces.others[name] ?? game.cfg.faces.usual
+  const { faces, cutOff, tops, sticksOut } = game.cfg
+  const [x, y] = faces.others[name] ?? faces.usual
+  const px = (n: number | undefined) => (n === undefined ? undefined : `${n}px`)
+  const part = sticksOut?.[name]
+  // The files are twice the size they're shown at.
+  const style = { '--top': px((tops?.[name] ?? 0) / 2), '--from': px(part?.from), '--until': px(part?.until), '--high': px(part?.high) }
   return (
-    <span className={game.cfg.cutOff.includes(name) ? 'profile-art cut' : 'profile-art'}>
+    <span className={cutOff.includes(name) ? 'profile-art cut' : 'profile-art'} style={style as CSSProperties}>
       <img src={gearArt(game.gameId, 'profiles', name)} alt="" style={{ '--x': x, '--y': y } as CSSProperties} />
     </span>
   )

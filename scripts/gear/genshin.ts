@@ -1,5 +1,5 @@
 // Genshin's artifact sets, characters and their pictures, from its wiki, and the next patch's characters (announced.ts).
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { genshinGear } from '../../src/games/gear/genshin.ts'
 import { withShortNames } from '../../src/calc/setnames.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
@@ -60,7 +60,7 @@ export async function updateGenshin(): Promise<Findings> {
 
   // Small copies, already scaled down by the wiki: twice as wide as they're shown, or nearly.
   const SMALL = 48
-  const PROFILE = 446
+  const PROFILE = 572
   const SIDE = 80
   const cardFile = (title: string) => `Namecard Background ${title.replace(':', '')}.png`
   const wanted: WantedPicture[] = [
@@ -78,9 +78,12 @@ export async function updateGenshin(): Promise<Findings> {
     })),
     ...['Sword', 'Claymore', 'Polearm', 'Bow', 'Catalyst'].map((w) => ({ file: `icons/${gearArtKey(w)}`, title: `Icon ${w}.png`, width: SMALL })),
   ]
+  // Fetched again, a picture is without the top that was added (scripts/art/genshin-tops.py), which then does it again.
+  const withTops = Object.entries(genshinGear.tops ?? {}).filter(([name]) => existsSync(new URL(`profiles/${gearArtKey(name)}.webp`, ART)))
   const cutOff = await savePictures(wiki, ART, genshinGear, wanted)
   saveJson('genshin-colors.json', await pickColors(wiki, genshinGear.colors, [...cards].map(([name, title]) => ({ name, title: cardFile(title) }))))
   saveJson('genshin-cutoff.json', [...cutOff].sort())
+  saveJson('genshin-tops.json', Object.fromEntries(withTops))
 
   // The next patch's characters. Rules in announced.ts.
   const [version, start] = versions.filter(([, day]) => day <= today).at(-1)!

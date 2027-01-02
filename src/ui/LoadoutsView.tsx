@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { withoutAdvanced } from '../calc/advanced'
 import { characterFor, elementOf, filterCharacters, offered, sortRoster, type CharacterFilter } from '../calc/loadouts'
@@ -173,7 +173,7 @@ export function LoadoutsView({ gameId, cfg, path, character }: { gameId: GameId;
 /** On a character's page that was opened from a team: the others, one click away. */
 function TeamBar({ game, team, current, find, onOpen, onQuiet }: { game: GearGame; team: Team; current: string; find: (name: string, element?: string) => RosterCharacter; onOpen: (name: string) => void; onQuiet: (quiet: boolean) => void }) {
   return (
-    <nav className="team-bar" aria-label={team.name}>
+    <nav className="team-bar" aria-label={team.name} style={{ '--team-size': game.cfg.teamSize, '--team-empty': game.cfg.teamSize - team.members.length } as CSSProperties}>
       <div className="team-bar-head">
         <b>
           {team.name} {team.beta && <span className="beta-tag">Beta</span>}
