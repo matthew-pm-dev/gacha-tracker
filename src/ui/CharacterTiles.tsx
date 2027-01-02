@@ -48,8 +48,8 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
       <span className="picture">
         <Portrait game={game} character={c} />
         <span className="tile-kinds">
-          {game.cfg.roles && c.weapon && <img src={gearArt(game.gameId, 'icons', c.weapon)} alt={c.weapon} />}
           {c.element && <img src={gearArt(game.gameId, 'icons', c.special ?? c.element)} alt={c.special ?? c.element} />}
+          {game.cfg.roles && c.weapon && <img src={gearArt(game.gameId, 'icons', c.weapon)} alt={c.weapon} />}
         </span>
         {c.upcoming && <span className="upcoming-tag">Upcoming</span>}
       </span>
