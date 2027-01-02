@@ -48,6 +48,9 @@ export type RosterCharacter = Pick<GearCharacter, 'name'> & Partial<GearCharacte
 /** For the colors of a character's element. */
 export const elementStyle = (c: RosterCharacter) => (c.element ? ({ '--el': `var(--el-${c.element.toLowerCase()})` } as CSSProperties) : undefined)
 
+/** The color of a set's art, so a single piece of it stands out a little. Only games with a look of their own use it. */
+export const offColor = (game: Pick<GearGame, 'sets'>, set: string) => ({ '--off': game.sets.find((s) => s.name === set)?.color }) as CSSProperties
+
 /**
  * Whether there's such a set. The player can delete one of their own and keep its artifacts: those can't be equipped or
  * used for other builds until they're moved to a set. They keep the old name only to find that set later.

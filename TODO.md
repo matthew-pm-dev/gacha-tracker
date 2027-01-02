@@ -25,6 +25,7 @@ app, and the list gets worked through in a later work session.
 The warning about artifacts that were just put on someone works and isn't in the way so far (tried by the user, 2026-12-31). Only if that changes with longer use: a way to ignore one for the session.
 
 Not confirmed with the real game yet: equipping a whole team one after the other, to see that sharing and the overlay stay on from one member to the next.
+Also not yet tried in the real game: equipping with the new look (2027-01-02), and switching beta mode halfway through.
 
 ## Open
 
@@ -32,8 +33,6 @@ Not confirmed with the real game yet: equipping a whole team one after the other
   - Notes: after that, move what lasts from [docs/LOADOUTS-ZZZ.md](docs/LOADOUTS-ZZZ.md) into the two general loadouts docs and delete it, as it says at its top.
 - **Loadouts for HSR** *(added 2027-01-01, after ZZZ's look)*. Saving, equipping, swapping, teams, custom sets and beta mode, like the other two. Paths and elements both as icons on the portraits and as filters, like ZZZ's roles.
   - Notes: the guide is [docs/LOADOUTS-OTHER-GAMES.md](docs/LOADOUTS-OTHER-GAMES.md). It starts with screenshots and a recording from the user. Until it's built the tab shows an "under construction" page: when it ships, remove `gearSoon` (settings, `tabs.ts`, `Layout.tsx`, `GamePage.tsx`), `LoadoutsSoon.tsx`, its styles and `src/assets/soon/`.
-- **Genshin's equip page: try a layout that uses the width better** *(added 2027-01-01, for the next time Genshin's loadouts are worked on)*. The section that says what to filter for should get shorter without making what's in it smaller. ZZZ's page already fits better.
-  - Notes: that section is `.filter-plan` in `src/ui/EquipBuild.tsx`, shared with ZZZ: check both games after changing it, at 1920×900 while sharing ("What's read once" in [docs/LOADOUTS.md](docs/LOADOUTS.md)).
 - **Nanoka first, wiki as the fallback: look into it for every game Nanoka has** *(added 2027-01-01)*. Find out whether the pattern ZZZ's short names use is worth it elsewhere: the data from the game's own files if it's there, otherwise the wiki.
   - Notes: of our games it has Genshin, HSR and ZZZ (`gi`, `hsr`, `zzz` in its `manifest.json`); not HI3, Arknights or Endfield. ZZZ uses it for recommended sets, portraits and short names.
   - Notes: sites like it can be taken down any day. So nothing may depend on it: what's already saved stays when it's gone, and the wiki covers new things (`withGameNames` in `scripts/gear/zzz-parse.ts` is the example). Only the `live` version, never what isn't out. `sources.yml` warns when it's been gone for a week.
@@ -170,5 +169,7 @@ Not confirmed with the real game yet: equipping a whole team one after the other
   - Notes: sounds taken from a game are its maker's work and the repo is public, so check what's allowed first. The player's own sound files would be stored in the browser, like "own pictures" for custom sets.
 - **Rethink where settings go** *(added 2026-12-31)*. The app has many features across many games by now. Revisit the global settings and decide how to present settings best: one global page shouldn't get too large to use, but settings also shouldn't be scattered all over the site.
   - Notes: a design discussion with the user first. Start with a list of every setting there is and where it is now: "Backups & settings", each game's "Prices & settings", and switches inside features.
+- **Check the icons and buttons on the whole site** *(added 2027-01-02)*. A full pass with the new checker, for anything that sits too low, too high or off center.
+  - Notes: `scripts/ui/align-check.js`, how is in the file. Genshin's Loadouts is done. The other pages had a first pass on 2027-01-02 and the clear cases were fixed (+, ←, the game keys, help buttons). Not measured yet: the purchase form, the live pull logger, other windows that open on top, the overlay, ZZZ's builds, shared pages.
 - **Loadouts: good substats for the Traveler's other elements** *(added 2026-12-29, ultra low priority: keep it at the bottom and don't bring it up)*. ATK and CRIT count as good for every element now, which is right for Cryo and Pyro. Check what the others want.
   - Notes: `goodSubstats` in `src/games/gear/genshin.ts`, one list for all elements today.

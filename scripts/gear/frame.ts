@@ -1,9 +1,10 @@
 // What the updater does the same way for every game: asking a wiki, saving lists and pictures without ever losing any.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import type { GearConfig } from '../../src/games/gear/types.ts'
+import type { GearConfig, GearSet } from '../../src/games/gear/types.ts'
 import { buttonColor } from './color.ts'
 import { cutAtTop, linesJson, type WikiPage } from './parse.ts'
 import { readPng } from './png.ts'
+import { setColor } from './setcolor.ts'
 
 export const HEADERS = { 'User-Agent': 'gacha-tracker-import/1.0' }
 export const LISTS = new URL('../../src/games/gear/', import.meta.url)
@@ -152,6 +153,35 @@ export async function pickColors(wiki: Wiki, known: Record<string, string>, card
       }),
     )
   return Object.fromEntries(Object.entries(colors).sort(([a], [b]) => (a < b ? -1 : 1)))
+}
+
+/** The color of each set's art, from the pictures of its pieces. Picked once: hand changes are kept. Only for sets worth saving builds of (4★ and up). */
+export async function withSetColors(wiki: Wiki, sets: GearSet[], before: GearSet[], titleOf: (piece: string) => string): Promise<GearSet[]> {
+  const had = new Map(before.map((s) => [s.name, s.color]))
+  const colored = sets.map((s) => ({ ...s, ...(had.get(s.name) && { color: had.get(s.name) }) }))
+  for (const s of colored) {
+    if (s.color || (s.stars ?? 0) < 4) continue
+    try {
+      const urls = await wiki.picturesAt(Object.values(s.pieces).map(titleOf))
+      // Before all of them are there, a later run does it.
+      if (urls.size < Object.keys(s.pieces).length) continue
+      const pictures = await Promise.all(
+        [...urls.values()].map(async (url) => {
+          const small = new URL(url)
+          small.pathname += '/scale-to-width-down/128'
+          small.searchParams.set('format', 'png')
+          const r = await fetch(small, { headers: HEADERS, signal: AbortSignal.timeout(60_000) })
+          if (!r.ok) throw new Error(String(r.status))
+          return readPng(Buffer.from(await r.arrayBuffer()))
+        }),
+      )
+      s.color = setColor(pictures)
+      console.log(`color of ${s.name}: ${s.color}`)
+    } catch (e) {
+      console.log(`No color for ${s.name}: ${String(e)}`) // a plain one until then
+    }
+  }
+  return colored
 }
 
 export const saveJson = (file: string, data: unknown) => writeFileSync(new URL(file, LISTS), `${JSON.stringify(data, null, 2)}\n`)

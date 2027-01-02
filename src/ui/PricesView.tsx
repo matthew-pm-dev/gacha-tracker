@@ -328,7 +328,7 @@ export function PricesView({ game, items }: Props) {
         <h3>Items and official prices</h3>
         {!adding && (
           <button className="primary" onClick={() => setAdding(true)}>
-            + Add item
+            <span className="text-sign">+</span> Add item
           </button>
         )}
       </div>

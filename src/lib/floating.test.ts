@@ -8,7 +8,7 @@ function fakeWindow() {
   const element = () => ({ append: () => {}, className: '' })
   return {
     open: true,
-    document: { head: element(), body: element(), createElement: element, importNode: (n: unknown) => n },
+    document: { head: element(), body: element(), createElement: element, importNode: (n: unknown) => n, documentElement: { dataset: {} as Record<string, string> } },
     addEventListener: events.addEventListener.bind(events),
     close() {
       this.open = false
@@ -20,7 +20,7 @@ const size = { width: 300, height: 200 }
 let made: ReturnType<typeof fakeWindow>[]
 beforeEach(() => {
   made = []
-  vi.stubGlobal('document', { querySelectorAll: () => [] })
+  vi.stubGlobal('document', { querySelectorAll: () => [], documentElement: { dataset: { look: 'genshin' } } })
   vi.stubGlobal('documentPictureInPicture', {
     requestWindow: async () => {
       made.push(fakeWindow())
@@ -45,6 +45,7 @@ it('opens one window for two quick clicks, and none when it was closed while ope
   const f = new FloatingWindow((b) => changes.push(b))
   await Promise.all([f.open(size), f.open(size)])
   expect(made.length).toBe(1)
+  expect(made[0].document.documentElement.dataset.look).toBe('genshin')
   f.close()
   changes.length = 0
   const opening = f.open(size)

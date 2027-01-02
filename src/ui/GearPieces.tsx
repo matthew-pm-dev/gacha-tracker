@@ -5,7 +5,7 @@ import { ownerOf, type PieceFacts } from '../calc/loadouts'
 import type { Loadout } from '../db/types'
 import { gearArt } from '../games/gear/art'
 import { Wearers } from './CharacterTiles'
-import { canUse, isKnown, pieceName, setName, slotColumns, type GearGame, type RosterCharacter } from './gearText'
+import { canUse, isKnown, offColor, pieceName, setName, slotColumns, type GearGame, type RosterCharacter } from './gearText'
 
 const valueText = (value: number, percent: boolean) => (percent ? `${value.toFixed(1)}%` : value.toLocaleString('en'))
 
@@ -144,7 +144,7 @@ export function FloatSlots({ game, slots }: { game: GearGame; slots: FloatSlot[]
         const { label, short } = game.cfg.slots.find((s) => s.id === slot) ?? { label: slot, short: slot }
         const main = game.cfg.mains.find((m) => m.id === (mainId ?? (substats ? piece?.main : undefined)))
         return (
-          <li key={slot} className={look} aria-current={look === 'open' ? 'step' : undefined}>
+          <li key={slot} className={look} style={off && piece ? offColor(game, piece.set) : undefined} aria-current={look === 'open' ? 'step' : undefined}>
             {piece ? <SetIcon game={game} set={piece.set} slot={slot} /> : <SlotIcon game={game} slot={slot} className="slot-icon" />}
             {wearers && wearers.length > 0 && <Wearers game={game} who={wearers} />}
             {main && (
@@ -188,7 +188,7 @@ export function PieceCard({ game, piece, used, here }: { game: GearGame; piece: 
   const only = used?.length === 1 && used[0].id === here
   return (
     <div className="piece-card">
-      <div className="top">
+      <div className="top" data-stars={piece.stars}>
         <SetIcon game={game} set={piece.set} slot={piece.slot} />
         <b className="name">{pieceName(game, piece)}</b>
         <small>{game.cfg.slots.find((s) => s.id === piece.slot)?.label}</small>
@@ -282,7 +282,7 @@ export function PieceBox({ game, piece, used, here, title, swap, onClick, onTag,
       onFocus={(e) => e.currentTarget.matches(':focus-visible') && open(e.currentTarget)}
       onBlur={() => setAt(null)}
     >
-      <span className="art">
+      <span className="art" data-stars={piece.stars}>
         <SetIcon game={game} set={piece.set} slot={piece.slot} />
         {game.cfg.numbered && <span className="piece-number">{piece.slot}</span>}
         <span className="main-stat">

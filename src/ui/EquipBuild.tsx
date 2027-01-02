@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { foundPiece, leftPiece, NEW_SEARCH, openSlot, wornPiece, type Search } from '../calc/equipping'
-import { equipOrder, filterPlan, slotsLeft } from '../calc/loadouts'
+import { equipOrder, filterPlan } from '../calc/loadouts'
 import { learnRecommended, rememberWorn } from '../db/loadouts'
 import { setGameSetting } from '../db/settings'
 import type { GearPiece } from '../db/types'
@@ -9,7 +9,7 @@ import type { GearState, SeenPiece } from './gearReader'
 import { Wearers } from './CharacterTiles'
 import { FloatSlots, SetIcon, StatIcon } from './GearPieces'
 import { GearStatus } from './GearStatus'
-import { readingProblem, slotColumns, type GearGame, type GearMessage, type RosterCharacter, theSlot } from './gearText'
+import { offColor, readingProblem, slotColumns, type GearGame, type GearMessage, type RosterCharacter, theSlot } from './gearText'
 import { useFit } from './useFit'
 import type { GearScreen } from './useGearScreen'
 
@@ -20,7 +20,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   /** The sets the game lists first for them without a filter. */
   const first = find(character).recommended
   // As they were at the start.
-  const [{ pieces, order, plan }] = useState(() => ({ pieces: Object.fromEntries(list.map((p) => [p.slot, p])), order: equipOrder(cfg, list, first), plan: filterPlan(cfg, list, first) }))
+  const [{ pieces, order, plan }] = useState(() => ({ pieces: Object.fromEntries(list.map((p) => [p.slot, p])), order: equipOrder(cfg, list), plan: filterPlan(cfg, list, first) }))
   const label = (slot: string | null) => cfg.slots.find((s) => s.id === slot)?.label ?? 'slot'
   const [work, setWork] = useState<Search>(NEW_SEARCH)
   // Only told, never asked: the player may well want to take it.
@@ -34,26 +34,29 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
   const takenFrom = byName((id) => (taken.has(id) ? [taken.get(id)!] : []))
   const sharedWith = byName((id) => (mates.get(id) ?? []).filter((name) => taken.get(id) !== name))
   const wearers = (slot: string) => [...new Set([...(taken.has(pieces[slot].id) ? [taken.get(pieces[slot].id)!] : []), ...(mates.get(pieces[slot].id) ?? [])])].map(find)
-  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: `Click the first ${cfg.words.piece} in its list, and the next one at every beep.`, short: takenFrom.map(([name, slots]) => `Just put on ${name}: ${inShort(slots)}`).join('. ') })
+  const [message, setMessage] = useState<GearMessage>({ title: 'Open any slot', text: `Start anywhere, the order doesn't matter. Click through a slot's ${cfg.words.pieces}, one more at every beep.`, short: takenFrom.map(([name, slots]) => `Just put on ${name}: ${inShort(slots)}`).join('. ') })
   const lastBack = useRef(-Infinity)
   /** The main stat, in slots where it can differ. Only information: the page doesn't advise filtering for it. */
   const mainOf = (slot: string) => ((cfg.slots.find((s) => s.id === slot)?.mains.length ?? 0) > 1 ? cfg.mains.find((m) => m.id === pieces[slot].main) : undefined)
   const filtered = plan.sets.length > 0 && !plan.listedFirst
   const isOff = (slot: string) => plan.off.some((o) => o.slot === slot)
 
+  /** The slots that aren't done. Which one comes next is up to the player. */
+  const leftIn = (w: Search) => order.filter((s) => !w.found[s])
+
   function whatNext(w: Search, equipFirst: boolean): string {
-    const left = slotsLeft(cfg, list, (s) => !!w.found[s], first)
+    const left = leftIn(w)
     if (!left.length) return equipFirst ? 'Equip it. That was the last one!' : 'That was the last one!'
     const [slot] = left
-    const filter = isOff(slot) && filtered ? ', with the filter off or changed' : ''
+    const filter = left.every(isOff) && filtered ? ', with the filter off or changed' : ''
     const where = left.length > 1 ? `another slot${filter}` : `${theSlot(cfg, slot)}${isOff(slot) || plan.sets.length > 1 ? ` for a ${pieces[slot].set} piece` : ''}${filter}`
     return `${equipFirst ? 'Equip it, then go' : 'Go'} to ${where}.`
   }
 
   /** What the overlay adds to a match: only what the slots don't show. */
   function short(w: Search): string {
-    const [slot] = slotsLeft(cfg, list, (s) => !!w.found[s], first)
-    return !slot ? 'That was the last one!' : isOff(slot) && filtered ? 'Then turn the filter off for the rest.' : ''
+    const left = leftIn(w)
+    return !left.length ? 'That was the last one!' : left.every(isOff) && filtered ? 'Then turn the filter off for the rest.' : ''
   }
 
   function goBack(w: Search, slot: string) {
@@ -190,7 +193,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
         {plan.off.length > 0 && (
           <div className="filter-off">
             {plan.off.map(({ set, slot }) => (
-              <div key={slot}>
+              <div key={slot} style={offColor(game, set)}>
                 <SetIcon game={game} set={set} slot={slot} />
                 <span>
                   {label(slot)}: <b className="unit">{set}</b>
@@ -198,7 +201,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
               </div>
             ))}
             <small>
-              {plan.listedFirst ? `Comes last. Filter for ${plan.off.length > 1 ? 'their sets' : 'its set'}.` : plan.sets.length > 0 ? 'Comes last. Change the filter, or turn it off.' : 'Filter for the set of each.'}
+              {plan.listedFirst ? `Filter for ${plan.off.length > 1 ? 'their sets' : 'its set'}.` : plan.sets.length > 0 ? `Change the filter for ${plan.off.length > 1 ? 'these' : 'this'}, or turn it off.` : 'Filter for the set of each.'}
             </small>
           </div>
         )}
@@ -237,7 +240,7 @@ export function EquipBuild({ game, character, pieces: list, find, taken: given, 
         {order.map((slot) => {
           const main = mainOf(slot)
           return (
-            <li key={slot} className={work.found[slot] ? 'done' : slot === now ? 'now' : work.missed.includes(slot) ? 'missed' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
+            <li key={slot} data-off={isOff(slot) || undefined} style={isOff(slot) ? offColor(game, pieces[slot].set) : undefined} className={work.found[slot] ? 'done' : slot === now ? 'now' : work.missed.includes(slot) ? 'missed' : undefined} aria-current={slot === now && !work.found[slot] ? 'step' : undefined}>
               <span className="tagged-piece">
                 <SetIcon game={game} set={pieces[slot].set} slot={slot} />
                 {wearers(slot).length > 0 && <Wearers game={game} who={wearers(slot)} />}

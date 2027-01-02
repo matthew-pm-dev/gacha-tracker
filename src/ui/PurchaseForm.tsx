@@ -701,7 +701,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
           )
         })}
         <button type="button" className="link" onClick={() => setLines((ls) => [...ls, emptyLine()])}>
-          + Add another item to this order
+          <span className="text-sign">+</span> Add another item to this order
         </button>
       </fieldset>
 
@@ -816,7 +816,7 @@ export function PurchaseForm({ game, items, purchases, existing, onClose, onSave
         </div>
       ) : (
         <button type="button" className="link left" onClick={() => setShowBonus(true)}>
-          + Bonus {primary.name} (store promo)
+          <span className="text-sign">+</span> Bonus {primary.name} (store promo)
         </button>
       )}
 

@@ -67,8 +67,8 @@ export function GearStatus({ screen, words, message, beta, slots, note, floatBut
   if (!canShareScreen()) return <p className="hint">This browser can't share a window, so the game can't be read here.</p>
   return (
     <>
-      <div role="status" className={`gear-status ${status.look ?? ''}`}>
-        <b>{status.title}</b>
+      <div role="status" className={`gear-status ${status.look ?? ''}`} data-idle={(!screen.sharing && screen.state.kind !== 'error') || undefined} data-sign={/^[✓←]/.test(status.title) || undefined}>
+        <b>{status.title.startsWith('← ') ? <><span className="text-sign">←</span> {status.title.slice(2)}</> : status.title}</b>
         <p>{status.text}</p>
         {status === message && children}
       </div>

@@ -26,6 +26,8 @@ export interface GearWords {
 }
 
 export interface GearConfig {
+  /** Its own look for the Loadouts tab (src/ui/looks/). Without one it looks like the rest of the app. */
+  look?: 'genshin'
   /** The Loadouts tab's icon in the sidebar. */
   icon: 'flower' | 'disc' | 'gem'
   words: GearWords
@@ -115,6 +117,8 @@ export interface GearSet {
   released?: string
   /** Only on sets the player added: the look of its placeholder pictures. */
   style?: string
+  /** The color of its art, for single pieces in a build. Written by the updater; changes by hand are kept. */
+  color?: string
 }
 
 export interface GearCharacter {

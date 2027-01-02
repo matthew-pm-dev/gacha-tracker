@@ -23,7 +23,7 @@ Genshin [Legal FAQ](https://www.hoyolab.com/article/143107) · HSR [Fan Creation
 
 - **Fan sites:** asked about directly. Non-commercial personal use of pictures, text and audio isn't prohibited, on a personal fan site too. Plain reposting is left out. It isn't a license: they keep all rights and can object later.
 - **Notice:** required, wording given. Genshin's is shorter and names COGNOSPHERE, the others name miHoYo.
-- **Logos and fonts:** not mentioned anywhere. Logos plausibly fall under "pictures".
+- **Logos and fonts:** not mentioned anywhere. Logos plausibly fall under "pictures". Genshin's is used as the title of its Loadouts tab since 2027-01-02, unaltered.
 - **Names in a domain or trademark:** advised against.
 - **Unreleased material:** not covered, even with the notice.
 - **Direct use of official material** is banned for merchandise and its product pages.

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { betaName } from '../calc/beta'
 import { attachedFirst, justWorn, orderWithout, sharedInTeam } from '../calc/conflicts'
 import type { Team } from '../calc/teams'
@@ -26,11 +26,11 @@ import { SwapPiece } from './SwapPiece'
 import { UndoBar } from './UndoBar'
 import type { GearScreen } from './useGearScreen'
 
-type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; id: string; taken: Map<string, string> } | { kind: 'swap'; id: string; slot: string }
+type Open = { kind: 'save' } | { kind: 'edit'; id: string } | { kind: 'equip'; id: string; taken: Map<string, string>; /** Tells one start from the next. */ run: number } | { kind: 'swap'; id: string; slot: string }
 
 /** One character's builds, and saving, equipping and changing them. `builds`: everyone's. `team`: the team they were opened from, to go on to the others.
  * A character who can change their element has builds for each: only the ones of `character.element` are listed. */
-export function CharacterBuilds({ game: base, known, hidden, character, onElement, find, play, builds, gear, screen, team, teamLinks, backTo, onBack }: {
+export function CharacterBuilds({ game: base, known, hidden, character, onElement, find, play, builds, gear, screen, team, teamLinks, betaSwitch, backTo, onBack }: {
   game: GearGame
   /** What's kept about them. */
   known?: RosterEntry
@@ -48,6 +48,8 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   team?: ReactNode
   /** Without `team`: ways to the teams they're in. */
   teamLinks?: ReactNode
+  /** At the top right, also while saving or equipping: noticing the wrong mode there shouldn't mean starting over. */
+  betaSwitch?: ReactNode
   /** Where `onBack` goes. */
   backTo: string
   onBack: () => void
@@ -88,7 +90,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
     const taken = justWorn(list, Object.values(b.pieces), character.name, { hours, now: Date.now(), beta: game.beta })
     // A team whose warnings are off says nothing about anyone in it.
     if (play?.team.quiet) for (const [id, name] of taken) if (play.team.members.includes(name)) taken.delete(id)
-    start({ kind: 'equip', id: b.id, taken }, false)
+    start({ kind: 'equip', id: b.id, taken, run: Date.now() }, false)
   }
   const mates = (b: Loadout) => (play && (!b.beta || game.beta) ? sharedInTeam(play.team, b, inPlay) : new Map<string, string[]>())
   /** Changes one artifact's tag, or says why not. */
@@ -107,6 +109,20 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   }
 
   const opened = open && open.kind !== 'save' ? own.find((b) => b.id === open.id) : undefined
+  // Beta mode can be switched halfway through. What was read stays, and the mode when it's saved counts. Equipping starts
+  // over, because other artifacts are worn on the other account. A beta build can't go on without beta mode.
+  const beta = !!game.beta
+  const was = useRef(beta)
+  const onSwitch = useEffectEvent(() => {
+    if (was.current === beta) return
+    was.current = beta
+    if (opened?.beta && !beta) {
+      close()
+      setNotice('Beta mode is off, so the beta build was closed.')
+    } else if (opened && open?.kind === 'equip') void equip(opened)
+  })
+  useEffect(() => onSwitch(), [beta])
+
   const looks = cfg.looks[character.name]
   const shown = character.look ?? character.name // the Traveler is both twins until one is picked
   const otherLook = character.look && looks?.names.find((l) => l !== character.look)
@@ -114,11 +130,12 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
   const backdrop = card ? cfg.backdrops?.[character.name] : undefined
   return (
     <section className={`builds character-page${game.beta ? ' beta-mode' : ''}`} style={{ ...elementStyle({ ...character, element: adaptive ? element : character.element }), '--card-color': cfg.colors[character.name], '--card-dark': backdrop?.dark, '--card-bright': backdrop?.bright } as CSSProperties}>
-      <p>
+      <div className="character-top">
         <button type="button" className="link" onClick={open ? close : onBack}>
-          ← {open ? `${character.name}'s builds` : backTo}
+          <span className="text-sign">←</span> {open ? `${character.name}'s builds` : backTo}
         </button>
-      </p>
+        {betaSwitch}
+      </div>
       {team}
       <header {...withArt(open && !card ? 'character-head small' : backdrop ? 'character-head cut-out-card' : 'character-head', card)}>
         {card && gearArt(gameId, 'profiles', shown) ? <ProfileArt game={game} name={shown} /> : <Portrait game={game} character={character} />}
@@ -139,7 +156,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         )}
         {!open && canShareScreen() && (!adaptive || element) && (
           <button type="button" className="primary" onClick={() => start({ kind: 'save' }, true)}>
-            + Add build
+            <span className="text-sign">+</span> Add build
           </button>
         )}
       </header>
@@ -175,7 +192,7 @@ export function CharacterBuilds({ game: base, known, hidden, character, onElemen
         />
       )}
       {open?.kind === 'equip' && opened && (
-        <EquipBuild key={opened.id} game={game} character={character.name} pieces={usable(Object.values(piecesOf(opened)))} find={find} taken={open.taken} mates={mates(opened)} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
+        <EquipBuild key={open.run} game={game} character={character.name} pieces={usable(Object.values(piecesOf(opened)))} find={find} taken={open.taken} mates={mates(opened)} screen={screen} onSwap={(slot) => start({ kind: 'swap', id: opened.id, slot }, false)} onDone={close} />
       )}
       {open?.kind === 'swap' && opened && (
         <SwapPiece

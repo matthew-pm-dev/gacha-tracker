@@ -5,7 +5,7 @@ import { withShortNames } from '../../src/calc/setnames.ts'
 import { gearArtKey } from '../../src/games/gear/artkey.ts'
 import type { GearCharacter, GearSet } from '../../src/games/gear/types.ts'
 import { introduced, nextAnnounced, type Announcement, type Rhythm } from './announced.ts'
-import { artFolder, chunks, LISTS, openWiki, pickColors, save, saveJson, savePictures, type Findings, type WantedPicture } from './frame.ts'
+import { artFolder, chunks, LISTS, openWiki, pickColors, save, saveJson, savePictures, withSetColors, type Findings, type WantedPicture } from './frame.ts'
 import { announcedDetails, cardTitles, charactersOf, setsOf, withBuffs } from './genshin-parse.ts'
 import { announcements, hoyolab, knownAnnounced, saveAnnounced, saveUpcomingArt, type Post } from './hoyolab.ts'
 import { goneNames, outBy, versionsOf, type WikiPage } from './parse.ts'
@@ -49,7 +49,7 @@ export async function updateGenshin(): Promise<Findings> {
   const { sets, added: named } = withShortNames(gone.length ? knownSets : readSets, knownSets)
   const knownCharacters = (JSON.parse(readFileSync(new URL('genshin-characters.json', LISTS), 'utf8')) as GearCharacter[]).map((c) => c.name)
   const characters = withBuffs(outBy(charactersOf(await wiki.pagesIn('Playable Characters')), today, knownCharacters), await wiki.pagesIn('Additional Talents'), versions)
-  save('genshin-sets.json', 'artifact sets', sets, 50)
+  save('genshin-sets.json', 'artifact sets', await withSetColors(wiki, sets, knownSets, (piece) => `Item ${piece}.png`), 50)
   save('genshin-characters.json', 'characters', characters, 100)
 
   // The namecards for friendship 10, behind the top of a character's page. Two go by another name there. The Traveler has no

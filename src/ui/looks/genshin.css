@@ -1,0 +1,226 @@
+/* Genshin's look for its Loadouts tab: slate windows with the game's gold for lines and headings. The gold never changes;
+   the character's element only shows as light. Loaded with the tab (looks.tsx), and only counts while `data-look` is on the
+   root. That's also on the overlay's own page, which has no `main`. What it's for, and how the parts work: "Genshin's look" in docs/LOADOUTS.md. */
+
+/* Alegreya is narrow and small for its size, so it's drawn larger. License: src/assets/fonts/alegreya-OFL.txt */
+@font-face { font-family: 'Genshin Heads'; font-weight: 100 500; font-display: swap; size-adjust: 112%; src: url('../../assets/fonts/alegreya-500.woff2') format('woff2'); }
+@font-face { font-family: 'Genshin Heads'; font-weight: 600 900; font-display: swap; size-adjust: 112%; src: url('../../assets/fonts/alegreya-700.woff2') format('woff2'); }
+
+/* Registered as a color, so going from one character to the next fades over, and then it rests. */
+@property --look-el { syntax: '<color>'; inherits: true; initial-value: #7f9cc4; }
+
+:root[data-look='genshin'] {
+  --gear-stars: #ffcc32; /* the yellow of the game's stars */
+  --look-gold: #d3bc8e; /* paler than the yellow that means "ends soon" */
+  --look-cream: #ece5d8; /* selected, and nothing else */
+  --look-ink: #3b4255; /* text on cream */
+  --look-panel: #252c3a;
+  --look-strip: #2a3142; /* below a picture */
+  --look-edge: #3c465a;
+  --look-tile-edge: #475169;
+  --look-line: rgba(211, 188, 142, 0.55);
+  --look-star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0Z'/%3E%3C/svg%3E");
+  /* A line's end: small diamond, arrow, and the line starting. */
+  --look-end: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9'%3E%3Cpath d='M0 4.5L9 2.6L11 0L13 2.6L16 4.5L13 6.4L11 9L9 6.4Z'/%3E%3Cpath d='M17 4.5L20 1.5L23 4H30V5H23L20 7.5Z'/%3E%3C/svg%3E");
+  --look-end-right: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 9'%3E%3Cg transform='matrix(-1 0 0 1 30 0)'%3E%3Cpath d='M0 4.5L9 2.6L11 0L13 2.6L16 4.5L13 6.4L11 9L9 6.4Z'/%3E%3Cpath d='M17 4.5L20 1.5L23 4H30V5H23L20 7.5Z'/%3E%3C/g%3E%3C/svg%3E");
+  /* A corner bracket with its star, for each corner. */
+  --look-corner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1 22V3Q1 1 3 1H22L19 4H4V19Z'/%3E%3Cpath d='M12 5Q12.7 11.3 19 12Q12.7 12.7 12 19Q11.3 12.7 5 12Q11.3 11.3 12 5Z'/%3E%3C/svg%3E");
+  --look-corner-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(90 12 12)'%3E%3Cpath d='M1 22V3Q1 1 3 1H22L19 4H4V19Z'/%3E%3Cpath d='M12 5Q12.7 11.3 19 12Q12.7 12.7 12 19Q11.3 12.7 5 12Q11.3 11.3 12 5Z'/%3E%3C/g%3E%3C/svg%3E");
+  --look-corner-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(180 12 12)'%3E%3Cpath d='M1 22V3Q1 1 3 1H22L19 4H4V19Z'/%3E%3Cpath d='M12 5Q12.7 11.3 19 12Q12.7 12.7 12 19Q11.3 12.7 5 12Q11.3 11.3 12 5Z'/%3E%3C/g%3E%3C/svg%3E");
+  --look-corner-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg transform='rotate(270 12 12)'%3E%3Cpath d='M1 22V3Q1 1 3 1H22L19 4H4V19Z'/%3E%3Cpath d='M12 5Q12.7 11.3 19 12Q12.7 12.7 12 19Q11.3 12.7 5 12Q11.3 11.3 12 5Z'/%3E%3C/g%3E%3C/svg%3E");
+  /* The gold line with notched corners, inside a window. */
+  --look-notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' width='36' height='36'%3E%3Cpath d='M9.5 .5H26.5V5.5H30.5V9.5H35.5V26.5H30.5V30.5H26.5V35.5H9.5V30.5H5.5V26.5H.5V9.5H5.5V5.5H9.5Z' fill='none' stroke='%23d3bc8e'/%3E%3C/svg%3E");
+  /* The sharing box's diamond, full and hollow. */
+  --look-mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3Cpath d='M12 7 17 12 12 17 7 12Z'/%3E%3C/svg%3E");
+  --look-mark-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.5 22.5 12 12 22.5 1.5 12Z' fill='none' stroke='%23000' stroke-width='1.8'/%3E%3C/svg%3E");
+  /* The game's backgrounds for items, by rarity. */
+  --look-item-1: url('../../assets/gear/genshin/look/item-1.webp');
+  --look-item-4: url('../../assets/gear/genshin/look/item-4.webp');
+  --look-item-5: url('../../assets/gear/genshin/look/item-5.webp');
+}
+@media (prefers-reduced-motion: no-preference) { :root[data-look='genshin'] { transition: --look-el 0.45s ease-out; } }
+
+/* How strong each element is as a background. Red looks stronger than blue at the same colorfulness, then yellow and green.
+   Pyro also gets darker (`--dim`), because less color at the same brightness turns red into salmon, and a little further from
+   orange (`--turn`). Names, edges and icons keep their color. */
+:root[data-look='genshin'] {
+  &, [style*='--el-'] { --calm: 1; --dim: 0; --turn: 0; }
+  &[style*='--el-pyro'], [style*='--el-pyro'] { --calm: 0.86; --dim: 0.4; --turn: 7; }
+  &[style*='--el-geo'], [style*='--el-geo'] { --calm: 0.72; }
+  &[style*='--el-dendro'], [style*='--el-dendro'] { --calm: 0.74; }
+  &[style*='--el-electro'], [style*='--el-electro'] { --calm: 0.8; }
+  &[style*='--el-anemo'], [style*='--el-anemo'] { --calm: 0.86; }
+  &[style*='--el-hydro'], [style*='--el-hydro'] { --calm: 0.9; }
+  --look-glow: oklch(from var(--look-el) calc(l - var(--dim) * 0.45) calc(c * var(--calm)) calc(h - var(--turn)));
+  main [style*='--el-'] { --el-soft: oklch(from var(--el) l calc(c * var(--calm)) calc(h - var(--turn))); }
+}
+
+/* ---- The page ---- */
+:root[data-look='genshin'] {
+  .layout {
+    background:
+      radial-gradient(75% 210px at 62% 0, color-mix(in srgb, var(--look-glow) 36%, transparent), transparent) fixed,
+      radial-gradient(90% 200px at 50% 100vh, color-mix(in srgb, var(--look-glow) 20%, transparent), transparent) fixed,
+      #151922;
+  }
+  main { --bg: #1a1f29; --surface: #252c3a; --surface-2: #323b4d; --border: #475169; --text: #ebe6dc; --muted: #a7abb3; }
+  /* The game's logo instead of its name. The text stays for screen readers. */
+  main h1 { --logo-h: 58px; flex: none; width: calc(var(--logo-h) * 2.72); height: var(--logo-h); margin-block: 0; overflow: hidden; text-indent: 100vw; white-space: nowrap; background: url('../../assets/logos/genshin.webp') left center / contain no-repeat; }
+  main :is(h2, .build-head b, .character-tile b, .members button > span:not(.portrait), .team-head b, .team-bar-head b, .gear-status > b, .filter-sets b) { font-family: 'Genshin Heads', system-ui, sans-serif; letter-spacing: 0.015em; font-variant-numeric: lining-nums; }
+
+  main :is(button:not(.link, .icon, .pin, .character-tile, .piece-box, .switch, .piece-switch, .card-grip, .scroll-arrow), input[type='search'], select) { border-radius: 99px; }
+  main .primary { --accent: var(--look-cream); color: var(--look-ink); background: var(--look-cream); border-color: var(--look-cream); }
+  main .primary:hover:not(:disabled) { box-shadow: 0 0 0 3px rgba(236, 229, 216, 0.25); }
+
+  /* Selected: cream, with a star at both ends. */
+  main .loadout-views .seg { border-radius: 99px; background: #1c222d; }
+  main .loadout-views .seg button {
+    position: relative; padding-inline: 1.5rem; border: 0;
+    &.active { color: var(--look-ink); background: var(--look-cream); }
+    &.active .muted { color: #6d7388; }
+    &.active::before, &.active::after { content: ''; position: absolute; top: 50%; width: 9px; height: 9px; background: #b9a67f; mask: var(--look-star) center / contain no-repeat; translate: 0 calc(-50% + 1px); }
+    &.active::before { left: 7px; }
+    &.active::after { right: 7px; }
+  }
+
+  /* Beta mode: the page keeps its colors, with a thin line along the top. */
+  &:has(.beta-mode) { background: var(--bg); }
+  &:has(.beta-mode) body::before { content: ''; position: fixed; z-index: 50; inset: 0 0 auto; height: 3px; background: var(--beta); pointer-events: none; }
+}
+
+/* ---- Windows ---- */
+:root[data-look='genshin'] {
+  main :is(.build, .team, .team-links, .filter-plan, .gear-status, .taken-note), main .equip-steps li, main dialog { border-radius: 4px; background: var(--look-panel); border-color: var(--look-edge); }
+  /* The element shines in from the top, and a little of it is in the edge. */
+  main :is(.build, .team-links, .filter-plan) { border-color: color-mix(in srgb, var(--look-el) 32%, #3a4357); background: radial-gradient(70% 90px at 50% 0, color-mix(in srgb, var(--look-glow) 20%, transparent), transparent), var(--look-panel); }
+  main :is(.build, .team).beta { border-color: color-mix(in srgb, var(--beta) 60%, #3a4357); }
+  /* The gold line: on builds, the filter box, and artifact slots until they're found. Not on teams or the sharing box. */
+  main :is(.build, .filter-plan, .equip-steps li:not(.done), .piece-slot .piece-box.empty) {
+    position: relative;
+    &::before { content: ''; position: absolute; inset: 4px; pointer-events: none; opacity: var(--line, 0.38); border: 12px solid transparent; border-image: var(--look-notch) 12 / 12px stretch; }
+  }
+  /* Gold brackets: around the banner, a build that's used in the team, and the window for adding a character. */
+  main .build.used::after, main .character-head::after, .add-character::after {
+    content: ''; position: absolute; inset: -4px; pointer-events: none; background: linear-gradient(#f2d9a0, #cfa968);
+    mask: var(--look-corner) 0 0 / 22px no-repeat, var(--look-corner-tr) 100% 0 / 22px no-repeat, var(--look-corner-br) 100% 100% / 22px no-repeat, var(--look-corner-bl) 0 100% / 22px no-repeat;
+  }
+  .add-character::after { inset: 2px; } /* inside, or the window gets scrollbars */
+  main .character-head { position: relative; border-radius: 4px; border-color: #556078; }
+  main .profile-art { border-radius: 0 0 3px 3px; }
+
+  main .build { padding: 1rem 1.1rem; }
+  main .build-head b { color: var(--look-gold); font-weight: 600; }
+  /* A line with star-shaped ends, between a build's name and its artifacts. */
+  main .build-head::after {
+    content: ''; flex: 1 0 100%; height: 9px; margin: 0.05rem 0 -0.15rem; background: var(--look-line);
+    mask: var(--look-end) left / 30px 9px no-repeat, var(--look-end-right) right / 30px 9px no-repeat, linear-gradient(#000, #000) center / calc(100% - 58px) 1px no-repeat;
+  }
+  /* One bright button per page: on the builds it's an outline. */
+  main .build .primary {
+    color: var(--look-gold); background: #1c222d; border-color: color-mix(in srgb, var(--look-gold) 60%, transparent);
+    &::before { content: ''; display: inline-block; width: 0.62em; height: 0.62em; margin-right: 0.5em; vertical-align: 0.045em; background: #a88c55; mask: var(--look-star) center / contain no-repeat; }
+    &:hover { color: var(--look-ink); background: var(--look-cream); }
+  }
+  /* The checkmark that saves a name: only its own sign. */
+  main .build .name-edit .primary::before { display: none; }
+}
+@container page (max-width: 640px) { :root[data-look='genshin'] main .build { padding: 0.9rem 0.8rem; } }
+
+/* ---- Characters: their element's color with the game's emblem in it ---- */
+:root[data-look='genshin'] {
+  main :is(.character-tile:not(.add) .picture, .members .portrait, .team-links .mate, .picked-order button) {
+    background:
+      linear-gradient(170deg, rgba(14, 18, 27, 0.72), rgba(14, 18, 27, 0.2)),
+      linear-gradient(rgb(22 5 4 / var(--dim, 0)), rgb(22 5 4 / var(--dim, 0))),
+      linear-gradient(var(--el-soft, var(--el)), var(--el-soft, var(--el))),
+      var(--look-item-1) center / cover;
+    background-blend-mode: normal, normal, color, normal;
+  }
+  main .picked-order button { border-radius: 6px; }
+  main .character-tile:not(.add) { border-color: var(--look-tile-edge); border-radius: 7px; background: var(--look-strip); }
+  main .character-tile:not(.add) .picture { overflow: hidden; border-bottom-right-radius: 20px; }
+  main .character-tile:not(.add):hover { border-color: var(--el); box-shadow: 0 0 0 1px var(--el), 0 0 14px color-mix(in srgb, var(--el) 40%, transparent); }
+  main .character-tile[aria-pressed='true'] { border-color: var(--el); background: color-mix(in srgb, var(--el) 26%, var(--look-strip)); box-shadow: 0 0 0 1px var(--el); }
+  main .members button { border-radius: 6px; background: var(--look-strip); }
+  /* Cream around the member whose page is open, so the name keeps its color. */
+  main .members button[aria-current] { border-color: var(--look-cream); background: color-mix(in srgb, var(--el) 26%, #232a38); box-shadow: inset 0 0 0 1px var(--look-cream); }
+  main .members button[aria-current] span:not(.portrait) { color: var(--el); }
+}
+
+/* ---- Artifacts ---- */
+:root[data-look='genshin'] {
+  :is(.piece-box .art, .filter-sets .set-icon, .filter-off .set-icon) { background: linear-gradient(rgba(135, 70, 0, 0.34), rgba(150, 78, 0, 0.42)), var(--look-item-5) center / cover; }
+  .piece-box .art[data-stars='4'] { background-image: linear-gradient(rgba(60, 30, 110, 0.3), rgba(70, 35, 120, 0.36)), var(--look-item-4); }
+  /* The main stat is a strip along the bottom, like the level in the game's inventory, in dark instead of cream. */
+  .piece-box .main-stat { inset: auto 0 0; padding: 1px 0; border-radius: 0; color: var(--look-cream); background: var(--look-strip); }
+  .piece-box .set-icon { inset: 0 0 19px; }
+  main .piece-box:not(.empty) { border-color: var(--look-tile-edge); border-radius: 6px; background: var(--look-strip); }
+  main button.piece-box:not(.empty):hover { border-color: var(--look-cream); box-shadow: 0 0 0 2px rgba(236, 229, 216, 0.3), 0 0 14px rgba(236, 229, 216, 0.25); }
+  main .piece-slot .piece-box.empty { border: 1px solid var(--look-tile-edge); border-radius: 4px; background: var(--look-strip); }
+
+  /* The card that shows on mouse over: a name bar, the emblem large and faint at the right, dark below. */
+  .piece-card { border: 0; border-radius: 4px; background: #242a36; color: var(--look-cream); box-shadow: 0 0 0 1px rgba(211, 188, 142, 0.35), 0 12px 40px rgba(0, 0, 0, 0.8); }
+  .piece-card .top {
+    isolation: isolate; background: linear-gradient(150deg, #5d4a3f 15%, #a87338 100%);
+    &::before { content: ''; position: absolute; z-index: -1; top: 2.1rem; right: 0; bottom: 0; width: 190px; opacity: 0.4; background: var(--look-item-5) right center / 190px; mask: linear-gradient(90deg, transparent, #000 60%); mix-blend-mode: soft-light; filter: contrast(2); }
+    .name { margin: -0.7rem -0.9rem 0.5rem; padding: 0.45rem 0.9rem; background: #a2592a; box-shadow: inset 0 0 0 2px #a2592a, inset 0 0 0 3px rgba(255, 220, 170, 0.35); }
+    &[data-stars='4'] { background: linear-gradient(150deg, #4c4564 15%, #8a68ad 100%); }
+    &[data-stars='4'] .name { background: #6b5592; box-shadow: inset 0 0 0 2px #6b5592, inset 0 0 0 3px rgba(225, 205, 255, 0.35); }
+  }
+  .piece-card .level { color: var(--look-cream); background: #11151d; }
+  .piece-card .used { border-color: rgba(211, 188, 142, 0.25); color: #a9adb5; }
+  .piece-card .used b { color: var(--look-gold); }
+}
+
+/* ---- Equipping ---- */
+:root[data-look='genshin'] {
+  /* The sharing box: a small diamond in front of the title. Gray and hollow while not sharing, cream while looking, green for
+     the right one, yellow when something's wrong. A checkmark or arrow in the title takes its place. */
+  main .gear-status {
+    --mark: var(--look-cream); padding: 0.8rem 1.1rem; border: 1px solid var(--look-edge);
+    > b { display: flex; align-items: center; gap: 0.5em; font-size: 1.9rem; font-weight: 600; }
+    > b::before { content: ''; flex: none; width: 0.72em; height: 0.72em; translate: 0 -0.015em; background: var(--mark); mask: var(--look-mark) center / contain no-repeat; }
+    &[data-sign] > b::before { display: none; }
+    &.match { --mark: var(--good); border-color: color-mix(in srgb, var(--good) 70%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--good) 20%, transparent), transparent 75%), var(--look-panel); }
+    &.warn { --mark: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: linear-gradient(90deg, color-mix(in srgb, var(--warn) 13%, transparent), transparent 75%), var(--look-panel); }
+    &.warn > b { color: var(--warn); }
+    &[data-idle] { --mark: #8d97ab; border-color: var(--look-edge); background: var(--look-panel); }
+    &[data-idle] > b { color: #c4cad6; }
+    &[data-idle] > b::before { mask-image: var(--look-mark-off); }
+  }
+  /* Room for the gold line, also when the page is made tighter to fit. */
+  main .filter-plan { padding: 0.85rem 1.1rem; border-width: 1px; }
+  main .equip-steps li { padding: 0.9rem 0.8rem; }
+  main .equip-steps li.now { --line: 0.9; border-color: var(--accent); }
+  main .equip-steps li.missed { border-color: var(--warn); }
+  main .equip-steps li.done { border-color: var(--good); }
+  /* A single piece of another set, until it's found: a hint of its set's own color (`--off`), behind it and in the set's name.
+     Felt more than seen: the brightest slot stays the one that's open. Without a color, like the player's own sets: gray-blue. */
+  main .equip-steps li[data-off]:not(.done) { background: radial-gradient(85% 70% at 50% 25%, color-mix(in srgb, var(--off, #aebfde) 15%, transparent), color-mix(in srgb, var(--off, #aebfde) 4.5%, transparent)), var(--look-panel); }
+  :is(main .equip-steps li:not(.done) small.off:not(.state), main .filter-off b, .float-slots li:not(.done, .missed) .off) { color: color-mix(in oklab, var(--off, #aebfde) 82%, #fff); }
+  main .equip-steps li.done small.off:not(.state) { color: var(--muted); }
+}
+/* The filter and the sharing box beside each other. */
+@container page (min-width: 640.1px) {
+  :root[data-look='genshin'] main .equip-page {
+    grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr);
+    > .filter-plan { display: block; grid-column: 1 / 3; padding: 0.8rem 1.1rem; }
+    > .gear-status { display: block; grid-column: 3; min-height: 9.6rem; }
+    > .gear-hints { grid-column: 2 / -1; }
+    .filter-plan h3 { margin: 0 0 0.5rem; font-size: 0.85rem; }
+    .filter-sets { gap: 0.5rem 1.2rem; }
+    .filter-sets > div { gap: 0.7rem; }
+    .filter-sets .set-icon { width: 48px; height: 48px; }
+    .filter-sets b { font-size: 1.2rem; }
+    .filter-sets + .filter-off { margin-top: 0.5rem; padding-top: 0.5rem; }
+    .filter-off .set-icon { width: 34px; height: 34px; }
+  }
+}
+
+/* ---- The overlay: the same slate, gold line and set colors, and no more. It's small, and read at a glance. ---- */
+:root[data-look='genshin'] body.floating {
+  --bg: #1a1f29; --surface: #252c3a; --surface-2: #323b4d; --border: #475169; --text: #ebe6dc; --muted: #a7abb3;
+  .float-slots li { border-radius: 4px; } /* the edge says what's done, so it stays as thick as in the app's usual look */
+  .float-slots li:not(.done, .missed)::before { content: ''; position: absolute; inset: 2px; pointer-events: none; opacity: 0.38; border: 9px solid transparent; border-image: var(--look-notch) 12 / 9px stretch; }
+  .float-slots li.open::before { opacity: 0.9; }
+}

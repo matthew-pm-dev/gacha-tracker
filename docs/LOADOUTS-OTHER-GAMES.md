@@ -121,7 +121,7 @@ From their wikis on 2026-12-27, for the stats. **Nothing here was checked on a g
 - **Take what's clicked.** Every question about who wears a piece was in the way. The game doesn't show whose screen it is, so a warning about it would often be wrong.
 - **Warnings are small and block nothing.** Every step needs a Cancel.
 - **Don't make a list look like advice.** Saved pieces in a plain list were taken for suggestions, so it's folded and sorted by set.
-- **Say what to filter for before starting**, large, with the icon. Off pieces come last.
+- **Say what to filter for before starting**, large, with the icon. The slots stay in the game's order, off pieces too.
 - **Not an optimizer.** A general philosophy, not a rule: stay near the level of detail the game itself shows.
 - Recommended substats and roll counts cost nothing extra: the first are told by color, the second are worked out when shown.
 

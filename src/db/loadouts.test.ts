@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { characterFor, copyName, elementOf, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, shownName, slotsLeft, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
+import { characterFor, copyName, elementOf, equipOrder, filterCharacters, filterPlan, offered, ownerOf, ownersOf, pieceKey, setCounts, shownName, sortBuilds, sortRoster, type PieceFacts } from '../calc/loadouts'
 import { genshinGear as cfg } from '../games/gear/genshin'
 import { addData, exportData, importData, parseBackup } from './backup'
 import { db } from './db'
@@ -111,24 +111,15 @@ describe('saving builds', () => {
 
 describe('build details', () => {
   const four = [piece('flower', 'Off'), piece('plume', 'Main'), piece('sands', 'Main'), piece('goblet', 'Main'), piece('circlet', 'Main')]
-  it('goes through the pieces of the big set first', () => {
+  it('keeps the slots in the order of the game', () => {
     expect(setCounts(four)).toEqual([['Main', 4], ['Off', 1]])
-    expect(equipOrder(cfg, four)).toEqual(['plume', 'sands', 'goblet', 'circlet', 'flower'])
+    expect(equipOrder(cfg, four)).toEqual(['flower', 'plume', 'sands', 'goblet', 'circlet'])
+    expect(equipOrder(cfg, [piece('circlet', 'B'), piece('flower', 'A')])).toEqual(['flower', 'circlet'])
   })
   it('says what to filter for, all sets of two or more at once', () => {
     expect(filterPlan(cfg, four)).toMatchObject({ sets: [{ set: 'Main', slots: ['plume', 'sands', 'goblet', 'circlet'] }], off: [{ set: 'Off', slot: 'flower' }] })
     const two = [piece('flower', 'A'), piece('plume', 'B'), piece('sands', 'A'), piece('goblet', 'C'), piece('circlet', 'B')]
     expect(filterPlan(cfg, two)).toMatchObject({ sets: [{ set: 'A', slots: ['flower', 'sands'] }, { set: 'B', slots: ['plume', 'circlet'] }], off: [{ set: 'C', slot: 'goblet' }] })
-    expect(equipOrder(cfg, two)).toEqual(['flower', 'plume', 'sands', 'circlet', 'goblet'])
-    expect(equipOrder(cfg, [piece('circlet', 'B'), piece('flower', 'A')])).toEqual(['flower', 'circlet'])
-  })
-  it('leaves the order of the slots to the player, but for single pieces', () => {
-    const left = (...done: string[]) => slotsLeft(cfg, four, (s) => done.includes(s))
-    expect(left()).toEqual(['plume', 'sands', 'goblet', 'circlet'])
-    expect(left('goblet', 'sands')).toEqual(['plume', 'circlet'])
-    expect(left('plume', 'sands', 'goblet', 'circlet')).toEqual(['flower'])
-    expect(left('plume', 'sands', 'goblet', 'circlet', 'flower')).toEqual([])
-    expect(slotsLeft(cfg, [piece('flower', 'A'), piece('sands', 'B')], () => false)).toEqual(['flower', 'sands'])
   })
   it('suggests a name for a duplicate', () => {
     expect(copyName('Main', ['Main'])).toBe('Main (1)')

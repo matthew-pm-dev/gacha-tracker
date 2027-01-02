@@ -129,7 +129,9 @@ function GameLinks({ go }: { go: (direction: Direction) => void }) {
         aria-label={`${which} game`}
         title={game ? `${which} game: ${game.name} (${key} or ${direction === 1 ? '→' : '←'})` : 'Switches games when one is open'}
       >
-        {direction === 1 ? `${key} ›` : `‹ ${key}`}
+        {direction === -1 && <span className="text-sign">‹</span>}
+        {direction === 1 ? `${key} ` : ` ${key}`}
+        {direction === 1 && <span className="text-sign">›</span>}
       </button>
     )
   }

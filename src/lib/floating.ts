@@ -39,6 +39,8 @@ export class FloatingWindow {
     }
     // The page's styles don't come along by themselves.
     for (const style of document.querySelectorAll('style, link[rel="stylesheet"]')) win.document.head.append(win.document.importNode(style, true))
+    // Which game's look the page has (ui/looks/).
+    Object.assign(win.document.documentElement.dataset, document.documentElement.dataset)
     win.document.title = 'Overlay'
     win.document.body.className = 'floating'
     const box = win.document.createElement('div')

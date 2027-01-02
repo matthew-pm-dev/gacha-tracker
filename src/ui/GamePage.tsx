@@ -122,7 +122,7 @@ function AvailableGame({ gameId, tab, item }: { gameId: string; tab: TabId; item
           )}
           {spending && (
             <button className="primary" onClick={() => setEditing('new')} title="Shortcut: N">
-              + Add<span className="wide-only"> purchase</span>
+              <span className="text-sign">+</span> Add<span className="wide-only"> purchase</span>
             </button>
           )}
         </div>

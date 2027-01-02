@@ -58,7 +58,7 @@ export function EventsView({ gameId, cfg }: { gameId: GameId; cfg: EventsConfig 
         </button>
       )}
       <button type="button" onClick={() => setEditing('new')} title="Track something that isn't on the list">
-        + Add your own
+        <span className="text-sign">+</span> Add your own
       </button>
     </div>
   )

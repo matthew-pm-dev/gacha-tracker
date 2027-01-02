@@ -44,7 +44,7 @@ export function ProfileArt({ game, name }: { game: GearGame; name: string }) {
 /** `onPin`: with a star that makes them a favorite. `picked`: for choosing several, whether this is one of them. */
 export function CharacterTile({ game, character: c, note, picked, disabled, pinned, onPin, onClick }: { game: GearGame; character: RosterCharacter; note: string; picked?: boolean; disabled?: boolean; pinned?: boolean; onPin?: () => void; onClick: () => void }) {
   const tile = (
-    <button type="button" className="character-tile" style={elementStyle(c)} aria-pressed={picked} disabled={disabled} onClick={onClick}>
+    <button type="button" className="character-tile" data-stars={c.stars} style={elementStyle(c)} aria-pressed={picked} disabled={disabled} onClick={onClick}>
       <span className="picture">
         <Portrait game={game} character={c} />
         <span className="tile-kinds">
@@ -62,7 +62,9 @@ export function CharacterTile({ game, character: c, note, picked, disabled, pinn
     <div className="pin-tile">
       {tile}
       <button type="button" className="pin" aria-pressed={pinned} aria-label={`Favorite: ${c.name}`} title={pinned ? 'Remove from favorites' : 'Add to favorites: comes first'} onClick={onPin}>
-        {pinned ? '★' : '☆'}
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M11.56 4.32Q12.00 3.30 12.44 4.32L14.60 9.33L20.02 9.83Q21.13 9.93 20.29 10.67L16.20 14.26L17.40 19.58Q17.64 20.67 16.68 20.10L12.00 17.32L7.32 20.10Q6.36 20.67 6.60 19.58L7.80 14.26L3.71 10.67Q2.87 9.93 3.98 9.83L9.40 9.33Z" />
+        </svg>
       </button>
     </div>
   )

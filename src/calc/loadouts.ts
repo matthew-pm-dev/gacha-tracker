@@ -21,7 +21,7 @@ export function setCounts(pieces: Pick<GearPiece, 'set'>[]): [set: string, count
 export interface FilterPlan {
   /** Sets with two pieces or more, with their slots: filter for these first, all at once. */
   sets: { set: string; slots: string[] }[]
-  /** Single pieces of other sets, which come last. */
+  /** Single pieces of other sets: the filter has to change for them. */
   off: { set: string; slot: string }[]
   /** No filter needed: the game lists these sets first by itself. Then single pieces of them are in `sets` too. */
   listedFirst: boolean
@@ -42,23 +42,8 @@ export function filterPlan(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slo
   }
 }
 
-/** The slots in the order to go through them: first what the filter is set for, then the single pieces. */
-export function equipOrder(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], first?: string[]): string[] {
-  const { sets, off } = filterPlan(cfg, pieces, first)
-  const main = new Set(sets.flatMap((s) => s.slots))
-  return [...cfg.slots.map((s) => s.id).filter((s) => main.has(s)), ...off.map((o) => o.slot)]
-}
-
-/**
- * The slots worth going to next, in any order: players start with whichever is in front in the game. Only the single
- * pieces wait for the rest, because the filter has to change for them.
- */
-export function slotsLeft(cfg: GearConfig, pieces: Pick<GearPiece, 'set' | 'slot'>[], done: (slot: string) => boolean, first?: string[]): string[] {
-  const { off } = filterPlan(cfg, pieces, first)
-  const left = equipOrder(cfg, pieces, first).filter((s) => !done(s))
-  const filtered = left.filter((s) => !off.some((o) => o.slot === s))
-  return filtered.length ? filtered : left
-}
+/** A build's slots in the game's order, single pieces included: players expect them where they are everywhere else. They can go through them in any order. */
+export const equipOrder = (cfg: GearConfig, pieces: Pick<GearPiece, 'slot'>[]): string[] => cfg.slots.map((s) => s.id).filter((id) => pieces.some((p) => p.slot === id))
 
 /** A character's builds as the player ordered them; ones added since come last. Beta builds come first in beta mode, and last without it. */
 export const sortBuilds = (builds: Loadout[], betaMode = false) =>
